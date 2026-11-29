@@ -18752,3 +18752,9 @@ html .lgi .slp-i .emo { display: inline; margin: 0; font-size: 17px; }
 .pt-ask .pt-b small { color: rgba(32,48,26,.66); font-size: 13px; line-height: 1.35; }
 .pt-ask-b { grid-column: 1 / -1; display: flex; gap: 8px; }
 .pt-ask-b .btn { flex: 1; min-height: 44px; }
+
+/* encrypted sharing (29 Nov 2026): the "fresh link" note and the list of open links */
+.pt-relink { grid-template-columns: 1fr; }
+.sh-off { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: .5px solid rgba(48,64,35,.22); background: rgba(255,255,255,.8); color: #20301a; font: 500 13px Outfit, sans-serif; cursor: pointer; }
+.sh-off:active { transform: scale(.96); }
+.sh-hold .fine { margin: 10px 0 0; }

@@ -19,6 +19,7 @@ import { MOLECULES, MOL_BALL } from './molecules.js';
 import { sunTimes, sunAltitude, COUNTRY_GEO } from './sun.js';
 import * as A from './account.js';
 import * as I18N from './i18n.js';
+import * as E2E from './e2e.js';
 const { T } = I18N;
 // One day number everywhere (25 Nov 2026): the flower on Today, the hormone pages and every card show the same day,
 // held at her cycle length while the period is late (the lateness is shown on its own).
@@ -56,7 +57,7 @@ function save(quiet) {
 const byId = (a = [], b = []) => { const m = new Map(); for (const x of [...a, ...b]) m.set(x.id ?? JSON.stringify(x), x); return [...m.values()]; };
 function mergeStates(a, b) {
   const [old, neu] = (a.updatedAt || 0) > (b.updatedAt || 0) ? [b, a] : [a, b];
-  return { ...old, ...neu, logs: { ...old.logs, ...neu.logs }, aura: { ...old.aura, ...neu.aura }, events: byId(old.events, neu.events), partners: byId(old.partners, neu.partners), favorites: [...new Set([...(old.favorites || []), ...(neu.favorites || [])])] };
+  return { ...old, ...neu, logs: { ...old.logs, ...neu.logs }, aura: { ...old.aura, ...neu.aura }, events: byId(old.events, neu.events), partners: byId(old.partners, neu.partners), links: byId(old.links, neu.links).filter(x => ![...(old.linkOff || []), ...(neu.linkOff || [])].includes(x.id)), favorites: [...new Set([...(old.favorites || []), ...(neu.favorites || [])])] };
 }
 const sync = { busy: false, at: 0, err: '' };
 function cloudSoon() { if (!A.currentUser() || !state?.onboarded) return; clearTimeout(cloudSoon.t); cloudSoon.t = setTimeout(cloudSync, 1500); }
@@ -75,7 +76,7 @@ async function cloudSync() {
       else if (other) { try { localStorage.setItem(KEY + '.backup', JSON.stringify(state)); } catch {} take = true; }
       else if (!linked) { state = mergeStates(state, r); changed = true; }
       else if ((remote.updated_at || 0) > (state.updatedAt || 0)) take = true;
-      if (take) { state = r; changed = true; }
+      if (take) { const off = [...new Set([...(state?.linkOff || []), ...(r.linkOff || [])])].slice(-60); state = r; if (off.length) { state.linkOff = off; state.links = (state.links || []).filter(x => !off.includes(x.id)); } changed = true; } // a link switched off here stays off
     }
     if (state?.onboarded) {
       const firstLink = !linked && !take;
@@ -207,7 +208,7 @@ function route() {
   const [name, id] = path.split('/');
   // In season lives inside the food section now: old links open Plan on its In season tab.
   // a short invite link opens as the full partner view
-  if (name === 'w' && id) { const x = unpackLink(id); if (x) { history.replaceState(null, '', '#/with?d=' + b64e(x)); return route(); } }
+  if ((name === 'w' || name === 'i') && id) { const x = unpackLink(id); if (x) { history.replaceState(null, '', '#/with?d=' + b64e(x)); return route(); } }
   if (name === 'season') { if (id) ui.seasonJump = id; history.replaceState(null, '', '#/plan/season'); return { name: 'plan', id: 'season', q: new URLSearchParams(), key: 'plan/season' }; }
   return { name, id, q: new URLSearchParams(q || ''), key: h };
 }
@@ -5780,7 +5781,7 @@ const TOUCH_STUDY = [['Light 2005', 'Women who got more hugs from their partner 
 function hugCount() { return ((state.hugs || {})[todayISO()]) || 0; }
 function viewTouch() {
   const info = M.info, ph = info ? info.phase : 'follicular', T = TOUCH[ph], n = hugCount();
-  const lover = (state.partners || []).find(p => (p.a || 'partner') === 'partner' && p.i);
+  const lover = (state.partners || []).find(p => (p.a || 'partner') === 'partner' && p.ky);
   const R = 92, C2 = (2 * Math.PI * R).toFixed(1);
   return `${topbar('Touch', { back: true })}
   <div class="pad ul3 tch">
@@ -9377,6 +9378,7 @@ function partnersCard(info) {
 }
 // One line saying what is happening for her right now / next.
 function partnerStatus(pi, p) {
+  if (!p.ky) return 'Needs a fresh link'; // connected before sharing was encrypted (29 Nov 2026), or never connected
   if (pi.isPeriod) return `Period · day ${pi.cd}`;
   if (pi.late > 0) return 'Period any day now';
   if (pi.daysToPeriod <= 3) return `Period in ${plural(pi.daysToPeriod, 'day')}`;
@@ -9427,11 +9429,40 @@ const CARE = [
 ];
 const stk = l => `images/stk/${l.pic || l.k}.webp`;
 const SIGNALS = [...LOVE, ...CARE];
-// ---- live signals between phones (free ntfy.sh relay; each app has a private inbox code) ----
-const RELAY = 'https://ntfy.sh/uts-';
-function myInbox() {
-  if (!state.profile.inbox) { const a = new Uint8Array(16); crypto.getRandomValues(a); state.profile.inbox = [...a].map(b => b.toString(36).padStart(2, '0')).join('').slice(0, 26); save(); }
-  return state.profile.inbox;
+// ---- live signals between phones (29 Nov 2026): a free relay (ntfy.sh) that only ever carries end-to-end encrypted
+// text (js/e2e.js). Every invite link has its own key, so one link is one relationship and switching it off cuts off
+// exactly the people who hold it. Messages to a person are sealed to their identity key. ----
+const RELAY = 'https://ntfy.sh/';
+let IDK_P = null;
+// her identity key pair, made once: the private part stays on her phone and in her own account
+function myIdk() {
+  if (E2E.okIdentity(state?.profile?.idk)) return Promise.resolve(state.profile.idk);
+  if (!state?.onboarded) return Promise.resolve(null);
+  return IDK_P = IDK_P || E2E.newIdentity().then(k => { IDK_P = null; if (!state?.onboarded) return null; state.profile.idk = k; save(); return k; }).catch(() => { IDK_P = null; return null; });
+}
+const myLinks = () => (state.links = state.links || []);
+// a link she hands out: its own key, who it is for (partner or friend) and, once someone connects with it, that person
+function newLink(a, to, w) {
+  const L = { id: E2E.newKey().slice(0, 8), ky: E2E.newKey(), a: a === 'friend' ? 'friend' : 'partner', at: Date.now() };
+  if (to) L.to = to; if (w === 'm') L.w = 'm';
+  myLinks().push(L);
+  const open = myLinks().filter(x => !x.to); if (open.length > 4) linkOff(open[0].id, true); // at most 4 open links: the oldest stops working
+  state.profile.liveAt = 0; save(); return L;
+}
+function linkOff(id, quiet) {
+  state.links = myLinks().filter(x => x.id !== id); state.linkOff = [...(state.linkOff || []), id].slice(-60); save();
+  if (!quiet) startSignals();
+}
+// one sealed message to a person: `ky` is the link key they gave, `pb` their identity key
+async function relayTo(ky, pb, payload) {
+  if (!ky || !pb || !navigator.onLine) return false;
+  try {
+    const T = await E2E.topics(ky), me = state?.onboarded ? await myIdk() : null, msg = { ...payload, ts: Date.now() };
+    let body = await E2E.seal(ky, pb, msg, me);
+    if (body.length > 3900 && msg.t) { delete msg.t; body = await E2E.seal(ky, pb, msg, me); } // the relay takes 4096 bytes: the photo stays home
+    if (body.length > 3900) return false;
+    return (await fetch(RELAY + T.inb, { method: 'POST', body })).ok;
+  } catch { return false; }
 }
 // Profile pictures travel with every message between your two apps (23 Nov 2026), so you always see each other.
 // Only a small inline JPEG/PNG from the other phone is accepted.
@@ -9439,8 +9470,7 @@ const okPic = t => typeof t === 'string' && (/^data:image\/(jpeg|png|webp);base6
 const picOut = () => { (state.partners || []).forEach(x => syncTo(x)); publishLive(); }; // she changed her photo: her people see it right away
 const myPic = () => okPic(state?.profile?.thumb);
 async function sendSignal(p, k, extra) {
-  if (!p.i || !navigator.onLine) return false;
-  try { const r = await fetch(RELAY + p.i, { method: 'POST', body: JSON.stringify({ k, ...(extra || {}), f: state.profile.name || 'Someone', fi: myInbox(), t: myPic() }) }); return r.ok; } catch { return false; }
+  return relayTo(p.ky, p.pb, { k, ...(extra || {}), f: state.profile.name || 'Someone', t: myPic() });
 }
 // a letter: { sticker key: how many }, only known stickers, at most 24 of each
 function cleanIt(o) {
@@ -9457,28 +9487,53 @@ async function flushOutbox() {
   const sent = box.length - left.length; state.outbox = left; save();
   if (sent) toast(`💌 ${sent === 1 ? 'Your waiting letter just flew' : `${sent} waiting letters just flew`}`);
 }
+// Their link says partner: she confirms, because a partner also sees desire and intimacy. Otherwise a friend.
+const roleFor = snap => snap.a === 'partner' && confirm(I18N.T('Add {0} as your partner? Partners also see desire and intimacy from your check-in. Cancel adds them as a friend.').replace('{0}', snap.n)) ? 'partner' : 'friend';
 // someone new wants to connect (from a pair message or a link opened before setup): she says yes or not now
-function askPair(fi, raw, t) {
-  const snap = inSnap(raw); if (!snap || !/^[a-z0-9]{8,40}$/.test(String(fi || '')) || (state.partners || []).some(x => x.i === fi)) return;
-  state.pairAsk = [...(state.pairAsk || []).filter(x => x.fi !== fi), { fi, d: String(raw).slice(0, 20000), t: okPic(t), at: Date.now() }].slice(-3);
+function askPair(q) {
+  const snap = inSnap(q.d), asks = state.pairAsk = state.pairAsk || []; if (!snap || !snap.ky || snap.pb !== q.pb || (state.partners || []).some(x => x.pb === q.pb)) return;
+  const old = asks.find(x => x.pb === q.pb);
+  if (old) { Object.assign(old, { d: String(q.d).slice(0, 20000), t: okPic(q.t) }); return; } // the same person again: just their newest details
+  if (asks.length >= 3 || (q.ml && asks.filter(x => x.ml === q.ml).length >= 2)) return; // a flood never pushes out a real request
+  asks.push({ pb: q.pb, d: String(q.d).slice(0, 20000), t: okPic(q.t), ml: q.ml, at: Date.now() });
   toast(I18N.T('{0} wants to connect. Find the request in Partners & friends').replace('{0}', snap.n));
 }
-function handleSignal(m) {
+const sigRate = {};
+let sigChain = Promise.resolve();
+const onSignal = m => (sigChain = sigChain.then(() => handleSignal(m)).catch(() => {})); // one at a time, in order
+async function handleSignal(m) {
   const seen = state.sigSeen = state.sigSeen || []; if (!m || !m.id || seen.includes(m.id)) return;
   seen.push(m.id); state.sigSeen = seen.slice(-100); state.sigSince = Math.max(state.sigSince || 0, m.time || 0);
-  let d; try { d = JSON.parse(m.message); } catch { return; }
-  if (!d || typeof d !== 'object') return; d.f = SAFE_TXT(d.f, 40) || 'Someone'; if (d.x != null) d.x = SAFE_TXT(String(d.x), 120);
+  // which of her links did it arrive on, and does it open with that link's key and her own identity?
+  const me = await myIdk(); if (!me) return;
+  let L = null; for (const x of state.links || []) { try { if ((await E2E.topics(x.ky)).inb === m.topic) { L = x; break; } } catch {} }
+  if (!L) return;
+  const box = await E2E.open(L.ky, me, m.message); if (!box) return;
+  const d = box.data, P = box.from, now = Date.now(); if (Math.abs(now - (+d.ts || 0)) > 36 * 36e5) return; // far too old
+  // the same message again is a replay: fingerprints are kept as long as a message counts as fresh
+  const mk = (await E2E.mark(m.message)).slice(0, 14), marks = (state.sigMark || []).filter(x => Array.isArray(x) && now - x[1] < 37 * 36e5).slice(-800); if (marks.some(x => x[0] === mk)) return;
+  marks.push([mk, now]); state.sigMark = marks;
+  if (d.x != null) d.x = SAFE_TXT(String(d.x), 120);
+  const ps = state.partners = state.partners || [], from = ps.find(x => x.pb === P);
+  if (from) {
+    d.f = from.n; from.ack = 1; // her own name for them, never the one a message claims
+    const mine = myLinks().find(x => x.to === from.id);
+    if (!L.to && L.a === from.a) { L.to = from.id; if (mine && mine.id !== L.id) linkOff(mine.id, true); } // they moved to a fresh link of the same kind she sent
+    else if (L.to !== from.id && Date.now() - (from.sat || 0) > 3 * 36e5) syncTo(from); // they still share another link: hand them their own again
+  } else {
+    if (d.k !== 'pair' && L.to) return; // this link belongs to one person: nobody else can write letters on it
+    d.f = SAFE_TXT(d.f, 40) || 'Someone'; if (ps.some(x => String(x.n).toLowerCase() === d.f.toLowerCase())) d.f = 'Someone'; // a stranger can't borrow a connected person's name
+    const rl = sigRate[L.id] = (sigRate[L.id] || []).filter(t => now - t < 36e5); if (rl.length >= 20) return; rl.push(now); // at most 20 an hour from people she hasn't connected
+  }
   if (d.k === 'pair') { // she added you from your link: her rhythm arrives here on its own
-    // security (29 Nov 2026): anyone who has one of her links can post here, so a person is matched only by their own
-    // inbox, a known person's inbox, role and key never change from a message, and someone new waits for her yes
-    const fi = String(d.fi || ''), snap = inSnap(d.d); if (!snap || !/^[a-z0-9]{8,40}$/.test(fi) || (snap.i && snap.i !== fi)) return;
-    const ps = state.partners = state.partners || [], old = ps.find(x => x.i === fi);
-    if (old) { const { i, a, k, ...rest } = snap; Object.assign(old, rest, { t: okPic(d.t) || okPic(snap.t) || old.t }); if (!old.k && k && old.a !== 'friend') old.k = k; }
-    else askPair(fi, d.d, d.t);
+    // only the owner of this identity key can send it, a known person's role never changes from a message,
+    // and someone new waits for her yes
+    const snap = inSnap(d.d); if (!snap || !snap.ky || snap.pb !== P) return;
+    if (from) { if (+d.ts < (from.pts || 0)) return; from.pts = +d.ts; const { a, ...rest } = snap; Object.assign(from, rest, { t: okPic(d.t) || okPic(snap.t) || from.t }); } // never an older picture of them
+    else askPair({ pb: P, d: d.d, t: d.t, ml: L.id });
     save(); if (['partners', 'today'].includes(route().name)) render(); return;
   }
   const it = d.k === 'letter' ? cleanIt(d.it) : SIGNALS.some(x => x.k === d.k) ? { [d.k]: 1 } : null; if (!it) return;
-  const from = (state.partners || []).find(x => x.i === d.fi);
   if (from && okPic(d.t) && from.t !== d.t) from.t = d.t; // their newest photo
   const at = (m.time || Date.now() / 1000) * 1000;
   Object.entries(it).forEach(([k, n]) => (state.sigLog = state.sigLog || []).unshift({ k, n, f: d.f, at, pid: from?.id })); state.sigLog = state.sigLog.slice(0, 30); save();
@@ -9608,21 +9663,34 @@ function showTicket0(name, from, x, meta) {
   setTimeout(() => { const c = el.querySelector('.tk-vt'); if (!c) return; const r = c.getBoundingClientRect(); heartBurst(r.left + r.width / 2, r.top + r.height / 2); }, 1500);
   import('./sfx.js').then(S => S.breeze({ dur: 1.8, vol: .14 })).catch(() => {});
 }
-let sigSource = null;
+let sigSource = null, sigTopics = '', sigGen = 0;
 async function startSignals() {
   if (!state?.onboarded) return;
+  const gen = ++sigGen; // a slower, older call never undoes a newer one
+  e2eMigrate(); myIdk();
   if (SIG_Q.length === 0 && (state.mailbox || []).length) { SIG_Q.push(...state.mailbox); afterSplash(sigNext); } // letters she hasn't opened yet
   if (!navigator.onLine && !ui.netOk) return goOffline();
-  if (!((state.partners || []).length || state.profile.linkSent)) return; // listen once she shared her link
-  const id = myInbox(); flushOutbox();
-  syncPartners(); publishLive(); refreshPartners();
+  if (!((state.partners || []).length || (state.links || []).length)) return; // listen once she shared a link
+  flushOutbox(); syncPartners(); publishLive(); refreshPartners();
+  let ids = ''; try { ids = (await Promise.all((state.links || []).map(async L => (await E2E.topics(L.ky)).inb))).join(','); } catch {}
+  if (gen !== sigGen) return;
+  if (!ids) { if (sigSource) { sigSource.close(); sigSource = null; sigTopics = ''; } return; }
   try { // catch up on anything sent while the app was closed (relay keeps ~12h)
-    const since = state.sigSince ? state.sigSince + 1 : '12h';
-    const txt = await (await fetch(`${RELAY}${id}/json?poll=1&since=${since}`)).text();
-    txt.split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(m => m && m.event === 'message').forEach(handleSignal);
+    const since = state.sigSince || '12h'; // the same second again is fine: every message is only taken once
+    const txt = await (await fetch(`${RELAY}${ids}/json?poll=1&since=${since}`)).text();
+    txt.split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(m => m && m.event === 'message').forEach(onSignal);
   } catch {}
-  if (sigSource || !('EventSource' in window)) return;
-  try { sigSource = new EventSource(`${RELAY}${id}/sse`); sigSource.onmessage = e => { try { const m = JSON.parse(e.data); if (m.event === 'message') handleSignal(m); } catch {} }; } catch {}
+  if (gen !== sigGen || (sigSource && sigTopics === ids) || !('EventSource' in window)) return;
+  if (sigSource) sigSource.close(); // her links changed: listen on the new set
+  try { sigTopics = ids; sigSource = new EventSource(`${RELAY}${ids}/sse`); sigSource.onmessage = e => { try { const m = JSON.parse(e.data); if (m.event === 'message') onSignal(m); } catch {} }; } catch {}
+}
+// 29 Nov 2026: the old unencrypted channels are gone for good. People connected before need one fresh link.
+function e2eMigrate() {
+  const p = state.profile; if (!('inbox' in p) && !('pk' in p)) return;
+  if ((state.partners || []).length || p.linkSent) p.relink = 1;
+  delete p.inbox; delete p.pk; delete p.liveS; delete p.liveM; delete p.liveT; delete p.linkSent; delete p.syncedS;
+  state.outbox = (state.outbox || []).filter(o => (state.partners || []).some(x => x.id === o.to && x.ky));
+  save();
 }
 // The love sheet (26 Nov 2026): crayon stickers on dotted paper. Every tap adds one to the letter (a ×2, ×3 badge pops),
 // then one envelope button sends them all together.
@@ -9648,14 +9716,14 @@ async function letterFlush(sheet) {
   let ok = false, who = 'her';
   if (pv) {
     const snap = pvSnap(); if (!snap) return; who = snap.n || 'her';
-    if (!snap.i) return toast(`${snap.n || 'She'} needs to open her app once, then her link can receive it`);
+    if (!snap.ky) return toast(`Ask ${snap.n || 'her'} for a fresh link, then this can reach her`);
     const me = himP().n || (state && state.profile && state.profile.name) || 'Your partner';
-    try { ok = navigator.onLine && (await fetch(RELAY + snap.i, { method: 'POST', body: JSON.stringify({ k: 'letter', it, f: me, t: okPic(himP().ph) }) })).ok; } catch {}
+    ok = await relayTo(snap.ky, snap.pb, { k: 'letter', it, f: me, t: okPic(himP().ph) });
     if (ok) oakDo('love', true);
   } else {
     const p = (state.partners || []).find(x => x.id === ui.loveFor) || (state.partners || []).find(x => x.id === sheet?.dataset.pid); if (!p) return; who = p.n;
     Object.entries(it).forEach(([k, c]) => { for (let i = 0; i < c; i++) (state.loveSent = state.loveSent || []).push({ to: p.id, k, at: Date.now() }); }); state.loveSent = state.loveSent.slice(-200); save();
-    if (!p.i) { // she hasn't connected yet: share a link to the letter
+    if (!p.ky) { // she hasn't connected yet: share a link to the letter
       const snap = { f: state.profile.name || 'Someone', it }; if (state.profile.thumb) snap.t = state.profile.thumb;
       const url = `${appBase()}#/love?d=${b64e(snap)}`, text = `💌 ${state.profile.name || 'I'} sent you a little letter`;
       ui.loveFor = null; render(); if (await shareOut({ text, url })) return toast(`💌 Sent to ${p.n}`);
@@ -9716,9 +9784,10 @@ function viewPartners(id) {
     </section>
     <div class="ptp-see">${[['you', 'drop', 'Your phase'], ['you', 'bolt', 'Your energy'], ['them', 'heart', 'How to show up']].map(([c, ic, t]) => `<span class="${c}">${icon(ic, 18)}<b>${t}</b></span>`).join('')}</div>
 
+    ${state.profile.relink ? `<div class="pt-ask pt-relink"><span class="pt-b"><b>Sharing is now locked end to end</b><small>Only you and your people can read it. Links from before stopped working, so send each person one fresh link.</small></span></div>` : ''}
     ${(state.pairAsk || []).map(q => { const sn = inSnap(q.d); return sn ? `<div class="pt-ask">${ptAvatar({ ...sn, t: q.t || sn.t })}
       <span class="pt-b"><b>${esc(sn.n)} wants to connect</b><small>Add only people you know. They will see your phase and energy.</small></span>
-      <span class="pt-ask-b"><button class="btn btn-dark" data-action="pairYes" data-fi="${esc(q.fi)}">Add</button><button class="btn btn-light" data-action="pairNo" data-fi="${esc(q.fi)}">Not now</button></span></div>` : ''; }).join('')}
+      <span class="pt-ask-b"><button class="btn btn-dark" data-action="pairYes" data-pb="${esc(q.pb)}">Add</button><button class="btn btn-light" data-action="pairNo" data-pb="${esc(q.pb)}">Not now</button></span></div>` : ''; }).join('')}
     ${ps.length ? `${sectionTitle(`Your people · ${ps.length} of 4`)}
     ${ps.slice().sort((a, b) => !!b.pin - !!a.pin).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], zs = p.z ? Z.sunSign(+p.z.slice(0, 2), +p.z.slice(3)) : null;
       return `<div class="sy-row"><button class="card glass sy-card" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p, 'lg')}
@@ -11289,8 +11358,7 @@ function cleanSnap(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
   const s = ISO_D(o.s), c = NUM_IN(o.c, 10, 120); if (!s || !c) return null;
   const r = { n: SAFE_TXT(o.n, 40) || 'Her', s, c, p: NUM_IN(o.p, 1, 20) || 5, a: o.a === 'friend' ? 'friend' : 'partner', f: o.f ? 1 : 0 };
-  if (typeof o.i === 'string' && /^[a-z0-9]{8,40}$/.test(o.i)) r.i = o.i;
-  if (r.a === 'partner' && typeof o.k === 'string' && /^[a-z0-9]{6,16}$/.test(o.k)) r.k = o.k;
+  if (typeof o.ky === 'string' && E2E.KEY_RE.test(o.ky) && typeof o.pb === 'string' && E2E.PUB_RE.test(o.pb)) { r.ky = o.ky; r.pb = o.pb; } // her link key and identity key
   if (o.w === 'm') r.w = 'm'; if (o.g) r.g = 1; if (o.l) r.l = 1;
   if (typeof o.z === 'string' && /^\d\d-\d\d$/.test(o.z)) r.z = o.z;
   const nx = ISO_D(o.nx); if (nx && nx > s) r.nx = nx;
@@ -11313,22 +11381,28 @@ function shareLink(o = {}) { return `${appBase()}#/with?d=${b64e(mySnap(o))}`; }
 const b64u = t => btoa(unescape(encodeURIComponent(t))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 function packLink(x) {
   const fl = (x.f ? 1 : 0) | (x.w === 'm' ? 2 : 0) | (x.g ? 4 : 0) | (x.l ? 8 : 0);
-  return b64u([String(x.n).replace(/~/g, ''), x.s.replace(/-/g, ''), x.c, x.p, x.a === 'friend' ? 'f' : 'p', fl.toString(16), x.i, ...(x.k ? [x.k] : [])].join('~'));
+  return b64u(['2', String(x.n).replace(/~/g, ''), x.s.replace(/-/g, ''), x.c, x.p, x.a === 'friend' ? 'f' : 'p', fl.toString(16), x.ky, x.pb].join('~'));
 }
 function unpackLink(code) {
   try {
-    const [n, s, c, p, a, fl, i, k] = decodeURIComponent(escape(atob(code.replace(/-/g, '+').replace(/_/g, '/')))).split('~'), b = parseInt(fl, 16) || 0;
-    const o = { n, s: `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`, c: +c, p: +p, a: a === 'f' ? 'friend' : 'partner', f: b & 1 ? 1 : 0, i };
-    if (b & 2) o.w = 'm'; if (b & 4) o.g = 1; if (b & 8) o.l = 1; if (k && o.a === 'partner' && /^[a-z0-9]{6,16}$/.test(k)) o.k = k;
-    return /^\d{4}-\d\d-\d\d$/.test(o.s) && o.c > 0 && i ? o : null;
+    const parts = decodeURIComponent(escape(atob(code.replace(/-/g, '+').replace(/_/g, '/')))).split('~'), v2 = parts[0] === '2' && parts.length === 9;
+    const [n, s, c, p, a, fl, ky, pb] = v2 ? parts.slice(1) : parts.slice(0, 6), b = parseInt(fl, 16) || 0; // a link from before 29 Nov 2026 opens as a still picture: no keys, no updates
+    const o = { n, s: `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}`, c: +c, p: +p, a: a === 'f' ? 'friend' : 'partner', f: b & 1 ? 1 : 0 };
+    if (b & 2) o.w = 'm'; if (b & 4) o.g = 1; if (b & 8) o.l = 1; if (v2) { o.ky = ky; o.pb = pb; }
+    return /^\d{4}-\d\d-\d\d$/.test(o.s) && o.c > 0 ? o : null;
   } catch { return null; }
 }
-const inviteLink = () => `${appBase()}#/w/${packLink(mySnap({ short: true }))}`;
+// the link she sends: a fresh key each time (the same one for ten minutes, so Send and Email give the same link)
+function inviteLink() {
+  const k = state.profile.idk; if (!E2E.okIdentity(k)) return '';
+  const a = myAud(), w = state.profile.ptWho === 'm' ? 'm' : undefined;
+  const L = myLinks().find(x => !x.to && x.a === (a === 'friend' ? 'friend' : 'partner') && (x.w || undefined) === w && Date.now() - x.at < 10 * 60e3) || newLink(a, null, w);
+  return `${appBase()}#/i/${packLink({ ...mySnap({ short: true, a: L.a }), ky: L.ky, pb: k.pb })}`;
+}
 const INVITE_TEXT = { partner: 'Hey, here’s an invite to my cycle 💌', friend: 'Hey, here’s an invite to my cycle 🌿' };
 const myAud = () => state.profile.ptRel || ui.shareAudience || 'partner';
 // Her check-in, shared with everyone she connected (23 Nov 2026): body, mood, energy and cycle disruptors. Never notes or the journal.
-// Desire and intimacy go only to partners, on a second channel only partner links know (myPk).
-function myPk() { if (!state.profile.pk) { const a = new Uint8Array(8); crypto.getRandomValues(a); state.profile.pk = [...a].map(b => b.toString(36).padStart(2, '0')).join('').slice(0, 12); save(); } return state.profile.pk; }
+// Desire and intimacy go only to partners: they are only put into what a partner link can read.
 function myCheckin() {
   if (state.profile.noMood) return {};
   const l = getLog(todayISO()), o = {}, mo = l.moods || [], sy = l.symptoms || [], ds = (l.disrupt || []).filter(x => x !== 'Drugs');
@@ -11345,8 +11419,8 @@ function myIntimate() {
 }
 function mySnap(o = {}) {
   const { stats } = M, last = stats.periods[stats.periods.length - 1];
-  const aud = myAud();
-  const snap = { n: state.profile.name || 'Her', s: C.iso(last.start), c: stats.avgCycle, p: stats.avgPeriod, a: aud, f: state.profile.noFertile ? 0 : 1, i: myInbox() };
+  const aud = o.a || myAud();
+  const snap = { n: state.profile.name || 'Her', s: C.iso(last.start), c: stats.avgCycle, p: stats.avgPeriod, a: aud, f: state.profile.noFertile ? 0 : 1 };
   if (stats.noOv) snap.f = 0; // on hormonal birth control: no fertile days on his side either
   if (stats.pill) { const nb = C.dayInfo(new Date(), stats)?.nextStart; if (nb) snap.s = C.iso(C.addDays(nb, -28)); } // his countdown lands on her pill-break bleed
   else if (M.info && M.info.nextStart && !stats.noPred) snap.nx = C.iso(M.info.nextStart); // her phone's own next date (late days, 'not started yet'), so both phones always agree
@@ -11354,61 +11428,88 @@ function mySnap(o = {}) {
   if (ttcOn() && aud !== 'friend') snap.g = 1;
   if (lossCare() && state.profile.lossShare && aud !== 'friend') snap.l = 1; // she chose to share it: his view shows how to support her // trying for a baby: his page shows how he can help
   if (state.profile.thumb && !o.short) snap.t = state.profile.thumb;
-  if (aud !== 'friend') snap.k = myPk(); // partners also get her desire and intimacy, on their own channel
   Object.assign(snap, myCheckin()); // today's check-in, shared as she logs it
+  if (o.px && aud !== 'friend') { const px = myIntimate(); if (px.md) { snap.md = px.md; if (px.dr) snap.dr = px.dr; if (px.x) snap.x = px.x; } } // partners also get her desire and intimacy
 
   return snap;
 }
 // One link is enough: when she adds you, her app sends her own rhythm straight back to your inbox,
 // and both apps re-send after each new period so you stay in sync.
+// opened straight on someone's link, the app has not worked out her own cycle yet: do it before sharing it
+const needM = () => { if (state?.onboarded && !M?.stats) { try { M = model(); } catch {} } };
 async function syncTo(p) {
-  if (!p.i || !M?.stats?.periods?.length) return false;
-  const snap = { ...mySnap({ short: true }), a: p.a, w: undefined, k: p.a === 'friend' ? undefined : myPk() };
-  try { const r = await fetch(RELAY + p.i, { method: 'POST', body: JSON.stringify({ k: 'pair', f: state.profile.name || 'Someone', fi: myInbox(), d: b64e(snap), t: myPic() }) }); return r.ok; } catch { return false; }
+  needM(); if (!p.ky || !p.pb || !M?.stats?.periods?.length) return false;
+  const me = await myIdk(); if (!me) return false;
+  p.sat = Date.now();
+  let L = myLinks().find(x => x.to === p.id); if (!L) { L = newLink(p.a, p.id); setTimeout(startSignals, 0); } // her own link for this person
+  const snap = { ...mySnap({ short: true, a: p.a }), w: undefined, ky: L.ky, pb: me.pb };
+  const ok = await relayTo(p.ky, p.pb, { k: 'pair', f: state.profile.name || 'Someone', d: b64e(snap), t: myPic() });
+  publishLive(); return ok;
 }
-// Her latest rhythm also sits on a "-live" channel, so every link she ever sent (his too) opens up to date.
+// Her latest rhythm sits on one channel per link, scrambled with that link's key, so every link she sent opens up to date.
 async function publishLive() {
-  const p0 = M?.stats?.periods?.length && C.iso(M.stats.periods[M.stats.periods.length - 1].start);
-  const { a, w, k, ...snap } = p0 ? mySnap({ short: true }) : {}, last = p0 && p0 + (snap.nx ? '>' + snap.nx : ''), px = myIntimate(), mk = JSON.stringify([snap.md, snap.m, snap.sy, snap.e, snap.ds, px]);
-  const tk = (myPic() || '').slice(-24);
-  if (!last || !state.profile.linkSent || (state.profile.liveS === last && state.profile.liveM === mk && state.profile.liveT === tk && Date.now() - (state.profile.liveAt || 0) < 6 * 36e5)) return;
-  state.profile.liveM = mk;
-  fetch(`${RELAY}${myInbox()}-${myPk()}`, { method: 'POST', body: JSON.stringify(px) }).catch(() => {});
-  try { const r = await fetch(`${RELAY}${myInbox()}-live`, { method: 'POST', body: JSON.stringify({ d: b64e(snap), t: myPic() }) }); if (r.ok) { state.profile.liveS = last; state.profile.liveT = tk; state.profile.liveAt = Date.now(); save(); } } catch {}
-}
-const lastMsg = async ch => { const txt = await (await fetch(`${RELAY}${ch}/json?poll=1&since=all`)).text(); const m = txt.split('\n').filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(x => x && x.event === 'message').pop(); return m && JSON.parse(m.message); };
-const LOG_KEYS = ['m', 'md', 'sy', 'e', 'ds', 'dr', 'x'];
-async function pullLive(i, k) {
+  if (publishLive.busy) { publishLive.again = true; return; }
+  needM();
+  const p0 = M?.stats?.periods?.length && C.iso(M.stats.periods[M.stats.periods.length - 1].start), links = state?.links || [];
+  if (!p0 || !links.length) return;
+  const b = mySnap({ short: true }), tk = (myPic() || '').slice(-24);
+  const sig = JSON.stringify([p0, b.nx, b.c, b.p, b.n, b.f, b.g, b.l, b.md, b.m, b.sy, b.e, b.ds, myIntimate(), tk, links.map(x => x.id + x.a).join()]);
+  if (state.profile.liveSig === sig && Date.now() - (state.profile.liveAt || 0) < 6 * 36e5) return;
+  publishLive.busy = true;
   try {
-    const body = await lastMsg(`${i}-live`), snap = body && inSnap(body.d); if (snap && okPic(body.t)) snap.t = body.t;
-    if (!snap) return null;
-    if (k) { try { const px = await lastMsg(`${i}-${k}`); if (px && px.md && px.md === todayISO()) { if (+px.dr >= 1 && +px.dr <= 5) snap.dr = +px.dr; if (Array.isArray(px.x)) snap.x = px.x.filter(v => INTIMACY.some(([n]) => n === v)).slice(0, 6); } } catch {} }
-    return snap;
+    const me = await myIdk(); let all = !!me;
+    for (const L of me ? links : []) {
+      try {
+        const snap = { ...mySnap({ a: L.a, px: true }), w: L.w, pb: me.pb, ts: Date.now() };
+        let body = await E2E.sealLive(L.ky, snap, me); if (body.length > 3900) { delete snap.t; body = await E2E.sealLive(L.ky, snap, me); } // the relay takes 4096 bytes
+        all = (await fetch(RELAY + (await E2E.topics(L.ky)).live, { method: 'POST', body })).ok && all;
+      } catch { all = false; }
+    }
+    if (all) { state.profile.liveSig = sig; state.profile.liveAt = Date.now(); save(); }
+  } finally { publishLive.busy = false; if (publishLive.again) { publishLive.again = false; publishLive(); } }
+}
+const LOG_KEYS = ['m', 'md', 'sy', 'e', 'ds', 'dr', 'x'];
+// the newest thing on a link's channel that opens with its key
+async function pullLive(ky, pb) {
+  try {
+    const T = await E2E.topics(ky), txt = await (await fetch(`${RELAY}${T.live}/json?poll=1&since=all`)).text();
+    let best = null;
+    for (const l of txt.split('\n').filter(Boolean)) {
+      let m; try { m = JSON.parse(l); } catch { continue; } if (!m || m.event !== 'message') continue;
+      const o = await E2E.openLive(ky, m.message, pb); if (o && !(+o.ts > Date.now() + 6e5) && (!best || (+o.ts || 0) >= (+best.ts || 0))) best = o; // signed by her, and not dated in the future
+    }
+    const snap = best && cleanSnap({ ...best, ky, pb }); if (!snap) return null;
+    snap.ts = +best.ts || 0; return snap;
   } catch { return null; }
 }
 const logSig = o => JSON.stringify(LOG_KEYS.map(k => o[k] ?? null));
 const fresher = (old, nw) => nw && (nw.s !== old.s || +!!nw.f !== +!!old.f || logSig(nw) !== logSig(old) || +nw.c !== +old.c || nw.nx !== old.nx || +nw.p !== +old.p || nw.z !== old.z || nw.n !== old.n || +!!nw.l !== +!!old.l || (!!nw.t && nw.t !== old.t));
 async function refreshPartners() {
   let changed = false;
-  for (const p of (state.partners || []).filter(x => x.i)) { const nw = await pullLive(p.i, p.a === 'friend' ? '' : p.k); if (fresher(p, nw)) { Object.assign(p, { n: nw.n, s: nw.s, nx: nw.nx, c: nw.c, p: nw.p, z: nw.z, f: nw.f, l: nw.l }, Object.fromEntries(LOG_KEYS.map(k => [k, nw[k]]))); if (nw.t) p.t = nw.t; changed = true; } }
+  for (const p of (state.partners || []).filter(x => x.ky)) { const nw = await pullLive(p.ky, p.pb); if (nw && nw.ts < (p.lts || 0)) continue; if (fresher(p, nw)) { p.lts = nw.ts; Object.assign(p, { n: nw.n, s: nw.s, nx: nw.nx, c: nw.c, p: nw.p, z: nw.z, f: nw.f, l: nw.l }, Object.fromEntries(LOG_KEYS.map(k => [k, nw[k]]))); if (nw.t) p.t = nw.t; changed = true; } }
   if (changed) { save(); if (['partners', 'today'].includes(route().name)) render(); }
 }
 // a link that is opened (or his saved view): swap in her latest rhythm if she has logged a new period since
 const liveChecked = new Set();
 async function refreshWith(d) {
   if (liveChecked.has(d)) return; liveChecked.add(d);
-  const snap = inSnap(d); if (!snap || !snap.i) return;
-  const nw = await pullLive(snap.i, snap.a === 'friend' ? '' : snap.k); if (!fresher(snap, nw)) return;
+  const snap = inSnap(d); if (!snap || !snap.ky) return;
+  const nw = await pullLive(snap.ky, snap.pb); if (!fresher(snap, nw)) return;
   const nd = b64e({ ...snap, n: nw.n, s: nw.s, nx: nw.nx, c: nw.c, p: nw.p, z: nw.z, f: nw.f, ...Object.fromEntries(LOG_KEYS.map(k => [k, nw[k]])) }); liveChecked.add(nd);
   try { if (localStorage.getItem('uts.viewOnly') === d) localStorage.setItem('uts.viewOnly', nd); } catch {}
   if (route().name === 'with') history.replaceState(null, '', '#/with?d=' + nd);
   render();
 }
 function syncPartners() {
+  needM();
   const p0 = M?.stats?.periods?.length && C.iso(M.stats.periods[M.stats.periods.length - 1].start), nx = M?.info?.nextStart && !M.stats.pill && !M.stats.noPred ? C.iso(M.info.nextStart) : '', last = p0 && p0 + (nx ? '>' + nx : '');
-  if (!last || state.profile.syncedS === last) return;
-  const ps = (state.partners || []).filter(p => p.i); if (!ps.length) return;
-  state.profile.syncedS = last; save(); ps.forEach(syncTo);
+  if (!last) return;
+  // each person gets her rhythm again after a new period, and until they have answered once on their own link
+  // (the relay only keeps a message for 12 hours, so a first hello can get lost)
+  for (const p of (state.partners || []).filter(x => x.ky)) {
+    const wait = Date.now() - (p.sat || 0), due = p.ss !== last ? wait > 60e3 : !p.ack && wait > 3 * 36e5;
+    if (due) syncTo(p).then(ok => { if (ok) { p.ss = last; save(); } });
+  }
 }
 // Cycle info rebuilt from a shared snapshot (projected forward cycle by cycle).
 function snapInfo(snap, date) {
@@ -11453,8 +11554,11 @@ function viewShare() {
       <div class="stepper-row"><span>Share period dates<small>Next period countdown</small></span><span class="sh-tag">${icon('check', 13, 2.4)}Always</span></div>
       <div class="stepper-row"><span>Share fertile window<small>Egg release and fertile days</small></span><button class="toggle ${state.profile.noFertile ? '' : 'on'}" data-action="shareFertile" role="switch" aria-checked="${!state.profile.noFertile}" aria-label="Share fertile window"><i></i></button></div>
       <div class="stepper-row"><span>Share today's check-in<small>Body, mood and energy, plus desire for partners. Never your notes.</small></span><button class="toggle ${state.profile.noMood ? '' : 'on'}" data-action="shareMood" role="switch" aria-checked="${!state.profile.noMood}" aria-label="Share today's mood"><i></i></button></div>
-      <div class="stepper-row"><span>Symptoms & notes<small>Never in the link</small></span><span class="sh-tag pv">${icon('lock', 13, 2.2)}Private</span></div>
+      <div class="stepper-row"><span>Notes & journal<small>Never shared</small></span><span class="sh-tag pv">${icon('lock', 13, 2.2)}Private</span></div>
     </section>
+    ${(() => { const open = (state.links || []).filter(x => !x.to); return open.length ? `<section class="card glass sh-hold"><div class="sh-k">Links you’ve sent</div>
+      ${open.map(L => `<div class="stepper-row"><span>${L.a === 'friend' ? 'Friend link' : 'Partner link'}<small><span>Still open</span> · <span>${fmt(new Date(L.at), { day: 'numeric', month: 'short' })}</span></small></span><button class="sh-off" data-action="linkOff" data-id="${esc(L.id)}">Turn off</button></div>`).join('')}
+      <p class="fine">Turn a link off and it stops updating for anyone who has it. People you connected with stay until you remove them.</p></section>` : ''; })()}
     <button class="btn btn-light btn-block sh-go" data-action="shareSend">${icon('heart', 18)} Share link with ${aud === 'partner' ? 'my partner' : 'friends'}</button>
     <button class="btn btn-ghost btn-block sh-pv" data-action="sharePreview">Preview what they'll see</button>
     <p class="sh-both">${icon('users', 16)}<span>${aud === 'partner' ? 'Your partner uses Underskin too? They add you in one tap and you both see each other’s cycle.' : 'Friends on Underskin add you in one tap and you both see each other’s cycle.'}</span></p>
@@ -12185,7 +12289,7 @@ function viewWith(q) {
     ${sectionTitle('What to give her')}
     <div class="hscroll pv2-gifts">${sup.gifts.map(g => `<div class="pv2-gift">${giftArt(g)}<b>${esc(g.replace(/\s*😉/, ''))}</b></div>`).join('')}</div>
 `
-    : `${friendDash(snap, info, name, sup)}${snap.i ? `<button class="lb2 lbw fr dt-send" data-action="pvLove" aria-label="Say hi to ${name}"><span class="lsw-env lbw-env">${loveBtnArt()}</span><span class="lb2-t"><small class="lsw-e">A little hello ${LSW_SPK('#a9c27a')}</small><b>Say hi to <span class="lsw-n">${name}</span></b><small class="lbw-s">A hug or a cheer lands on her phone</small></span><span class="lb2-go lbw-go fr"><b aria-hidden="true">👋</b></span></button>` : ''}
+    : `${friendDash(snap, info, name, sup)}${snap.ky ? `<button class="lb2 lbw fr dt-send" data-action="pvLove" aria-label="Say hi to ${name}"><span class="lsw-env lbw-env">${loveBtnArt()}</span><span class="lb2-t"><small class="lsw-e">A little hello ${LSW_SPK('#a9c27a')}</small><b>Say hi to <span class="lsw-n">${name}</span></b><small class="lbw-s">A hug or a cheer lands on her phone</small></span><span class="lb2-go lbw-go fr"><b aria-hidden="true">👋</b></span></button>` : ''}
     ${sectionTitle('How to be a good friend')}<section class="pv2-card pv2-ds"><div class="pv2-dcol"><b class="y">${icon('check', 13, 2.6)} Do</b>${sup.do.map(x => `<p>${esc(x)}</p>`).join('')}</div></section>
 `}
     ${him ? '' : `${sectionTitle('Her hormones')}
@@ -12350,10 +12454,10 @@ function viewPrivacy() {
     <p><b>No account needed.</b> Without an account, everything you log (cycle, symptoms, moods, notes, habits) stays only in this app on your phone.</p>
     <p><b>If you create an account</b> (with Apple, Google or email), a copy of your data is kept on our account server in the EU so you can sign in on a new phone and never lose it. It is locked to your login: only you can read it. We never sell it, never share it with advertisers and never use it for anything else.</p>
     <p><b>Delete your account anytime.</b> Profile → Account → “Delete account” erases your account and every copy of your data on our server straight away.</p>
-    <p><b>Partner signals.</b> When you send love or a care nudge, only the signal type, your first name and a private inbox code pass through a free relay (ntfy.sh) to your partner’s app. When you connect with a partner, the same relay carries what your link already holds (first name, cycle start and length, star sign, fertile days and today's mood if you share them) so you see each other without sending a second link. Symptoms and notes are never sent.</p>
+    <p><b>Partner signals.</b> Love letters, care nudges and the rhythm you share with the people you connect travel through a free relay (ntfy.sh). Everything is end-to-end encrypted on your phone first, so the relay only carries scrambled text it cannot read. It still receives standard web requests (like your IP address). Notes and your journal are never sent.</p>
     <p><b>Your location.</b> The first time you see the UV card, the app asks for your approximate location so the UV index, vitamin D and sun times fit where you are. Once a day it quietly checks again, so it follows you when you travel. Your location stays on your phone; only a rounded area (about 10 km) is sent to Open-Meteo to get the UV forecast. Say no and the app uses your country instead. You can change this anytime in your phone’s Settings.</p>
     <p><b>No tracking.</b> No analytics, no advertising, no cookies for tracking.</p>
-    <p><b>Partner links.</b> When you share your cycle, the link contains your first name, cycle estimates (last period start, average cycle and period length, fertile days only if you turn them on) and a private code so love signals reach you. If you added one, it also holds your profile photo, and today's mood if you log one and leave mood sharing on. Symptoms and notes are never included. Anyone with the link can view it, so share it only with people you trust.</p>
+    <p><b>Partner links.</b> When you share your cycle, the link contains your first name, cycle estimates (last period start, average cycle and period length, fertile days only if you turn them on) and a private key. With that key the other person’s app or browser reads what you share: your profile photo if you added one, and today’s check-in (body, mood, energy and cycle disruptors, plus desire and intimacy for a partner) if you leave check-in sharing on. Notes and your journal are never included. Anyone with the link can view it, so share it only with people you trust. You can turn a link off or remove a person at any time, and it stops updating for them.</p>
     <p><b>Food photos.</b> Food photos load from Unsplash and Pexels. They receive standard web requests (like your IP address) but none of your health data. Fonts and the sign-in library are built into Underskin.</p>
     <p><b>Delete anytime.</b> Profile → “Delete all data” erases everything from this device. Deleting the app or clearing your browser data does the same. So export a backup first if you want to keep it.</p>
     <p><b>Not medical advice.</b> Predictions are estimates based on your logs and traditional knowledge. Underskin is not a contraceptive and does not diagnose or treat any condition.</p>
@@ -12602,10 +12706,9 @@ const actions = {
     ui.arrive = true;
     let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
     state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
-    if (pend && pend.s && pend.c && pend.i) setTimeout(() => { askPair(pend.i, b64e(pend), pend.t); save(); }, 1500); // a link she opened before setup: she confirms first
+    if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: she confirms first
     if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
     ui.scrollMem = {}; ui.navStack = []; save(); go('today'); render(); toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 400); // she lands at the very top of Today
-    if (state.partners?.length) { M = model(); syncTo(state.partners[0]); startSignals(); }
     if (o.askG === 'granted' && !o.geo) geoLocate(false).then(() => scheduleSunNative()); else if (o.askN === 'granted') setTimeout(() => scheduleSunNative(), 600);
   },
   // Skip setup (23 Nov 2026, her ask): straight into the app. Anything she didn't answer keeps its gentle default,
@@ -12674,7 +12777,7 @@ const actions = {
     if (d.f === 'care') p.lossCare = !lossCare();
     else if (d.f === 'word') p.lossWord = d.v;
     else if (d.f === 'due') { if (!p.lossDue) { toast('Add your due date first'); return; } p.lossDueOn = !p.lossDueOn || undefined; }
-    else if (d.f === 'share') { p.lossShare = !p.lossShare || undefined; p.liveM = null; (state.partners || []).forEach(x => syncTo(x)); publishLive(); toast(p.lossShare ? 'Shared gently with your partner' : 'No longer shared'); }
+    else if (d.f === 'share') { p.lossShare = !p.lossShare || undefined; p.liveAt = 0; (state.partners || []).forEach(x => syncTo(x)); publishLive(); toast(p.lossShare ? 'Shared gently with your partner' : 'No longer shared'); }
     else if (d.f === 'ready') { if (p.lossReady) delete p.lossReady; else { p.lossReady = true; p.purpose = 'conceive'; if (!p.ttc || p.ttc === 'wait') { p.ttc = 'new'; p.ttcSince = todayISO(); } toast('Your fertile window is back on Today'); } }
     save(); render(); },
   trOpen: () => { ui.trOpen = !ui.trOpen; render(); },
@@ -13204,21 +13307,27 @@ const actions = {
   hbcTick: (d, el) => { actions.habitTick(d); const on = habitsDone(todayISO()).includes(d.id); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); el.innerHTML = `${icon('check', 16, 2.4)} ${on ? 'Done today' : 'Mark as done today'}`; if (on) setTimeout(() => wsClose(), 650); },
   hhOpen: d => { ui.hhOpen = ui.hhOpen === d.id ? null : d.id; hhRefresh() || render(); },
   addPartner: d => { const snap = inSnap(d.d); if (!snap) return; const ps = state.partners = state.partners || [];
-    // the same person is the same inbox, never just the same name (security, 29 Nov 2026), and a link never moves a known person to another inbox
-    const old = snap.i ? ps.find(x => x.i === snap.i) : ps.find(x => !x.i && x.n === snap.n);
-    if (old) { const { i, ...rest } = snap; Object.assign(old, rest, { id: old.id, t: okPic(snap.t) || old.t, added: Date.now() }); save(); syncTo(old); toast(`${snap.n} updated`); return linkTo('partners/' + old.id); }
+    // the same person is the same identity key, never just the same name (security, 29 Nov 2026)
+    const old = (snap.pb && ps.find(x => x.pb === snap.pb)) || ps.find(x => !x.pb && x.n === snap.n); // someone from before the keys is found by name once, to reconnect
+    if (old) { Object.assign(old, snap, { id: old.id, a: old.a, t: okPic(snap.t) || old.t, added: Date.now() }); delete old.i; delete old.k; delete old.ack; save(); syncTo(old); startSignals(); toast(`${snap.n} updated`); return linkTo('partners/' + old.id); } // their link never changes what they are to her
     if (ps.length >= 4) { toast('You can connect up to 4 people'); return linkTo('partners'); }
-    ps.push({ ...snap, t: okPic(snap.t), id: Date.now().toString(36), added: Date.now() }); save(); startSignals(); syncTo(ps[ps.length - 1]).then(ok => toast(ok ? `${snap.n} added, and she now sees you too` : `${snap.n} added`)); linkTo('partners/' + ps[ps.length - 1].id); },
+    ps.push({ ...snap, a: roleFor(snap), t: okPic(snap.t), id: Date.now().toString(36), added: Date.now() }); save(); startSignals(); syncTo(ps[ps.length - 1]).then(ok => toast(ok ? `${snap.n} added, and she now sees you too` : `${snap.n} added`)); linkTo('partners/' + ps[ps.length - 1].id); },
   openPartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (p) { const { id, ...snap } = p; location.hash = '#/with?d=' + b64e(snap); } },
   pairYes: d => {
-    const q = (state.pairAsk || []).find(x => x.fi === d.fi), sn = q && inSnap(q.d); state.pairAsk = (state.pairAsk || []).filter(x => x.fi !== d.fi);
-    const ps = state.partners = state.partners || [];
-    if (sn && ps.length < 4 && !ps.some(x => x.i === q.fi)) { const p = { ...sn, i: q.fi, t: q.t || sn.t, id: Date.now().toString(36), added: Date.now() }; ps.push(p); M = model(); syncTo(p); startSignals(); toast(`${sn.n} is connected`); }
+    const q = (state.pairAsk || []).find(x => x.pb === d.pb), sn = q && inSnap(q.d); state.pairAsk = (state.pairAsk || []).filter(x => x.pb !== d.pb);
+    const ps = state.partners = state.partners || [], L = q && q.ml ? myLinks().find(x => x.id === q.ml) : null;
+    if (sn && q.ml && !L) toast('That link is switched off. Send a fresh one to connect');
+    else if (sn && ps.length < 4 && !ps.some(x => x.pb === q.pb)) {
+      const p = { ...sn, t: q.t || sn.t, id: Date.now().toString(36), added: Date.now() };
+      if (L) { p.a = L.a; if (!L.to) L.to = p.id; } else p.a = roleFor(sn); // the link she sent decides partner or friend, never the message; with their link, she decides
+      ps.push(p); M = model(); syncTo(p); startSignals(); toast(`${sn.n} is connected`);
+    }
     else if (sn && ps.length >= 4) toast('You’re connected with 4 people, the most Underskin keeps');
     save(); render();
   },
-  pairNo: d => { state.pairAsk = (state.pairAsk || []).filter(x => x.fi !== d.fi); save(); render(); },
-  removePartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (!p || !confirm(`Remove ${p.n}?`)) return; state.partners = state.partners.filter(x => x.id !== d.id); save(); if (route().name === 'partners') go('partners'); else render(); },
+  pairNo: d => { state.pairAsk = (state.pairAsk || []).filter(x => x.pb !== d.pb); save(); render(); },
+  linkOff: d => { if (!confirm(I18N.T('Turn this link off? It stops updating for anyone who has it.'))) return; linkOff(d.id); toast('Link turned off'); render(); },
+  removePartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (!p || !confirm(`Remove ${p.n}?`)) return; state.partners = state.partners.filter(x => x.id !== d.id); myLinks().filter(x => x.to === p.id).forEach(x => linkOff(x.id, true)); save(); startSignals(); if (route().name === 'partners') go('partners'); else render(); }, // their link stops with them
   seasonView: d => { ui.seasonView = d.v; render(); },
   logBleed: () => { ui.showBleed = ui.logDate || todayISO(); render(); },
   maniGuard: () => { const G = state.maniGuard = state.maniGuard || {}, t = todayISO(); G[t] = Math.min(99, (G[t] || 0) + 1); save(); render(); },
@@ -13278,8 +13387,10 @@ const actions = {
   shareFertile: () => { state.profile.noFertile = !state.profile.noFertile; state.profile.liveAt = 0; save(); publishLive(); render(); },
   shareSend: async () => {
     if (!M.stats.periods.length) return toast('Log a period first so there is something to share');
+    if (!E2E.okIdentity(state.profile.idk)) await myIdk();
     const url = inviteLink(), title = `${state.profile.name || 'My'}’s rhythm`, text = T(INVITE_TEXT[myAud()] || INVITE_TEXT.partner);
-    const sent = () => { if (!state.profile.linkSent) { state.profile.linkSent = Date.now(); save(); startSignals(); if (route().name === 'partners') syRefresh() || render(); } publishLive(); }; // ticks step 1 on the partner page, only the steps redraw
+    if (!url) return toast('Couldn’t make the link. Please try again.');
+    const sent = () => { delete state.profile.relink; startSignals(); if (!state.profile.linkSent) { state.profile.linkSent = Date.now(); save(); if (route().name === 'partners') syRefresh() || render(); } publishLive(); }; // ticks step 1 on the partner page, only the steps redraw
     if (await shareOut({ title, text, url })) return sent();
     try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Invite copied'); } catch { prompt('Copy this invite', `${text} ${url}`); }
     sent();
@@ -13292,9 +13403,9 @@ const actions = {
   pvDateSend: async (d, el) => { // the ticket lifts, folds into flight and flies off to her phone
     const snap = pvSnap(); if (!snap || el.classList.contains('flying')) return;
     const info = snapInfo(snap, C.startOfDay(new Date())), [emo, title, plan] = dateIdea(info);
-    if (!snap.i) { toast(`${snap.n || 'She'} needs to open her app once, then her link can receive it`); return; }
+    if (!snap.ky) { toast(`Ask ${snap.n || 'her'} for a fresh link, then this can reach her`); return; }
     const me = himP().n || (state && state.profile && state.profile.name) || 'Your partner', x = `${emo} ${plan}`;
-    const send = fetch(RELAY + snap.i, { method: 'POST', body: JSON.stringify({ k: 'date', f: me, x, t: title, ph: info.phase }) }).then(r => r.ok).catch(() => false);
+    const send = relayTo(snap.ky, snap.pb, { k: 'date', f: me, x, t: title, ph: info.phase });
     const ok = await ticketFly(el);
     if (await send) { try { localStorage.setItem(dateSentKey(), todayISO()); } catch {} ticketGone(el); oakDo('love', true); } else { el.classList.remove('flying', 'gone'); el.animate([{ opacity: 0, transform: 'translateY(-14px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); toast('Couldn’t send: check your connection'); }
     return ok;
@@ -13346,12 +13457,13 @@ const actions = {
   ptRel: (d, el) => { // a little press on the picked card, then the next question pops up
     state.profile.ptRel = d.v || undefined; if (d.v) ui.shareAudience = d.v; save();
     if (d.v && el && !matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.add('picked'); setTimeout(syApply, 280); } else syApply(); },
-  shareEmail: () => {
+  shareEmail: async () => {
     if (!M.stats.periods.length) return toast('Log a period first so there is something to share');
-    const me = state.profile.name || 'I', he = state.profile.ptWho === 'm';
-    const body = `${myAud() === 'friend' ? 'Hi' : 'Hi love'},\n\nThis is my rhythm in Underskin. It shows where I am in my cycle and how to be there for me, and it updates every day on its own.\n\n${inviteLink()}\n\n${he ? 'No app or account needed, just open the link.' : 'Open it on your phone to set up your own Underskin and we will see each other.'}\n\n${me}`;
+    if (!E2E.okIdentity(state.profile.idk)) await myIdk();
+    const me = state.profile.name || 'I', he = state.profile.ptWho === 'm', url = inviteLink(); if (!url) return toast('Couldn’t make the link. Please try again.');
+    const body = `${myAud() === 'friend' ? 'Hi' : 'Hi love'},\n\nThis is my rhythm in Underskin. It shows where I am in my cycle and how to be there for me, and it updates every day on its own.\n\n${url}\n\n${he ? 'No app or account needed, just open the link.' : 'Open it on your phone to set up your own Underskin and we will see each other.'}\n\n${me}`;
     location.href = `mailto:?subject=${encodeURIComponent(`${me === 'I' ? 'My' : me + '’s'} rhythm`)}&body=${encodeURIComponent(body)}`;
-    if (!state.profile.linkSent) { state.profile.linkSent = Date.now(); save(); startSignals(); setTimeout(() => syRefresh() || render(), 600); } publishLive();
+    delete state.profile.relink; startSignals(); if (!state.profile.linkSent) { state.profile.linkSent = Date.now(); save(); setTimeout(() => syRefresh() || render(), 600); } publishLive();
   },
   sharePreview: () => { location.hash = shareLink().split('#')[1]; },
   pastePartner: async () => { try { const t = await navigator.clipboard.readText(); addPartnerFrom(t); } catch { document.getElementById('partnerLink')?.focus(); toast('Paste her link into the box'); } },
@@ -13359,7 +13471,9 @@ const actions = {
   copyText: async d => { try { await navigator.clipboard.writeText(d.t); toast('Message copied'); } catch { toast('Couldn’t copy'); } },
   profileGoal: d => { const g = state.profile.goals = state.profile.goals || []; const i = g.indexOf(d.v); i < 0 ? g.push(d.v) : g.splice(i, 1); save(); render(); },
   export: () => {
-    saveFile(`underskin-${todayISO()}.json`, JSON.stringify(state, null, 2), 'application/json');
+    // her logs, never her keys (29 Nov 2026): a file she might pass on must not open her sharing to whoever gets it
+    const { links, linkOff, pairAsk, sigMark, ...rest } = state, { idk, ...profile } = state.profile;
+    saveFile(`underskin-${todayISO()}.json`, JSON.stringify({ ...rest, profile, partners: (state.partners || []).map(({ ky, pb, ...x }) => x) }, null, 2), 'application/json');
   },
   demo: () => { if (confirm('Replace your logs with sample cycles?')) { state = demoState(state.profile.name); save(); toast('Sample cycles loaded'); go('today'); render(); } },
   reset: () => { if (confirm('Delete all your Underskin data from this device?')) { localStorage.removeItem(KEY); try { localStorage.removeItem(KEY + '.backup'); localStorage.removeItem('uts.pendingPartner'); } catch {} state = null; ui.onbStep = 0; go('today'); render(); } },
@@ -14054,7 +14168,7 @@ function render() {
   peekTabs(); setTimeout(peekTabs, 400);
   if (ui.arrive && r.name === 'today' && M.info) { ui.arrive = false; playArrival(v); }
   decorateStudies(v);
-  if (state.profile.linkSent) publishLive();
+  if ((state?.links || []).length) publishLive();
   bindCharts();
   bindGuide();
   bindSky();
