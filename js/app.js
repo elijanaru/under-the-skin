@@ -9457,16 +9457,24 @@ async function flushOutbox() {
   const sent = box.length - left.length; state.outbox = left; save();
   if (sent) toast(`💌 ${sent === 1 ? 'Your waiting letter just flew' : `${sent} waiting letters just flew`}`);
 }
+// someone new wants to connect (from a pair message or a link opened before setup): she says yes or not now
+function askPair(fi, raw, t) {
+  const snap = inSnap(raw); if (!snap || !/^[a-z0-9]{8,40}$/.test(String(fi || '')) || (state.partners || []).some(x => x.i === fi)) return;
+  state.pairAsk = [...(state.pairAsk || []).filter(x => x.fi !== fi), { fi, d: String(raw).slice(0, 20000), t: okPic(t), at: Date.now() }].slice(-3);
+  toast(I18N.T('{0} wants to connect. Find the request in Partners & friends').replace('{0}', snap.n));
+}
 function handleSignal(m) {
   const seen = state.sigSeen = state.sigSeen || []; if (!m || !m.id || seen.includes(m.id)) return;
   seen.push(m.id); state.sigSeen = seen.slice(-100); state.sigSince = Math.max(state.sigSince || 0, m.time || 0);
   let d; try { d = JSON.parse(m.message); } catch { return; }
   if (!d || typeof d !== 'object') return; d.f = SAFE_TXT(d.f, 40) || 'Someone'; if (d.x != null) d.x = SAFE_TXT(String(d.x), 120);
   if (d.k === 'pair') { // she added you from your link: her rhythm arrives here on its own
-    const snap = inSnap(d.d); if (!snap || !/^[a-z0-9]{8,40}$/.test(String(d.fi || ''))) return;
-    const ps = state.partners = state.partners || [], old = ps.find(x => x.i === d.fi || x.n === snap.n);
-    if (old) Object.assign(old, snap, { id: old.id, t: okPic(d.t) || okPic(snap.t) || old.t, added: Date.now() });
-    else if (ps.length < 4) { ps.push({ ...snap, t: okPic(d.t) || okPic(snap.t), id: Date.now().toString(36), added: Date.now() }); toast(`${snap.n} is connected`); }
+    // security (29 Nov 2026): anyone who has one of her links can post here, so a person is matched only by their own
+    // inbox, a known person's inbox, role and key never change from a message, and someone new waits for her yes
+    const fi = String(d.fi || ''), snap = inSnap(d.d); if (!snap || !/^[a-z0-9]{8,40}$/.test(fi) || (snap.i && snap.i !== fi)) return;
+    const ps = state.partners = state.partners || [], old = ps.find(x => x.i === fi);
+    if (old) { const { i, a, k, ...rest } = snap; Object.assign(old, rest, { t: okPic(d.t) || okPic(snap.t) || old.t }); if (!old.k && k && old.a !== 'friend') old.k = k; }
+    else askPair(fi, d.d, d.t);
     save(); if (['partners', 'today'].includes(route().name)) render(); return;
   }
   const it = d.k === 'letter' ? cleanIt(d.it) : SIGNALS.some(x => x.k === d.k) ? { [d.k]: 1 } : null; if (!it) return;
@@ -9586,7 +9594,7 @@ function showTicket0(name, from, x, meta) {
   const hearts = Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 41) % 100}%;animation-delay:${1 + (i * .23) % 3}s;animation-duration:${5 + (i % 4)}s;width:${12 + (i * 7) % 16}px;height:${12 + (i * 7) % 16}px">${HEART(i % 3 === 1 ? '#fff' : '#e6809c')}</i>`).join('');
   el.innerHTML = `<div class="lv-hearts">${hearts}</div><div class="tk-in">
     <p class="tk-from">${esc(name)} sent you</p>
-    <div class="tk-vt">${vtTicket({ to: (state && state.profile && state.profile.name) || 'You', from: name, plan: plan.slice(0, 90), when: fmt(new Date(), { weekday: 'long' }), title: meta.t, ph: PHASES[meta.ph] ? meta.ph : null })}<span class="tk-glint"></span></div>
+    <div class="tk-vt">${vtTicket({ to: (state && state.profile && state.profile.name) || 'You', from: name, plan: plan.slice(0, 90), when: fmt(new Date(), { weekday: 'long' }), title: meta.t, ph: Object.hasOwn(PHASES, meta.ph) ? meta.ph : null })}<span class="tk-glint"></span></div>
     ${from ? `<button class="tkb tkb-yes" data-action="openLove" data-id="${from.id}"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#fff')}<span class="tkb-t">${HEART('#fff')} Say yes with love</span></button>` : ''}
     <button class="tkb tkb-close" data-action="sigClose"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#e6809c', 1)}<span class="tkb-t">Close</span></button></div>`;
   I18N.tr(el); sigLayer().appendChild(el);
@@ -9708,6 +9716,9 @@ function viewPartners(id) {
     </section>
     <div class="ptp-see">${[['you', 'drop', 'Your phase'], ['you', 'bolt', 'Your energy'], ['them', 'heart', 'How to show up']].map(([c, ic, t]) => `<span class="${c}">${icon(ic, 18)}<b>${t}</b></span>`).join('')}</div>
 
+    ${(state.pairAsk || []).map(q => { const sn = inSnap(q.d); return sn ? `<div class="pt-ask">${ptAvatar({ ...sn, t: q.t || sn.t })}
+      <span class="pt-b"><b>${esc(sn.n)} wants to connect</b><small>Add only people you know. They will see your phase and energy.</small></span>
+      <span class="pt-ask-b"><button class="btn btn-dark" data-action="pairYes" data-fi="${esc(q.fi)}">Add</button><button class="btn btn-light" data-action="pairNo" data-fi="${esc(q.fi)}">Not now</button></span></div>` : ''; }).join('')}
     ${ps.length ? `${sectionTitle(`Your people · ${ps.length} of 4`)}
     ${ps.slice().sort((a, b) => !!b.pin - !!a.pin).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], zs = p.z ? Z.sunSign(+p.z.slice(0, 2), +p.z.slice(3)) : null;
       return `<div class="sy-row"><button class="card glass sy-card" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p, 'lg')}
@@ -12591,7 +12602,7 @@ const actions = {
     ui.arrive = true;
     let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
     state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
-    if (pend && pend.s && pend.c) state.partners = [{ ...pend, id: Date.now().toString(36), added: Date.now() }];
+    if (pend && pend.s && pend.c && pend.i) setTimeout(() => { askPair(pend.i, b64e(pend), pend.t); save(); }, 1500); // a link she opened before setup: she confirms first
     if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
     ui.scrollMem = {}; ui.navStack = []; save(); go('today'); render(); toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 400); // she lands at the very top of Today
     if (state.partners?.length) { M = model(); syncTo(state.partners[0]); startSignals(); }
@@ -13193,11 +13204,20 @@ const actions = {
   hbcTick: (d, el) => { actions.habitTick(d); const on = habitsDone(todayISO()).includes(d.id); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); el.innerHTML = `${icon('check', 16, 2.4)} ${on ? 'Done today' : 'Mark as done today'}`; if (on) setTimeout(() => wsClose(), 650); },
   hhOpen: d => { ui.hhOpen = ui.hhOpen === d.id ? null : d.id; hhRefresh() || render(); },
   addPartner: d => { const snap = inSnap(d.d); if (!snap) return; const ps = state.partners = state.partners || [];
-    const old = ps.find(x => x.n === snap.n);
-    if (old) { Object.assign(old, snap, { id: old.id, t: okPic(snap.t) || old.t, added: Date.now() }); save(); syncTo(old); toast(`${snap.n} updated`); return linkTo('partners/' + old.id); }
+    // the same person is the same inbox, never just the same name (security, 29 Nov 2026), and a link never moves a known person to another inbox
+    const old = snap.i ? ps.find(x => x.i === snap.i) : ps.find(x => !x.i && x.n === snap.n);
+    if (old) { const { i, ...rest } = snap; Object.assign(old, rest, { id: old.id, t: okPic(snap.t) || old.t, added: Date.now() }); save(); syncTo(old); toast(`${snap.n} updated`); return linkTo('partners/' + old.id); }
     if (ps.length >= 4) { toast('You can connect up to 4 people'); return linkTo('partners'); }
     ps.push({ ...snap, t: okPic(snap.t), id: Date.now().toString(36), added: Date.now() }); save(); startSignals(); syncTo(ps[ps.length - 1]).then(ok => toast(ok ? `${snap.n} added, and she now sees you too` : `${snap.n} added`)); linkTo('partners/' + ps[ps.length - 1].id); },
   openPartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (p) { const { id, ...snap } = p; location.hash = '#/with?d=' + b64e(snap); } },
+  pairYes: d => {
+    const q = (state.pairAsk || []).find(x => x.fi === d.fi), sn = q && inSnap(q.d); state.pairAsk = (state.pairAsk || []).filter(x => x.fi !== d.fi);
+    const ps = state.partners = state.partners || [];
+    if (sn && ps.length < 4 && !ps.some(x => x.i === q.fi)) { const p = { ...sn, i: q.fi, t: q.t || sn.t, id: Date.now().toString(36), added: Date.now() }; ps.push(p); M = model(); syncTo(p); startSignals(); toast(`${sn.n} is connected`); }
+    else if (sn && ps.length >= 4) toast('You’re connected with 4 people, the most Underskin keeps');
+    save(); render();
+  },
+  pairNo: d => { state.pairAsk = (state.pairAsk || []).filter(x => x.fi !== d.fi); save(); render(); },
   removePartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (!p || !confirm(`Remove ${p.n}?`)) return; state.partners = state.partners.filter(x => x.id !== d.id); save(); if (route().name === 'partners') go('partners'); else render(); },
   seasonView: d => { ui.seasonView = d.v; render(); },
   logBleed: () => { ui.showBleed = ui.logDate || todayISO(); render(); },
@@ -13576,12 +13596,13 @@ function trialKeep() {
   let u; try { u = UTSS; } catch { return; } // UTSS is declared further down; an early render must not trip on it
   if (!u || !state?.onboarded) return;
   u.trialDay({ day: state.trialStart || todayISO() }).then(r => {
-    const d = String(r?.day || '');
+    const d = String(r?.day || ''), sn = String(r?.seen || '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(sn) && sn !== ui.trialSeen) { ui.trialSeen = sn; render(); }
     if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!state.trialStart || d < state.trialStart)) { state.trialStart = d; save(true); render(); }
   }).catch(() => {});
 }
 function trialEnd() { return C.addDays(C.parseISO(trialStart()), TRIAL_DAYS); }
-function trialLeft() { return Math.max(0, C.diffDays(trialEnd(), C.startOfDay(new Date()))); }
+function trialLeft() { const t = C.startOfDay(new Date()), seen = ui.trialSeen && C.parseISO(ui.trialSeen); return Math.max(0, C.diffDays(trialEnd(), seen && seen > t ? seen : t)); } // a clock moved back counts from the latest day the Keychain saw
 const DEV_HOST = !NATIVE && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 function locked() {
   if (!state?.onboarded || state.paid) return false;

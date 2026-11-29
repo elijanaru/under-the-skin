@@ -99,7 +99,19 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
                 SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary)
             }
         }
-        call.resolve(["day": best])
+        // the latest day ever seen too, so moving the phone's clock back doesn't add free days
+        let sq: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "uts.trial", kSecAttrAccount as String: "lastDay"]
+        var sf: AnyObject?
+        var seen: String? = nil
+        if SecItemCopyMatching(sq.merging([kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]) { $1 } as CFDictionary, &sf) == errSecSuccess,
+           let d = sf as? Data, let v = String(data: d, encoding: .utf8), v.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil { seen = v }
+        let latest = seen.map { max($0, today) } ?? today
+        if latest != seen {
+            let data = Data(latest.utf8)
+            if seen == nil { SecItemAdd(sq.merging([kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]) { $1 } as CFDictionary, nil) }
+            else { SecItemUpdate(sq as CFDictionary, [kSecValueData as String: data] as CFDictionary) }
+        }
+        call.resolve(["day": best, "seen": latest])
     }
 
     // TestFlight and Xcode builds carry a sandbox receipt; App Store builds don't.
