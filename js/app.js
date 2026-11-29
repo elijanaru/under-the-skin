@@ -244,7 +244,7 @@ function statusbar() {
 }
 function topbar(title, { back } = {}) {
   const left = back
-    ? `<button class="icon-btn dark" data-action="back" aria-label="Back">${icon('chevL', 22)}</button>`
+    ? `<button class="icon-btn dark" data-action="back" aria-label="Back">${icon('back', 22)}</button>`
     : `<span class="tb-spacer"></span>`;
   return `<header class="topbar">${left}<div class="topbar-title">${title}</div>
     ${location.hash.startsWith('#/profile') ? '<span class="tb-spacer"></span>' : `<button class="icon-btn dark" data-action="nav" data-to="profile" aria-label="Menu">${icon('menu', 22)}</button>`}</header>`;
@@ -2119,7 +2119,7 @@ function viewOnboarding() {
   const anim = ui.onbAnim || ''; ui.onbAnim = '';
   const sk = s + (ui.onbWhere ? 'w' : '') + (ui.onbPreg ? 'p' : '') + (ui.onbLoss ? 'l' : '') + (ui.onbTry ? 't' : ''), still = (ui.onbStill || (!anim && ui.onbLast === sk)) ? 'still' : ''; ui.onbStill = false; ui.onbLast = sk;
   return `<div class="onb no-fig step-${s} ${s === 1 && ui.onbWhere ? 'where' : ''} ${anim} ${still}">${flash}
-    <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('chevL', 22)}</button>${dots}${sndBtn()}</div>
+    <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}${sndBtn()}</div>
     <div class="onb-body">${body}</div>
     <div class="onb-foot">
       <button class="pearl-btn wide" data-action="onbNext" ${s === 1 && !ui.onbWhere && !o.name.trim() ? 'disabled' : ''}><span>${s === 11 ? 'Open my app ✦' : s === 10 ? 'Start free until my period' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
@@ -3096,7 +3096,7 @@ function viewBrain(id) {
     ${isToday && acts.some(x => x.recs.some(r => r.cup)) ? `<button class="bx-gro" data-action="nav" data-to="grocery"><span class="emo" aria-hidden="true">🧺</span><span><b>Your teas are in your basket</b><small>Added to this week’s grocery list</small></span>${icon('chevR', 15)}</button>` : ''}` : ''}
     ${good.length ? `${sectionTitle('Going well')}<div class="bx-good">${good.map(g => `<div><b>🌟 ${g.t}</b>${g.p ? `<p>${g.p}</p>` : ''}</div>`).join('')}</div>` : ''}`;
   return `<section class="br-hero br2">
-    <div class="br2-top"><button class="spec-btn" data-action="back" aria-label="Back">${icon('chevL', 22)}</button>
+    <div class="br2-top"><button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>
     <button class="spec-btn br2-home" data-action="nav" data-to="today" aria-label="Home">${icon('home', 20)}</button></div>
     <div class="br2-card">
       <svg class="br2-pal" viewBox="0 0 160 140" aria-hidden="true">
@@ -4203,7 +4203,7 @@ function viewStar(k) {
   const chip = (g, n, v) => `<span class="zs-chip"><small>${n}</small><b>${g ? `${g} ` : ''}${v}</b></span>`;
   return `<div class="pad zs">
     <section class="zs-photo"><img src="${u || starPhoto('sky', 1100)}" alt="" decoding="async">
-      <button class="spec-btn" data-action="back" aria-label="Back">${icon('chevL', 22)}</button></section>
+      <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button></section>
     <div class="zs-head"><span class="zs-eye">${STAR_N[k] || 'Your stars'} · ${ph.name} phase</span><h1>${title}</h1>${k === 'moon' ? `<p>${Math.round(moon.illum * 100)}% lit tonight</p>` : ''}</div>
 
     ${S ? `<section class="zs-sign" style="--zc:${({ Fire: '#c2563a', Earth: '#5f7a34', Air: '#4a7ea8', Water: '#4a5aa0' })[S.el] || '#20301a'}">
@@ -4381,7 +4381,7 @@ function cosmicNight(cp, c) {
   const msg = top ? top.say : sc ? sc.el.say : `A day to move ${Z.SIGN_STYLE[mn.sign]}.`;
   const three = c ? `${sun.name} Sun · ${signOfK(c.planets[1].sign).name} Moon${c.asc ? ` · ${signOfK(c.asc.sign).name} rising` : ''}` : `${sun.name} Sun`;
   return `<section class="cn cn2">${skyDust()}
-    <div class="cn-top"><button class="cn-back" data-action="back" aria-label="Back">${icon('chevL', 20)}</button><span class="cn-pill">Cosmic rhythm</span><span class="cn-sp"></span></div>
+    <div class="cn-top"><button class="cn-back" data-action="back" aria-label="Back">${icon('back', 20)}</button><span class="cn-pill">Cosmic rhythm</span><span class="cn-sp"></span></div>
     ${opalStone(sunK)}
     <div class="cn-score ${sc ? sc.tone : ''}"><small>${sc ? 'Today’s sky for you' : 'Your sign'}</small>${sc ? `<b>${sc.s}</b><span>${sc.word}</span>` : `<h1>${sun.name}</h1>`}</div>
     <div class="cn-rings">
@@ -4444,7 +4444,7 @@ function viewCosmic() {
   const birthdayField = `<input class="field" type="date" data-input="profile.birthday" value="${state.profile.birthday || ''}" max="${todayISO()}">`;
   if (!cp) {
     return `<section class="cn">${skyDust()}
-      <div class="cn-top"><button class="cn-back" data-action="back" aria-label="Back">${icon('chevL', 20)}</button><span class="cn-pill">Cosmic rhythm</span><span class="cn-sp"></span></div>
+      <div class="cn-top"><button class="cn-back" data-action="back" aria-label="Back">${icon('back', 20)}</button><span class="cn-pill">Cosmic rhythm</span><span class="cn-sp"></span></div>
       <div class="cn-wheel">${particleWheel(null)}<div class="cn-core"><small>Your birth chart</small><b>Waiting for you</b></div></div>
       <div class="cn-name"><small>Your big three</small><h1>Your sky at birth</h1></div>
       <p class="cn-lead">Add your birthday and we draw your chart and link it to your cycle and the Moon.</p></section>
@@ -4716,7 +4716,7 @@ function moonPage(embed) {
     ? (nearNew ? 'The new moon is here. Name up to three things you want to grow this month.' : `The next new moon is ${mnDay(mn.nextNew)}. Write your intentions now or on the night.`)
     : (nearFull ? 'The full moon is here. Write what you are ready to let go of, then release it.' : `The next full moon is ${mnDay(mn.nextFull)}. Note what feels heavy so you can release it then.`);
   return `<section class="mn-hero ${embed ? 'emb' : ''}">${skyDust()}
-      ${embed ? '' : `<button class="spec-btn" data-action="back" aria-label="Back">${icon('chevL', 22)}</button>`}
+      ${embed ? '' : `<button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>`}
       <div class="mn-top"><small>The Moon tonight</small><b>${pg.theme}</b></div>
       <div class="mn-orb">${moonArt(mn.elong, 'mn-flat')}<canvas class="moon3d" data-e="${mn.elong.toFixed(1)}" aria-label="The Moon as it looks tonight, ${Math.round(mn.illum * 100)} percent lit. Drag to turn it."></canvas></div>
       <div class="mn-side l"><small>Moon day</small><b class="num">${Math.floor(mn.age) + 1}</b></div>
@@ -4767,7 +4767,7 @@ function moonPage(embed) {
 function cosmicHero(title, sub, extra = '') {
   return `<section class="mv2 cz-hero">
     <img class="mv2-bg" src="${starPhoto('sky', 1100)}" alt="" decoding="async"><span class="mv2-shade"></span>
-    <button class="spec-btn" data-action="back" aria-label="Back">${icon('chevL', 22)}</button>
+    <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>
     <div class="mv2-eyebrow">Your cosmic rhythm</div>
     <h1 class="rh2-h">${title}</h1>
     <p class="mv2-now">${sub}</p>${extra}
@@ -6656,12 +6656,12 @@ function liquidArt(glyph, han, sym) {
 function specHero({ photo, glyph, han, sym, eyebrow, name, label = 'Key ingredients', rows = [], lead, desc, more = '', extra = '', media = '', block = '', stack = false, max = 3 }) {
   const nm = `<div class="spec-name">${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${name}</h1></div>`;
   if (stack) return `<section class="spec stack"><div class="spec-media ${media ? 'm-art' : photo ? '' : 'liquid'}">${media || (photo ? `<img src="${photo}" alt="" onload="this.classList.add('in')" onerror="this.closest('.spec-media').classList.add('noimg')">` : liquidArt(glyph, han, sym))}
-    <button class="spec-btn" data-action="back" aria-label="Back">${icon('chevL', 22)}</button>${extra}</div>${nm}
+    <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>${extra}</div>${nm}
     <div class="spec-sheet"><div class="spec-k">${label}</div>
       ${block}${rows.slice(0, max).map(([t, v]) => `<div class="spec-row"><b>${t}</b>${v ? `<span>${v}</span>` : ''}</div>`).join('')}
       ${lead ? `<p class="spec-lead">${lead}</p>` : ''}${desc ? `<p class="spec-desc">${desc}</p>` : ''}${more ? `<details class="spec-more"><summary>Why it works ${icon('chevD', 14)}</summary><p>${more}</p></details>` : ''}</div></section>`;
   return `<section class="spec"><div class="spec-media ${media ? 'm3d' : photo ? '' : 'liquid'}">${media || (photo ? `<img src="${photo}" alt="" onload="this.classList.add('in')" onerror="this.closest('.spec-media').classList.add('noimg')">` : liquidArt(glyph, han, sym))}<span class="spec-shade"></span>
-    <button class="spec-btn" data-action="back" aria-label="Back">${icon('chevL', 22)}</button>${extra}
+    <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>${extra}
     <div class="spec-name">${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${name}</h1></div></div>
     <div class="spec-sheet"><span class="spec-handle"></span><div class="spec-k">${label}</div>
       ${block}${rows.slice(0, max).map(([t, v]) => `<div class="spec-row"><b>${t}</b>${v ? `<span>${v}</span>` : ''}</div>`).join('')}
@@ -8320,7 +8320,7 @@ function viewRhythm() {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches, i = D.list.indexOf(cur), nx = D.list[(i + 1) % D.list.length];
   return `<section class="rh3">
     <video class="rh3-vid" src="images/sun-moon.mp4" poster="images/sun-moon-poster.webp" muted loop playsinline ${still ? '' : 'autoplay'} preload="auto" aria-hidden="true"></video><span class="rh3-shade"></span>
-    <button class="spec-btn" data-action="back" aria-label="Back">${icon('chevL', 22)}</button>
+    <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>
     <div class="rh3-copy">
       <h1 class="rh3-h">Live with the <em>sun</em></h1>
       <p class="rh3-sub">Light sets your inner clock. Follow the sun, and your sleep, mood and hormones follow.</p>
@@ -11114,7 +11114,7 @@ function viewArticle(id) {
   const nexts = all.filter(x => x !== a && (!x.month || x.month <= m)), n = nexts.find(x => !(state.read || {})[x.id]) || nexts[(i) % nexts.length];
   const ph = a.phase ? PHASES[a.phase] : null;
   if (a.id === 'seed-cycling') return seedGuidePage(a, n);
-  return `<section class="art2-hero"><div class="art2-pic">${u ? `<img src="${u}" alt="">` : glowArt('wave', 4)}<button class="spec-btn" data-action="back" aria-label="Back">${icon('chevL', 22)}</button></div>
+  return `<section class="art2-hero"><div class="art2-pic">${u ? `<img src="${u}" alt="">` : glowArt('wave', 4)}<button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button></div>
     <div class="art2-h"><span class="art2-tag">${a.month ? `The Underskin letter · ${MONTHS[a.month - 1]}` : `${ph ? `<i style="background:${PH_HEX[a.phase]}"></i>${ph.name} phase · ` : ''}<b class="dotnum">${a.mins}</b> min read`}</span><h1>${a.title}</h1>${a.lead ? `<p>${a.lead}</p>` : ''}</div></section>
   <div class="pad article art2">
     ${a.keys ? `<section class="card art2-keys"><small class="art2-k">Key numbers</small>${a.keys.map(([b, t]) => `<div class="a2k"><span>${t}</span><b class="${/^[<>~±≈]?\s*\d/.test(b) ? 'dotnum' : ''}">${b}</b></div>`).join('')}</section>` : ''}
@@ -11533,7 +11533,7 @@ function himOnboarding(name) {
     ${Q.input ? `<input class="hob-in" id="hob-n" type="text" maxlength="24" autocomplete="given-name" placeholder="Your first name" value="${esc(a.n || '')}">
       <button class="hob-go" data-action="hobNext">Next ${icon('chevR', 16)}</button>`
     : `<div class="hob-o">${Q.o.map(([v, l]) => `<button class="${a[Q.k] === v ? 'on' : ''}" data-action="hobPick" data-k="${Q.k}" data-v="${v}">${l}</button>`).join('')}</div>`}
-    ${i > 0 ? `<button class="hob-back" data-action="hobBack">${icon('chevL', 14)} Back</button>` : ''}
+    ${i > 0 ? `<button class="hob-back" data-action="hobBack">${icon('back', 14)} Back</button>` : ''}
     <p class="hob-fine">Stays on this phone. It shapes your food, your plan and your game.</p></div></div>`;
 }
 const OAK_LV = [[0, 'Acorn', '🌰'], [60, 'Sprout', '🌱'], [150, 'Sapling', '🌿'], [300, 'Young oak', '🌳'], [520, 'Strong oak', '🌳'], [800, 'Mighty oak', '🏆']];
@@ -12156,7 +12156,7 @@ function viewWith(q) {
   const mine = state && state.onboarded && M?.stats?.periods?.length && snap.n === (state.profile.name || 'Her') && snap.s === C.iso(M.stats.periods[M.stats.periods.length - 1].start);
   const him = snap.w === 'm'; // a man only views her rhythm, he never tracks
   if (!(state && state.onboarded)) { try { localStorage.setItem(him ? 'uts.viewOnly' : 'uts.pendingPartner', q.get('d')); } catch {} }
-  const back = state && state.onboarded ? `<button class="pv-back" data-action="pvBack" aria-label="Back">${icon('chevL', 20)}</button>` : '';
+  const back = state && state.onboarded ? `<button class="pv-back" data-action="pvBack" aria-label="Back">${icon('back', 20)}</button>` : '';
   const seg = him ? `<div class="seg his-seg ${back ? 'with-back' : ''}">${[['her', `${name}'s rhythm`], ['read', 'Read'], ['his', 'My day']].map(([k, l]) => `<button class="${(ui.hisTab || 'her') === k ? 'on' : ''}" data-action="hisTab" data-v="${k}">${l}</button>`).join('')}</div>` : '';
   const herTab = !him || !ui.hisTab || ui.hisTab === 'her';
   if (him && !mine && !himP().at) return himOnboarding(name);
@@ -12214,7 +12214,7 @@ function viewGate() {
   const nm = esc(((ui.onb && ui.onb.name) || '').trim());
   const swirl = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
   return `<div class="onb no-fig gx gx2 ${anim}">${flash}
-    <div class="gx-nav"><button class="gx-ib" data-action="onbBack" aria-label="Back">${icon('chevL', 20)}</button>${sndBtn()}</div>
+    <div class="gx-nav"><button class="gx-ib" data-action="onbBack" aria-label="Back">${icon('back', 20)}</button>${sndBtn()}</div>
     <div class="ul3 ul4 gx2-body">
       <div class="ul4-stage gx2-stage">
         <svg class="ul4-sp" viewBox="0 0 360 250" aria-hidden="true">${o3Spark('#f1d58a', 40, 40, 0)}${o3Spark('#fff', 322, 30, 1.1)}${o3Spark('#c9d6a8', 330, 206, 2)}${o3Spark('#fff', 26, 196, 1.6)}<circle class="o3-sp" style="--d:.6s" cx="292" cy="232" r="2.4" fill="#fff"/><circle class="o3-sp" style="--d:1.8s" cx="70" cy="12" r="2" fill="#fff"/></svg>

@@ -56,6 +56,8 @@ const P = {
 const LOGO = '<path d="M12 3.5c2.2 2.7 2.2 6.6 0 9.8-2.2-3.2-2.2-7.1 0-9.8z"/><path d="M3.6 8.6c3.3.2 6 2.6 7.1 6.1-3.4-.2-6.2-2.4-7.1-6.1z"/><path d="M20.4 8.6c-3.3.2-6 2.6-7.1 6.1 3.4-.2 6.2-2.4 7.1-6.1z"/><circle cx="12" cy="18.2" r="2.3"/>';
 
 export function icon(name, size = 20, sw = 1.6) {
+  // Apple's own chevron.backward (exported from the system, 29 Nov 2026), so back buttons look native
+  if (name === 'back') return `<i class="ic sys-back" style="width:${size}px;height:${size}px" aria-hidden="true"></i>`;
   if (name === 'logo') return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="currentColor">${LOGO}</svg>`;
   return `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round">${P[name] || ''}</svg>`;
 }
