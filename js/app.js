@@ -13569,7 +13569,17 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 // Store apps: an in-app purchase (non-consumable, id below) through StoreKit 2 (UTSStore plugin in ios/App/App/SceneDelegate.swift).
 // Website: a payment link (PAY_LINK in js/config.js). On the local dev server the gate stays off (add ?paywall=1 to see it).
 const TRIAL_DAYS = 30, PRICE = '24.99', UNLOCK_ID = 'underskin_unlock';
-function trialStart() { if (!state.trialStart) { state.trialStart = todayISO(); save(true); } return state.trialStart; }
+// a start day after today (typed into the cloud copy or a moved clock) never adds free days (security, 29 Nov 2026)
+function trialStart() { const t = todayISO(); if (!state.trialStart || state.trialStart > t) { state.trialStart = t; save(true); trialKeep(); } return state.trialStart; }
+// on iPhone the first day also lives in the Keychain, so deleting and reinstalling the app can't start the 30 days again
+function trialKeep() {
+  let u; try { u = UTSS; } catch { return; } // UTSS is declared further down; an early render must not trip on it
+  if (!u || !state?.onboarded) return;
+  u.trialDay({ day: state.trialStart || todayISO() }).then(r => {
+    const d = String(r?.day || '');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!state.trialStart || d < state.trialStart)) { state.trialStart = d; save(true); render(); }
+  }).catch(() => {});
+}
 function trialEnd() { return C.addDays(C.parseISO(trialStart()), TRIAL_DAYS); }
 function trialLeft() { return Math.max(0, C.diffDays(trialEnd(), C.startOfDay(new Date()))); }
 const DEV_HOST = !NATIVE && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -13641,6 +13651,7 @@ if (UTSS) {
 }
 function checkOwned() {
   if (!UTSS) return;
+  trialKeep();
   UTSS.owned({ productId: UNLOCK_ID }).then(r => {
     if (!state?.onboarded || typeof r?.owned !== 'boolean') return;
     if (r.owned && !state.paid) { state.paid = { at: todayISO(), ref: String(r.transactionId || 'owned') }; save(true); render(); }

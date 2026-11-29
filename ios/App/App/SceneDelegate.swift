@@ -61,6 +61,7 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "redeemCode", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "trialDay", returnType: CAPPluginReturnPromise),
     ]
     private var updates: Task<Void, Never>?
 
@@ -74,6 +75,31 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
                 }
             }
         }
+    }
+
+    // The first day of her free month lives in the Keychain (security, 29 Nov 2026): it survives deleting and reinstalling
+    // the app and can't be edited like app storage, so the 30 days can't be started again. Only the earliest day ever
+    // seen is kept, and never a day after today.
+    @objc func trialDay(_ call: CAPPluginCall) {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "uts.trial", kSecAttrAccount as String: "firstDay"]
+        var found: AnyObject?
+        var kept: String? = nil
+        if SecItemCopyMatching(q.merging([kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]) { $1 } as CFDictionary, &found) == errSecSuccess,
+           let d = found as? Data, let v = String(data: d, encoding: .utf8), v.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil { kept = v }
+        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"
+        let today = f.string(from: Date())
+        var given = call.getString("day") ?? today
+        if given.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) == nil || given > today { given = today }
+        let best = kept.map { min($0, given) } ?? given
+        if best != kept {
+            let data = Data(best.utf8)
+            if kept == nil {
+                SecItemAdd(q.merging([kSecValueData as String: data, kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock]) { $1 } as CFDictionary, nil)
+            } else {
+                SecItemUpdate(q as CFDictionary, [kSecValueData as String: data] as CFDictionary)
+            }
+        }
+        call.resolve(["day": best])
     }
 
     // TestFlight and Xcode builds carry a sandbox receipt; App Store builds don't.
