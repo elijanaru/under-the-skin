@@ -123,6 +123,20 @@ private struct ModePill: View {
         .overlay(Capsule().stroke(accent(d.ph).opacity(0.28), lineWidth: 0.6))
     }
 }
+// when her next period comes ("Period in 16 days", "On your period · day 2"), in the same pearl pill (29 Nov 2026)
+private struct PeriodPill: View {
+    let d: UDay
+    var size: CGFloat = 12
+    var body: some View {
+        HStack(spacing: 5) {
+            Circle().fill(accent("menstrual")).frame(width: 6, height: 6)
+            Text(d.sub).font(.system(size: size, weight: .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.75)
+        }
+        .padding(.horizontal, 9).padding(.vertical, 4)
+        .background(Capsule().fill(Color.white.opacity(0.72)))
+        .overlay(Capsule().stroke(accent("menstrual").opacity(0.28), lineWidth: 0.6))
+    }
+}
 private struct Glass<C: View>: View {
     var pad: CGFloat = 11
     @ViewBuilder let content: C
@@ -144,23 +158,18 @@ private struct BigDay: View {
     }
 }
 
-private func sayLine(_ d: UDay) -> String {
-    guard let s = d.say, !s.isEmpty else { return d.sub }
-    return s.lowercased().hasPrefix(d.mode.lowercased()) ? d.sub : s
-}
-// small: only her day, her mode and one short line on how to be today
+// small (29 Nov 2026, her ask): lotus centred on top, then day, phase and when her next period comes, all centred
 private struct SmallView: View {
     let d: UDay
     var body: some View {
-        ZStack(alignment: .topTrailing) {
-            Lotus(w: 74).offset(x: 14, y: -6).opacity(0.95)
-            Sparkles(c: accent(d.ph), pts: [(0.62, 0.06, 7), (0.97, 0.42, 6), (0.5, 0.36, 5)])
-            VStack(alignment: .leading, spacing: 0) {
-                BigDay(d: d)
-                Spacer(minLength: 4)
-                ModePill(d: d, size: 11)
-                Text(sayLine(d)).font(.system(size: 12, weight: .regular)).foregroundColor(ink.opacity(0.78)).lineLimit(2).minimumScaleFactor(0.85).padding(.top, 5)
-            }.frame(maxWidth: .infinity, alignment: .leading)
+        ZStack {
+            Sparkles(c: accent(d.ph), pts: [(0.14, 0.12, 6), (0.88, 0.1, 7), (0.9, 0.5, 5)])
+            VStack(spacing: 1) {
+                Lotus(w: 56)
+                Text("\(d.n)").font(.system(size: 34, weight: .thin, design: .rounded)).monospacedDigit().foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.6)
+                Text("\(d.day) · \(d.phn)").font(.system(size: 12, weight: .medium)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.7)
+                PeriodPill(d: d, size: 11).padding(.top, 5)
+            }.multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 }
@@ -180,7 +189,7 @@ private struct MediumView: View {
             }.frame(width: 104)
             VStack(alignment: .leading, spacing: 5) {
                 Eyebrow(t: d.today)
-                ModePill(d: d, size: 11)
+                PeriodPill(d: d, size: 11)
                 Text(d.say ?? d.sub).font(.system(size: 15, weight: .medium)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75)
                 Text(d.tip).font(.system(size: 11, weight: .regular)).foregroundColor(ink.opacity(0.75)).lineLimit(2).minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
