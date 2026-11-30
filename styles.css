@@ -11190,7 +11190,11 @@ html .wk2-g svg { margin-top: 2px; flex: none; }
 html .eb-sym { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #fff; font: 600 22px/1 var(--font); letter-spacing: -.02em; color: #20301a; box-shadow: inset 0 0 0 1px rgba(32,48,26,.08); }
 html .eb-sym.han { font-family: 'Noto Serif SC', serif; font-weight: 600; }
 html .ebp-f .eb-sym { font-size: 24px; }
-html .cap-pill b.word { font-family: var(--font) !important; font-weight: 600 !important; letter-spacing: 0 !important; font-size: 17px !important; }
+/* 1 Dec 2026 (her ask): the words in the pills (Yes, No, Today, Pill) use the dotted pixel font like the numbers beside them.
+   Korean keeps its own font (the pixel font has no Korean letters) and Spanish runs a size smaller for the longer words. */
+html .cap-pill b.word { font-family: var(--dot) !important; font-weight: 900 !important; letter-spacing: 0 !important; font-size: 20px !important; }
+html[lang="es"] .cap-pill b.word { font-size: 16px !important; }
+html[lang="ko"] .cap-pill b.word { font-family: var(--font) !important; font-weight: 600 !important; font-size: 17px !important; }
 
 /* v889 Food plate: labels as small white tiles on the rim, sentence case, ink; the chosen one is a solid ink tile */
 html .plate3 .pll-hit { fill: #fff !important; stroke: rgba(32,48,26,.08); stroke-width: 1; filter: drop-shadow(0 3px 6px rgba(32,48,26,.16)); }
