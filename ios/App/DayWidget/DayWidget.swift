@@ -73,15 +73,64 @@ private extension View {
     }
 }
 
-// small sparkles drifting around the lotus, fixed positions so the widget never flickers
+// Pixel numbers (1 Dec 2026, her ask): the day count is drawn as a dot matrix, like the pixel numbers in the app.
+// Drawn here as little rounded squares, so the widget needs no font file.
+private let PIX: [[UInt8]] = [
+    [0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110], [0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
+    [0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111], [0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110],
+    [0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010], [0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110],
+    [0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110], [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000],
+    [0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110], [0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100]]
+private let PIX_HEART: [UInt8] = [0b0110110, 0b1111111, 0b1111111, 0b0111110, 0b0011100, 0b0001000]
+private struct PixelGlyph: Shape {
+    let rows: [UInt8]; let cols: Int; let dot: CGFloat; let gap: CGFloat; var round: CGFloat = 0.5 // 0.5 = round dots
+    func path(in r: CGRect) -> Path {
+        var p = Path(); let c = dot * round
+        for (y, row) in rows.enumerated() { for x in 0..<cols where row & (UInt8(1) << UInt8(cols - 1 - x)) != 0 {
+            p.addRoundedRect(in: CGRect(x: CGFloat(x) * (dot + gap), y: CGFloat(y) * (dot + gap), width: dot, height: dot), cornerSize: CGSize(width: c, height: c)) } }
+        return p
+    }
+}
+private struct PixelNumber: View {
+    let n: Int
+    var dot: CGFloat = 4.2
+    var color: Color = ink
+    var body: some View {
+        let ds = String(max(0, n)).compactMap { $0.wholeNumberValue }, gap = dot * 0.42, cell = dot + gap
+        HStack(spacing: cell * 1.15) {
+            ForEach(0..<ds.count, id: \.self) { i in
+                PixelGlyph(rows: PIX[ds[i]], cols: 5, dot: dot, gap: gap).fill(color).frame(width: cell * 5 - gap, height: cell * 7 - gap)
+            }
+        }.accessibilityElement().accessibilityLabel(Text("\(n)"))
+    }
+}
+private struct PixelHeart: View {
+    var dot: CGFloat = 1.6
+    var color: Color = Color(hex: 0xe6809c)
+    var body: some View { let gap = dot * 0.22; PixelGlyph(rows: PIX_HEART, cols: 7, dot: dot, gap: gap).fill(color).frame(width: (dot + gap) * 7 - gap, height: (dot + gap) * 6 - gap) }
+}
+// her day and phase in a soft pill tinted with her phase
+private struct PhasePill: View {
+    let d: UDay
+    var size: CGFloat = 11
+    var body: some View {
+        Text("\(d.day) · \(d.phn)").font(.system(size: size, weight: .semibold, design: .rounded)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.7)
+            .padding(.horizontal, 8).padding(.vertical, 3)
+            .background(Capsule().fill(accent(d.ph).opacity(0.13)))
+    }
+}
+
+// sparkles and tiny pixel hearts around the lotus, fixed positions so the widget never flickers
 private struct Sparkles: View {
     let c: Color
     let pts: [(CGFloat, CGFloat, CGFloat)]
     var body: some View {
         GeometryReader { g in
             ForEach(0..<pts.count, id: \.self) { i in
-                Image(systemName: "sparkle").font(.system(size: pts[i].2, weight: .light)).foregroundColor(c.opacity(0.55))
-                    .position(x: g.size.width * pts[i].0, y: g.size.height * pts[i].1)
+                Group {
+                    if i % 2 == 1 { PixelHeart(dot: pts[i].2 * 0.26).opacity(0.8) }
+                    else { Image(systemName: "sparkle").font(.system(size: pts[i].2, weight: .light)).foregroundColor(c.opacity(0.55)) }
+                }.position(x: g.size.width * pts[i].0, y: g.size.height * pts[i].1)
             }
         }.allowsHitTesting(false)
     }
@@ -89,7 +138,7 @@ private struct Sparkles: View {
 private struct Lotus: View {
     let w: CGFloat
     var body: some View {
-        Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w)
+        Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w, height: w * 1.02) // fixed size: a tight layout must not squeeze her lotus
             .shadow(color: Color(hex: 0xe6b1c4).opacity(0.55), radius: 8, y: 2)
     }
 }
@@ -107,7 +156,7 @@ private struct TeaCup: View {
 private func hasCup(_ d: UDay) -> Bool { if let c = d.cup { return UIImage(named: "cup-\(c)") != nil } else { return false } }
 private struct Eyebrow: View {
     let t: String
-    var body: some View { Text(t.uppercased()).font(.system(size: 10, weight: .medium)).tracking(1.2).foregroundColor(ink.opacity(0.5)).lineLimit(1) }
+    var body: some View { Text(t.uppercased()).font(.system(size: 10, weight: .medium, design: .rounded)).tracking(1.2).foregroundColor(ink.opacity(0.5)).lineLimit(1) }
 }
 // the pearl glass pill with her mode: Slow down, Build, Push, Steady...
 private struct ModePill: View {
@@ -116,7 +165,7 @@ private struct ModePill: View {
     var body: some View {
         HStack(spacing: 5) {
             Circle().fill(accent(d.ph)).frame(width: 6, height: 6)
-            Text(d.mode).font(.system(size: size, weight: .semibold)).foregroundColor(ink).lineLimit(1)
+            Text(d.mode).font(.system(size: size, weight: .semibold, design: .rounded)).foregroundColor(ink).lineLimit(1)
         }
         .padding(.horizontal, 9).padding(.vertical, 4)
         .background(Capsule().fill(Color.white.opacity(0.72)))
@@ -130,7 +179,7 @@ private struct PeriodPill: View {
     var body: some View {
         HStack(spacing: 5) {
             Circle().fill(accent("menstrual")).frame(width: 6, height: 6)
-            Text(d.sub).font(.system(size: size, weight: .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.75)
+            Text(d.sub).font(.system(size: size, weight: .semibold, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.75)
         }
         .padding(.horizontal, 9).padding(.vertical, 4)
         .background(Capsule().fill(Color.white.opacity(0.72)))
@@ -152,8 +201,8 @@ private struct BigDay: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Eyebrow(t: d.day)
-            Text("\(d.n)").font(.system(size: size, weight: .thin, design: .rounded)).monospacedDigit().foregroundColor(ink).minimumScaleFactor(0.6).lineLimit(1)
-            Text(d.phn).font(.system(size: 13, weight: .medium)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.8)
+            PixelNumber(n: d.n, dot: size / 10)
+            Text(d.phn).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.8)
         }
     }
 }
@@ -164,11 +213,11 @@ private struct SmallView: View {
     var body: some View {
         ZStack {
             Sparkles(c: accent(d.ph), pts: [(0.14, 0.12, 6), (0.88, 0.1, 7), (0.9, 0.5, 5)])
-            VStack(spacing: 1) {
-                Lotus(w: 56)
-                Text("\(d.n)").font(.system(size: 34, weight: .thin, design: .rounded)).monospacedDigit().foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.6)
-                Text("\(d.day) · \(d.phn)").font(.system(size: 12, weight: .medium)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.7)
-                PeriodPill(d: d, size: 11).padding(.top, 5)
+            VStack(spacing: 0) {
+                Lotus(w: 46)
+                PixelNumber(n: d.n, dot: 3.2).padding(.top, 4).padding(.bottom, 5)
+                PhasePill(d: d, size: 11)
+                PeriodPill(d: d, size: 10.5).padding(.top, 4)
             }.multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
@@ -180,18 +229,18 @@ private struct MediumView: View {
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             ZStack {
-                Sparkles(c: accent(d.ph), pts: [(0.12, 0.1, 6), (0.9, 0.2, 7), (0.85, 0.9, 5)])
-                VStack(spacing: 2) {
-                    Lotus(w: 92)
-                    Text("\(d.n)").font(.system(size: 36, weight: .thin, design: .rounded)).monospacedDigit().foregroundColor(ink).lineLimit(1)
-                    Text("\(d.day) · \(d.phn)").font(.system(size: 11, weight: .medium)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.7)
+                Sparkles(c: accent(d.ph), pts: [(0.1, 0.1, 6), (0.92, 0.2, 7), (0.06, 0.6, 5)])
+                VStack(spacing: 0) {
+                    Lotus(w: 58)
+                    PixelNumber(n: d.n, dot: 3.5).padding(.top, 4).padding(.bottom, 6)
+                    PhasePill(d: d, size: 10.5)
                 }
             }.frame(width: 104)
             VStack(alignment: .leading, spacing: 5) {
                 Eyebrow(t: d.today)
                 PeriodPill(d: d, size: 11)
-                Text(d.say ?? d.sub).font(.system(size: 15, weight: .medium)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75)
-                Text(d.tip).font(.system(size: 11, weight: .regular)).foregroundColor(ink.opacity(0.75)).lineLimit(2).minimumScaleFactor(0.85)
+                Text(d.say ?? d.sub).font(.system(size: 15, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75)
+                Text(d.tip).font(.system(size: 11, weight: .regular, design: .rounded)).foregroundColor(ink.opacity(0.75)).lineLimit(2).minimumScaleFactor(0.85)
                 Spacer(minLength: 0)
             }.frame(maxWidth: .infinity, alignment: .leading)
             if hasCup(d) {
@@ -199,7 +248,7 @@ private struct MediumView: View {
                 VStack(spacing: 4) {
                     Spacer(minLength: 0)
                     TeaCup(cup: d.cup, size: 74)
-                    Text(d.teaN ?? "").font(.system(size: 12, weight: .medium)).foregroundColor(ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                    Text(d.teaN ?? "").font(.system(size: 12, weight: .medium, design: .rounded)).foregroundColor(ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
                     Spacer(minLength: 0)
                 }.frame(width: 82)
             }
@@ -213,22 +262,21 @@ private struct LargeView: View {
     let now: UNow?
     var body: some View {
         ZStack(alignment: .top) {
-            Sparkles(c: accent(d.ph), pts: [(0.12, 0.05, 8), (0.88, 0.04, 6), (0.22, 0.2, 5), (0.8, 0.19, 7)])
+            Sparkles(c: accent(d.ph), pts: [(0.12, 0.05, 8), (0.88, 0.05, 6), (0.2, 0.2, 5), (0.93, 0.17, 5)])
             VStack(spacing: 7) {
                 VStack(spacing: 0) {
-                    Lotus(w: 100)
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Text(d.day).font(.system(size: 15, weight: .light)).foregroundColor(ink.opacity(0.7))
-                        Text("\(d.n)").font(.system(size: 34, weight: .thin, design: .rounded)).monospacedDigit().foregroundColor(ink)
-                        Text("· \(d.phn)").font(.system(size: 15, weight: .medium)).foregroundColor(accent(d.ph))
-                    }.lineLimit(1).minimumScaleFactor(0.7)
-                    Text(d.sub).font(.system(size: 11, weight: .regular)).foregroundColor(ink.opacity(0.6)).lineLimit(1)
+                    Lotus(w: 46)
+                    HStack(alignment: .center, spacing: 8) {
+                        PixelNumber(n: d.n, dot: 3.3)
+                        PhasePill(d: d, size: 12)
+                    }.padding(.top, 4).padding(.bottom, 4)
+                    Text(d.sub).font(.system(size: 11, weight: .regular, design: .rounded)).foregroundColor(ink.opacity(0.6)).lineLimit(1)
                 }
                 Glass {
                     VStack(alignment: .leading, spacing: 4) {
                         HStack { Eyebrow(t: d.today); Spacer(minLength: 0); ModePill(d: d, size: 11) }
-                        Text(d.say ?? d.sub).font(.system(size: 15, weight: .medium)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(d.work ?? d.tip).font(.system(size: 12, weight: .regular)).foregroundColor(ink.opacity(0.75)).lineLimit(2).minimumScaleFactor(0.85)
+                        Text(d.say ?? d.sub).font(.system(size: 15, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(d.work ?? d.tip).font(.system(size: 12, weight: .regular, design: .rounded)).foregroundColor(ink.opacity(0.75)).lineLimit(2).minimumScaleFactor(0.85)
                     }
                 }
                 HStack(spacing: 8) {
@@ -237,10 +285,10 @@ private struct LargeView: View {
                             VStack(alignment: .leading, spacing: 3) {
                                 Eyebrow(t: now?.feelT ?? "How you feel")
                                 if let f = now?.feel, !f.isEmpty {
-                                    Text(f).font(.system(size: 13, weight: .medium)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.8)
+                                    Text(f).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.8)
                                 } else {
-                                    Text(now?.ask ?? "How do you feel today?").font(.system(size: 13, weight: .medium)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.8)
-                                    Text(now?.check ?? "Tap to check in").font(.system(size: 10, weight: .regular)).foregroundColor(accent(d.ph)).lineLimit(1)
+                                    Text(now?.ask ?? "How do you feel today?").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.8)
+                                    Text(now?.check ?? "Tap to check in").font(.system(size: 10, weight: .regular, design: .rounded)).foregroundColor(accent(d.ph)).lineLimit(1)
                                 }
                             }
                         }
@@ -250,12 +298,12 @@ private struct LargeView: View {
                             if hasCup(d) {
                                 VStack(spacing: 2) {
                                     TeaCup(cup: d.cup, size: 72)
-                                    Text(d.teaN ?? "").font(.system(size: 13, weight: .medium)).foregroundColor(ink).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.7)
+                                    Text(d.teaN ?? "").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(ink).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.7)
                                 }.frame(maxWidth: .infinity)
                             } else {
                                 VStack(alignment: .leading, spacing: 3) {
-                                    Text(d.tea ?? "").font(.system(size: 13, weight: .medium)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.75)
-                                    Text(d.teaWhy ?? "").font(.system(size: 10, weight: .regular)).foregroundColor(ink.opacity(0.65)).lineLimit(2).minimumScaleFactor(0.85)
+                                    Text(d.tea ?? "").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.75)
+                                    Text(d.teaWhy ?? "").font(.system(size: 10, weight: .regular, design: .rounded)).foregroundColor(ink.opacity(0.65)).lineLimit(2).minimumScaleFactor(0.85)
                                 }
                             }
                         }
@@ -265,7 +313,7 @@ private struct LargeView: View {
                     VStack(alignment: .leading, spacing: 3) {
                         Eyebrow(t: now?.headsT ?? "Heads-up")
                         ForEach(0..<min(al.count, 2), id: \.self) { i in
-                            Text(al[i]).font(.system(size: 12, weight: .regular)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(al[i]).font(.system(size: 12, weight: .regular, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
                 } else if let mv = d.move, let ez = d.ease {
@@ -273,11 +321,11 @@ private struct LargeView: View {
                     HStack(alignment: .top, spacing: 8) {
                         VStack(alignment: .leading, spacing: 2) {
                             Eyebrow(t: d.moveT ?? "Move")
-                            Text(mv).font(.system(size: 12, weight: .medium)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(mv).font(.system(size: 12, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         VStack(alignment: .leading, spacing: 2) {
                             Eyebrow(t: d.easeT ?? "Go easy on")
-                            Text(ez).font(.system(size: 12, weight: .medium)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
+                            Text(ez).font(.system(size: 12, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
                         }.frame(maxWidth: .infinity, alignment: .leading)
                     }.padding(.horizontal, 6)
                 }
@@ -319,7 +367,7 @@ struct DayWidgetView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Lotus(w: 70)
                     Spacer(minLength: 0)
-                    Text(e.empty).font(.system(size: 14, weight: .medium)).foregroundColor(ink).lineLimit(3)
+                    Text(e.empty).font(.system(size: 14, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(3)
                 }.frame(maxWidth: .infinity, alignment: .leading).widgetBack(Mist(ph: "luteal"))
             }
         }
