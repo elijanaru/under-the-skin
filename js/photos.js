@@ -132,11 +132,6 @@ export const RECIPE_PHOTOS = {
   "by": "Laura Ohlman",
   "page": "https://unsplash.com/photos/a-bowl-of-food-y_7KLDoPlAc"
  },
- "bacon-dates": {
-  "src": "https://images.unsplash.com/photo-1769255484408-3ffada29d567",
-  "by": "Naveena V",
-  "page": "https://unsplash.com/photos/Hw-SDXYhMQ0"
- },
  "burger-bowl": {
   "src": "https://images.unsplash.com/photo-1607532941433-304659e8198a",
   "by": "Tania Melnyczuk",

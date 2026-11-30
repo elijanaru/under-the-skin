@@ -265,13 +265,6 @@ export const RECIPES = [
     micro: [["Zinc", 11, "mg"], ["Vitamin B12", 6.3, "µg"], ["Iron", 5, "mg"], ["Selenium", 45, "µg"], ["Potassium", 1200, "mg"], ["Calcium", 170, "mg"]],
   },
   {
-    id: 'bacon-dates', name: "Bacon-Wrapped Dates with Raw Cheese", phases: ["luteal", "menstrual"], time: 50, kcal: 290, serves: 5, protein: 11, meal: 'Snack', warm: true, source: 'Ash Eats', url: 'https://ash-eats.com/bacon-wrapped-dates-stuffed-with-raw-cheese/',
-    nutrients: ["Potassium", "Calcium", "Magnesium"],
-    ingredients: ["10 Medjool dates", "10 slices bacon", "80 g raw cheese (a soft goat cheese melts out less)", "Optional: 10 toothpicks"],
-    steps: [["Heat", "Heat the oven to 200°C."], ["Pit", "Slit each date along one side, just enough to pull out the stone."], ["Stuff", "Cut the cheese into small sticks and stuff each date as full as you can: some melts out as it bakes."], ["Wrap", "Wrap each date in a whole slice of bacon and pin it with a toothpick if you like. Space them 1 cm apart on a tray."], ["Bake", "Bake for 20 minutes, flip each one, then bake 15 to 20 minutes more until the bacon is as crisp as you like. Cool for 10 minutes: the cheese is very hot."]],
-    micro: [["Potassium", 560, "mg"], ["Calcium", 155, "mg"], ["Magnesium", 42, "mg"], ["Copper", 0.3, "mg"], ["Selenium", 10, "µg"], ["Fibre", 5, "g"]],
-  },
-  {
     id: 'red-lentil-dal', name: "Red Lentil & Spinach Dal", phases: ["menstrual", "luteal"], time: 30, kcal: 600, serves: 2, protein: 25, meal: 'Dinner', warm: true,
     nutrients: ["Iron", "Folate", "Magnesium"],
     ingredients: ["160 g red lentils, rinsed", "1 tbsp coconut oil or olive oil", "1 onion, finely chopped", "2 garlic cloves, grated", "1 thumb fresh ginger, grated", "1 tsp ground cumin", "1 tsp ground turmeric", "½ tsp sea salt", "200 ml coconut milk", "500 ml water or vegetable broth", "2 big handfuls spinach (60 g)", "Juice of ½ lemon", "1 small handful coriander, chopped", "2 tbsp pumpkin seeds"],
