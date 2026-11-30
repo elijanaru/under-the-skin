@@ -9577,7 +9577,7 @@ async function handleSignal(m) {
   const at = (m.time || Date.now() / 1000) * 1000;
   Object.entries(it).forEach(([k, n]) => (state.sigLog = state.sigLog || []).unshift({ k, n, f: d.f, at, pid: from?.id })); state.sigLog = state.sigLog.slice(0, 30); save();
   if (d.k === 'date' && d.x) showTicket(d.f, from, d.x, d); else showLetter(it, d.f, from, d);
-  if (document.hidden && 'Notification' in window && Notification.permission === 'granted') navigator.serviceWorker?.ready.then(r => r.showNotification(`💌 ${d.f}`, { body: `${d.f} sent you a secret message`, icon: 'icons/icon-192.png', tag: 'sig-' + m.id })).catch(() => {});
+  if (document.hidden && 'Notification' in window && Notification.permission === 'granted') navigator.serviceWorker?.ready.then(r => r.showNotification(`💌 ${d.f}`, { body: `${d.f} sent you a secret message`, icon: 'icons/icon-192.png', tag: 'sig-' + (from?.id || 'new') })).catch(() => {});
 }
 // Love from her people (26 Nov 2026, her ask): a secret-message envelope asks "Want to open it?", Yes opens everything
 // they sent as crayon stickers (love tapped 3 times = 3 hearts). It lives on its own layer next to the app, so a redraw never
@@ -9586,7 +9586,33 @@ const SIG_Q = [];
 const sigLayer = () => $app.parentElement || document.body;
 const mailSave = () => { if (!state) return; state.mailbox = SIG_Q.map(([it, f, pid, meta]) => [it, f, pid, { t: okPic(meta?.t) }]).slice(-12); save(); };
 function showSignal(sig, name, from, x, meta) { if (sig.k === 'date' && x) return showTicket(name, from, x, meta); showLetter({ [sig.k]: 1 }, name, from, meta); }
-function showLetter(it, name, from, meta) { SIG_Q.push([it, name, from?.id, meta]); mailSave(); afterSplash(sigNext); }
+// Love on repeat (1 Dec 2026, her ask): a letter opens once. More from the same person slips into their envelope while it still
+// waits, and once she has read it, the same stickers again within 10 minutes only float by as hearts.
+const SIG_SEEN = {}, sigKey = (pid, name) => pid || 'n:' + String(name || '').toLowerCase();
+const sigSaw = (key, it) => { const s = SIG_SEEN[key], fresh = s && Date.now() - s.at < 6e5; SIG_SEEN[key] = { at: Date.now(), k: { ...(fresh ? s.k : {}), ...it } }; };
+function showLetter(it, name, from, meta) {
+  const key = sigKey(from?.id, name), old = Object.keys(it), n = Object.values(it).reduce((a, b) => a + (+b || 1), 0);
+  const q = SIG_Q.find(e => sigKey(e[2], e[1]) === key), pop = q && q === SIG_Q[0] && document.querySelector('.sig-pop.ltp[data-q]');
+  if (pop && (pop.classList.contains('opening') || pop.classList.contains('opened'))) { // she is reading their letter right now
+    if (old.every(k => q[0][k])) { sigSaw(key, it); return loveRain(n, name); }
+  } else if (q) { // their envelope still waits: this joins it
+    for (const [k, v] of Object.entries(it)) q[0][k] = Math.min(16, (q[0][k] || 0) + (+v || 1));
+    if (okPic(meta?.t)) q[3] = { ...q[3], t: meta.t };
+    mailSave();
+    if (pop) { pop.querySelector('.ltp-stk')?.insertAdjacentHTML('afterend', ltStickers(q[0])); pop.querySelector('.ltp-stk')?.remove(); const h = pop.querySelector('.ltp-open h1'); if (h) { h.innerHTML = ltHead(q[0], q[1]); I18N.tr(h); } }
+    return;
+  } else { const s = SIG_SEEN[key]; if (s && Date.now() - s.at < 6e5 && old.every(k => s.k[k])) { sigSaw(key, it); return afterSplash(() => loveRain(n, name)); } }
+  SIG_Q.push([it, name, from?.id, meta]); mailSave(); afterSplash(sigNext);
+}
+// hearts only: they drift up over whatever she is doing and are gone in a few seconds, nothing to tap
+function loveRain(n, name) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return toast(`💗 ${name}`);
+  if (document.querySelectorAll('.love-rain').length >= 3) return;
+  const el = document.createElement('div'); el.className = 'love-rain'; el.setAttribute('aria-hidden', 'true');
+  const N = Math.min(26, 9 + n * 3), cols = ['#ef8fb4', '#ff6f91', '#fff', '#f6b5cb'];
+  el.innerHTML = Array.from({ length: N }, (_, i) => `<i style="--x:${(4 + (i * 37) % 92)}%;--s:${16 + (i * 7) % 20}px;--d:${((i * .13) % 1.3).toFixed(2)}s;--t:${(2.5 + (i % 5) * .28).toFixed(2)}s;--dx:${(i * 53) % 90 - 45}px;--r:${(i * 29) % 40 - 20}deg">${HEART(cols[i % cols.length])}</i>`).join('');
+  sigLayer().appendChild(el); buzz?.('tick'); setTimeout(() => el.remove(), 5200);
+}
 function sigNext() {
   if (!SIG_Q.length || ui.mailSnooze || document.querySelector('.sig-pop') || ui.loveFor) return;
   const [it, name, pid, meta] = SIG_Q[0];
@@ -9594,7 +9620,7 @@ function sigNext() {
 }
 function sigDone(next = true, keep = false) {
   const p = document.querySelector('.sig-pop'); if (!p) return;
-  if (p.dataset.q && !keep) { SIG_Q.shift(); mailSave(); }
+  if (p.dataset.q && !keep) { const e = SIG_Q.shift(); if (e && p.classList.contains('opened')) sigSaw(sigKey(e[2], e[1]), e[0]); mailSave(); }
   p.classList.add('out'); setTimeout(() => p.remove(), 420);
   if (next && SIG_Q.length) setTimeout(sigNext, 700);
 }
@@ -9634,6 +9660,7 @@ function ltOpen(el) {
   const pop = el.closest('.sig-pop'); if (!pop || pop.classList.contains('opened')) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   pop.classList.add('opening');
+  if (pop.dataset.q && SIG_Q[0]) sigSaw(sigKey(SIG_Q[0][2], SIG_Q[0][1]), SIG_Q[0][0]);
   setTimeout(() => {
     pop.classList.add('opened'); pop.querySelector('.ltp-ask').hidden = true; pop.querySelector('.ltp-open').hidden = false;
     buzz?.('success');

@@ -18231,14 +18231,15 @@ html .grq-village .sy-rel-e { background: #e9f0d8; }
 .ltp-spk i { position: absolute; width: var(--z); height: var(--z); animation: sgpTwinkle 2.8s ease-in-out infinite; animation-delay: var(--d); }
 .ltp-spk svg { width: 100%; height: 100%; display: block; }
 .ltp-in { position: relative; width: 100%; max-width: 340px; text-align: center; color: #2b2622; }
-.ltp-h { margin: 0 0 26px; font: 700 26px/1.5 Kalam, var(--font); color: #2b2622; text-wrap: balance; }
-.ltp-h u { text-decoration: underline 3px #6fa8dc; text-underline-offset: 7px; text-decoration-skip-ink: none; }
-.ltp-h mark { background: #ef8fb4; color: #fff; padding: 0 6px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+/* 1 Dec 2026 (her ask): the letter headlines use the app's dotted pixel font, not the handwriting one */
+.ltp-h { margin: 0 0 26px; font: 900 21px/1.7 var(--dot); letter-spacing: .01em; color: #2b2622; text-wrap: balance; }
+.ltp-h u { white-space: nowrap; text-decoration: underline 3px #6fa8dc; text-underline-offset: 7px; text-decoration-skip-ink: none; }
+.ltp-h mark { background: #ef8fb4; color: #fff; padding: 1px 9px 2px; border-radius: 8px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .ltp-env { position: relative; display: block; margin: 0 auto; width: 220px; border: 0; background: none; padding: 0; cursor: pointer; animation: ltpBob 3.6s ease-in-out infinite; }
 .ltp-env > img { display: block; width: 100%; filter: drop-shadow(0 12px 14px rgba(120,70,90,.18)); animation: ltpWiggle 3.2s ease-in-out infinite 1s; }
 .ltp-av { position: absolute; right: -8px; bottom: -10px; width: 50px; height: 50px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 3px #fff, 0 0 0 5px #2b2622; transform: rotate(6deg); }
 .ltp-av img { width: 100%; height: 100%; object-fit: cover; }
-.ltp-av b { font: 700 22px Kalam, var(--font); color: #e07a98; }
+.ltp-av b { font: 900 22px var(--dot); color: #e07a98; }
 .ltp-from { margin: 20px 0 22px; font: 400 15px var(--font); color: #5f5254; }
 .ltp-from b { font-weight: 500; color: #2b2622; }
 .ltp-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
@@ -18254,12 +18255,12 @@ html .grq-village .sy-rel-e { background: #e9f0d8; }
 .ltp-open { animation: sgpIn .4s ease both; }
 .ltp-stk { position: relative; width: 100%; max-width: 320px; margin: 0 auto 6px; }
 .ltp-stk img { position: absolute; width: var(--sz); height: var(--sz); object-fit: contain; transform: translate(-50%, -50%) rotate(var(--r)); filter: drop-shadow(0 6px 8px rgba(120,70,90,.16)); animation: ltpStk .6s cubic-bezier(.3,1.6,.5,1) both; animation-delay: var(--d); }
-.ltp-open h1 { margin: 4px 0 12px; font: 700 26px/1.25 Kalam, var(--font); letter-spacing: 0; color: #2b2622; text-wrap: balance; overflow-wrap: anywhere; }
+.ltp-open h1 { margin: 4px 0 12px; font: 900 23px/1.4 var(--dot); letter-spacing: .01em; color: #2b2622; text-wrap: balance; overflow-wrap: anywhere; }
 .ltp-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0 0 24px; }
 .ltp-c { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; padding: 4px 12px 4px 5px; border-radius: 99px; background: #fff; border: 1.5px dashed rgba(43,38,34,.28); font: 400 13px/1.2 var(--font); color: #2b2622; }
 .ltp-c img { width: 26px; height: 26px; object-fit: contain; flex: none; }
-.ltp-c b { font: 700 15px/1 Kalam, var(--font); color: #d4567f; }
-.lv-in.ltp-link h1 { font: 700 26px/1.25 Kalam, var(--font); }
+.ltp-c b { font: 900 15px/1 var(--dot); color: #d4567f; }
+.lv-in.ltp-link h1 { font: 900 23px/1.4 var(--dot); letter-spacing: .01em; }
 @keyframes ltpBob { 50% { transform: translateY(-7px); } }
 @keyframes ltpWiggle { 0%, 70%, 100% { transform: rotate(0); } 76% { transform: rotate(-5deg); } 84% { transform: rotate(4deg); } 92% { transform: rotate(-2deg); } }
 @keyframes ltpNudge { 0%, 80%, 100% { transform: none; } 88% { transform: scale(1.07) rotate(-2deg); } }
@@ -18267,6 +18268,13 @@ html .grq-village .sy-rel-e { background: #e9f0d8; }
 @keyframes ltpStk { from { opacity: 0; transform: translate(-50%, -10%) rotate(0deg) scale(.2); } }
 html[lang="ko"] .ltp-h, html[lang="ko"] .ltp-open h1, html[lang="ko"] .lt-send { font-family: 'Gaegu', 'Jua', cursive; word-break: keep-all; }
 html[lang="ko"] .ltp-h { font-size: 28px; }
+html[lang="ko"] .ltp-h, html[lang="ko"] .ltp-open h1 { font-weight: 700; letter-spacing: 0; }
+/* love on repeat: hearts drift up over the page, above an open letter, and never take a tap */
+.love-rain { position: absolute; inset: 0; z-index: 96; pointer-events: none; overflow: hidden; }
+.love-rain i { position: absolute; left: var(--x); bottom: -52px; width: var(--s); height: var(--s); opacity: 0; animation: loveRain var(--t) cubic-bezier(.3,.55,.45,1) var(--d) both; filter: drop-shadow(0 4px 8px rgba(224,90,130,.3)); }
+.love-rain i svg { display: block; width: 100%; height: 100%; }
+@keyframes loveRain { 0% { transform: translate(0, 0) scale(.5) rotate(var(--r)); opacity: 0; } 12% { opacity: 1; } 72% { opacity: 1; } 100% { transform: translate(var(--dx), -112vh) scale(1.08) rotate(calc(var(--r) * -1)); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .love-rain { display: none; } }
 
 /* Hey, you're offline (28 Nov 2026, Underskin look): a frosted pearl-blush glass note with a thin willow cloud, Outfit type, white pill */
 .off-note { position: absolute; z-index: 95; left: 16px; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 56px); animation: offIn .7s cubic-bezier(.2,.8,.2,1) both; }
