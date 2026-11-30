@@ -17602,7 +17602,8 @@ html .sfc-i em { display: grid; place-items: center; height: 118px; font-size: 6
 .bzl-n { position: relative; z-index: 1; font: 500 15.5px/1.2 Outfit, sans-serif; }
 .bzl-w { position: relative; z-index: 1; font: 400 12.5px/1.3 Outfit, sans-serif; color: #4b5a40; }
 .bzl-m { position: absolute; top: 14px; right: 14px; z-index: 1; padding: 4px 9px; border-radius: 99px; background: rgba(255,255,255,.85); font: 400 11.5px Outfit, sans-serif; color: #4b5a40; }
-.bzl-m b { font-size: 13px; color: #20301a; margin-right: 1px; }
+.bzl-m { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 9px; }
+.bzl-m b { font: 900 17px/18px var(--dot); letter-spacing: .02em; color: #20301a; margin: 0; }
 .bzl-r.rec { box-shadow: 0 0 0 2px hsl(calc(var(--hb) + 330 * var(--hk)) calc(55% * var(--hs)) 62%), 0 12px 28px rgba(48,64,35,.12); }
 .bzl-rec { position: absolute; left: 14px; bottom: auto; top: -1px; z-index: 1; padding: 3px 10px 4px; border-radius: 0 0 12px 12px; font: 500 10.5px Outfit, sans-serif; font-style: normal; color: #fff; background: hsl(calc(var(--hb) + 330 * var(--hk)) calc(55% * var(--hs)) 46%); }
 .bzl-r.rec .bzl-g { margin-top: 12px; }
