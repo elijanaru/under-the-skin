@@ -4,7 +4,8 @@
 // It also flags long dashes and, in Korean, 당신 (sounds stiff and foreign; she asked for natural, warm Korean).
 const fs = require('fs'), path = require('path');
 const DIR = path.join(__dirname, 'i18n'), OUT = path.join(DIR, 'out');
-const keys = JSON.parse(fs.readFileSync(path.join(DIR, 'keys.json'), 'utf8'));
+// keys.json (the main crawl) plus every keys-*.json (extra passes, e.g. keys-phases.json: all four phases and every diet)
+const keys = [...new Set(fs.readdirSync(DIR).filter(f => f === 'keys.json' || /^keys-.+\.json$/.test(f)).flatMap(f => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'))))];
 const marks = s => (s.match(/<\/?[tx]\d+\/?>|\{\d+\}/g) || []).sort().join(' ');
 for (const lang of ['es', 'ko']) {
   const dict = {}, bad = [];
@@ -20,7 +21,9 @@ for (const lang of ['es', 'ko']) {
       dict[k] = v;
     }
   }
-  const missing = keys.filter(k => !(k in dict));
+  // like the app (i18n.js look): a key without capitals also finds its entry through the lower-cased dictionary (dish names)
+  const lc = new Set(Object.keys(dict).map(k => k.toLowerCase()));
+  const missing = keys.filter(k => !(k in dict) && !(!/[A-Z]/.test(k) && lc.has(k)));
   fs.writeFileSync(old, `// ${lang === 'es' ? 'Spanish' : 'Korean'} dictionary: English sentence → translation. Built by scripts/i18n-build.cjs, do not edit by hand.\nexport default ${JSON.stringify(dict, null, 0).replace(/","/g, '",\n"')};\n`);
   fs.writeFileSync(path.join(DIR, `${lang}-rejected.json`), JSON.stringify(bad, null, 1));
   fs.writeFileSync(path.join(DIR, `${lang}-missing.json`), JSON.stringify(missing, null, 1));

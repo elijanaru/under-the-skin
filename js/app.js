@@ -7538,7 +7538,7 @@ function teaPage(info, w) {
   const fit = /matcha/i.test(td[1]) ? 0.92 : /green tea/i.test(td[1]) ? 1.1 : 1.3;
   const [why, safe] = TEA_WHY[w] || [td[2], ''];
   return `<div class="ul3 ul4 tpx">
-    <header class="tpx-top"><small>Your tea today</small><h1>${a}${a && b ? ' &amp;' : ''} <em>${b}${swirl}</em></h1><p>${td[2]}</p></header>
+    <header class="tpx-top"><small>Your tea today</small><h1>${a}${a && b && (td[1].includes(' & ') || td[1].split(' ').length > 2) ? ' &amp;' : ''} <em>${b}${swirl}</em></h1><p>${td[2]}</p></header>
     <div class="ul4-stage tpx-stage">
       <svg class="ul4-sp" viewBox="0 0 360 356" aria-hidden="true">${o3Spark('#f1d58a', 26, 40, 0)}${o3Spark('#fff', 334, 30, 1.1)}${o3Spark('#c9d6a8', 344, 250, 2)}${o3Spark('#f6c6d4', 14, 236, 1.6)}</svg>
       <svg class="tpx-lines" viewBox="0 0 100 356" preserveAspectRatio="none" aria-hidden="true">${does.map((t, i) => { const [x, y, ex, ey] = TPX_POS[i]; return `<path pathLength="1" style="--i:${i}" d="M${x} ${y} L${ex} ${ey}"/>`; }).join('')}</svg>
@@ -10995,6 +10995,9 @@ function dietProse(t) {
 // one sentence: as written, with safe swaps, or with the foods she doesn't eat taken out of its list
 // ("Zinc and iron from red meat, liver and seeds" → "Zinc and iron from seeds"); '' when nothing sensible is left
 function dietSentence(x, d) {
+  // a caution is never rewritten (1 Dec 2026): "heart medicine" and "liver problems" are not foods, and for a vegan the food filter
+  // turned "kidney problems, or if you take antibiotics or heart medicine" into "kidney problems or or if you take antibiotics"
+  if (/\b(doctors?|pharmacist|midwife|medicines?|medication|antibiotics|blood thinners|pregnan\w*|breastfeeding)\b/i.test(x)) return x;
   if (lineFits(x, d)) return x;
   const sw = swapText(x, d); if (lineFits(sw, d)) return sw;
   const end = (sw.match(/[.!?]+$/) || [''])[0], body = sw.slice(0, sw.length - end.length);
