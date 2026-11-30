@@ -12479,7 +12479,7 @@ function termsSheet() {
 // Legal details for the Impressum (§ 5 DDG) and the copyright line. Fill in owner and address before the App Store release.
 const LEGAL = { owner: 'Elija Naruseviciute', address: ['c/o Anilcan Karaaslan', 'Junkerstraße 83', '52064 Aachen', 'Germany'], email: LEGAL_EMAIL, vat: '' };
 function legalFoot() { const o = LEGAL.owner || 'Underskin';
-  return `<p class="fine legal-foot">© ${new Date().getFullYear()} ${esc(o)}. underskin™, Under the Skin™ and the swirl logo are trademarks of ${esc(o)}. <a href="#/imprint">Imprint</a> · <a href="#/privacy">Privacy &amp; terms</a></p>`; }
+  return `<p class="fine legal-foot">© ${new Date().getFullYear()} ${esc(o)}. underskin™, Under the Skin™ and the lotus logo are trademarks of ${esc(o)}. <a href="#/imprint">Imprint</a> · <a href="#/privacy">Privacy &amp; terms</a></p>`; }
 function viewImprint() {
   return `${topbar('Imprint', { back: true })}
   <div class="pad article imprint">
@@ -12489,7 +12489,7 @@ function viewImprint() {
     <p><b>Contact</b><br>${LEGAL.email ? `Email: <a href="mailto:${LEGAL.email}">${esc(LEGAL.email)}</a>` : 'Email to follow'}</p>
     ${LEGAL.vat ? `<p><b>VAT ID</b><br>${esc(LEGAL.vat)}</p>` : ''}
     <p><b>Responsible for the content</b><br>${LEGAL.owner ? esc(LEGAL.owner) : 'Name to follow'}, address as above.</p>
-    <p><b>Trademarks and copyright</b><br>underskin™, Under the Skin™ and the swirl logo are trademarks of ${esc(LEGAL.owner || 'the makers of Underskin')}. All texts, letters, recipes, illustrations, photos, animations and the design of this app are protected by copyright. Copying, republishing or selling them needs written permission.</p>
+    <p><b>Trademarks and copyright</b><br>underskin™, Under the Skin™ and the lotus logo are trademarks of ${esc(LEGAL.owner || 'the makers of Underskin')}. All texts, letters, recipes, illustrations, photos, animations and the design of this app are protected by copyright. Copying, republishing or selling them needs written permission.</p>
     <p><b>Not medical advice</b><br>Underskin gives general wellbeing information. It is not a medical device, not a contraceptive, and does not diagnose or treat any condition.</p>
     <p><b>Online dispute resolution</b><br>We are neither obliged nor willing to take part in dispute resolution proceedings before a consumer arbitration board.</p>
     ${legalFoot()}
