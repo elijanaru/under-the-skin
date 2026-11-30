@@ -8381,16 +8381,20 @@ img[src$="read-lilies.webp"] { object-fit: contain !important; object-position: 
 
 /* Today › Explore: round photo bubbles in a 2-3-2 honeycomb (from the user's bubble reference); a coloured rim glows softly inside each, the name sits on the photo, and the bubbles float very slowly */
 /* Explore: her painted orbs, whole and frameless, in an aligned two-column grid; the name sits below in a white pill with a colour dot */
-.xp3 { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 12px; margin: 14px 0 30px; }
+/* 1 Dec 2026: two truly equal columns. Plain 1fr let the longest label (Balance hormones) widen its column, so the left orbs
+   were 144 px and the right ones 120 px, and the labels sat at different heights. */
+.xp3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; margin: 14px 0 30px; }
 .xb { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .xb:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .xb-o { position: relative; width: min(152px, 84%); aspect-ratio: 1; animation: xbFloat 7s ease-in-out infinite; transition: transform .45s cubic-bezier(.2,.8,.2,1); }
 .xb:last-child:nth-child(odd) .xb-o { width: min(152px, calc(42% - 6px)); }
 .xb-o img, .xb-o video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 18px color-mix(in srgb, var(--glow) 45%, transparent)) drop-shadow(0 14px 16px rgba(60,40,50,.12)); }
-.xb-t { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; padding: 10px 17px 10px 14px; border-radius: 999px;
+.xb-t { display: inline-flex; align-items: center; justify-content: center; gap: 7px; max-width: 100%; white-space: nowrap; padding: 10px 14px 10px 12px; border-radius: 999px;
   background: rgba(255,255,255,.9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #20301a; font: 500 15px/1 Outfit, sans-serif; letter-spacing: .005em;
   box-shadow: 0 0 0 1px rgba(32,48,26,.07), 0 8px 18px -10px rgba(32,48,26,.4); transition: transform .45s cubic-bezier(.2,.8,.2,1); }
 .xb-t::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--dot); flex: none; }
+/* Spanish labels are longer (Equilibrar hormonas): they may wrap onto two lines instead of pushing the column wider */
+html[lang="es"] .xb-t { white-space: normal; text-align: center; font-size: 14px; line-height: 1.15; border-radius: 20px; }
 .xb:active .xb-o { transform: scale(.95); }
 .xb:active .xb-t { transform: scale(.97); }
 @keyframes xbFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
