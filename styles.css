@@ -18778,4 +18778,4 @@ html .lgi .slp-i .emo { display: inline; margin: 0; font-size: 17px; }
 .sh-hold .fine { margin: 10px 0 0; }
 /* 1 Dec 2026 (her ask): the day count on Today is in the dotted pixel font, like the numbers in the pills under it */
 html .stage-day { font-family: var(--dot); font-weight: 900; letter-spacing: 0; }
-html .stage-day small { font-family: var(--dot); font-weight: 900; font-size: 27px; margin-right: -12px; } /* the pixel font's space is wide */
+html .stage-day small { font-family: var(--dot); font-weight: 900; font-size: 33px; margin-right: -10px; } /* the pixel font's space is wide */
