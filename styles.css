@@ -18776,3 +18776,6 @@ html .lgi .slp-i .emo { display: inline; margin: 0; font-size: 17px; }
 .sh-off { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: .5px solid rgba(48,64,35,.22); background: rgba(255,255,255,.8); color: #20301a; font: 500 13px Outfit, sans-serif; cursor: pointer; }
 .sh-off:active { transform: scale(.96); }
 .sh-hold .fine { margin: 10px 0 0; }
+/* 1 Dec 2026 (her ask): the day count on Today is in the dotted pixel font, like the numbers in the pills under it */
+html .stage-day { font-family: var(--dot); font-weight: 900; letter-spacing: 0; }
+html .stage-day small { font-family: var(--dot); font-weight: 900; font-size: 27px; margin-right: -12px; } /* the pixel font's space is wide */
