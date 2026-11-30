@@ -43,6 +43,16 @@ const ui = {
   logDate: null, onbStep: 0, onb: { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] },
   timer: null, checked: {}, hidden: {}, lastRoute: '',
 };
+// back from Apple/Google on the website with her onboarding answers still waiting: she returns to the last page
+try {
+  const d = JSON.parse(sessionStorage.getItem('uts.onbDraft') || 'null'); sessionStorage.removeItem('uts.onbDraft');
+  if (d && typeof d === 'object' && !Array.isArray(d) && typeof d.name === 'string' && !(state && state.onboarded)) {
+    const plain = v => typeof v === 'string' && /^[\w .:+-]{0,40}$/.test(v), keep = { name: d.name.slice(0, 60) };
+    for (const [k, v] of Object.entries(d)) { if (k === 'name' || !/^[a-zA-Z0-9]{1,16}$/.test(k) || k === 'photo' || k === 'thumb') continue;
+      if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v)) || plain(v) || (Array.isArray(v) && v.length <= 20 && v.every(plain))) keep[k] = v; }
+    ui.onb = { ...ui.onb, ...keep }; ui.onbStep = 12;
+  }
+} catch {}
 
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
 function save(quiet) {
@@ -65,41 +75,66 @@ async function cloudSync() {
   const u = A.currentUser(); if (!u || sync.busy) return;
   sync.busy = true;
   const wasOn = !!state?.onboarded;
+  let changed = false; // declared out here: the lines after the try read it (inside the try it was out of reach and every sync ended in an error)
   try {
-    const remote = await A.pull(), r = remote?.data;
+    const remote = await A.pull(), r = remote?.data; ui.cloudRead = u.id;
     const linked = state?.account === u.id, other = state?.account && !linked; // other = this phone belonged to another login
-    let take = false, changed = false;
+    let take = false, mine = null, pushBack = false;
     // a brand-new account on a phone that holds someone else's data: keep a backup, start clean
-    if (other && !r?.onboarded) { try { localStorage.setItem(KEY + '.backup', JSON.stringify(state)); } catch {} state = null; changed = true; }
+    if (other && !r?.onboarded) { try { localStorage.setItem(KEY + '.backup', JSON.stringify(state)); } catch {} state = null; ui.onbStep = 0; changed = true; }
     if (r?.onboarded) {
       if (!state?.onboarded) take = true;
       else if (other) { try { localStorage.setItem(KEY + '.backup', JSON.stringify(state)); } catch {} take = true; }
+      // set up on this phone seconds ago, before her account could be read (offline or slow): the cycle her account already holds wins, never a mix
+      else if (!linked && state.fresh) { try { localStorage.setItem(KEY + '.backup', JSON.stringify(state)); } catch {} take = true; mine = state; } // what she did herself since then is kept (below)
       else if (!linked) { state = mergeStates(state, r); changed = true; }
       else if ((remote.updated_at || 0) > (state.updatedAt || 0)) take = true;
-      if (take) { const off = [...new Set([...(state?.linkOff || []), ...(r.linkOff || [])])].slice(-60); state = r; if (off.length) { state.linkOff = off; state.links = (state.links || []).filter(x => !off.includes(x.id)); } changed = true; } // a link switched off here stays off
+      if (take) { const off = [...new Set([...(state?.linkOff || []), ...(r.linkOff || [])])].slice(-60); state = r; if (off.length) { state.linkOff = off; state.links = (state.links || []).filter(x => !off.includes(x.id)); }
+        if (mine) { // her own days (anything that differs from what setup filled in) and the people, events and favourites she added meanwhile
+          const seed = mine.fresh && typeof mine.fresh === 'object' && !Array.isArray(mine.fresh) ? mine.fresh : {}, m = mergeStates(mine, r);
+          const days = Object.fromEntries(Object.entries(mine.logs || {}).filter(([d, v]) => v && JSON.stringify(v) !== JSON.stringify(seed[d])));
+          state.logs = { ...state.logs, ...days }; for (const k of ['aura', 'events', 'partners', 'links', 'favorites']) state[k] = m[k];
+          if (off.length) state.links = (state.links || []).filter(x => !off.includes(x.id));
+          state.updatedAt = Date.now(); pushBack = true; }
+        changed = true; } // a link switched off here stays off
     }
     if (state?.onboarded) {
       const firstLink = !linked && !take;
-      state.account = u.id; state.consentAt = state.consentAt || +lsGet('uts.consentAt') || Date.now();
+      state.account = u.id; delete state.fresh; state.consentAt = state.consentAt || +lsGet('uts.consentAt') || Date.now();
       if (firstLink) state.updatedAt = Date.now();
       save(true);
-      if (!take && (firstLink || !remote || (state.updatedAt || 0) > (remote.updated_at || 0))) await A.push(state);
+      if (pushBack || (!take && (firstLink || !remote || (state.updatedAt || 0) > (remote.updated_at || 0)))) await A.push(state);
     }
     sync.at = Date.now(); sync.err = '';
   } catch (e) { sync.err = e.message || 'Could not sync'; }
   sync.busy = false;
   if (changed) checkOwned(); // a cloud copy never unlocks the App Store app on its own
   M = state?.onboarded ? model() : M;
-  if (!wasOn && state?.onboarded) { ui.arrive = true; go('today'); }
+  if (!wasOn && state?.onboarded && changed) { ui.arrive = true; go('today'); } // only when this sync itself brought her cycle (not when she finished setup while it was still reading)
   // only redraw when the data changed (or on the account page): a redraw mid-typing would close the keyboard
-  if (changed || !wasOn !== !state?.onboarded || route().name === 'account') render();
+  if (changed || route().name === 'account') render();
 }
 function o_ok() { return ui.onb.noPeriod || /^\d{4}-\d\d-\d\d$/.test(ui.onb.last || ''); }
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 A.onUser((u, ev) => {
   if (ev === 'PASSWORD_RECOVERY') { ui.acRecover = true; go('account'); }
-  // signed in but no cycle set up yet (new account): skip the welcome and go straight to setting it up
-  if (u && !(state && state.onboarded)) { ui.onbStep = Math.max(ui.onbStep, 1); ui.onbGateDone = true; cloudSync().then(() => { if (!(state && state.onboarded) && route().name === 'account' && !ui.acRecover) go('today'); }); return; }
+  // signed in but no cycle on this phone yet. The sign-up screen is the last onboarding page (30 Nov 2026, her ask), so:
+  // an account that already holds a cycle brings it back; a new account is filled with the answers she just gave;
+  // and if she signed in early (from "I already have an account"), she skips the welcome and sets up her cycle.
+  if (u && !(state && state.onboarded)) {
+    ui.onbStep = Math.max(ui.onbStep, 1);
+    if (ui.onbLink) return; ui.onbLink = true; // one sign-in, one first sync: a second event must not start the app before the cloud copy is read
+    if (ui.onbStep === 12 && route().name !== 'account') render();
+    const first = (async () => { while (sync.busy) await new Promise(r => setTimeout(r, 150)); await cloudSync(); })().catch(() => {});
+    // a stalled connection never holds her on "Opening your app…": after 8 seconds she goes on, and a late answer is still handled safely (state.fresh)
+    Promise.race([first, new Promise(r => setTimeout(r, 8000))]).then(() => {
+      ui.onbLink = false;
+      if (state && state.onboarded) return; // her account already held her cycle: cloudSync opened it
+      if (ui.onbStep === 12 && A.currentUser()) { onbFinish(); cloudSync(); return; }
+      if (route().name === 'account' && !ui.acRecover) go('today'); else render();
+    });
+    return;
+  }
   if (u) { if (ev === 'SIGNED_IN' && route().name === 'account' && !ui.acToastDone) { ui.acToastDone = true; toast('Signed in: your data is saved'); } cloudSync(); } else render(); });
 A.boot();
 
@@ -425,7 +460,7 @@ function checkinTip(info) {
 const TIPREG = {};
 const isSaved = id => (state.savedTips || []).some(x => x.id === id);
 function regTip(id, t, d, to) { if (d) TIPREG[id] = { id, t, a: d[0], s: [d[1], d[2]], w: d[3], to }; return id; }
-const saveBtn = (id, cls = '') => `<button class="sv-btn ${cls} ${isSaved(id) ? 'on' : ''}" data-action="saveTip" data-id="${id}" aria-pressed="${isSaved(id)}" aria-label="${isSaved(id) ? 'Saved' : 'Save this tip'}">${icon('save', 17, 1.8)}</button>`;
+const saveBtn = (id, cls = '') => `<button class="sv-btn ${cls} ${isSaved(id) ? 'on' : ''}" data-action="saveTip" data-id="${esc(id)}" aria-pressed="${isSaved(id)}" aria-label="${isSaved(id) ? 'Saved' : 'Save this tip'}">${icon('save', 17, 1.8)}</button>`;
 const doSteps = d => `<span class="dos"><span class="dos-w">${icon('clock', 12)} ${d[3]}</span><b>${d[0]}</b><ol><li>${d[1]}</li><li>${d[2]}</li></ol></span>`;
 // 'Your tip today' on Today is parked for Underskin v2 (her call, 21 Nov 2026): flip to true to bring it back
 const V2_TIP_TODAY = false;
@@ -778,10 +813,10 @@ function viewSaved() {
   return `${topbar('Saved tips', { back: true })}
   <div class="pad sv">
     ${L.length ? `<p class="sv-lead">${L.length} ${L.length === 1 ? 'tip' : 'tips'} you can use any day. Tap the bookmark to remove one.</p>` + L.slice().reverse().map(x => `<section class="card sv-c">
-      <div class="sv-h"><span class="sv-t">${x.t}</span>${saveBtn(x.id)}</div>
-      <b class="sv-a">${x.a}</b>
-      <ol class="sv-s">${x.s.map((st, i) => `<li><span>${i + 1}</span>${st}</li>`).join('')}</ol>
-      <div class="sv-f"><span class="dos-w">${icon('clock', 12)} ${x.w}</span>${x.to ? `<button class="link" data-action="nav" data-to="${x.to}">Why it helps ${icon('chevR', 12)}</button>` : ''}</div>
+      <div class="sv-h"><span class="sv-t">${esc(x.t)}</span>${saveBtn(x.id)}</div>
+      <b class="sv-a">${esc(x.a)}</b>
+      <ol class="sv-s">${(Array.isArray(x.s) ? x.s : []).map((st, i) => `<li><span>${i + 1}</span>${esc(st)}</li>`).join('')}</ol>
+      <div class="sv-f"><span class="dos-w">${icon('clock', 12)} ${esc(x.w)}</span>${x.to ? `<button class="link" data-action="nav" data-to="${esc(x.to)}">Why it helps ${icon('chevR', 12)}</button>` : ''}</div>
     </section>`).join('') : `<section class="sv-hero">
       <span class="sv-mark" aria-hidden="true"><i></i><i></i><i>${icon('save', 26, 1.6)}</i></span>
       <h2>Keep what works for you</h2>
@@ -2026,6 +2061,7 @@ function onbCycleRing(L, P) {
     </svg></div>`;
 }
 function viewOnboarding() {
+  if (ui.onbStep === 12 && !ui.onbLink && !gateNext()) ui.onbStep = 11; // already signed in and nothing to wait for: the last question page opens her app
   const s = ui.onbStep, o = ui.onb;
   const dots = `<div class="onb-dots">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => `<i class="${i < s ? 'on' : i === s ? 'now' : ''}"></i>`).join('')}</div>`;
   if (s === 0) {
@@ -2061,20 +2097,20 @@ function viewOnboarding() {
       <div class="bw-flash"></div>
     </div>`;
   }
-  if (s === 1 && !ui.onbGateDone && !A.currentUser() && A.configured()) return viewGate(); // no sign-up screen until accounts are switched on
+  if (s === 12) return viewGate(); // the sign-up screen is the last page (only when accounts are switched on and she isn't signed in yet)
   const bd = o.birthday ? (() => { const [y, m, d] = o.birthday.split('-').map(Number); const sign = Z.sunSign(m, d), moon = Z.moonPhase(new Date(y, m - 1, d, 12)), cz = Z.chineseZodiac(y, m, d); return { sign, moon, cz }; })() : null;
   const body = {
     1: ui.onbWhere ? `<div class="gxw-flag" aria-hidden="true">${flagOf(o.country || myCountry())}</div><h2 class="onb-title">Where do <span>you live?</span></h2>
         <p class="gx-sub">So your food, daylight and sun fit your place.</p>
         <div class="gxw-why">${[['leaf', 't2', 'Season foods'], ['sun', 't4', 'Sunrise & sunset'], ['spark', 't1', 'UV for vitamin D']].map(([ic, t, l]) => `<span><i class="gx-fi ${t}">${icon(ic, 18, 1.8)}</i>${l}</span>`).join('')}</div>
-        ${countryPicker('onb', o.country || myCountry(), 'cp-onb')}` : `<div class="onb-avatar">${o.photo ? `<img src="${o.photo}" alt="">` : AVATAR_SVG}</div><h2 class="onb-title">What should we <span>call you?</span></h2>
+        ${countryPicker('onb', o.country || myCountry(), 'cp-onb')}` : `<div class="onb-avatar">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : AVATAR_SVG}</div><h2 class="onb-title">What should we <span>call you?</span></h2>
         <input class="field big-in" data-input="onb.name" placeholder="Your first name" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
         <p class="onb-greet ${o.name.trim() ? 'on' : ''}">Nice to meet you, <b>${esc(o.name.trim())}</b> ✦</p>
         ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}"><i aria-hidden="true">${o.age16 ? icon('check', 14, 2.8) : ''}</i>I’m 16 or older</button>
         <button class="link onb-young" data-action="onbYoung">I’m younger than 16</button>`) : ''}`,
     2: `<h2 class="onb-title">Add a <span>profile picture</span></h2>
         <p class="gx-sub">It greets you on your home screen. Optional.</p>
-        <label class="gxp ${o.photo ? 'has' : ''}"><span class="gxp-ring"><span class="gxp-img">${o.photo ? `<img src="${o.photo}" alt="Your photo">` : AVATAR_SVG}</span></span>
+        <label class="gxp ${o.photo ? 'has' : ''}"><span class="gxp-ring"><span class="gxp-img">${o.photo ? `<img src="${esc(o.photo)}" alt="Your photo">` : AVATAR_SVG}</span></span>
           <span class="gxp-cam">${o.photo ? icon('check', 18, 2.6) : GX_IC.cam}</span><input type="file" accept="image/*" data-photo="onb" hidden></label>
         <p class="gxp-name">${esc(o.name.trim() || 'You')}</p>
         <label class="gxp-btn">${o.photo && !o.photo.startsWith('images/pets/') ? 'Choose another photo' : 'Choose a photo'}<input type="file" accept="image/*" data-photo="onb" hidden></label>
@@ -2123,12 +2159,15 @@ function viewOnboarding() {
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}${sndBtn()}</div>
     <div class="onb-body">${body}</div>
     <div class="onb-foot">
-      <button class="pearl-btn wide" data-action="onbNext" ${s === 1 && !ui.onbWhere && !o.name.trim() ? 'disabled' : ''}><span>${s === 11 ? 'Open my app ✦' : s === 10 ? 'Start free until my period' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
+      <button class="pearl-btn wide" data-action="onbNext" ${s === 1 && !ui.onbWhere && !o.name.trim() ? 'disabled' : ''}><span>${s === 11 ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start free until my period' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : ''}
       ${s < 10 ? '<button class="onb-skip" data-action="onbSkip">Skip setup</button>' : ''}
+      ${s === 1 && !ui.onbWhere && gateNext() ? '<button class="onb-skip onb-have" data-action="nav" data-to="account">I already have an account</button>' : ''}
     </div>
   </div>`;
 }
+// the sign-up screen follows the last question, unless accounts are off or she is already signed in
+const gateNext = () => A.configured() && !A.currentUser();
 // ---------- Pregnancy history: asked once in onboarding (optional), editable in Profile ----------
 const PREG = [['never', '🌱', 'Never', ''], ['kids', '👶', 'Yes, I have children', 'One or more births'],
   ['loss', '🌷', 'Yes, without a birth', 'A miscarriage, an ectopic or an ended pregnancy'], ['skip', 'lock', 'I’d rather not say', 'Skip this']];
@@ -2155,7 +2194,7 @@ function pregPicker(src, scope) {
       <div class="pg-hug"><span aria-hidden="true">🌷</span><div><b>We’re so sorry.</b><small>Thank you for trusting us.</small><em>${GX_IC.lock} This stays private</em></div></div>
       <small class="pg-q">When was it?</small>
       <div class="pg-two">${LOSS_TILE.map(([k, e, t]) => `<button class="pg-tile wide ${lw === k ? 'on' : ''}" data-action="pregSet" data-f="lwhen" data-v="${k}" data-scope="${scope}" aria-pressed="${lw === k}"><span aria-hidden="true">${e}</span><b>${t}</b></button>`).join('')}</div>
-      ${lw === 'recent' ? `<label class="pg-date"><span>The day, if you like</span><input class="field" type="date" data-input="${scope}.lossAt" value="${src.lossAt || ''}" max="${todayISO()}"></label>` : ''}
+      ${lw === 'recent' ? `<label class="pg-date"><span>The day, if you like</span><input class="field" type="date" data-input="${scope}.lossAt" value="${esc(src.lossAt || '')}" max="${todayISO()}"></label>` : ''}
       <small class="pg-q">How many times?</small>
       <div class="pg-dots">${LOSS_N.filter(x => x[0] !== 'skip').map(([k], i) => `<button class="pg-dot ${src.lossN === k ? 'on' : ''}" data-action="pregSet" data-f="ln" data-v="${k}" data-scope="${scope}" aria-pressed="${src.lossN === k}" aria-label="${LOSS_N[i][1]}"><b class="dotnum">${k === '3' ? '3+' : k}</b></button>`).join('')}<button class="pg-dot skip ${src.lossN === 'skip' ? 'on' : ''}" data-action="pregSet" data-f="ln" data-v="skip" data-scope="${scope}" aria-pressed="${src.lossN === 'skip'}">Rather not say</button></div>
       ${scope === 'profile' ? `<button class="pg-go" data-action="nav" data-to="loss"><span><b>Your recovery guide</b><small>${lossCare(src) ? 'Recovery mode is on' : 'Body, feelings and trying again'}</small></span>${icon('chevR', 15)}</button>` : ''}</div>` : ''}
@@ -2163,7 +2202,7 @@ function pregPicker(src, scope) {
 }
 function stepper(field, val, scope, big) {
   return `<div class="stepper ${big ? 'big' : ''}"><button data-action="step" data-field="${field}" data-d="-1" data-scope="${scope}">−</button>
-    <span class="num">${val}</span><button data-action="step" data-field="${field}" data-d="1" data-scope="${scope}">+</button></div>`;
+    <span class="num">${esc(val)}</span><button data-action="step" data-field="${field}" data-d="1" data-scope="${scope}">+</button></div>`;
 }
 
 // a soft, filled blood drop with a highlight for iron and period reminders
@@ -2202,7 +2241,7 @@ function viewToday() {
   const alWhen = d => d === 0 ? '<span class="al2-w now">Today</span>' : `<span class="al2-w"><b class="dotnum">${d}</b><small>${d === 1 ? 'day' : 'days'}</small></span>`;
   const alerts = due.filter(x => !/^(phase-|rh-|letter-)/.test(x.id) && !(x.id === 'late' && !hormonalBC(state.profile.bc))).map(x => `<div class="al2-r"><span class="al2-e emo" aria-hidden="true">${AL_EMO[x.icon] || '🔔'}</span>
       <span class="al2-t" ${x.act ? `data-action="${x.act}" role="button"` : x.to ? `data-action="nav" data-to="${x.to}" role="button"` : ''}><b>${esc(x.title)}</b><small>${esc(x.body)}</small></span>
-      <button class="bn-x" data-action="dismissRem" data-id="${x.id}" aria-label="Dismiss">${icon('close', 14)}</button></div>`);
+      <button class="bn-x" data-action="dismissRem" data-id="${esc(x.id)}" aria-label="Dismiss">${icon('close', 14)}</button></div>`);
   // the important tips from today's check-in sit here too, warnings first (28 Nov 2026)
   alerts.unshift(...brainTips());
   if (info.late && !hormonalBC(state.profile.bc)) alerts.unshift(`<button class="al2-r" data-action="lateSheet"><span class="al2-e emo" aria-hidden="true">🩸</span><span class="al2-t"><b>Period late?</b><small>${plural(info.late, 'day')} past ${M.stats.learning ? 'day 28' : `your usual ${info.L}`} · why, and what helps</small></span>${icon('chevR', 15)}</button>`);
@@ -2210,7 +2249,7 @@ function viewToday() {
     ? `<button class="al2-r" data-action="nav" data-to="pill"><span class="al2-e emo" aria-hidden="true">💊</span><span class="al2-t"><b>Your next bleed</b><small>In your pill break, around ${fmt(info.nextStart, { month: 'short', day: 'numeric' })}</small></span>${alWhen(info.daysToPeriod)}</button>`
     : state.profile.pillKind === 'cont' ? '' : `<button class="al2-r" data-action="pillSetup"><span class="al2-e emo" aria-hidden="true">💊</span><span class="al2-t"><b>Add your pill pack</b><small>So the app can show when your next bleed comes</small></span>${icon('chevR', 15)}</button>`);
   upcomingPatterns(patterns()).forEach(x => { const rk = reliefKey(x.name); alerts.push(`<${rk ? `button data-action="nav" data-to="relief/${encodeURIComponent(rk)}"` : 'div'} class="al2-r ${QUICK_FIX[x.name] ? 'hfx' : ''}">
-      <span class="al2-e emo" aria-hidden="true">${LOG_EMOJI[x.name] || '🌿'}</span><span class="al2-t"><b>${x.name}</b><small>Your pattern · ${x.from === x.to ? `day ${x.from}` : `days ${x.from} to ${x.to}`}</small></span>${alWhen(x.inDays)}${QUICK_FIX[x.name] ? fixChips(QUICK_FIX[x.name], LOG_EMOJI[x.name]) : ''}</${rk ? 'button' : 'div'}>`); });
+      <span class="al2-e emo" aria-hidden="true">${LOG_EMOJI[x.name] || '🌿'}</span><span class="al2-t"><b>${esc(x.name)}</b><small>Your pattern · ${x.from === x.to ? `day ${x.from}` : `days ${x.from} to ${x.to}`}</small></span>${alWhen(x.inDays)}${QUICK_FIX[x.name] ? fixChips(QUICK_FIX[x.name], LOG_EMOJI[x.name]) : ''}</${rk ? 'button' : 'div'}>`); });
 
   // 7-day energy bars for the tile
   let bars = '';
@@ -2334,14 +2373,14 @@ function hbcSheet(id) {
   </div>`;
 }
 function logChips(l) {
-  const out = [], e = x => `${icon(LOG_IC[x] || 'spark', 13)} ${x}`;
+  const out = [], e = x => `${icon((Object.hasOwn(LOG_IC, x) && LOG_IC[x]) || 'spark', 13)} ${esc(x)}`; // stored values are shown as text, never as markup
   if (l.flow) out.push(`${icon('drop', 13)} ${FLOWS.find(f => f.id === l.flow)?.label}`);
   if (l.fluid) out.push(e(l.fluid));
-  if (l.bcol) out.push(`${icon('drop', 13)} ${l.bcol}`);
+  if (l.bcol) out.push(`${icon('drop', 13)} ${esc(l.bcol)}`);
   [...(l.down || []), ...(l.symptoms || []), ...(l.moods || []), ...(l.disrupt || [])].forEach(s => out.push(e(s)));
-  if (l.energy) out.push(`${icon('bolt', 13)} Energy ${l.energy}/5`);
-  if (l.sleep != null) out.push(`${icon('moon', 13)} ${l.sleep}h sleep`);
-  (l.supp || []).forEach(x => out.push(`${icon('check', 13)} ${x}`));
+  if (l.energy) out.push(`${icon('bolt', 13)} Energy ${esc(l.energy)}/5`);
+  if (l.sleep != null) out.push(`${icon('moon', 13)} ${esc(l.sleep)}h sleep`);
+  (l.supp || []).forEach(x => out.push(`${icon('check', 13)} ${esc(x)}`));
   return out.map(x => `<span class="chip static">${x}</span>`).join('');
 }
 
@@ -2371,7 +2410,7 @@ function evCard(e) {
   const x = evInfo(e), k = evKind(e.kind);
   return `<div class="ev-card"><span class="ev-g">${icon(k[1], 20)}</span><div class="ev-b"><b>${esc(evName(e))}</b>
     ${x ? `<small>${fmt(C.parseISO(e.date), { weekday: 'short', month: 'short', day: 'numeric' })} · day ${x.di.cd} · ${PHASES[x.di.phase].name}</small><p>${x.prep}</p>` : ''}
-    <div class="ev-act"><a class="ev-g-btn" href="${gcalUrl(e)}" target="_blank" rel="noopener">${icon('calendar', 13)} Add to Google Calendar</a><button class="link muted-l" data-action="evDel" data-id="${e.id}">Remove</button></div></div></div>`;
+    <div class="ev-act"><a class="ev-g-btn" href="${gcalUrl(e)}" target="_blank" rel="noopener">${icon('calendar', 13)} Add to Google Calendar</a><button class="link muted-l" data-action="evDel" data-id="${esc(e.id)}">Remove</button></div></div></div>`;
 }
 function planForm(date) {
   if (ui.planOpen !== date) return `<button class="btn btn-outline-dark btn-block ev-add" data-action="planOpen" data-date="${date}">${icon('plus', 16)} Plan something on this day</button>`;
@@ -3118,7 +3157,7 @@ function viewBrain(id) {
   </section>
   <div class="pad br br2b">
     ${body}
-    ${R && isToday && R.up.length ? `${sectionTitle('Get ahead of it')}${[...R.up].sort((a, b) => a.inDays - b.inDays).map(x => { const rk = reliefKey(x.name), tag = rk ? `button data-action="nav" data-to="relief/${encodeURIComponent(rk)}"` : 'section'; return `<${tag} class="br-up ${rk ? 'go' : ''}"><span class="hu-when ${x.inDays > 1 ? 'n' : ''}">${x.inDays === 0 ? 'Today' : x.inDays === 1 ? 'Tomorrow' : `<small>in</small><b class="dotnum">${x.inDays}</b><small>days</small>`}</span><div><b>${x.name}</b> usually on ${dayRange(x)}${QUICK_FIX[x.name] ? fixChips(QUICK_FIX[x.name], LOG_EMOJI[x.name]) : ''}</div>${rk ? icon('chevR', 15) : ''}</${rk ? 'button' : 'section'}>`; }).join('')}` : ''}
+    ${R && isToday && R.up.length ? `${sectionTitle('Get ahead of it')}${[...R.up].sort((a, b) => a.inDays - b.inDays).map(x => { const rk = reliefKey(x.name), tag = rk ? `button data-action="nav" data-to="relief/${encodeURIComponent(rk)}"` : 'section'; return `<${tag} class="br-up ${rk ? 'go' : ''}"><span class="hu-when ${x.inDays > 1 ? 'n' : ''}">${x.inDays === 0 ? 'Today' : x.inDays === 1 ? 'Tomorrow' : `<small>in</small><b class="dotnum">${x.inDays}</b><small>days</small>`}</span><div><b>${esc(x.name)}</b> usually on ${dayRange(x)}${QUICK_FIX[x.name] ? fixChips(QUICK_FIX[x.name], LOG_EMOJI[x.name]) : ''}</div>${rk ? icon('chevR', 15) : ''}</${rk ? 'button' : 'section'}>`; }).join('')}` : ''}
     ${n ? `<button class="btn btn-block br2-edit" data-action="logDay" data-date="${k}">${icon('check', 16)} Edit check-in</button>` : ''}
     <p class="fine center">General information, not medical advice or contraception.</p>
   </div>`;
@@ -4066,7 +4105,7 @@ function sugarSection(phase) {
       ${[['before', 'Before you eat'], ['with', 'With your meal'], ['daily', 'Every day']].map(([w, t], g) => `<div class="sgx-g"><span class="sgx-gh"><i class="dotnum">${g + 1}</i>${t}</span>${SUGAR_TRICKS.filter(x => x.w === w).map(row).join('')}</div>`).join('')}
     </section>
     ${pat.length ? `<section class="card sgx-when sb-when sb2"><h3>When your body asks for them most</h3>${pat.slice(0, 2).map(x => { const now = M.info && M.info.cd >= x.from && M.info.cd <= x.to;
-      return `<div class="sbw-r"><span class="sbw-e emo" aria-hidden="true">${LOG_EMOJI[x.name] || '🌿'}</span><b>${x.name}</b><span class="sbw-d">${now ? '<em>Now</em>' : ''}${x.from === x.to ? `Day <i class="dotnum">${x.from}</i>` : `Days <i class="dotnum">${x.from}</i> to <i class="dotnum">${x.to}</i>`}</span></div>`; }).join('')}</section>` : ''}
+      return `<div class="sbw-r"><span class="sbw-e emo" aria-hidden="true">${LOG_EMOJI[x.name] || '🌿'}</span><b>${esc(x.name)}</b><span class="sbw-d">${now ? '<em>Now</em>' : ''}${x.from === x.to ? `Day <i class="dotnum">${x.from}</i>` : `Days <i class="dotnum">${x.from}</i> to <i class="dotnum">${x.to}</i>`}</span></div>`; }).join('')}</section>` : ''}
   </div>`;
 }
 // Tricks overlap, so they don't simply add up: combined, the illustration caps the spike reduction at 50%.
@@ -4255,7 +4294,7 @@ async function placeFind(scope) {
 function birthInputs(scope, src) {
   const pl = src.birthPlace, res = ui.placeRes || [], q = scope === 'onb' ? ui.onb.placeQ : ui.placeQ;
   return `<div class="bi">
-    <label class="bi-row"><span>${icon('clock', 16)} Birth time</span><input class="field" type="time" data-input="${scope}.birthTime" value="${src.birthTime || ''}"></label>
+    <label class="bi-row"><span>${icon('clock', 16)} Birth time</span><input class="field" type="time" data-input="${scope}.birthTime" value="${esc(src.birthTime || '')}"></label>
     ${pl ? `<div class="bi-row bi-pl"><span>${icon('pin', 16)} Born in</span><b>${esc(pl.name)}</b><button class="link" data-action="placeClear" data-scope="${scope}">Change</button></div>`
       : `<div class="bi-find"><input class="field" data-input="${scope === 'onb' ? 'onb' : 'ui'}.placeQ" placeholder="City you were born in" value="${esc(q || '')}" autocomplete="off" enterkeyhint="search"><button class="btn btn-dark" data-action="placeFind" data-scope="${scope}" ${ui.placeBusy ? 'disabled' : ''}>${ui.placeBusy ? '…' : 'Find'}</button></div>
         ${res.length ? `<div class="bi-res">${res.map((r, i) => `<button data-action="placePick" data-scope="${scope}" data-i="${i}">${icon('pin', 14)}<span>${esc(r.name)}${r.area ? `<small>${esc(r.area)}</small>` : ''}</span></button>`).join('')}</div>` : ''}`}
@@ -4442,7 +4481,7 @@ function viewCosmic() {
       <path d="M60 ${60 - r} A${r} ${r} 0 0 ${waxing ? 1 : 0} 60 ${60 + r} A${Math.abs(k)} ${r} 0 0 ${(k > 0) === waxing ? 0 : 1} 60 ${60 - r}Z" fill="url(#mg)"/>
       <circle cx="60" cy="60" r="${r + 10}" fill="none" stroke="hsl(calc(var(--hb) + 79 * var(--hk)) calc(73% * var(--hs)) 77% / .15)"/></svg>`;
   };
-  const birthdayField = `<input class="field" type="date" data-input="profile.birthday" value="${state.profile.birthday || ''}" max="${todayISO()}">`;
+  const birthdayField = `<input class="field" type="date" data-input="profile.birthday" value="${esc(state.profile.birthday || '')}" max="${todayISO()}">`;
   if (!cp) {
     return `<section class="cn">${skyDust()}
       <div class="cn-top"><button class="cn-back" data-action="back" aria-label="Back">${icon('back', 20)}</button><span class="cn-pill">Cosmic rhythm</span><span class="cn-sp"></span></div>
@@ -4750,8 +4789,8 @@ function moonPage(embed) {
     <section class="card mn-rit">
       <div class="seg mn-seg">${[['new', 'New moon · intentions'], ['full', 'Full moon · release']].map(([k, l]) => `<button class="${rit === k ? 'on' : ''}" data-action="moonRit" data-v="${k}">${l}</button>`).join('')}</div>
       <p class="mn-rl">${ritLead}</p>
-      ${rit === 'full' && lastNew ? `<div class="mn-past"><small>Your intentions from ${mnDay(new Date(lastNew.date + 'T12:00'))} · halfway check</small>${lastNew.items.map((t, i) => `<button class="mn-it ${lastNew.done && lastNew.done[i] ? 'done' : ''}" data-action="moonTick" data-id="${lastNew.id}" data-i="${i}">${icon('check', 14)}<span>${esc(t)}</span></button>`).join('')}</div>` : ''}
-      ${rit === 'new' && lastNew && !nearNew && cur ? `<div class="mn-past"><small>This month's intentions · set ${mnDay(new Date(lastNew.date + 'T12:00'))}</small>${lastNew.items.map((t, i) => `<button class="mn-it ${lastNew.done && lastNew.done[i] ? 'done' : ''}" data-action="moonTick" data-id="${lastNew.id}" data-i="${i}">${icon('check', 14)}<span>${esc(t)}</span></button>`).join('')}</div>` : ''}
+      ${rit === 'full' && lastNew ? `<div class="mn-past"><small>Your intentions from ${mnDay(new Date(lastNew.date + 'T12:00'))} · halfway check</small>${lastNew.items.map((t, i) => `<button class="mn-it ${lastNew.done && lastNew.done[i] ? 'done' : ''}" data-action="moonTick" data-id="${esc(lastNew.id)}" data-i="${i}">${icon('check', 14)}<span>${esc(t)}</span></button>`).join('')}</div>` : ''}
+      ${rit === 'new' && lastNew && !nearNew && cur ? `<div class="mn-past"><small>This month's intentions · set ${mnDay(new Date(lastNew.date + 'T12:00'))}</small>${lastNew.items.map((t, i) => `<button class="mn-it ${lastNew.done && lastNew.done[i] ? 'done' : ''}" data-action="moonTick" data-id="${esc(lastNew.id)}" data-i="${i}">${icon('check', 14)}<span>${esc(t)}</span></button>`).join('')}</div>` : ''}
       ${rit === 'new' && lastNew && (nearNew || !cur) ? `<div class="mn-past"><small>Last time you wished for</small>${lastNew.items.map((t, i) => `<div class="mn-it ${lastNew.done && lastNew.done[i] ? 'done' : ''}">${icon('check', 14)}<span>${esc(t)}</span></div>`).join('')}</div>` : ''}
       ${rit === 'full' && lastFull ? `<p class="mn-rel">${icon('leaf', 14)} You released ${lastFull.items.length} thing${lastFull.items.length === 1 ? '' : 's'} on ${mnDay(new Date(lastFull.date + 'T12:00'))}.</p>` : ''}
       <div class="mn-ins">${[0, 1, 2].map(i => `<input class="field" data-input="moon.i${i}" value="${esc(draft['i' + i] || '')}" placeholder="${rit === 'new' ? ['I want to feel…', 'I will make time for…', 'I am open to…'][i] : ['I let go of…', 'I no longer need…', 'I forgive…'][i]}" maxlength="90">`).join('')}</div>
@@ -5206,7 +5245,7 @@ function reminderBanners() {
   return dueReminders().map(x => `<section class="card banner">
     <span class="bn-ic">${icon(x.icon, 18)}</span>
     <div class="bn-t" ${x.to ? `data-action="nav" data-to="${x.to}"` : ''}><b>${esc(x.title)}</b><p>${esc(x.body)}</p></div>
-    <button class="bn-x" data-action="dismissRem" data-id="${x.id}" aria-label="Dismiss">${icon('close', 16)}</button></section>`).join('');
+    <button class="bn-x" data-action="dismissRem" data-id="${esc(x.id)}" aria-label="Dismiss">${icon('close', 16)}</button></section>`).join('');
 }
 // Letters from your body: a small hand-drawn envelope with a blush heart seal
 const LETTER_ART = `<svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true"><rect x="1.5" y="3" width="37" height="25" rx="4" fill="#fffaf6" stroke="#c9a59a" stroke-width="1.3"/><path d="M2.5 5 20 17.5 37.5 5" fill="none" stroke="#c9a59a" stroke-width="1.3" stroke-linejoin="round"/><path d="M20 21.6s-4.4-2.7-5.6-5.4c-.9-2 .4-4.3 2.6-4.3 1.2 0 2.1.6 2.5 1.4h1c.4-.8 1.3-1.4 2.5-1.4 2.2 0 3.5 2.3 2.6 4.3-1.2 2.7-5.6 5.4-5.6 5.4z" fill="#d97a93"/></svg>`;
@@ -6130,7 +6169,7 @@ function symptomTrend() {
   return `${sectionTitle('Cycle by cycle')}
     <section class="card st4"><p class="st4-sub">Days you logged each one, per cycle. Fewer is better.</p>
       <div class="st4-r st4-mo"><span></span><span></span><div class="st4-bars">${cyc.map((c, i) => `<small class="${i === lastI ? 'last' : ''}">${c.now ? 'Now' : MONTHS[c.start.getMonth()].slice(0, 3)}</small>`).join('')}</div></div>
-      ${rows.map(([n, v]) => `<div class="st4-r"><span class="st4-ic">${logEmo(ICON[n] || n)}</span><span class="st4-t"><b>${n}</b>${trend(v)}</span>
+      ${rows.map(([n, v]) => `<div class="st4-r"><span class="st4-ic">${logEmo(ICON[n] || n)}</span><span class="st4-t"><b>${esc(n)}</b>${trend(v)}</span>
         <div class="st4-bars">${v.map((x, i) => `<span class="st4-c ${cyc[i].now ? 'now' : ''} ${i === lastI ? 'last' : ''}"><em class="dotnum">${x}</em><i style="height:${x ? Math.round(Math.max(6, x / max * 44)) : 3}px"></i></span>`).join('')}</div></div>`).join('')}
       <p class="st4-k">Dark bar: your last full cycle, compared with the one before. Now is the cycle so far.</p></section>`;
 }
@@ -6152,7 +6191,7 @@ function learnedCard() {
       <circle cx="${X(ov)}" cy="${y0 + sh / 2}" r="10" fill="#fff" stroke="#d6a443" stroke-width="3"/><circle cx="${X(ov)}" cy="${y0 + sh / 2}" r="4" fill="#d6a443"/>
       ${peak ? `<g><line x1="${X(peak)}" x2="${X(peak)}" y1="${y0 - 14}" y2="${y0 - 1}" stroke="#20301a" stroke-width="1.4"/><circle cx="${X(peak)}" cy="${y0 - 22}" r="10" fill="#20301a"/><text x="${X(peak)}" y="${y0 - 18}" text-anchor="middle" class="lm-e">⚡</text><text x="${Math.min(W - 40, Math.max(40, X(peak)))}" y="${y0 - 36}" text-anchor="middle" class="lm-lab">energy peak · day ${peak}</text></g>` : ''}
       <rect x="${X(dayPos(info)) - 2}" y="${y0 - 5}" width="4" height="${sh + 10}" rx="2" fill="#20301a"/>
-      ${pins.map(q => `<path d="M${q.at} ${y0 + sh + 2} L${q.at} ${y0 + sh + 10} L${q.px} ${pinY - 20}" fill="none" stroke="#20301a" stroke-opacity=".3" stroke-width="1.2"/><circle cx="${q.px}" cy="${pinY - 4}" r="15" fill="#fff" stroke="rgba(48,64,35,.2)"/><text x="${q.px}" y="${pinY + 1.5}" text-anchor="middle" class="lm-pe">${LOG_EMOJI[q.x.name] || '•'}</text><text x="${q.px}" y="${pinY + 26}" text-anchor="middle" class="lm-pn">${q.x.name}</text><text x="${q.px}" y="${pinY + 40}" text-anchor="middle" class="lm-ax">day ${q.d}</text>`).join('')}
+      ${pins.map(q => `<path d="M${q.at} ${y0 + sh + 2} L${q.at} ${y0 + sh + 10} L${q.px} ${pinY - 20}" fill="none" stroke="#20301a" stroke-opacity=".3" stroke-width="1.2"/><circle cx="${q.px}" cy="${pinY - 4}" r="15" fill="#fff" stroke="rgba(48,64,35,.2)"/><text x="${q.px}" y="${pinY + 1.5}" text-anchor="middle" class="lm-pe">${LOG_EMOJI[q.x.name] || '•'}</text><text x="${q.px}" y="${pinY + 26}" text-anchor="middle" class="lm-pn">${esc(q.x.name)}</text><text x="${q.px}" y="${pinY + 40}" text-anchor="middle" class="lm-ax">day ${q.d}</text>`).join('')}
       <text x="14" y="${y0 - 9}" class="lm-ax">Day 1</text><text x="${W - 14}" y="${y0 - 9}" text-anchor="end" class="lm-ax">Day ${L}</text></svg>`;
   const tile = (cls, ic, k, v, u, sub, pre = '') => `<div class="lm-r ${cls}"><span class="lm-ic">${ic}</span><span class="lm-k">${k}<small>${sub}</small></span><b>${pre ? `<span class="lm-pre">${pre}</span> ` : ''}<em class="dotnum">${v}</em>${u ? `<i>${u}</i>` : ''}</b></div>`;
   return `${sectionTitle('What I’ve learned about you')}
@@ -6173,7 +6212,7 @@ function headsUpCard() {
   return `${sectionTitle('Heads-up from your patterns')}
     <section class="card glass headsup">${up.map(x => { const rk = reliefKey(x.name); return `<${rk ? `button data-action="nav" data-to="relief/${encodeURIComponent(rk)}"` : 'div'} class="hu-row">
       <span class="hu-when">${x.inDays === 0 ? 'Today' : x.inDays === 1 ? 'Tomorrow' : `In ${x.inDays} days`}</span>
-      <span class="hu-t"><b>${x.name}</b> usually shows up on ${x.from === x.to ? `day ${x.from}` : `days ${x.from}–${x.to}`}<small>Seen in ${x.cyclesN} of your cycles</small>${QUICK_FIX[x.name] ? `<em class="al-fix">${icon('spark', 12)} ${QUICK_FIX[x.name]}</em>` : ''}</span>${rk ? icon('chevR', 16) : ''}</${rk ? 'button' : 'div'}>`; }).join('')}</section>`;
+      <span class="hu-t"><b>${esc(x.name)}</b> usually shows up on ${x.from === x.to ? `day ${x.from}` : `days ${x.from}–${x.to}`}<small>Seen in ${x.cyclesN} of your cycles</small>${QUICK_FIX[x.name] ? `<em class="al-fix">${icon('spark', 12)} ${QUICK_FIX[x.name]}</em>` : ''}</span>${rk ? icon('chevR', 16) : ''}</${rk ? 'button' : 'div'}>`; }).join('')}</section>`;
 }
 // Before patterns exist: a peek of the map she will get, three steps with one dot per check-in, the why behind a tap.
 function patternUnlock(P) {
@@ -6270,7 +6309,7 @@ function patternsSection() {
   const band = `<div class="pat2-band">${ranges.map(r => `<i style="flex:${r.to - r.from + 1};--c:${PH_HEX[r.key]}"><span>${{ menstrual: 'Period', follicular: 'Follicular', ovulatory: 'Egg', luteal: 'Luteal' }[r.key]}</span></i>`).join('')}</div>`;
   const rows = P.list.slice(0, 6).map(x => { const c = PH_HEX[x.phase];
     return `<div class="pat2-r" style="--c:${c}">
-      <div class="pat2-h"><span class="pat2-ic">${logEmo(x.name)}</span><span class="pat2-t"><b>${x.name}</b><small>${x.from === x.to ? `Day ${x.from}` : `Days ${x.from} to ${x.to}`} · ${PHASES[x.phase].name}</small></span>
+      <div class="pat2-h"><span class="pat2-ic">${logEmo(x.name)}</span><span class="pat2-t"><b>${esc(x.name)}</b><small>${x.from === x.to ? `Day ${x.from}` : `Days ${x.from} to ${x.to}`} · ${PHASES[x.phase].name}</small></span>
         <span class="pat2-n"><b class="dotnum">${x.cyclesN}</b><small>cycles</small></span></div>
       <div class="pat2-strip">${x.days.slice(1, L + 1).map((v, i) => { const d = i + 1, pc = PH_HEX[C.phaseFor(d, L, M.stats.avgPeriod)];
         return `<i class="${v ? 'on' : ''} ${d === cdNow ? 'now' : ''}" style="--p:${pc};${v ? `opacity:${(.45 + .55 * v / x.max).toFixed(2)}` : ''}"></i>`; }).join('')}</div>
@@ -6656,12 +6695,12 @@ function liquidArt(glyph, han, sym) {
 // stack: photo as its own rounded tile, the name below it in ink, then the sheet (nothing written over the photo)
 function specHero({ photo, glyph, han, sym, eyebrow, name, label = 'Key ingredients', rows = [], lead, desc, more = '', extra = '', media = '', block = '', stack = false, max = 3 }) {
   const nm = `<div class="spec-name">${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${name}</h1></div>`;
-  if (stack) return `<section class="spec stack"><div class="spec-media ${media ? 'm-art' : photo ? '' : 'liquid'}">${media || (photo ? `<img src="${photo}" alt="" onload="this.classList.add('in')" onerror="this.closest('.spec-media').classList.add('noimg')">` : liquidArt(glyph, han, sym))}
+  if (stack) return `<section class="spec stack"><div class="spec-media ${media ? 'm-art' : photo ? '' : 'liquid'}">${media || (photo ? `<img src="${photo}" alt="" data-img="spec">` : liquidArt(glyph, han, sym))}
     <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>${extra}</div>${nm}
     <div class="spec-sheet"><div class="spec-k">${label}</div>
       ${block}${rows.slice(0, max).map(([t, v]) => `<div class="spec-row"><b>${t}</b>${v ? `<span>${v}</span>` : ''}</div>`).join('')}
       ${lead ? `<p class="spec-lead">${lead}</p>` : ''}${desc ? `<p class="spec-desc">${desc}</p>` : ''}${more ? `<details class="spec-more"><summary>Why it works ${icon('chevD', 14)}</summary><p>${more}</p></details>` : ''}</div></section>`;
-  return `<section class="spec"><div class="spec-media ${media ? 'm3d' : photo ? '' : 'liquid'}">${media || (photo ? `<img src="${photo}" alt="" onload="this.classList.add('in')" onerror="this.closest('.spec-media').classList.add('noimg')">` : liquidArt(glyph, han, sym))}<span class="spec-shade"></span>
+  return `<section class="spec"><div class="spec-media ${media ? 'm3d' : photo ? '' : 'liquid'}">${media || (photo ? `<img src="${photo}" alt="" data-img="spec">` : liquidArt(glyph, han, sym))}<span class="spec-shade"></span>
     <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>${extra}
     <div class="spec-name">${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${name}</h1></div></div>
     <div class="spec-sheet"><span class="spec-handle"></span><div class="spec-k">${label}</div>
@@ -9331,12 +9370,12 @@ const isFr = p => !!p && p.a === 'friend';
 const FR_LOVE = ['friends', 'hug', 'laugh', 'think', 'flowers', 'berry', 'miss', 'strong']; // friends get the two holding hands instead of a love heart
 function loveBtn(p, big) {
   const art = loveBtnArt();
-  if (isFr(p)) return `<button class="lb2 lbw fr ${big ? 'big' : ''}" data-action="openLove" data-id="${p.id}" aria-label="Say hi to ${esc(p.n)}">
+  if (isFr(p)) return `<button class="lb2 lbw fr ${big ? 'big' : ''}" data-action="openLove" data-id="${esc(p.id)}" aria-label="Say hi to ${esc(p.n)}">
     <span class="lsw-env lbw-env">${art}${ptAvatar(p, 'sm')}</span>
     <span class="lb2-t"><small class="lsw-e">A little hello ${LSW_SPK('#a9c27a')}</small><b>Say hi to <span class="lsw-n">${esc(p.n)}</span></b><small class="lbw-s">A hug or a cheer lands on ${esc(p.n)}’s phone</small></span>
     <span class="lb2-go lbw-go fr"><b aria-hidden="true">👋</b></span></button>`;
   const hearts = [0, 1, 2, 3].map(i => `<i style="--d:${i * .9}s;--x:${[18, 38, 62, 80][i]}%">${HEART(i % 2 ? '#f4c6d6' : '#e6809c')}</i>`).join('');
-  return `<button class="lb2 lbw ${big ? 'big' : ''}" data-action="openLove" data-id="${p.id}" aria-label="Send love to ${esc(p.n)}">
+  return `<button class="lb2 lbw ${big ? 'big' : ''}" data-action="openLove" data-id="${esc(p.id)}" aria-label="Send love to ${esc(p.n)}">
     <span class="lb2-hearts" aria-hidden="true">${hearts}</span>
     <span class="lsw-env lbw-env">${art}${ptAvatar(p, 'sm')}</span>
     <span class="lb2-t"><small class="lsw-e">A little love note ${LSW_SPK('#f1b27c')}</small><b>Send love to <span class="lsw-n">${esc(p.n)}</span></b><small class="lbw-s">A little heart lands on ${esc(p.n)}’s phone</small></span>
@@ -9584,7 +9623,7 @@ function letterPop(it, name, from, meta) {
       <div class="ltp-open" hidden>
         ${ltStickers(it)}
         <h1>${ltHead(it, name)}</h1>
-        <div class="ltp-btns">${from ? `<button class="ltp-b yes" data-action="openLove" data-id="${from.id}">${icon('heart', 16)} Send love back</button>` : ''}<button class="ltp-b no" data-action="sigClose">Close</button></div>
+        <div class="ltp-btns">${from ? `<button class="ltp-b yes" data-action="openLove" data-id="${esc(from.id)}">${icon('heart', 16)} Send love back</button>` : ''}<button class="ltp-b no" data-action="sigClose">Close</button></div>
       </div>
     </div>`;
   I18N.tr(el); sigLayer().appendChild(el);
@@ -9650,7 +9689,7 @@ function showTicket0(name, from, x, meta) {
   el.innerHTML = `<div class="lv-hearts">${hearts}</div><div class="tk-in">
     <p class="tk-from">${esc(name)} sent you</p>
     <div class="tk-vt">${vtTicket({ to: (state && state.profile && state.profile.name) || 'You', from: name, plan: plan.slice(0, 90), when: fmt(new Date(), { weekday: 'long' }), title: meta.t, ph: Object.hasOwn(PHASES, meta.ph) ? meta.ph : null })}<span class="tk-glint"></span></div>
-    ${from ? `<button class="tkb tkb-yes" data-action="openLove" data-id="${from.id}"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#fff')}<span class="tkb-t">${HEART('#fff')} Say yes with love</span></button>` : ''}
+    ${from ? `<button class="tkb tkb-yes" data-action="openLove" data-id="${esc(from.id)}"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#fff')}<span class="tkb-t">${HEART('#fff')} Say yes with love</span></button>` : ''}
     <button class="tkb tkb-close" data-action="sigClose"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#e6809c', 1)}<span class="tkb-t">Close</span></button></div>`;
   I18N.tr(el); sigLayer().appendChild(el);
   { // the ticket drops in on its "With love" back, lands with a hop and turns over (motion from the Rive scene); CSS version as fallback
@@ -9740,7 +9779,7 @@ function lswHead(name, av, sub, fr) {
 }
 function loveSheet() {
   const p = (state.partners || []).find(x => x.id === ui.loveFor); if (!p) return '';
-  return `<div class="love-sheet" data-action="loveClose" data-pid="${p.id}"><div class="ls-card ls2 lsw lt-sheet ${isFr(p) ? 'fr' : 'lv'}" data-action="noop">
+  return `<div class="love-sheet" data-action="loveClose" data-pid="${esc(p.id)}"><div class="ls-card ls2 lsw lt-sheet ${isFr(p) ? 'fr' : 'lv'}" data-action="noop">
     <div class="ls-grip"></div>${LSW_SPK(isFr(p) ? '#e8c35a' : '#e7a3bb')}
     ${lswHead(p.n, ptAvatar(p, 'sm'), 'Tap a sticker and it flies over right away', isFr(p))}
     <div class="lsw-grid stk4">${(isFr(p) ? FR_LOVE : PV_LOVE).map(k => LOVE.find(l => l.k === k)).map((l, i) => lswTile(l, i, 'letterAdd')).join('')}</div>
@@ -9798,7 +9837,7 @@ function viewPartners(id) {
       // one simple question at a time (23 Nov 2026): partner or friend first, then woman or man. Every state is already
       // on the page and a tap only shows or hides parts (syApply), so nothing redraws while she picks.
       return `<div class="sy-head"><span class="hud">${ps.length ? 'Add someone new' : 'Connect'}</span><span class="sy-prog"><i class="${sent ? 'on' : ''}"></i><i class="sy-p2 ${(who === 'm' ? sent : got) ? 'on' : ''}"></i></span></div>
-    <ol class="sy-flow" data-rel="${rel}" data-who="${who}">
+    <ol class="sy-flow" data-rel="${esc(rel)}" data-who="${esc(who)}">
       <li class="sy-st paper you ${sent ? 'is-done' : ''}"><div class="sy-c"><span class="sy-who">You</span>
         <div class="sy-who-q sy-q1" ${rel ? 'hidden' : ''}>${LSW_SPK('#e7a3bb')}<b>Who are you adding?</b>
           <div class="sy-pick">${[['partner', 'My partner', '💞', 'images/partner-hands.jpg'], ['friend', 'A friend', '🌿', 'images/friends-sunset.webp']].map(([k, t, e, ph]) => `<button class="sy-opt sy-rel sy-ph-${k}" data-action="ptRel" data-v="${k}" aria-label="${t}"><span class="sy-pol"><span class="sy-tape" aria-hidden="true"></span><img class="sy-ph" src="${ph}" alt="" loading="lazy" decoding="async"><span class="sy-rel-e" aria-hidden="true">${e}</span></span><b class="sy-rel-n">${t}</b></button>`).join('')}</div></div>
@@ -10009,7 +10048,7 @@ function viewPartner(p) {
       return `<section class="card glass feel-card"><div class="eyebrow">${real ? `${esc(p.n)} logged today` : 'How she’s feeling'}</div>
         <div class="feel-chips">${(real ? p.m.map(esc) : moods).map(m => `<span class="${real ? 'real' : ''}">${m}</span>`).join('')}</div>
         <p class="body sm">${partnerRead(pi, p).split('. ').slice(1, 2).join('')}.</p></section>`; })()}
-    ${(() => { const got = (state.sigLog || []).filter(x => x.pid === p.id).slice(0, 3); return got.length ? `<section class="card glass sig-log"><div class="eyebrow">From ${esc(p.n)}</div>${got.map(x => { const g = SIGNALS.find(y => y.k === x.k); return `<div class="sl">${g ? `<img class="sl-stk" src="${stk(g)}" alt="">` : '<span>❤️</span>'}<b>${g ? g.t : ''}${x.n > 1 ? ` ×${x.n}` : ''}</b><small>${fmtAgo(x.at)}</small></div>`; }).join('')}</section>` : ''; })()}
+    ${(() => { const got = (state.sigLog || []).filter(x => x.pid === p.id).slice(0, 3); return got.length ? `<section class="card glass sig-log"><div class="eyebrow">From ${esc(p.n)}</div>${got.map(x => { const g = SIGNALS.find(y => y.k === x.k); return `<div class="sl">${g ? `<img class="sl-stk" src="${stk(g)}" alt="">` : '<span>❤️</span>'}<b>${g ? g.t : ''}${x.n > 1 ? ` ×${Number(x.n)}` : ''}</b><small>${fmtAgo(x.at)}</small></div>`; }).join('')}</section>` : ''; })()}
     ${SIG_Q.length && ui.mailSnooze ? `<button class="mail-wait" data-action="mailOpen"><img src="images/stk/envelope.webp" alt=""><span>A letter is waiting for you</span></button>` : ''}
     ${loveBtn(p, true)}
     ${p.l ? pvLoss(esc(p.n)) : ''}
@@ -10040,7 +10079,7 @@ function viewPartner(p) {
     ${sup.gifts ? `${sectionTitle('Little gifts')}<div class="hscroll">${sup.gifts.map(g => `<div class="rcard gift g2">${giftArt(g)}<div class="rc-t">${esc(g.replace(/\s*😉/, ''))}</div></div>`).join('')}</div>` : ''}
     ${fr ? '' : dateCards(dateIdeas(pi, 3))}
     <p class="fine center">Updates on its own whenever ${esc(p.n)} logs a period or checks in. Every body is different, so ask her too.</p>
-    <button class="tiny-link" data-action="removePartner" data-id="${p.id}">remove</button>
+    <button class="tiny-link" data-action="removePartner" data-id="${esc(p.id)}">remove</button>
   </div>`;
 }
 
@@ -10065,7 +10104,7 @@ const cpNorm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u
 function flagOf(c) { return /^[A-Z]{2}$/.test(c) ? String.fromCodePoint(...[...c].map(ch => 127397 + ch.charCodeAt(0))) : '🌍'; }
 function countryPicker(scope, cur, cls = '') {
   const name = ctryName(cur) || cur;
-  const row = (c, n, extra = '') => `<button type="button" role="option" class="cp-row ${c === cur ? 'on' : ''} ${extra}" aria-selected="${c === cur}" data-action="pickCountry" data-scope="${scope}" data-v="${c}" data-k="${esc(cpNorm(n + ' ' + c + ' ' + (CP_ALIAS[c] || '')))} ${esc(String(I18N.LANG === 'en' ? '' : I18N.T(n)).toLowerCase())}"><span class="cp-f" aria-hidden="true">${flagOf(c)}</span><span class="cp-n">${n}</span><span class="cp-ok" aria-hidden="true">${icon('check', 15, 2.6)}</span></button>`;
+  const row = (c, n, extra = '') => `<button type="button" role="option" class="cp-row ${c === cur ? 'on' : ''} ${extra}" aria-selected="${c === cur}" data-action="pickCountry" data-scope="${esc(scope)}" data-v="${esc(c)}" data-k="${esc(cpNorm(n + ' ' + c + ' ' + (CP_ALIAS[c] || '')))} ${esc(String(I18N.LANG === 'en' ? '' : I18N.T(n)).toLowerCase())}"><span class="cp-f" aria-hidden="true">${flagOf(c)}</span><span class="cp-n">${esc(n)}</span><span class="cp-ok" aria-hidden="true">${icon('check', 15, 2.6)}</span></button>`;
   return `<div class="cpick ${cls}">
     <label class="cp-q">${icon('search', 18)}<input type="search" data-cpq placeholder="Search your country" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-label="Search your country"></label>
     <div class="cp-list" role="listbox" aria-label="Countries">${row(cur, name, 'cp-cur')}<span class="cp-sep">A to Z</span>${SZ.COUNTRIES.map(([c, n]) => [c, n, I18N.LANG === 'en' ? n : I18N.T(n)]).sort((a, b) => I18N.LANG === 'en' ? 0 : a[2].localeCompare(b[2], I18N.LOC)).map(([c, n]) => row(c, n)).join('')}<p class="cp-none" hidden>No match. Try the name in English.</p></div>
@@ -10650,7 +10689,7 @@ function worldStrip(phase) {
 function wkDish(d, phase, i) {
   const now = M.info && M.info.phase === phase, warmNow = M.info && warmWindow(M.info), ph = foodPhoto(d.pic, 700);
   return `<details class="card wk-d" style="--i:${i}"><summary>
-      <span class="wk-img">${ph ? `<img src="${ph}" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="dish-tag ${d.warm ? 'w' : 'r'}">${d.warm ? 'Warm' : 'Raw'}</span></span>
+      <span class="wk-img">${ph ? `<img src="${ph}" alt="" loading="lazy" data-img="drop">` : ''}<span class="dish-tag ${d.warm ? 'w' : 'r'}">${d.warm ? 'Warm' : 'Raw'}</span></span>
       <span class="wk-t"><b>${d.n}</b><span class="wk-g">${d.g.map(g => `<em>${g}</em>`).join('')}</span>
         <small>${d.key.join(' · ')}</small></span>
       <span class="wk-cta">How to make it ${icon('chevD', 14)}</span></summary>
@@ -10667,7 +10706,7 @@ function wkPantry(k) {
   const open = ui.wkPan && ui.wkPan[0] === k ? ui.wkPan[1] : -1, cur = P[open];
   return `${sectionTitle('The pantry')}
     <div class="wkp">${P.map(([n, pic, g], i) => { const u = foodPhoto(pic, 300) || teaPhoto(pic, 300, 300); return `<button class="wkp-t ${i === open ? 'on' : ''}" data-action="wkPan" data-k="${k}" data-v="${i}" aria-expanded="${i === open}">
-      <span class="wkp-img">${u ? `<img src="${u}" alt="" loading="lazy" onerror="this.remove()">` : ''}</span><b>${n}</b><small>${g}</small></button>`; }).join('')}</div>
+      <span class="wkp-img">${u ? `<img src="${u}" alt="" loading="lazy" data-img="drop">` : ''}</span><b>${n}</b><small>${g}</small></button>`; }).join('')}</div>
     ${cur ? `<div class="wkp-more"><b>${cur[0]}</b><p>${cur[3]}</p></div>` : '<p class="wx-hint">Tap a staple for how to use it</p>'}`;
 }
 function viewWorld(id) {
@@ -11225,7 +11264,7 @@ function readPhoto(file) {
       const t = document.createElement('canvas'); t.width = t.height = 56; t.getContext('2d').drawImage(c, 0, 0, 56, 56);
       URL.revokeObjectURL(url); res({ full: c.toDataURL('image/jpeg', 0.82), thumb: t.toDataURL('image/jpeg', 0.6) });
     };
-    img.onerror = rej; img.src = url;
+    img.onerror = e => { URL.revokeObjectURL(url); rej(e); }; img.src = url;
   });
 }
 // rain and birds under the onboarding: sound may only start after her first touch
@@ -11235,9 +11274,17 @@ const sndBtn = cls => `<button class="icon-btn dark snd-btn ${cls || ''}" data-a
 const sndIcon = off => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>${off ? '<path d="m16 9.5 5 5m0-5-5 5"/>' : '<path d="M16 9a4.5 4.5 0 0 1 0 6M18.6 6.5a8 8 0 0 1 0 11"/>'}</svg>`;
 const ambience = on => import('./sfx.js').then(S => S.ambience(on)).catch(() => {});
 document.addEventListener('pointerdown', () => { if (!state?.onboarded) ambience(true); });
+// Picture load and error reactions without inline handlers, so the page's security policy can forbid inline script (30 Nov 2026):
+// data-img="spec" fades the photo in (or marks its frame empty), data-img="drop" removes a picture that didn't load.
+document.addEventListener('load', e => { const t = e.target; if (t?.dataset?.img === 'spec') t.classList.add('in'); }, true);
+document.addEventListener('error', e => { const t = e.target, k = t?.dataset?.img; if (k === 'spec') t.closest('.spec-media')?.classList.add('noimg'); else if (k === 'drop') t.remove(); }, true);
 // Return in the gate's password field creates the account (or signs in) right there
 document.addEventListener('change', e => {
   const t = e.target, scope = t.dataset?.photo, f = t.files?.[0]; if (!scope || !f) return;
+  // Photo checks (30 Nov 2026): only pictures, never huge ones. The real test is readPhoto itself: the phone must be able to decode the file
+  // as an image, and only a fresh 320px JPEG drawn from it is kept, so nothing hidden inside the original file is ever stored or sent.
+  if (f.type && !/^image\//.test(f.type)) { t.value = ''; return toast('Couldn’t read that photo'); }
+  if (f.size > 40 * 1024 * 1024) { t.value = ''; return toast('That photo is too big. Pick a smaller one'); }
   readPhoto(f).then(d => {
     if (scope.startsWith('ba-')) { const ba = baGet(); ba[scope.slice(3)] = { d: Date.now(), img: d.full }; if (!baSet(ba)) return toast('Not enough space on this phone for the photo'); toast('Photo saved on this phone'); }
     else if (scope === 'him') { if (!himP().at) { ui.hobA = { ...(ui.hobA || {}), n: (document.getElementById('hob-n')?.value || ui.hobA?.n || '').trim(), ph: d.thumb }; } else { himSave({ ...himP(), ph: d.thumb }); toast('Photo saved on this phone'); } }
@@ -11305,7 +11352,7 @@ function viewProfile() {
     <section class="card glass"><div class="stepper-row"><span class="pf-ic">${icon('users', 16)}</span><span>Show on Today<small>The partner card on your home screen</small></span><button class="toggle ${state.hidePartner ? '' : 'on'}" data-action="partnerToday" role="switch" aria-checked="${!state.hidePartner}" aria-label="Show the partner card on Today"><i></i></button></div>
       <button class="list-btn" data-action="nav" data-to="share"><span class="pf-ic">${icon('heart', 16)}</span><span class="pf-lt">Share my cycle with partner & friends</span>${icon('chevR', 15)}</button>
       <button class="list-btn" data-action="nav" data-to="partners"><span class="pf-ic">${icon('chart', 16)}</span><span class="pf-lt">See my partners' dashboard</span>${icon('chevR', 15)}</button>
-      ${(state.partners || []).map(x => `<div class="list-btn">${ptAvatar(x, 'sm')}<span style="flex:1">${esc(x.n)}<small class="muted" style="display:block;font-size:12px">On your dashboard</small></span><button class="link muted-l" data-action="removePartner" data-id="${x.id}">Remove</button></div>`).join('')}</section>`;
+      ${(state.partners || []).map(x => `<div class="list-btn">${ptAvatar(x, 'sm')}<span style="flex:1">${esc(x.n)}<small class="muted" style="display:block;font-size:12px">On your dashboard</small></span><button class="link muted-l" data-action="removePartner" data-id="${esc(x.id)}">Remove</button></div>`).join('')}</section>`;
   else if (tab === 'data') body = `${A.configured() || A.currentUser() ? accountCard() : ''}
     ${sectionTitle('Your data')}
     <section class="card glass">
@@ -12310,7 +12357,7 @@ function viewWith(q) {
 }
 
 // ---------- account ----------
-// First screen after the welcome: save with an account, or go on without one (and know what that means).
+// Last page of onboarding (30 Nov 2026, her ask; it used to come right after the welcome): save with an account, or go on without one (and know what that means).
 // Sign-in sheet in the Apple welcome-screen pattern: a small hero, three feature rows, one frosted card with the
 // two consent switches and the sign-in buttons, and a quiet way to go on without an account. Light glass page, no photo behind it.
 const GX_IC = {
@@ -12327,9 +12374,10 @@ function viewGate() {
   const flash = ui.flashOut ? '<div class="flash-out"></div>' : ''; ui.flashOut = false;
   const anim = ui.onbAnim || ''; ui.onbAnim = '';
   const nm = esc(((ui.onb && ui.onb.name) || '').trim());
+  const linking = !!ui.onbLink; // just signed in: her account is being read before the app opens
   const swirl = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
   return `<div class="onb no-fig gx gx2 ${anim}">${flash}
-    <div class="gx-nav"><button class="gx-ib" data-action="onbBack" aria-label="Back">${icon('back', 20)}</button>${sndBtn()}</div>
+    <div class="gx-nav">${linking ? '<span></span>' : `<button class="gx-ib" data-action="onbBack" aria-label="Back">${icon('back', 20)}</button>`}${sndBtn()}</div>
     <div class="ul3 ul4 gx2-body">
       <div class="ul4-stage gx2-stage">
         <svg class="ul4-sp" viewBox="0 0 360 250" aria-hidden="true">${o3Spark('#f1d58a', 40, 40, 0)}${o3Spark('#fff', 322, 30, 1.1)}${o3Spark('#c9d6a8', 330, 206, 2)}${o3Spark('#fff', 26, 196, 1.6)}<circle class="o3-sp" style="--d:.6s" cx="292" cy="232" r="2.4" fill="#fff"/><circle class="o3-sp" style="--d:1.8s" cx="70" cy="12" r="2" fill="#fff"/></svg>
@@ -12340,14 +12388,14 @@ function viewGate() {
         <small class="ul4-eye">${nm ? `${nm}, before you start` : 'Before you start'}</small>
         <h2 class="ul4-h">Keep your cycle<br><em>safe with you${swirl}</em></h2>
         <p class="o3-lead">A free account keeps your logs <mark>safe on any phone</mark>.</p>
-        <div class="gx-card gx2-auth">${socialAuth(true)}</div>
+        ${linking ? '<p class="o3-lead gx2-wait" role="status">Signed in. <mark>Opening your app…</mark></p>' : `<div class="gx-card gx2-auth">${socialAuth(true)}</div>`}
         <p class="o3-sign">locked to you, always <i>♡</i></p>
       </section>
       <ul class="ul3-no">${['No password', 'No spam', 'Never sold'].map((t, i) => `<li style="--r:${[-2, 1.5, -1][i]}deg"><span class="o3-x">${O3_X}</span>${t}</li>`).join('')}</ul>
-      <div class="gx-later">
+      ${linking ? '' : `<div class="gx-later">
         <button class="gx-skip" data-action="gateSkip">Use without an account</button>
         <p class="gx-note">${GX_IC.info}<span>Without one, your logs stay on this phone only. Add one anytime in Profile.</span></p>
-      </div>
+      </div>`}
     </div>
   </div>`;
 }
@@ -12401,7 +12449,8 @@ function socialAuth(gx) {
         <label class="ac-consent ac-terms gx-sw"><span class="gx-sw-t"><b>Wellness, not medical advice</b><small>I choose what I try and ask a doctor when unsure. <a href="#/privacy">Terms</a></small></span><input type="checkbox" id="ac-terms" role="switch" ${termsOK() ? 'checked' : ''}><i class="gx-tr" aria-hidden="true"></i></label>
         <label class="ac-consent ac-age gx-sw"><span class="gx-sw-t"><b>I’m 16 or older</b><small>Underskin keeps health notes, so it is for 16 and up. <button type="button" class="link" data-action="onbYoung">Younger?</button></small></span><input type="checkbox" id="ac-age" role="switch" ${ui.onb.age16 ? 'checked' : ''}><i class="gx-tr" aria-hidden="true"></i></label>`
         : `<label class="ac-consent"><input type="checkbox" id="ac-consent"><span>Save my periods, symptoms and notes in my own private account. Only I can see them, and I can delete them anytime. <a href="#/privacy">Privacy</a></span></label>
-        <label class="ac-consent ac-terms"><input type="checkbox" id="ac-terms" ${termsOK() ? 'checked' : ''}><span>Underskin is wellness information, not medical advice. What I try is my own choice and responsibility, and I ask a doctor when unsure. <a href="#/privacy">Terms</a></span></label>`}
+        <label class="ac-consent ac-terms"><input type="checkbox" id="ac-terms" ${termsOK() ? 'checked' : ''}><span>Underskin is wellness information, not medical advice. What I try is my own choice and responsibility, and I ask a doctor when unsure. <a href="#/privacy">Terms</a></span></label>
+        ${state && state.onboarded ? '' : `<label class="ac-consent ac-age"><input type="checkbox" id="ac-age" ${ui.onb.age16 ? 'checked' : ''}><span>I’m 16 or older</span></label>`}`}
       </div>
       ${A.oauthOK('apple') ? `<button class="ac-btn ac-apple" data-action="acProvider" data-p="apple">${APPLE_SVG}<span>Continue with Apple</span></button>` : ''}
       ${A.oauthOK('google') ? `<button class="ac-btn ac-google" data-action="acProvider" data-p="google">${GOOGLE_SVG}<span>Continue with Google</span></button>` : ''}
@@ -12552,6 +12601,24 @@ function acReady() {
   return true;
 }
 function acMsg(t, bad) { const m = document.getElementById('ac-msg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); } }
+// The end of onboarding: her answers become her app. Runs once, after the sign-up screen (signed in, or going on without an account).
+function onbFinish() {
+  if (state && state.onboarded) return;
+  // every way in ends here, so the age tick is checked here too (skip setup, or signing in from the account page, never asked it)
+  if (!ui.onb.age16) { ui.onbStep = 1; ui.onbWhere = false; ui.onbAnim = 'back'; render(); window.scrollTo(0, 0); toast('Tick “I’m 16 or older” to go on'); setTimeout(() => shake(document.querySelector('.onb-age')), 350); return; }
+  try { sessionStorage.removeItem('uts.onbDraft'); } catch {}
+  const o = ui.onb, logs = {}, s = C.parseISO(o.last);
+  if (!o.noPeriod) for (let i = 0; i < o.periodLength; i++) { const d = C.addDays(s, i); if (d <= new Date()) logs[C.iso(d)] = { flow: i === 0 || i === 1 ? 'medium' : 'light' }; }
+  ui.arrive = true;
+  let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
+  state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
+  if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: she confirms first
+  if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
+  const me = A.currentUser(); if (me && ui.cloudRead !== me.id) state.fresh = { ...logs }; // signed in, but her account hasn't been read yet (see cloudSync): these are the days setup itself filled in
+  ui.onbStep = 0; ui.acStep = null;
+  ui.scrollMem = {}; ui.navStack = []; save(); go('today'); render(); toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 400); // she lands at the very top of Today
+  if (o.askG === 'granted' && !o.geo) geoLocate(false).then(() => scheduleSunNative()); else if (o.askN === 'granted') setTimeout(() => scheduleSunNative(), 600);
+}
 const actions = {
   pickCountry: (d, el) => {
     const v = d.v; if (!v) return;
@@ -12567,6 +12634,8 @@ const actions = {
   acProvider: async (d, el) => {
     if (!acReady()) return;
     acMsg(''); el.classList.add('busy');
+    // on the website Apple/Google leave the page and come back: her onboarding answers wait in this tab meanwhile
+    if (!NATIVE && ui.onbStep === 12) { try { sessionStorage.setItem('uts.onbDraft', JSON.stringify({ ...ui.onb, photo: undefined, thumb: undefined })); } catch {} }
     try { await A.withProvider(d.p); el.classList.remove('busy'); } catch (e) { el.classList.remove('busy'); acMsg(e.message, true); }
   },
   acMailCode: async (d, el) => {
@@ -12598,7 +12667,7 @@ const actions = {
     try { await A.setPassword(pw); ui.acRecover = false; toast('New password saved'); render(); } catch (e) { acMsg(e.message, true); }
   },
   acSync: async () => { await cloudSync(); toast(sync.err ? 'Could not sync: try again' : 'Synced'); },
-  acSignOut: async () => { if (!confirm('Sign out? Your data stays on this phone.')) return; try { await A.signOut(); toast('Signed out'); } catch { toast('Couldn’t sign out: check your connection'); } render(); },
+  acSignOut: async () => { if (!confirm('Sign out? Your data stays on this phone.')) return; try { await A.signOut(); if (state?.fresh) { delete state.fresh; save(true); } toast('Signed out'); } catch { toast('Couldn’t sign out: check your connection'); } render(); },
   acDelete: async () => {
     if (!confirm('Delete your account and the copy of your data in the cloud? This cannot be undone. The data on this phone stays.')) return;
     try { await A.deleteAccount(); if (state) { delete state.account; save(true); } toast('Account deleted'); render(); } catch (e) { toast(e.message); }
@@ -12618,7 +12687,7 @@ const actions = {
   pteOpen: (d, el) => {
     const nd = (NUTRITION[d.ph]?.needs || []).find(x => x.n === d.n); if (!nd) return;
     const [amt, tag] = SYMPTOM_FOOD_INFO[d.f] || ['', ''], who = d.who || 'her';
-    sfOpen(el, { src: foodPhoto(d.f, 600), round: true, name: d.f, eyebrow: `Good for ${who} now · ${d.n}`, tag: tag || `Rich in ${d.n.toLowerCase()}`, why: nd.why,
+    sfOpen(el, { src: foodPhoto(d.f, 600), round: true, name: d.f, eyebrow: `Good for ${esc(who)} now · ${esc(d.n)}`, tag: tag || `Rich in ${esc(d.n.toLowerCase())}`, why: nd.why,
       rows: [['bowl', 'How much', amt || 'A normal portion with a meal'], ['spark', 'What she needs', `${d.n}: ${nd.target}`], ['leaf', 'How to serve it', d.w ? 'Warm and cooked these days, no iced drinks or cold raw food' : 'Fresh and simple, as close to nature as it gets']],
       study: null, care: '' });
   },
@@ -12701,21 +12770,14 @@ const actions = {
     if (ui.onbStep === 7) ui.onbTry = false;
     if (ui.onbStep < 11) { ui.onbStep += ui.onbStep === 4 && ui.onb.noPeriod ? 2 : 1; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; }
     if (!o_ok()) { toast('Pick the day your last period started'); ui.onbStep = 4; render(); return; }
-    const o = ui.onb, logs = {}, s = C.parseISO(o.last);
-    if (!o.noPeriod) for (let i = 0; i < o.periodLength; i++) { const d = C.addDays(s, i); if (d <= new Date()) logs[C.iso(d)] = { flow: i === 0 || i === 1 ? 'medium' : 'light' }; }
-    ui.arrive = true;
-    let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
-    state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
-    if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: she confirms first
-    if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
-    ui.scrollMem = {}; ui.navStack = []; save(); go('today'); render(); toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 400); // she lands at the very top of Today
-    if (o.askG === 'granted' && !o.geo) geoLocate(false).then(() => scheduleSunNative()); else if (o.askN === 'granted') setTimeout(() => scheduleSunNative(), 600);
+    if (gateNext()) { ui.onbStep = 12; ui.acStep = null; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // last page: save with an account, or go on without
+    onbFinish();
   },
+  gateSkip: () => { if (!termsTick()) return; onbFinish(); },
   // Skip setup (23 Nov 2026, her ask): straight into the app. Anything she didn't answer keeps its gentle default,
   // and a cycle length she never set is marked "not sure", so the app starts at 28 days and learns from her next period.
   onbSkip: () => { const o = ui.onb; if (ui.onbStep < 5 && !o.noPeriod) o.unsure = true; if (!o_ok()) o.last = C.iso(C.addDays(new Date(), -10));
     ui.onbWhere = ui.onbPreg = ui.onbLoss = ui.onbTry = false; ui.onbStep = 11; actions.onbNext(); },
-  gateSkip: () => { if (!termsTick()) return; ui.onbGateDone = true; ui.onbAnim = 'fwd'; render(); },
   termsAgree: () => { const at = Date.now(); state.termsAt = at; try { localStorage.setItem('uts.termsAt', String(at)); } catch {} save(); render(); },
   onbBack: () => { if (ui.onbStep === 1 && ui.onbWhere) { ui.onbWhere = false; ui.onbAnim = 'back'; render(); return; }
     if (ui.onbStep === 2) { ui.onbStep = 1; ui.onbWhere = true; ui.onbAnim = 'back'; render(); return; }
@@ -12724,7 +12786,8 @@ const actions = {
     if (ui.onbStep === 7 && ui.onbTry) { ui.onbTry = false; ui.onbAnim = 'back'; render(); return; }
     if (ui.onbStep === 8 && ui.onb.purpose === 'conceive') { ui.onbStep = 7; ui.onbTry = true; ui.onbAnim = 'back'; render(); return; }
     if (ui.onbStep === 7) { ui.onbStep = 6; ui.onbPreg = true; ui.onbLoss = ui.onb.preg === 'loss' && lossRecent(ui.onb); ui.onbAnim = 'back'; render(); return; }
-    if (ui.onbStep === 1 && ui.onbGateDone && !A.currentUser() && A.configured()) { ui.onbGateDone = false; ui.onbAnim = 'back'; render(); return; } ui.onbStep = Math.max(0, ui.onbStep - (ui.onbStep === 6 && ui.onb.noPeriod ? 2 : 1)); ui.onbAnim = 'back'; render(); },
+    if (ui.onbStep === 12) { ui.onbStep = 11; ui.acStep = null; ui.onbAnim = 'back'; render(); return; }
+    ui.onbStep = Math.max(0, ui.onbStep - (ui.onbStep === 6 && ui.onb.noPeriod ? 2 : 1)); ui.onbAnim = 'back'; render(); },
   onbDiet: d => { ui.onb.diet = d.v; document.querySelectorAll('.dt-c').forEach(b => { b.classList.toggle('on', b.dataset.v === d.v); b.setAttribute('aria-pressed', b.dataset.v === d.v); }); const pk = document.querySelector('.dt-peek'); if (pk) pk.innerHTML = dvPeek(d.v); },
   ttcSet: d => { const src = d.scope === 'onb' ? ui.onb : state.profile, x = TTC_TRY.find(t => t[0] === d.v);
     if (d.v === 'wait') { src.ttc = 'wait'; delete src.ttcSince; if (d.scope !== 'onb') save(); ui.onbStill = true; return render(); }
@@ -14004,7 +14067,7 @@ function viewQuiet() {
     <section class="card ul3-keep qp-modes"><h3>Every day</h3>
       ${QP_MODES.map(([k, e, t, sub], i) => { const on = !!q[k].on, act = (s.active || []).includes(k);
         return `<div class="ul3-r qp-r ${on ? 'on' : ''}" style="--i:${i}"><span class="ul3-ic emo" aria-hidden="true">${e}</span><span><b>${t}${act ? '<em>On now</em>' : ''}</b><small>${sub}</small>
-          ${k === 'period' ? (w ? `<span class="qp-when">${fd(w[0])} to ${fd(new Date(+w[1] - 1))}</span>` : '') : `<span class="qp-times"><input type="time" class="qp-t" data-qp="${k}.s" value="${q[k].s}" aria-label="${t} starts"><i>to</i><input type="time" class="qp-t" data-qp="${k}.e" value="${q[k].e}" aria-label="${t} ends"></span>`}</span>
+          ${k === 'period' ? (w ? `<span class="qp-when">${fd(w[0])} to ${fd(new Date(+w[1] - 1))}</span>` : '') : `<span class="qp-times"><input type="time" class="qp-t" data-qp="${k}.s" value="${esc(q[k].s)}" aria-label="${t} starts"><i>to</i><input type="time" class="qp-t" data-qp="${k}.e" value="${esc(q[k].e)}" aria-label="${t} ends"></span>`}</span>
           <button class="toggle ${on ? 'on' : ''}" data-action="qpToggle" data-k="${k}" role="switch" aria-checked="${on}" aria-label="${t}"><i></i></button></div>`; }).join('')}</section>` : ''}
     ${s.status === 'denied' ? `<p class="fine center">Screen Time is off for Underskin. Turn it on in Settings, Screen Time, then come back.</p>` : ''}
     <p class="fine center">Works with Apple Screen Time. Change or stop it here any time.</p>
@@ -14153,7 +14216,7 @@ function render() {
     recipe: () => viewRecipe(r.id), ritual: () => viewRitual(r.id), point: () => viewPoint(r.id), article: () => viewArticle(r.id), learn: viewLearn,
   };
   const tabs = ['today', 'calendar', 'log', 'plan', 'insights'];
-  const html = (views[r.name] || viewToday)();
+  const html = ((Object.hasOwn(views, r.name) && views[r.name]) || viewToday)();
   const arriving = $app.querySelector('.arrive');
   const page = `${statusbar()}<div class="view ${fresh ? 'enter' : ''} ${again ? 'again' : ''} ${arriving ? 'arrive-in' : ''}" id="view">${html}</div>${tabs.includes(r.name) || !views[r.name] ? tabbar(r.name in views ? r.name : 'today') : r.name !== 'unlock' ? tabbar('', !NO_PEEK.includes(r.name)) : ''}${!termsOK() && r.name !== 'privacy' ? termsSheet() : ''}`;
   I18N.setNames([state?.profile?.name, ...(state.partners || []).map(p => p.n)]);

@@ -17172,6 +17172,8 @@ html .gx2-note h2.ul4-h em { font-size: 37px; }
 .gx2-note .o3-lead { margin: 16px 0 0 !important; font-size: 16.5px !important; }
 .onb.gx .gx2-auth { margin: 18px 0 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; animation: none; text-align: left; }
 .gx2-auth .gx-auth .gate-checks { background: #f6f2ea; border-radius: 18px; }
+.gx2-wait { margin: 18px 0 4px; }
+.onb-have { margin-top: 2px; }
 .gx2-auth .gx-auth .ac-consent.gx-sw + .ac-consent.gx-sw { border-top: 1px dashed rgba(48,64,35,.16); }
 .onb.gx .gx2-auth .gx-auth input.field { background: #fff !important; border: 1px solid rgba(48,64,35,.14) !important; }
 .onb.gx .gx2-auth .gx-auth .ac-btn { height: 54px; border-radius: 999px !important; box-shadow: 0 14px 24px -14px rgba(32,48,26,.8), inset 0 1px 0 rgba(255,255,255,.18) !important; }

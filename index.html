@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <!-- Security (25 Nov 2026): code and data only from the app itself and the few services it uses; nothing can send her data anywhere else -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://yscpgbmnaltfghjthbex.supabase.co wss://yscpgbmnaltfghjthbex.supabase.co https://ntfy.sh https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
-  <script>/* clickjacking guard (28 Nov 2026): Underskin never runs inside another site's frame */ if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location.replace(window.location.href); } catch (e) {} }</script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-uFsaUFlttBDYkcEAQ1ebnssHBofZnigOoxKOiRo4Nyc='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://yscpgbmnaltfghjthbex.supabase.co wss://yscpgbmnaltfghjthbex.supabase.co https://ntfy.sh https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
+  <script src="js/guard.js"></script>
   <meta name="theme-color" content="#070807">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -117,30 +117,7 @@
   <div class="sx-prog"><i></i></div>
 </div>
 <script src="js/lotus.js"></script>
-<script>
-  // The bud rises from the water (0.06 to 0.42 s), then the petals open ring by ring (0.27 to 1.17 s).
-  (function () {
-    var cv = document.querySelector('#splash .sx-lo'), rf = document.querySelector('#splash .sx-rf'); if (!cv || !cv.getContext || !window.Lotus) return;
-    var L = Lotus(cv, { size: .43 }), R = Lotus(rf, { size: .43 }), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now();
-    function frame(now) {
-      var ms = calm ? 9999 : now - t0, rise = Lotus.easeOut(Lotus.clamp((ms - 60) / 360)), e = Lotus.clamp((ms - 270) / 900), ee = e * e * (3 - 2 * e);
-      cv.style.opacity = Lotus.clamp(rise * 1.6); cv.style.transform = 'translateY(' + ((1 - rise) * 18) + 'px)';
-      L.render(ee, ms, { cy: .81 }); R.render(ee, ms, { cy: .81 }); rf.style.opacity = .3 * rise;
-      if (!calm && document.getElementById('splash')) requestAnimationFrame(frame);
-    }
-    requestAnimationFrame(frame);
-  })();
-</script>
-<script>
-  // stays at least until the lotus has opened, and until the app has drawn its first screen
-  (function () {
-    var t0 = Date.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, min = calm ? 250 : 1650, done = false;
-    function hide() { if (done) return; done = true; var el = document.getElementById('splash'); if (!el) return;
-      setTimeout(function () { el.classList.add('out'); try { performance.mark('uts-splash-out'); } catch (e) {} setTimeout(function () { el.remove(); }, 380); }, Math.max(0, min - (Date.now() - t0))); }
-    window.__appReady = hide;
-    setTimeout(hide, 6000); // never trap her behind it
-  })();
-</script>
+<script src="js/splash.js"></script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="mg-c" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#8d928e"/><stop offset=".45" stop-color="#3a3e3b"/><stop offset="1" stop-color="#121412"/></radialGradient><radialGradient id="mg-h" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ffffff"/><stop offset=".45" stop-color="#e4e6e2"/><stop offset="1" stop-color="#9a9e9a"/></radialGradient><radialGradient id="mg-o" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ff8a7a"/><stop offset=".45" stop-color="#d8261c"/><stop offset="1" stop-color="#5e0b06"/></radialGradient><radialGradient id="mg-n" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#9fb2ff"/><stop offset=".45" stop-color="#2a45d8"/><stop offset="1" stop-color="#0b1660"/></radialGradient><radialGradient id="mg-i" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#d79cf2"/><stop offset=".45" stop-color="#8a35b8"/><stop offset="1" stop-color="#3a0f52"/></radialGradient><radialGradient id="mg-s" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff59a"/><stop offset=".45" stop-color="#e6d21a"/><stop offset="1" stop-color="#6e6200"/></radialGradient><radialGradient id="mg-p" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#ffc07a"/><stop offset=".45" stop-color="#e8780f"/><stop offset="1" stop-color="#6e3200"/></radialGradient></defs></svg>
   <svg width="0" height="0" style="position:absolute"><filter id="ink"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/></filter></svg>
   <div class="stage">

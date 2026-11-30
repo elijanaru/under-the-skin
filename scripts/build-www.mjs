@@ -6,6 +6,14 @@ rmSync('www', { recursive: true, force: true });
 mkdirSync('www');
 for (const f of FILES) cpSync(f, `www/${f}`, { recursive: true, filter: src => !src.includes('stk-src') }); // her raw drawings stay out of the app
 
+// Security policy check (30 Nov 2026): the page allows no inline script. The only inline block is the import map, allowed by its exact fingerprint.
+{ const { createHash } = await import('node:crypto'), html = readFileSync('index.html', 'utf8');
+  const inline = [...html.matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g)];
+  const bad = inline.filter(m => !/type="importmap"/.test(m[1])), map = inline.find(m => /type="importmap"/.test(m[1]));
+  const want = map && `'sha256-${createHash('sha256').update(map[2]).digest('base64')}'`;
+  if (bad.length || /script-src[^;]*'unsafe-inline'/.test(html) || (map && !html.includes(want)) || / on[a-z]+="/.test(html)) {
+    console.error(`index.html breaks the security policy: ${bad.length} inline script(s)${map && !html.includes(want) ? `, import map fingerprint should be ${want}` : ''}`); process.exit(1); } }
+
 let esbuild = null;
 try { esbuild = await import('esbuild'); } catch { console.log('esbuild not found: www/ left unminified'); }
 if (esbuild) {
