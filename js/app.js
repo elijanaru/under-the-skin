@@ -10925,7 +10925,9 @@ DX.veg = /\b(vegetables?|veg|veggies|greens|leafy|leaves|spinach|kale|chard|beet
 const PLANT_WORDS = /\b(coconut|almond|oat|plant|soy|rice|cashew|hemp|nut)\s+(condensed\s+)?(milk|cream|yoghurt|yogurt)|\b(almond|peanut|nut|cashew|cacao|cocoa|seed|sunflower)\s+butter|butter lettuce|bean sprouts?|broad beans?|green beans?|vanilla beans?|vegetable broth/gi;
 // gentle, safe swaps so a recipe works for her: honey to maple syrup, ghee and butter to olive oil, milk to almond milk
 const VEGAN_SWAP = [[/\braw honey\b|\bhoney\b/gi, 'maple syrup'], [/\b(grass-fed )?(ghee or butter|butter or ghee|ghee|butter)\b(?! lettuce)/gi, 'olive oil'],
-  [/\b(raw |whole |warm )?milk\b/gi, 'almond milk'], [/\b(raw )?cream\b/gi, 'coconut cream'], [/\b(raw |greek |full-fat greek )?(yoghurt|yogurt|kefir)\b/gi, 'coconut yoghurt'], [/\bbone broth\b/gi, 'vegetable broth']];
+  // condensed milk and sour cream have their own plant versions (1 Dec 2026: no more "condensed almond milk" or "sour coconut cream")
+  [/\bcondensed milk\b/gi, 'coconut condensed milk'], [/\bsour cream\b/gi, 'coconut yoghurt'],
+  [/(?<!condensed )\b(raw |whole |warm )?milk\b/gi, 'almond milk'], [/\b(raw )?cream\b/gi, 'coconut cream'], [/(?<!coconut )\b(raw |greek |full-fat greek )?(yoghurt|yogurt|kefir)\b/gi, 'coconut yoghurt'], [/\bbone broth\b/gi, 'vegetable broth']];
 const VEG_SWAP = [[/\bbone broth\b/gi, 'vegetable broth']];
 const lineKinds = t => { const c = t.replace(PLANT_WORDS, ' '); return { land: LAND.test(c), meat: DX.meat.test(c), egg: DX.egg.test(c), dairy: DX.dairy.test(c), honey: DX.honey.test(c), plant: DX.plant.test(c),
   veg: DX.veg.test(String(t).replace(/butter lettuce/gi, 'lettuce').replace(ANIMAL_OK, ' ')) }; };
@@ -10935,7 +10937,13 @@ const forAnimal = n => myDiet() !== 'animal' || lineFits(String(n), 'animal');
 const lineFits = (t, d) => { const k = lineKinds(t); return d === 'vegan' ? !k.meat && !k.egg && !k.dairy && !k.honey : d === 'veg' ? !k.meat : d === 'pesc' ? !k.land : d === 'animal' ? !k.plant && !k.veg : true; };
 // garlic, onion and fresh herbs only season a dish: on animal-based they are left out instead of ruling the dish out
 const SEASON_ONLY = /\b(garlic|cloves?|onions?|shallots?|spring onions?|scallions?|chives|parsley|coriander|cilantro|chill?i( flakes)?|chill?ies|herbs?|leaves|sprigs?|fresh|chopped|minced|sliced|finely|crushed|to taste|optional|for|garnish|of|a|or|and|handful|small|large|pinch|\d+|[½¼¾])\b/gi;
-const swapText = (t, d) => d === 'vegan' || d === 'veg' || d === 'pesc' ? (d === 'vegan' ? VEGAN_SWAP : VEG_SWAP).reduce((x, [re, w]) => x.replace(re, (m, ...a) => (/^[A-Z]/.test(m) ? w.charAt(0).toUpperCase() + w.slice(1) : w)), t) : t;
+// plant foods that already carry a dairy word (coconut milk, almond butter) are left alone: swapping inside them gave
+// "coconut almond milk" and "almond olive oil" (1 Dec 2026)
+const swapText = (t, d) => { if (d !== 'vegan' && d !== 'veg' && d !== 'pesc') return t;
+  const rules = d === 'vegan' ? VEGAN_SWAP : VEG_SWAP, sw = s => rules.reduce((x, [re, w]) => x.replace(re, m => (/^[A-Z]/.test(m) ? w.charAt(0).toUpperCase() + w.slice(1) : w)), s);
+  const src = String(t); let out = '', last = 0;
+  for (const m of src.matchAll(new RegExp(PLANT_WORDS.source, 'gi'))) { out += sw(src.slice(last, m.index)) + m[0]; last = m.index + m[0].length; }
+  return out + sw(src.slice(last)); };
 // "200 ml raw milk (or almond milk)" and "1 tbsp olive oil or ghee" offer a choice: return each option as a full line
 function lineAlts(line) {
   const q = line.match(ING_Q), qty = q ? q[0] : '', paren = line.match(/^(.*?)\s*\((?:or|use)\s+([^)]+)\)(.*)$/i);

@@ -3,13 +3,13 @@
 // ovulation and late-luteal pages, and the animal-based / pescetarian / vegetarian / vegan food pages, never reached it.
 // This pass moves the sample cycle so today is day 2, 9, 14 and 23, and walks the app again for each.
 // Needs the "rhythm" preview server on 127.0.0.1:5173 (test storage, never her own data).
-// Run: node scripts/i18n-collect-phases.cjs [men,fol,ovu,lut] [out.json]   →   scripts/i18n/keys-phases.json
+// Run: node scripts/i18n-collect-phases.cjs [men,fol,ovu,lut] [out.json] [all,animal,pesc,veg,vegan]   →   scripts/i18n/keys-phases.json
 // then: node scripts/i18n-build.cjs (it reads keys.json and every keys-*.json)
 const puppeteer = require('/Users/elijanaru/editing claude/node_modules/puppeteer');
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), DIR = path.join(__dirname, 'i18n');
 const PH = { men: 1, fol: 8, ovu: 13, lut: 22 }; // days since her period started
-const WANT = (process.argv[2] || 'men,fol,ovu,lut').split(','), OUT = process.argv[3] || path.join(DIR, 'keys-phases.json');
+const WANT = (process.argv[2] || 'men,fol,ovu,lut').split(','), OUT = process.argv[3] || path.join(DIR, 'keys-phases.json'), DIETS = (process.argv[4] || 'all,animal,pesc,veg,vegan').split(',');
 const w = ms => new Promise(r => setTimeout(r, ms));
 const NO = /^(nav|back|ac[A-Z]|sound|openLove|sendLove|useGeo|calPick|calSync|calStop|buyUnlock|restoreUnlock|creatorCode|testCode|remPermission|addPartner|openPartner|removePartner|groShare|shareSend|pvDateSend|pvLoveSend|copySay|shareEmail|sharePreview|pastePartner|addPartnerLink|copyText|export|demo|reset|setLang|placeFind|placePick|placeClear|periodStart|togglePeriod|logBleed|calStartCancel|onbEnter|onbNext|onbBack|onbDemo|gateSkip|termsAgree|baDel|evDel|planSave|saveBirthday|hisWakeSave|timer|timerToggle|lemonStart|bzTop|wsClose|loveClose|sigClose|pvLoveClose|fbClose|sfClose|szClose|bzClose|calEdit|setDiet|onbDiet|pickCountry)$/;
 const FOOD_TOP = ['today', 'plan', 'plan/foods', 'plan/drinks', 'plan/sugar', 'grocery', 'supp', 'nutrients', 'season', 'diet', 'drink', 'saved', 'sugar', 'energy'];
@@ -18,7 +18,7 @@ const FOOD_TOP = ['today', 'plan', 'plan/foods', 'plan/drinks', 'plan/sugar', 'g
   const b = await puppeteer.launch({ headless: 'new', executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
   const all = new Set(fs.existsSync(OUT) ? JSON.parse(fs.readFileSync(OUT, 'utf8')) : []);
   const dump = () => fs.writeFileSync(OUT, JSON.stringify([...all].filter(k => /\p{L}{2}/u.test(k.replace(/<\/?[tx]\d+\/?>|\{\d+\}/g, ''))).sort(), null, 1));
-  for (const ph of WANT) for (const diet of ['all', 'animal', 'pesc', 'veg', 'vegan']) {
+  for (const ph of WANT) for (const diet of DIETS) {
     const p = await b.newPage(); await p.setViewport({ width: 402, height: 874, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
     p.on('dialog', d => d.dismiss().catch(() => {}));
     await p.setBypassServiceWorker(true); await p.setCacheEnabled(false); await p.setRequestInterception(true);
@@ -56,8 +56,9 @@ const FOOD_TOP = ['today', 'plan', 'plan/foods', 'plan/drinks', 'plan/sugar', 'g
       const fam = { recipe: ids(D.RECIPES), tea: ids(D.TEA_PROFILES), supp: ids(D.SUPP_LIB), nutrients: ids(D.NUTRIENTS), remedy: ids(D.REMEDIES), relief: ids(D.RELIEF).map(encodeURIComponent), do: ids(D.TIPS), hormones: ['0', '1', '2', '3', '4', '5', '6'] };
       const more = ['calendar', 'explore', 'log', 'guide', 'hormones', 'move', 'stress', 'rhythm', 'manifest', 'ground', 'breathe', 'habits', 'roadmap', 'insights', 'trying', 'learn', 'relief', 'profile', 'partners', 'brain', 'quiet'];
       return [...top, ...more, ...Object.entries(fam).flatMap(([f, l]) => l.map(i => `${f}/${i}`))];
-    }, FOOD_TOP).catch(() => FOOD_TOP) : FOOD_TOP;
-    const queue = [...seeds], done = new Set(), queued = new Set(queue), cap = full ? 330 : 30, t0 = Date.now();
+    }, FOOD_TOP).catch(() => FOOD_TOP)
+      : await p.evaluate(async top => { const D = await import('./js/data.js'); return [...top, ...D.RECIPES.map(r => 'recipe/' + r.id)]; }, FOOD_TOP).catch(() => FOOD_TOP);
+    const queue = [...seeds], done = new Set(), queued = new Set(queue), cap = full ? 330 : 70, t0 = Date.now();
     while (queue.length && done.size < cap) {
       const h = queue.shift(); done.add(h);
       const navs = await p.evaluate(async (h, no, capTap) => {
@@ -75,7 +76,7 @@ const FOOD_TOP = ['today', 'plan', 'plan/foods', 'plan/drinks', 'plan/sugar', 'g
           document.querySelectorAll('.ws').forEach(x => x.remove());
         }
         return [...navs];
-      }, h, NO.source, h.includes('/') ? 8 : 26).catch(() => []);
+      }, h, NO.source, full ? (h.includes('/') ? 8 : 26) : (h.startsWith('recipe/') ? 8 : 70)).catch(() => []);
       if (full) for (const n of navs) if (!queued.has(n)) { queued.add(n); queue.push(n); }
     }
     const keys = await p.evaluate(() => [...window.__i18nKeys]).catch(() => []);
