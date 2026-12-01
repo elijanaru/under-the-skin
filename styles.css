@@ -18139,6 +18139,9 @@ html[lang="ko"] .lv-w:not(.silver) { font-family: 'Gaegu', 'Jua', cursive; font-
 .sxw-c button.on { background: #20301a; border-color: #20301a; color: #fff; }
 .sxw-c button:active { transform: scale(.97); }
 .sxw > small { display: block; margin-top: 8px; font: 400 12px/1.4 var(--font); color: #4a5a3a; }
+/* in onboarding it sits straight on the forest photo: white with a soft shadow so it reads (2 Dec 2026, her ask) */
+.onb .sxw > b { color: #fff; font-size: 16.5px; text-shadow: 0 1px 3px rgba(18,30,14,.55), 0 2px 14px rgba(18,30,14,.6); }
+.onb .sxw > small { color: #fff; font-size: 12.5px; text-shadow: 0 1px 3px rgba(18,30,14,.6), 0 2px 12px rgba(18,30,14,.6); }
 .sxw-card .sxw { margin-top: 0; }
 @media (prefers-reduced-motion: reduce) { .sxw-c button { transition: none; } }
 /* notes: a Save pill shows once she writes, turns into a tick when tapped */
