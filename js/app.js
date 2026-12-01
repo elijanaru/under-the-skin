@@ -3947,7 +3947,7 @@ function plateSection(current, lite) {
     <div class="pl-wheel ${ui.plAnim ? 'pl-anim' : ''}">${plateWheel(phase, season, sel, warm)}</div>
     <div class="pl-det" data-k="${sel}">
       <div class="pld-h"><b>${P.n}</b><span class="pld-p">${PLATE_SHARE[phase][sel]}%</span></div>
-      <p>${plateWhy(sel, phase, live)}${live ? ` <em>In season in ${theCountry(country)} now.</em>` : ''}</p>
+      <p>${plateWhy(sel, phase, live)}${live ? ` <em>In season in ${ctryIn(myCountry(), true)} now.</em>` : ''}</p>
       <div class="pld-foods">${foods.map(x => `<div><span class="pld-emo">${emoHtml(x.n)}</span><small>${x.n}</small></div>`).join('')}</div>
     </div>
     ${lite ? '' : plRules([
@@ -4949,7 +4949,7 @@ function viewGrocery() {
     <div class="gro-key">${phases.map(p => `<span><i style="background:${PH_HEX[p]}"></i>${PHASES[p].name}</span>`).join('')}<small>the phase each food supports</small></div>
     ${swaps.length ? (() => { const sw = swaps.filter(x => x.alt), sk = swaps.filter(x => !x.alt);
       return `${sectionTitle('Swapped for the season')}<section class="card glass gro-swap gsw">
-      ${sw.map(x => `<div class="gsw-r"><span class="gsw-pair">${groPic(x.out, 'off')}${icon('chevR', 13)}${groPic(x.alt)}</span><span class="gsw-n"><b>${esc(x.alt)}</b><small>Same ${esc(groWhy(x.why).toLowerCase())} as ${esc(x.out.toLowerCase())}</small></span></div>`).join('')}
+      ${sw.map(x => `<div class="gsw-r"><span class="gsw-pair">${groPic(x.out, 'off')}${icon('chevR', 13)}${groPic(x.alt)}</span><span class="gsw-n"><b>${esc(x.alt)}</b><small>Same ${wordIn(groWhy(x.why))} as ${wordIn(x.out)}</small></span></div>`).join('')}
       ${sk.length ? `<div class="gsw-sk"><span class="gsw-k">Left off this month</span><div class="gsw-chips">${sk.map(x => `<span>${groPic(x.out, 'off')}${esc(x.out)}</span>`).join('')}</div></div>` : ''}
       <p class="gsw-f">Not in season where you live this month${sw.length ? ', so swapped for a local food with the same nutrient' : ''}. They come back in their season.</p></section>`; })() : ''}
     <section class="card glass gro-share"><div><b>Shopping with someone?</b><small>Send the list as text</small></div><button class="pill-cta" data-action="groShare">${icon('download', 15)} Share list</button></section>
@@ -5624,7 +5624,7 @@ const HP_ITEM = {
   bed: ['🛏️', 'Sleep hygiene', 'The same bedtime, a dark cool room and no screens in the last hour.', 'phone'],
   sun: ['☀️', 'Morning sun', 'Daylight in your eyes after waking sets cortisol high in the morning and low at night, as it should be.', 'sun'],
   coffee: ['☕', 'Food before coffee', 'Breakfast with protein first, then your coffee: steadier sugar and a calmer cortisol curve.'],
-  protein: ['🥚', 'About 100 g protein', 'Protein at every meal steadies blood sugar. Roughly 1.2 to 1.6 g per kg of body weight a day, from eggs, meat, fish and raw milk.'],
+  protein: ['🥚', 'About 100 g protein', 'Protein at every meal steadies blood sugar. Roughly 1.2 to 1.6 g per kg of body weight a day. Good sources: eggs, meat, fish, raw cheese, lentils and hemp seeds.'],
   cold: ['🧊', 'Cool water', 'A 30 second cool rinse at the end of your shower lifts mood and energy. Skip it on your period and the 3 days before.'],
   hug: ['🤗', 'Hugs and touch', 'A 20 second hug, a massage or a cuddle releases oxytocin and softens cortisol.'],
   alcohol: ['🍷', 'Alcohol', 'Your liver clears alcohol before hormones, so estrogen builds up and sleep gets lighter.'],
@@ -6853,7 +6853,7 @@ const FOOD_NEEDS = {
 };
 // Colour focus and three meal ideas per part of the cycle: a broth or soup, something raw (warm swap when raw is off) and meat or fish.
 const FOOD_MEALS = {
-  'flow-start': { col: ['🔴⚫', 'Dark red & black', 'Red builds blood and black warms the kidneys in TCM. Red meat and black sesame bring iron.', 'Red meat, black sesame, cooked blackberries, red dates'],
+  'flow-start': { col: ['🔴⚫', 'Dark red & black', 'Red builds blood and black warms the kidneys in TCM. Rich in iron: red meat and black sesame.', 'Red meat, black sesame, cooked blackberries, red dates'],
     broth: ['Beef bone broth with ginger', 'Simmer bones 6–12 h with ginger and a few red dates. Sip a warm mug with every meal.'],
     raw: null, warmAlt: ['Baked apple with cinnamon', 'Cooked fruit instead of raw: warm, sweet and easy on cramps.'],
     meat: ['Slow-cooked beef or lamb stew', 'Or chicken liver fried with onions: the richest iron you can eat.'] },
@@ -6861,7 +6861,7 @@ const FOOD_MEALS = {
     broth: ['Chicken soup with root veg', 'Whole chicken, carrots, celery and parsley, simmered slowly. Rebuilds after bleeding.'],
     raw: ['Red pepper & tomato plate', 'Raw red pepper strips with tomato and olive oil, next to your iron-rich meal.'], warmAlt: ['Roasted red peppers', 'Soft roasted peppers with olive oil and salt.'],
     meat: ['Steak with peppers', 'Beef or lamb with peppers: iron plus vitamin C on one plate.'] },
-  rising: { col: ['🟢', 'Green', 'Green foods feed the gut that clears used estrogen. In TCM, green supports the liver in spring.', 'Leafy greens, herbs, cucumber, kiwi, sprouts, avocado'],
+  rising: { col: ['🟢', 'Green', 'Green foods feed the gut that clears used estrogen. In Chinese medicine this colour supports the liver in spring.', 'Leafy greens, herbs, cucumber, kiwi, sprouts, avocado'],
     broth: ['Green herb & chicken broth', 'Light clear broth with parsley, coriander and spring onion stirred in at the end.'],
     raw: ['Big green salad with sauerkraut', 'Leafy greens, cucumber, avocado, herbs and a spoon of sauerkraut, with olive oil and lemon.'], warmAlt: ['Sautéed greens', 'Greens wilted in butter with garlic.'],
     meat: ['Wild fish with greens', 'Pan-fried trout or salmon on a bed of greens with lemon.'] },
@@ -8216,7 +8216,7 @@ function uvWidget() {
     : over ? `Today’s strong sun is over. ${tomorrow || 'Tomorrow stays under UV 3, too weak for vitamin D.'}`
     : live && clearPk >= 3 && peakT < 3 ? `Clouds keep the UV under 3 today, too weak for vitamin D. ${tomorrow || 'A clearer day will do it.'}`
     : tomorrow ? `The sun stays too low for vitamin D today. ${tomorrow}` : `The sun stays too low for vitamin D today.${lowSeason}`;
-  const where = state.profile.geo ? `${icon('pin', 13)} For your location` : `${icon('pin', 13)} Rough guess for ${(() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(myCountry()); } catch (e) { return 'your country'; } })()}<button data-action="useGeo">Use my location</button>`;
+  const where = state.profile.geo ? `${icon('pin', 13)} For your location` : `${icon('pin', 13)} Rough guess for ${ctryIn(myCountry())}<button data-action="useGeo">Use my location</button>`;
   // after dark the reading is always 0, so the dial shows the next peak instead: today's before sunrise, tomorrow's after sunset
   const litH = hours.map((v, h) => (v > .05 ? h : -1)).filter(h => h >= 0), dark = u < .05 && (!litH.length || now.getHours() < litH[0] || now.getHours() > litH[litH.length - 1]);
   const early = dark && litH.length && now.getHours() < litH[0], pkArr = early ? hours : next, pkAt = pkArr.reduce((b, v, h) => (v > pkArr[b] ? h : b), 0);
@@ -8365,7 +8365,7 @@ function viewRhythm() {
       <h1 class="rh3-h">Live with the <em>sun</em></h1>
       <p class="rh3-sub">Light sets your inner clock. Follow the sun, and your sleep, mood and hormones follow.</p>
       <div class="rh3-chips"><span>${icon('sun', 14)} Rise <b>${hLabel(D.rise)}</b></span><span>Set <b>${hLabel(D.set)}</b></span></div>
-      <button class="rh3-loc" data-action="useGeo">${icon('pin', 15)}<span>${state.profile.geo ? 'Sun times for your location' : `Sun times for ${(() => { try { return new Intl.DisplayNames(['en'], { type: 'region' }).of(myCountry()); } catch (e) { return 'your country'; } })()}`}</span><b>${state.profile.geo ? 'Update' : 'Use my location'}</b></button>
+      <button class="rh3-loc" data-action="useGeo">${icon('pin', 15)}<span>${state.profile.geo ? 'Sun times for your location' : `Sun times for ${ctryIn(myCountry())}`}</span><b>${state.profile.geo ? 'Update' : 'Use my location'}</b></button>
     </div>
   </section>
   <div class="pad">
@@ -10125,6 +10125,12 @@ const ctryName = c => SZ.COUNTRIES.find(x => x[0] === c)?.[1];
 // inside a longer line ("South Korea · November") the name is translated on its own and the rest stays a date the app can translate
 const ctryTag = c => { const n = ctryName(c) || c; return `<span translate="no">${esc(I18N.LANG === 'en' ? n : I18N.T(n))}</span>`; };
 function myCountry() { return state?.profile?.country || SZ.guessCountry(); }
+// A country or a food inside a sentence (1 Dec 2026): the name goes in already in her language and marked translate="no", so the
+// sentence is one dictionary line ("Rough guess for <x0/>") and not one line for each of 112 countries or each food pair.
+const ctryLocal = c => { try { return new Intl.DisplayNames([I18N.LANG], { type: 'region' }).of(c) || ctryName(c) || c; } catch (e) { return ctryName(c) || c; } };
+const ctryIn = (c, the) => { const n = ctryLocal(c); return `<span translate="no">${esc(I18N.LANG === 'en' && the ? theCountry(n) : n)}</span>`; };
+const lc1 = s => { s = String(s); return /^[A-Z]\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1); }; // "Vitamin C" → "vitamin C", "B vitamins" stays
+const wordIn = s => { const t = I18N.T(String(s)); return `<span translate="no">${esc(lc1(I18N.LANG === 'en' ? s : t))}</span>`; }; // mid-sentence, so "Vitamina C" → "vitamina C" too
 // Country picker: a search field over the A to Z list (112 countries), the current one pinned on top. Filters in place, no re-render.
 const CP_ALIAS = { US: 'usa america united states', GB: 'uk england britain scotland wales great britain', NL: 'holland', DE: 'deutschland', AT: 'osterreich', CH: 'schweiz suisse svizzera', ES: 'espana', IT: 'italia', FR: 'francais', AE: 'uae emirates dubai abu dhabi', KR: 'korea seoul', CZ: 'czechia', HK: 'hongkong', SA: 'ksa', TW: 'taiwan', MX: 'mejico', BR: 'brasil', PL: 'polska', GR: 'hellas', TR: 'turkiye', NZ: 'aotearoa', IE: 'eire', PH: 'pilipinas', IN: 'bharat', JP: 'nippon', CN: 'zhongguo', RU: 'rossiya', UA: 'ukraina', SE: 'sverige', NO: 'norge', DK: 'danmark', FI: 'suomi', HR: 'hrvatska', HU: 'magyarorszag', LT: 'lietuva', LV: 'latvija', EE: 'eesti', MK: 'north macedonia', BA: 'bosnia herzegovina', CI: 'ivory coast' };
 const cpNorm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ');
@@ -10943,7 +10949,7 @@ const swapText = (t, d) => { if (d !== 'vegan' && d !== 'veg' && d !== 'pesc') r
   const rules = d === 'vegan' ? VEGAN_SWAP : VEG_SWAP, sw = s => rules.reduce((x, [re, w]) => x.replace(re, m => (/^[A-Z]/.test(m) ? w.charAt(0).toUpperCase() + w.slice(1) : w)), s);
   const src = String(t); let out = '', last = 0;
   for (const m of src.matchAll(new RegExp(PLANT_WORDS.source, 'gi'))) { out += sw(src.slice(last, m.index)) + m[0]; last = m.index + m[0].length; }
-  return out + sw(src.slice(last)); };
+  return (out + sw(src.slice(last))).replace(/\b([a-z][a-z ]{2,30}) or \1\b/gi, '$1'); };
 // "200 ml raw milk (or almond milk)" and "1 tbsp olive oil or ghee" offer a choice: return each option as a full line
 function lineAlts(line) {
   const q = line.match(ING_Q), qty = q ? q[0] : '', paren = line.match(/^(.*?)\s*\((?:or|use)\s+([^)]+)\)(.*)$/i);
