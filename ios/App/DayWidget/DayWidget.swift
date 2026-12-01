@@ -69,9 +69,10 @@ private struct Garden: View {
 }
 // the arch with its scalloped top; the sides run down past the bottom edge of the widget
 private struct Arch: Shape {
+    var flat: CGFloat = 1 // below 1 the scalloped top is lower and wider, like the app's window
     func path(in r: CGRect) -> Path {
         var p = Path(); let u = r.width / 100
-        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * u, y: r.minY + y * u) }
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * u, y: r.minY + y * u * flat) }
         p.move(to: CGPoint(x: r.minX + 6 * u, y: r.maxY + 40)); p.addLine(to: pt(6, 46))
         p.addCurve(to: pt(21, 26), control1: pt(6, 31), control2: pt(17, 27))
         p.addCurve(to: pt(41, 12.5), control1: pt(23, 15), control2: pt(35, 10))
@@ -82,19 +83,28 @@ private struct Arch: Shape {
     }
 }
 private struct ArchFrame: View {
-    var body: some View { Arch().fill(Color.white.opacity(0.42)).overlay(Arch().stroke(willow.opacity(0.9), lineWidth: 1.1)) }
+    var flat: CGFloat = 1
+    var body: some View { Arch(flat: flat).fill(Color.white.opacity(0.42)).overlay(Arch(flat: flat).stroke(willow.opacity(0.9), lineWidth: 1.1)) }
 }
-// her lotus resting on a little pond of light, with one ripple
+// Her lotus, grounded (3 Dec 2026, her note: it looked random and touched the arch): a soft light behind it, resting on a
+// water line with a faint reflection. Each size keeps it clear of the arch's scallops and sides.
 private struct LotusOnPond: View {
     let w: CGFloat
     var body: some View {
-        ZStack(alignment: .bottom) {
-            Ellipse().fill(RadialGradient(colors: [Color.white.opacity(0.9), Color.white.opacity(0.25), .clear], center: .center, startRadius: 0, endRadius: w * 0.72))
-                .frame(width: w * 1.5, height: w * 0.36).offset(y: w * 0.12)
-            Ellipse().stroke(Color.white.opacity(0.9), lineWidth: 0.8).frame(width: w * 1.16, height: w * 0.22).offset(y: w * 0.07)
-            Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w, height: w * 1.02)
-                .shadow(color: Color(hex: 0xa04664).opacity(0.22), radius: 5, y: 4)
-        }
+        let h = w * 1.02, refl = w * 0.2
+        ZStack(alignment: .top) {
+            Circle().fill(RadialGradient(colors: [Color.white.opacity(0.75), Color.white.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: w * 0.78))
+                .frame(width: w * 1.56, height: w * 1.56).offset(y: -w * 0.22)
+            // the reflection: the same flower upside down, only its first sliver, fading into the water
+            Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w, height: h)
+                .scaleEffect(x: 1, y: -1).opacity(0.3)
+                .frame(width: w, height: refl, alignment: .top).clipped()
+                .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
+                .offset(y: h - w * 0.07)
+            Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w, height: h)
+            Capsule().fill(LinearGradient(colors: [.clear, Color.white.opacity(0.95), .clear], startPoint: .leading, endPoint: .trailing))
+                .frame(width: w * 1.5, height: 0.9).offset(y: h - w * 0.075)
+        }.frame(width: w * 1.56, height: h + refl - w * 0.07, alignment: .top)
     }
 }
 // her tea as the app's own 3D cup render (28 Nov 2026, her ask: a picture of the tea, not just words)
@@ -215,10 +225,10 @@ private struct SmallView: View {
     let d: UDay
     var body: some View {
         ZStack(alignment: .top) {
-            ArchFrame().padding(.horizontal, -2).padding(.top, 2)
+            ArchFrame(flat: 0.8).padding(.horizontal, -2).padding(.top, 2)
             VStack(spacing: 0) {
-                LotusOnPond(w: 60).padding(.top, 17)
-                DayNumber(d: d, dot: 2.7).padding(.top, 4)
+                LotusOnPond(w: 48).padding(.top, 25)
+                DayNumber(d: d, dot: 2.5).padding(.top, 3)
                 Spacer(minLength: 2)
                 FactRows(d: d).padding(.horizontal, 14).padding(.bottom, 10)
             }
@@ -232,8 +242,8 @@ private struct MediumView: View {
     var body: some View {
         HStack(alignment: .center, spacing: 0) {
             ZStack(alignment: .top) {
-                ArchFrame().padding(.leading, 4).padding(.top, 5)
-                VStack(spacing: 0) { LotusOnPond(w: 74).padding(.top, 24); DayNumber(d: d, dot: 3.1).padding(.top, 6); Spacer(minLength: 0) }.padding(.leading, 4)
+                ArchFrame(flat: 0.9).padding(.leading, 4).padding(.top, 5)
+                VStack(spacing: 0) { LotusOnPond(w: 60).padding(.top, 28); DayNumber(d: d, dot: 3.1).padding(.top, 5); Spacer(minLength: 0) }.padding(.leading, 4)
             }.frame(width: 128)
             VStack(alignment: .leading, spacing: 3) {
                 Eyebrow(t: d.today)
@@ -259,9 +269,9 @@ private struct LargeView: View {
     let now: UNow?
     var body: some View {
         ZStack(alignment: .top) {
-            ArchFrame().padding(.horizontal, -8)
+            ArchFrame(flat: 0.62).padding(.horizontal, -8)
             VStack(spacing: 7) {
-                VStack(spacing: 4) { LotusOnPond(w: 92).padding(.top, 30); DayNumber(d: d, dot: 3.5) }
+                VStack(spacing: 4) { LotusOnPond(w: 78).padding(.top, 37); DayNumber(d: d, dot: 3.4) }
                 FactBar(d: d)
                 Pearl(pad: 10) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -355,7 +365,7 @@ struct DayWidgetView: View {
                 Text("Underskin").widgetBack(Color.clear)
             default:
                 VStack(alignment: .leading, spacing: 6) {
-                    LotusOnPond(w: 62)
+                    LotusOnPond(w: 56)
                     Spacer(minLength: 0)
                     Text(e.empty).font(rounded(14, .medium)).foregroundColor(ink).lineLimit(3)
                 }.frame(maxWidth: .infinity, alignment: .leading).widgetBack(Garden())
