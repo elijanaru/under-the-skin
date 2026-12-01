@@ -8823,6 +8823,7 @@ html[lang="es"] .xb-t { white-space: normal; text-align: center; font-size: 14px
 .dg-warn { padding: 14px 18px; background: #fff; border-radius: 26px; display: grid; gap: 12px; } .dg-w { display: flex; gap: 10px; align-items: flex-start; } .dg-w svg { flex: 0 0 auto; margin-top: 3px; color: #a2445c; } .dg-w b { display: block; font-weight: 500; } .dg-w small { display: block; color: #4b5a40; font-size: 13px; line-height: 1.45; }
 .rci-diet { margin: 0 0 10px; padding: 10px 14px; border-radius: 18px; background: #fff; border: 1px solid rgba(48,64,35,.1); font-size: 13.5px; color: #20301a; display: flex; gap: 8px; align-items: center; }
 .rci-diet.no { color: #a2445c; }
+.rci-milk { align-items: flex-start; line-height: 1.45; } /* the Korean note on what 비살균 우유 is */
 .home .dg-card { margin: 4px 0 8px; }
 .onb .diet-list { display: grid; gap: 10px; }
 .onb .diet-list .diet-opt { flex-direction: row !important; justify-content: flex-start !important; align-items: center !important; gap: 14px; padding: 12px 16px !important; min-height: 0 !important; height: auto !important; }
