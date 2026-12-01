@@ -51,95 +51,50 @@ struct DayProvider: TimelineProvider {
     }
 }
 
-// ---------- look: misty blush page, palm-leaf ink, a soft tint of her phase ----------
+// ---------- look: Arch garden (2 Dec 2026, her pick): her arch window in blush-to-willow light, the lotus big on its pond,
+// the day in pixel dots, and frosted pearl cards with one fact per line ----------
 extension Color { init(hex h: UInt32) { self.init(red: Double((h >> 16) & 0xff) / 255, green: Double((h >> 8) & 0xff) / 255, blue: Double(h & 0xff) / 255) } }
 private let ink = Color(hex: 0x304023)
+private let willow = Color(hex: 0x8c9768)
+private let rose = Color(hex: 0xc2577a)
 private func accent(_ ph: String) -> Color {
     switch ph { case "menstrual": return Color(hex: 0xc2577a); case "follicular": return Color(hex: 0x6c823e); case "ovulatory": return Color(hex: 0xb9862f); default: return Color(hex: 0x8e6fa8) }
 }
-private struct Mist: View {
-    let ph: String
+private func rounded(_ size: CGFloat, _ weight: Font.Weight = .regular) -> Font { .system(size: size, weight: weight, design: .rounded) }
+private struct Garden: View {
     var body: some View {
-        ZStack {
-            LinearGradient(colors: [Color(hex: 0xfcf5f7), Color(hex: 0xf6e8eb), Color(hex: 0xeef0e3)], startPoint: .top, endPoint: .bottom)
-            RadialGradient(colors: [accent(ph).opacity(0.22), .clear], center: .topTrailing, startRadius: 2, endRadius: 150)
-            RadialGradient(colors: [Color.white.opacity(0.7), .clear], center: .bottomLeading, startRadius: 2, endRadius: 120)
-        }
+        LinearGradient(stops: [.init(color: Color(hex: 0xf8e9ec), location: 0), .init(color: Color(hex: 0xf7ddd5), location: 0.42),
+                               .init(color: Color(hex: 0xf2e2c8), location: 0.68), .init(color: Color(hex: 0xcfd4ad), location: 1)], startPoint: .top, endPoint: .bottom)
     }
 }
-private extension View {
-    @ViewBuilder func widgetBack<B: View>(_ b: B) -> some View {
-        if #available(iOSApplicationExtension 17.0, *) { containerBackground(for: .widget) { b } } else { padding(14).background(b) }
-    }
-}
-
-// Pixel numbers (1 Dec 2026, her ask): the day count is drawn as a dot matrix, like the pixel numbers in the app.
-// Drawn here as little rounded squares, so the widget needs no font file.
-private let PIX: [[UInt8]] = [
-    [0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110], [0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
-    [0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111], [0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110],
-    [0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010], [0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110],
-    [0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110], [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000],
-    [0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110], [0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100]]
-private let PIX_HEART: [UInt8] = [0b0110110, 0b1111111, 0b1111111, 0b0111110, 0b0011100, 0b0001000]
-private struct PixelGlyph: Shape {
-    let rows: [UInt8]; let cols: Int; let dot: CGFloat; let gap: CGFloat; var round: CGFloat = 0.5 // 0.5 = round dots
+// the arch with its scalloped top; the sides run down past the bottom edge of the widget
+private struct Arch: Shape {
     func path(in r: CGRect) -> Path {
-        var p = Path(); let c = dot * round
-        for (y, row) in rows.enumerated() { for x in 0..<cols where row & (UInt8(1) << UInt8(cols - 1 - x)) != 0 {
-            p.addRoundedRect(in: CGRect(x: CGFloat(x) * (dot + gap), y: CGFloat(y) * (dot + gap), width: dot, height: dot), cornerSize: CGSize(width: c, height: c)) } }
-        return p
+        var p = Path(); let u = r.width / 100
+        func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: r.minX + x * u, y: r.minY + y * u) }
+        p.move(to: CGPoint(x: r.minX + 6 * u, y: r.maxY + 40)); p.addLine(to: pt(6, 46))
+        p.addCurve(to: pt(21, 26), control1: pt(6, 31), control2: pt(17, 27))
+        p.addCurve(to: pt(41, 12.5), control1: pt(23, 15), control2: pt(35, 10))
+        p.addCurve(to: pt(59, 12.5), control1: pt(46, 6), control2: pt(54, 6))
+        p.addCurve(to: pt(79, 26), control1: pt(65, 10), control2: pt(77, 15))
+        p.addCurve(to: pt(94, 46), control1: pt(83, 27), control2: pt(94, 31))
+        p.addLine(to: CGPoint(x: r.minX + 94 * u, y: r.maxY + 40)); return p
     }
 }
-private struct PixelNumber: View {
-    let n: Int
-    var dot: CGFloat = 4.2
-    var color: Color = ink
-    var body: some View {
-        let ds = String(max(0, n)).compactMap { $0.wholeNumberValue }, gap = dot * 0.42, cell = dot + gap
-        HStack(spacing: cell * 1.15) {
-            ForEach(0..<ds.count, id: \.self) { i in
-                PixelGlyph(rows: PIX[ds[i]], cols: 5, dot: dot, gap: gap).fill(color).frame(width: cell * 5 - gap, height: cell * 7 - gap)
-            }
-        }.accessibilityElement().accessibilityLabel(Text("\(n)"))
-    }
+private struct ArchFrame: View {
+    var body: some View { Arch().fill(Color.white.opacity(0.42)).overlay(Arch().stroke(willow.opacity(0.9), lineWidth: 1.1)) }
 }
-private struct PixelHeart: View {
-    var dot: CGFloat = 1.6
-    var color: Color = Color(hex: 0xe6809c)
-    var body: some View { let gap = dot * 0.22; PixelGlyph(rows: PIX_HEART, cols: 7, dot: dot, gap: gap).fill(color).frame(width: (dot + gap) * 7 - gap, height: (dot + gap) * 6 - gap) }
-}
-// her day and phase in a soft pill tinted with her phase
-private struct PhasePill: View {
-    let d: UDay
-    var size: CGFloat = 11
-    var body: some View {
-        Text("\(d.day) · \(d.phn)").font(.system(size: size, weight: .semibold, design: .rounded)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.7)
-            .padding(.horizontal, 8).padding(.vertical, 3)
-            .background(Capsule().fill(accent(d.ph).opacity(0.13)))
-    }
-}
-
-// sparkles and tiny pixel hearts around the lotus, fixed positions so the widget never flickers
-private struct Sparkles: View {
-    let c: Color
-    let pts: [(CGFloat, CGFloat, CGFloat)]
-    var body: some View {
-        GeometryReader { g in
-            ForEach(0..<pts.count, id: \.self) { i in
-                Group {
-                    if i % 2 == 1 { PixelHeart(dot: pts[i].2 * 0.26).opacity(0.8) }
-                    else { Image(systemName: "sparkle").font(.system(size: pts[i].2, weight: .light)).foregroundColor(c.opacity(0.55)) }
-                }.position(x: g.size.width * pts[i].0, y: g.size.height * pts[i].1)
-            }
-        }.allowsHitTesting(false)
-    }
-}
-private struct Lotus: View {
+// her lotus resting on a little pond of light, with one ripple
+private struct LotusOnPond: View {
     let w: CGFloat
     var body: some View {
-        Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w, height: w * 1.02) // fixed size: a tight layout must not squeeze her lotus
-            .shadow(color: Color(hex: 0xe6b1c4).opacity(0.55), radius: 8, y: 2)
+        ZStack(alignment: .bottom) {
+            Ellipse().fill(RadialGradient(colors: [Color.white.opacity(0.9), Color.white.opacity(0.25), .clear], center: .center, startRadius: 0, endRadius: w * 0.72))
+                .frame(width: w * 1.5, height: w * 0.36).offset(y: w * 0.12)
+            Ellipse().stroke(Color.white.opacity(0.9), lineWidth: 0.8).frame(width: w * 1.16, height: w * 0.22).offset(y: w * 0.07)
+            Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w, height: w * 1.02)
+                .shadow(color: Color(hex: 0xa04664).opacity(0.22), radius: 5, y: 4)
+        }
     }
 }
 // her tea as the app's own 3D cup render (28 Nov 2026, her ask: a picture of the tea, not just words)
@@ -156,182 +111,217 @@ private struct TeaCup: View {
 private func hasCup(_ d: UDay) -> Bool { if let c = d.cup { return UIImage(named: "cup-\(c)") != nil } else { return false } }
 private struct Eyebrow: View {
     let t: String
-    var body: some View { Text(t.uppercased()).font(.system(size: 10, weight: .medium, design: .rounded)).tracking(1.2).foregroundColor(ink.opacity(0.5)).lineLimit(1) }
+    var body: some View { Text(t.uppercased()).font(rounded(9.5, .medium)).tracking(1.5).foregroundColor(ink.opacity(0.55)).lineLimit(1) }
 }
-// the pearl glass pill with her mode: Slow down, Build, Push, Steady...
-private struct ModePill: View {
-    let d: UDay
-    var size: CGFloat = 12
-    var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(accent(d.ph)).frame(width: 6, height: 6)
-            Text(d.mode).font(.system(size: size, weight: .semibold, design: .rounded)).foregroundColor(ink).lineLimit(1)
-        }
-        .padding(.horizontal, 9).padding(.vertical, 4)
-        .background(Capsule().fill(Color.white.opacity(0.72)))
-        .overlay(Capsule().stroke(accent(d.ph).opacity(0.28), lineWidth: 0.6))
+
+// Pixel numbers (1 Dec 2026, her ask): the day count is drawn as a dot matrix, like the pixel numbers in the app.
+// Drawn here as little round dots, so the widget needs no font file.
+private let PIX: [[UInt8]] = [
+    [0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110], [0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110],
+    [0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111], [0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110],
+    [0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010], [0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110],
+    [0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110], [0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000],
+    [0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110], [0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100]]
+private struct PixelGlyph: Shape {
+    let rows: [UInt8]; let dot: CGFloat; let gap: CGFloat
+    func path(in r: CGRect) -> Path {
+        var p = Path()
+        for (y, row) in rows.enumerated() { for x in 0..<5 where row & (UInt8(1) << UInt8(4 - x)) != 0 {
+            p.addEllipse(in: CGRect(x: CGFloat(x) * (dot + gap), y: CGFloat(y) * (dot + gap), width: dot, height: dot)) } }
+        return p
     }
 }
-// when her next period comes ("Period in 16 days", "On your period · day 2"), in the same pearl pill (29 Nov 2026)
-private struct PeriodPill: View {
-    let d: UDay
-    var size: CGFloat = 12
+private struct PixelNumber: View {
+    let n: Int
+    var dot: CGFloat = 3.2
     var body: some View {
-        HStack(spacing: 5) {
-            Circle().fill(accent("menstrual")).frame(width: 6, height: 6)
-            Text(d.sub).font(.system(size: size, weight: .semibold, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.75)
-        }
-        .padding(.horizontal, 9).padding(.vertical, 4)
-        .background(Capsule().fill(Color.white.opacity(0.72)))
-        .overlay(Capsule().stroke(accent("menstrual").opacity(0.28), lineWidth: 0.6))
+        let ds = String(max(0, n)).compactMap { $0.wholeNumberValue }, gap = dot * 0.42, cell = dot + gap
+        HStack(spacing: cell * 1.15) {
+            ForEach(0..<ds.count, id: \.self) { i in
+                PixelGlyph(rows: PIX[ds[i]], dot: dot, gap: gap).fill(ink).frame(width: cell * 5 - gap, height: cell * 7 - gap)
+            }
+        }.accessibilityElement().accessibilityLabel(Text("\(n)"))
     }
 }
-private struct Glass<C: View>: View {
-    var pad: CGFloat = 11
+// "DAY" in small caps next to the pixel number
+private struct DayNumber: View {
+    let d: UDay
+    var dot: CGFloat = 3.2
+    var body: some View {
+        HStack(alignment: .center, spacing: 6) {
+            Text(d.day.uppercased()).font(rounded(dot * 3.1, .medium)).tracking(1.6).foregroundColor(ink.opacity(0.6)).lineLimit(1).fixedSize()
+            PixelNumber(n: d.n, dot: dot)
+        }
+    }
+}
+// a frosted pearl card
+private struct Pearl<C: View>: View {
+    var pad: CGFloat = 10
+    var radius: CGFloat = 15
     @ViewBuilder let content: C
     var body: some View {
-        content.padding(pad).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.62)))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.9), lineWidth: 0.7))
+        content.padding(pad)
+            .background(RoundedRectangle(cornerRadius: radius, style: .continuous).fill(Color.white.opacity(0.66)))
+            .overlay(RoundedRectangle(cornerRadius: radius, style: .continuous).stroke(Color.white.opacity(0.95), lineWidth: 0.7))
     }
 }
-private struct BigDay: View {
+// one fact per line: her phase, then when her period comes
+private struct PhaseLine: View {
     let d: UDay
-    var size: CGFloat = 46
+    var size: CGFloat = 12
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Eyebrow(t: d.day)
-            PixelNumber(n: d.n, dot: size / 10)
-            Text(d.phn).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.8)
+        HStack(spacing: 5) { Circle().fill(accent(d.ph)).frame(width: size * 0.56, height: size * 0.56)
+            Text(d.phn).font(rounded(size, .semibold)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.75) }
+    }
+}
+private struct PeriodLine: View {
+    let d: UDay
+    var size: CGFloat = 11.5
+    var body: some View {
+        HStack(spacing: 5) { Image(systemName: "drop.fill").font(.system(size: size * 0.74)).foregroundColor(rose).frame(width: size * 0.56)
+            Text(d.sub).font(rounded(size, .medium)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.7) }
+    }
+}
+private struct FactRows: View {
+    let d: UDay
+    var body: some View {
+        Pearl(pad: 7, radius: 13) { VStack(alignment: .leading, spacing: 3) { PhaseLine(d: d, size: 11.5); PeriodLine(d: d, size: 10.5) }.frame(maxWidth: .infinity, alignment: .leading) }
+    }
+}
+// the same two facts side by side, for the wide widgets
+private struct FactBar: View {
+    let d: UDay
+    var body: some View {
+        Pearl(pad: 0, radius: 14) {
+            HStack(spacing: 0) {
+                PhaseLine(d: d, size: 12.5).frame(maxWidth: .infinity)
+                Rectangle().fill(ink.opacity(0.12)).frame(width: 0.7, height: 18)
+                PeriodLine(d: d, size: 12).frame(maxWidth: .infinity)
+            }.padding(.vertical, 6.5).padding(.horizontal, 6)
         }
+    }
+}
+// the pearl pill with her mode: Slow down, Build, Push, Steady...
+private struct ModePill: View {
+    let d: UDay
+    var body: some View {
+        HStack(spacing: 4) { Circle().fill(accent(d.ph)).frame(width: 5, height: 5); Text(d.mode).font(rounded(10.5, .semibold)).foregroundColor(ink).lineLimit(1) }
+            .padding(.horizontal, 8).padding(.vertical, 3).background(Capsule().fill(Color.white.opacity(0.8))).overlay(Capsule().stroke(accent(d.ph).opacity(0.3), lineWidth: 0.6))
     }
 }
 
-// small (29 Nov 2026, her ask): lotus centred on top, then day, phase and when her next period comes, all centred
+// small: the lotus big under the arch, the day in pixel dots, then phase and period, one per line
 private struct SmallView: View {
     let d: UDay
     var body: some View {
-        ZStack {
-            Sparkles(c: accent(d.ph), pts: [(0.14, 0.12, 6), (0.88, 0.1, 7), (0.9, 0.5, 5)])
+        ZStack(alignment: .top) {
+            ArchFrame().padding(.horizontal, -2).padding(.top, 2)
             VStack(spacing: 0) {
-                Lotus(w: 46)
-                PixelNumber(n: d.n, dot: 3.2).padding(.top, 4).padding(.bottom, 5)
-                PhasePill(d: d, size: 11)
-                PeriodPill(d: d, size: 10.5).padding(.top, 4)
-            }.multilineTextAlignment(.center).frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-}
-
-// medium: lotus and day on the left, today's mode, how to be and her tea on the right
-private struct MediumView: View {
-    let d: UDay
-    var body: some View {
-        HStack(alignment: .center, spacing: 12) {
-            ZStack {
-                Sparkles(c: accent(d.ph), pts: [(0.1, 0.1, 6), (0.92, 0.2, 7), (0.06, 0.6, 5)])
-                VStack(spacing: 0) {
-                    Lotus(w: 58)
-                    PixelNumber(n: d.n, dot: 3.5).padding(.top, 4).padding(.bottom, 6)
-                    PhasePill(d: d, size: 10.5)
-                }
-            }.frame(width: 104)
-            VStack(alignment: .leading, spacing: 5) {
-                Eyebrow(t: d.today)
-                PeriodPill(d: d, size: 11)
-                Text(d.say ?? d.sub).font(.system(size: 15, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75)
-                Text(d.tip).font(.system(size: 11, weight: .regular, design: .rounded)).foregroundColor(ink.opacity(0.75)).lineLimit(2).minimumScaleFactor(0.85)
-                Spacer(minLength: 0)
-            }.frame(maxWidth: .infinity, alignment: .leading)
-            if hasCup(d) {
-                // her tea, big, with its name under the cup (28 Nov 2026, her ask)
-                VStack(spacing: 4) {
-                    Spacer(minLength: 0)
-                    TeaCup(cup: d.cup, size: 74)
-                    Text(d.teaN ?? "").font(.system(size: 12, weight: .medium, design: .rounded)).foregroundColor(ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-                    Spacer(minLength: 0)
-                }.frame(width: 82)
+                LotusOnPond(w: 60).padding(.top, 17)
+                DayNumber(d: d, dot: 2.7).padding(.top, 4)
+                Spacer(minLength: 2)
+                FactRows(d: d).padding(.horizontal, 14).padding(.bottom, 10)
             }
         }
     }
 }
 
-// large: the whole morning at a glance, lotus on top, then today's card, how she feels, her tea, heads-ups
+// medium: the arch with the lotus and day on the left, today in the middle with the two facts, her tea on the right
+private struct MediumView: View {
+    let d: UDay
+    var body: some View {
+        HStack(alignment: .center, spacing: 0) {
+            ZStack(alignment: .top) {
+                ArchFrame().padding(.leading, 4).padding(.top, 5)
+                VStack(spacing: 0) { LotusOnPond(w: 74).padding(.top, 24); DayNumber(d: d, dot: 3.1).padding(.top, 6); Spacer(minLength: 0) }.padding(.leading, 4)
+            }.frame(width: 128)
+            VStack(alignment: .leading, spacing: 3) {
+                Eyebrow(t: d.today)
+                Text(d.say ?? d.sub).font(rounded(16, .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.7)
+                Text(d.tip).font(rounded(11.5)).foregroundColor(ink.opacity(0.8)).lineLimit(2).minimumScaleFactor(0.85)
+                Spacer(minLength: 3)
+                FactRows(d: d)
+            }.padding(.vertical, 13).padding(.leading, 11).frame(maxWidth: .infinity, alignment: .leading)
+            if hasCup(d) {
+                // her tea, with its name under the cup (28 Nov 2026, her ask)
+                VStack(spacing: 4) {
+                    TeaCup(cup: d.cup, size: 62)
+                    Text(d.teaN ?? "").font(rounded(11, .medium)).foregroundColor(ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
+                }.frame(width: 76).padding(.horizontal, 7)
+            } else { Spacer().frame(width: 12) }
+        }
+    }
+}
+
+// large: the arch across the top with the lotus big, then the two facts, today, how she feels and her tea
 private struct LargeView: View {
     let d: UDay
     let now: UNow?
     var body: some View {
         ZStack(alignment: .top) {
-            Sparkles(c: accent(d.ph), pts: [(0.12, 0.05, 8), (0.88, 0.05, 6), (0.2, 0.2, 5), (0.93, 0.17, 5)])
+            ArchFrame().padding(.horizontal, -8)
             VStack(spacing: 7) {
-                VStack(spacing: 0) {
-                    Lotus(w: 46)
-                    HStack(alignment: .center, spacing: 8) {
-                        PixelNumber(n: d.n, dot: 3.3)
-                        PhasePill(d: d, size: 12)
-                    }.padding(.top, 4).padding(.bottom, 4)
-                    Text(d.sub).font(.system(size: 11, weight: .regular, design: .rounded)).foregroundColor(ink.opacity(0.6)).lineLimit(1)
+                VStack(spacing: 4) { LotusOnPond(w: 92).padding(.top, 30); DayNumber(d: d, dot: 3.5) }
+                FactBar(d: d)
+                Pearl(pad: 10) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack { Eyebrow(t: d.today); Spacer(minLength: 0); ModePill(d: d) }
+                        Text(d.say ?? d.sub).font(rounded(16, .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
+                        // a heads-up for today comes first; without one, how to work today
+                        Text(now?.alerts?.first ?? d.work ?? d.tip).font(rounded(11.5)).foregroundColor(ink.opacity(0.8)).lineLimit(1).minimumScaleFactor(0.8)
+                    }.frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Glass {
-                    VStack(alignment: .leading, spacing: 4) {
-                        HStack { Eyebrow(t: d.today); Spacer(minLength: 0); ModePill(d: d, size: 11) }
-                        Text(d.say ?? d.sub).font(.system(size: 15, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
-                        Text(d.work ?? d.tip).font(.system(size: 12, weight: .regular, design: .rounded)).foregroundColor(ink.opacity(0.75)).lineLimit(2).minimumScaleFactor(0.85)
-                    }
-                }
-                HStack(spacing: 8) {
+                HStack(spacing: 7) {
                     Link(destination: URL(string: "underskin://open#/log")!) {
-                        Glass(pad: 10) {
+                        Pearl(pad: 10) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Eyebrow(t: now?.feelT ?? "How you feel")
                                 if let f = now?.feel, !f.isEmpty {
-                                    Text(f).font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.8)
+                                    Text(f).font(rounded(13, .semibold)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.8)
                                 } else {
-                                    Text(now?.ask ?? "How do you feel today?").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.8)
-                                    Text(now?.check ?? "Tap to check in").font(.system(size: 10, weight: .regular, design: .rounded)).foregroundColor(accent(d.ph)).lineLimit(1)
+                                    Text(now?.ask ?? "How do you feel today?").font(rounded(13, .semibold)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.8)
+                                    Text(now?.check ?? "Tap to check in").font(rounded(10.5)).foregroundColor(accent(d.ph)).lineLimit(1)
                                 }
-                            }
+                            }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         }
                     }
                     Link(destination: URL(string: "underskin://open#/do/tea")!) {
-                        Glass(pad: 10) {
-                            if hasCup(d) {
-                                VStack(spacing: 2) {
-                                    TeaCup(cup: d.cup, size: 72)
-                                    Text(d.teaN ?? "").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(ink).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.7)
-                                }.frame(maxWidth: .infinity)
-                            } else {
-                                VStack(alignment: .leading, spacing: 3) {
-                                    Text(d.tea ?? "").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.75)
-                                    Text(d.teaWhy ?? "").font(.system(size: 10, weight: .regular, design: .rounded)).foregroundColor(ink.opacity(0.65)).lineLimit(2).minimumScaleFactor(0.85)
+                        Pearl(pad: 7) {
+                            Group {
+                                if hasCup(d) {
+                                    VStack(spacing: 2) {
+                                        TeaCup(cup: d.cup, size: 50)
+                                        Text(d.teaN ?? "").font(rounded(12, .semibold)).foregroundColor(ink).multilineTextAlignment(.center).lineLimit(1).minimumScaleFactor(0.7)
+                                    }
+                                } else {
+                                    VStack(alignment: .leading, spacing: 3) {
+                                        Text(d.tea ?? "").font(rounded(13, .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.75)
+                                        Text(d.teaWhy ?? "").font(rounded(10.5)).foregroundColor(ink.opacity(0.7)).lineLimit(2).minimumScaleFactor(0.85)
+                                    }
                                 }
-                            }
+                            }.frame(maxWidth: .infinity, maxHeight: .infinity)
                         }
                     }
-                }.fixedSize(horizontal: false, vertical: true)
-                if let al = now?.alerts, !al.isEmpty {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Eyebrow(t: now?.headsT ?? "Heads-up")
-                        ForEach(0..<min(al.count, 2), id: \.self) { i in
-                            Text(al[i]).font(.system(size: 12, weight: .regular, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
-                } else if let mv = d.move, let ez = d.ease {
-                    // no heads-up today: how to move and what to go easy on
-                    HStack(alignment: .top, spacing: 8) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Eyebrow(t: d.moveT ?? "Move")
-                            Text(mv).font(.system(size: 12, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Eyebrow(t: d.easeT ?? "Go easy on")
-                            Text(ez).font(.system(size: 12, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.8)
-                        }.frame(maxWidth: .infinity, alignment: .leading)
-                    }.padding(.horizontal, 6)
-                }
+                }.frame(height: 76)
                 Spacer(minLength: 0)
-            }
+            }.padding(.horizontal, 22)
         }
+    }
+}
+
+// The arch runs edge to edge, so the widget's own margins are taken back (iOS 17 adds them by itself).
+@available(iOSApplicationExtension 17.0, *)
+private struct Bleed<C: View>: View {
+    @Environment(\.widgetContentMargins) var m
+    @ViewBuilder let content: C
+    var body: some View { content.padding(.top, -m.top).padding(.bottom, -m.bottom).padding(.leading, -m.leading).padding(.trailing, -m.trailing) }
+}
+private extension View {
+    @ViewBuilder func widgetBack<B: View>(_ b: B) -> some View {
+        if #available(iOSApplicationExtension 17.0, *) { containerBackground(for: .widget) { b } } else { padding(14).background(b) }
+    }
+    @ViewBuilder func gardenBack() -> some View {
+        if #available(iOSApplicationExtension 17.0, *) { Bleed { self }.containerBackground(for: .widget) { Garden() } } else { background(Garden()) }
     }
 }
 
@@ -353,11 +343,11 @@ struct DayWidgetView: View {
             case .accessoryInline:
                 Text("\(d.dl) · \(d.phn) · \(d.mode)").widgetBack(Color.clear)
             case .systemMedium:
-                MediumView(d: d).widgetBack(Mist(ph: d.ph))
+                MediumView(d: d).gardenBack()
             case .systemLarge:
-                LargeView(d: d, now: e.now).widgetBack(Mist(ph: d.ph))
+                LargeView(d: d, now: e.now).gardenBack()
             default:
-                SmallView(d: d).widgetBack(Mist(ph: d.ph))
+                SmallView(d: d).gardenBack()
             }
         } else {
             switch family {
@@ -365,10 +355,10 @@ struct DayWidgetView: View {
                 Text("Underskin").widgetBack(Color.clear)
             default:
                 VStack(alignment: .leading, spacing: 6) {
-                    Lotus(w: 70)
+                    LotusOnPond(w: 62)
                     Spacer(minLength: 0)
-                    Text(e.empty).font(.system(size: 14, weight: .medium, design: .rounded)).foregroundColor(ink).lineLimit(3)
-                }.frame(maxWidth: .infinity, alignment: .leading).widgetBack(Mist(ph: "luteal"))
+                    Text(e.empty).font(rounded(14, .medium)).foregroundColor(ink).lineLimit(3)
+                }.frame(maxWidth: .infinity, alignment: .leading).widgetBack(Garden())
             }
         }
     }
