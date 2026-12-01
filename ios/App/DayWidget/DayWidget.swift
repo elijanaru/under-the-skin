@@ -89,22 +89,15 @@ private struct ArchFrame: View {
 // Her lotus, grounded (3 Dec 2026, her note: it looked random and touched the arch): a soft light behind it, resting on a
 // water line with a faint reflection. Each size keeps it clear of the arch's scallops and sides.
 private struct LotusOnPond: View {
+    // her lotus from the arch artwork (wide, with its own tendrils and base line), on a soft light
     let w: CGFloat
     var body: some View {
-        let h = w * 1.02, refl = w * 0.2
-        ZStack(alignment: .top) {
-            Circle().fill(RadialGradient(colors: [Color.white.opacity(0.75), Color.white.opacity(0.22), .clear], center: .center, startRadius: 0, endRadius: w * 0.78))
-                .frame(width: w * 1.56, height: w * 1.56).offset(y: -w * 0.22)
-            // the reflection: the same flower upside down, only its first sliver, fading into the water
-            Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w, height: h)
-                .scaleEffect(x: 1, y: -1).opacity(0.3)
-                .frame(width: w, height: refl, alignment: .top).clipped()
-                .mask(LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom))
-                .offset(y: h - w * 0.07)
-            Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w, height: h)
-            Capsule().fill(LinearGradient(colors: [.clear, Color.white.opacity(0.95), .clear], startPoint: .leading, endPoint: .trailing))
-                .frame(width: w * 1.5, height: 0.9).offset(y: h - w * 0.075)
-        }.frame(width: w * 1.56, height: h + refl - w * 0.07, alignment: .top)
+        let h = w * 0.654
+        Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w, height: h)
+            .background(
+                Ellipse().fill(RadialGradient(colors: [Color.white.opacity(0.7), Color.white.opacity(0.2), .clear], center: .center, startRadius: 0, endRadius: w * 0.6))
+                    .frame(width: w * 1.2, height: h * 1.5).offset(y: h * 0.06)
+            )
     }
 }
 // her tea as the app's own 3D cup render (28 Nov 2026, her ask: a picture of the tea, not just words)
@@ -227,7 +220,7 @@ private struct SmallView: View {
         ZStack(alignment: .top) {
             ArchFrame(flat: 0.8).padding(.horizontal, -2).padding(.top, 2)
             VStack(spacing: 0) {
-                LotusOnPond(w: 48).padding(.top, 25)
+                LotusOnPond(w: 78).padding(.top, 29)
                 DayNumber(d: d, dot: 2.5).padding(.top, 3)
                 Spacer(minLength: 2)
                 FactRows(d: d).padding(.horizontal, 14).padding(.bottom, 10)
@@ -243,7 +236,7 @@ private struct MediumView: View {
         HStack(alignment: .center, spacing: 0) {
             ZStack(alignment: .top) {
                 ArchFrame(flat: 0.9).padding(.leading, 4).padding(.top, 5)
-                VStack(spacing: 0) { LotusOnPond(w: 60).padding(.top, 28); DayNumber(d: d, dot: 3.1).padding(.top, 5); Spacer(minLength: 0) }.padding(.leading, 4)
+                VStack(spacing: 0) { LotusOnPond(w: 80).padding(.top, 38); DayNumber(d: d, dot: 3.1).padding(.top, 5); Spacer(minLength: 0) }.padding(.leading, 4)
             }.frame(width: 128)
             VStack(alignment: .leading, spacing: 3) {
                 Eyebrow(t: d.today)
@@ -271,7 +264,7 @@ private struct LargeView: View {
         ZStack(alignment: .top) {
             ArchFrame(flat: 0.62).padding(.horizontal, -8)
             VStack(spacing: 7) {
-                VStack(spacing: 4) { LotusOnPond(w: 78).padding(.top, 37); DayNumber(d: d, dot: 3.4) }
+                VStack(spacing: 4) { LotusOnPond(w: 150).padding(.top, 38); DayNumber(d: d, dot: 3.4) }
                 FactBar(d: d)
                 Pearl(pad: 10) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -365,7 +358,7 @@ struct DayWidgetView: View {
                 Text("Underskin").widgetBack(Color.clear)
             default:
                 VStack(alignment: .leading, spacing: 6) {
-                    LotusOnPond(w: 56)
+                    LotusOnPond(w: 92)
                     Spacer(minLength: 0)
                     Text(e.empty).font(rounded(14, .medium)).foregroundColor(ink).lineLimit(3)
                 }.frame(maxWidth: .infinity, alignment: .leading).widgetBack(Garden())
