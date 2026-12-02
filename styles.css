@@ -18990,3 +18990,25 @@ html .ph-auth[data-mail="1"] button.link.ph-mail-go { display: none; }
 .lg-copy.used { opacity: .45; pointer-events: none; }
 .lts-forgot .btn { margin-top: 10px; }
 .np-away { padding-top: 0; padding-bottom: 0; }
+
+/* ---------- The bottom bar as a little arch window (2 Dec 2026, her pick) ----------
+   A willow frame with a pearl inside that rises into an arch in the middle; the lotus in the arch is the check-in button.
+   The icons get the same hand-drawn wobble as the ink lines elsewhere. Only the bar's own shape takes taps, so the page
+   stays tappable beside the arch. */
+html .tabbar.tb-arch { width: min(340px, calc(100% - 28px)); height: 104px; padding: 0 12px 15px; gap: 0; display: flex; justify-content: space-around; align-items: flex-end;
+  background: none !important; border: 0 !important; border-radius: 0; box-shadow: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; pointer-events: none; }
+.tb-arch .tb-bg { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 14px 22px rgba(90,50,70,.22)); }
+.tb-arch .tb-bg path { pointer-events: auto; }
+.tb-arch .tab { pointer-events: auto; }
+.tabbar.tb-arch.peek:not(.show) .tab, .tabbar.tb-arch.peek:not(.show) .tb-bg path { pointer-events: none; }
+.tb-arch .tab:not(.tab-main) { width: 46px; height: 46px; margin-bottom: 2px; color: #304023 !important; }
+.tb-arch .tab:not(.tab-main) svg { stroke-width: 1.9; filter: url(#ink); }
+.tb-arch .tab.active:not(.tab-main) { background: #fff !important; box-shadow: 0 4px 10px rgba(90,110,60,.2), inset 0 0 0 1px rgba(140,151,104,.35) !important; }
+html .tabbar.tb-arch .tab-main, html .tabbar.tb-arch .tab-main.active { width: 70px; height: 86px; margin-bottom: 0; border: 0 !important; border-radius: 34px 34px 22px 22px; background: none !important; box-shadow: none !important; display: grid; place-items: start center; }
+.tb-arch .tab-main::after { display: none; }
+.tb-arch .tb-lotus { width: 62px; height: 62px; object-fit: contain; margin-top: -2px; filter: drop-shadow(0 5px 8px rgba(220,120,150,.45)); transform-origin: 50% 90%; animation: tbLotus 5.2s ease-in-out infinite; }
+.tb-arch .tab-main.active .tb-lotus { filter: drop-shadow(0 0 10px rgba(255,190,214,.95)) drop-shadow(0 5px 8px rgba(220,120,150,.45)); }
+@keyframes tbLotus { 0%, 100% { transform: translateY(0) rotate(-1.5deg); } 50% { transform: translateY(-2.5px) rotate(1.5deg); } }
+@media (prefers-reduced-motion: reduce) { .tb-arch .tb-lotus { animation: none; } }
+.lowpower .tb-arch .tb-lotus { animation: none; }
+#app > .view { padding-bottom: 142px; }

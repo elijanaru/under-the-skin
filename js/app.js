@@ -288,10 +288,15 @@ function topbar(title, { back } = {}) {
   return `<header class="topbar">${left}<div class="topbar-title">${title}</div>
     ${location.hash.startsWith('#/profile') ? '<span class="tb-spacer"></span>' : `<button class="icon-btn dark" data-action="nav" data-to="profile" aria-label="Menu">${icon('menu', 22)}</button>`}</header>`;
 }
+// The bottom bar is a little arch window (2 Dec 2026, her pick of four sketches): a willow frame that rises into an arch in
+// the middle, and in the arch the lotus, which is the check-in button (it took the place of the plus).
+const TB_ARCH = `<svg class="tb-bg" viewBox="0 0 340 104" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="tbArch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f7f1ea"/></linearGradient></defs>
+  <path d="M8 78V60Q8 38 30 38H104C126 38 128 6 170 6C212 6 214 38 236 38H310Q332 38 332 60V78Q332 100 310 100H30Q8 100 8 78Z" fill="#c7d2ad"/>
+  <path d="M14 78V61Q14 44 31 44H106C132 44 132 12 170 12C208 12 208 44 234 44H309Q326 44 326 61V78Q326 94 309 94H31Q14 94 14 78Z" fill="url(#tbArch)"/></svg>`;
 function tabbar(active, peek) {
   const items = [['today', 'home', 'Today'], ['calendar', 'calendar', 'Calendar'], ['log', 'plus', 'Log'], ['plan', 'bowl', 'Food guide'], ['insights', 'chart', 'Insights']];
-  return `<nav class="tabbar${peek ? ' peek' : ''}">${items.map(([to, ic, label]) =>
-    `<button class="tab ${to === 'log' ? 'tab-main' : ''} ${active === to ? 'active' : ''}" data-action="nav" data-to="${to}" data-top="1" aria-label="${label}">${icon(ic, to === 'log' ? 26 : 21)}</button>`).join('')}</nav>`;
+  return `<nav class="tabbar tb-arch${peek ? ' peek' : ''}">${TB_ARCH}${items.map(([to, ic, label]) =>
+    `<button class="tab ${to === 'log' ? 'tab-main' : ''} ${active === to ? 'active' : ''}" data-action="nav" data-to="${to}" data-top="1" aria-label="${label}">${to === 'log' ? '<img class="tb-lotus" src="images/lotus-ovulatory.webp" alt="" aria-hidden="true" decoding="async">' : icon(ic, 22)}</button>`).join('')}</nav>`;
 }
 // Each section on a page gets the next tone (deep green, lime glow, black glass), so sections are easy to tell apart.
 let secN = 0;
