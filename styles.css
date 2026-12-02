@@ -10703,9 +10703,9 @@ html .fbp-ph img { max-height: 92px; max-width: 100px; }
 
 /* Choice chips, one look on every page (v848): white pill, ink text at 500, solid ink when chosen.
    Profile goals, diet and birth control chips were a phase-tinted rounded box at weight 300; Tea moods and the grocery tabs were already this. */
-html #view > .pad .chip:not(.static):not(.unsure) { border-radius: 99px; font-weight: 500; }
-html #view > .pad .chip:not(.static):not(.on):not(.warm) { background: #fff !important; color: #20301a; border-color: rgba(32,48,26,0.14) !important; box-shadow: 0 1px 2px rgba(32,48,26,0.06) !important; }
-html #view > .pad .chip.on { background: #20301a; color: #fff; border-color: #20301a; }
+html :is(#view, .vghost) > .pad .chip:not(.static):not(.unsure) { border-radius: 99px; font-weight: 500; }
+html :is(#view, .vghost) > .pad .chip:not(.static):not(.on):not(.warm) { background: #fff !important; color: #20301a; border-color: rgba(32,48,26,0.14) !important; box-shadow: 0 1px 2px rgba(32,48,26,0.06) !important; }
+html :is(#view, .vghost) > .pad .chip.on { background: #20301a; color: #fff; border-color: #20301a; }
 html .gro-page .gro-tabs button, html .pill-cta { font-weight: 500; }
 
 /* Blood sugar: 8 tricks as one spec list (v849). Round photo, name + one line, amount on the right; how, study and caution behind a tap. */
@@ -11715,7 +11715,7 @@ html .ck-first .ck-l li, html .ck-first > div > b { font-weight: 400 !important;
 .pfc-sub span { margin-left: auto; display: inline-flex; align-items: baseline; gap: 4px; color: rgba(32,48,26,.62); }
 .pfc-sub span b { font-size: 17px; color: #20301a; }
 .pfc .chips { gap: 8px; }
-html #view > .pad .pfc .chip:not(.static):not(.on):not(.warm) { background: #f3f1ec !important; border-color: transparent !important; box-shadow: none !important; color: #20301a !important; }
+html :is(#view, .vghost) > .pad .pfc .chip:not(.static):not(.on):not(.warm) { background: #f3f1ec !important; border-color: transparent !important; box-shadow: none !important; color: #20301a !important; }
 .pfc .chip.on { box-shadow: 0 6px 14px rgba(32,48,26,.18); }
 
 /* v931 Tea, How to make it: a spec sheet (Amount, Steep, When, Serve, Nature) with the cover tip as a grey footnote */
@@ -16786,7 +16786,7 @@ html .sgx-when h3 { margin: 0 0 8px; font: 500 15px/1.2 var(--font); color: #203
 @media (prefers-reduced-motion: reduce) { .sgu-pol { animation: none; } }
 
 /* 16 Nov 2026, her call: no handwritten or italic type on the app pages, Outfit for everything (letters, welcome and onboarding keep their scripts). */
-#view em, #view cite, #view i:not([class]) { font-style: normal; }
+:is(#view, .vghost) em, :is(#view, .vghost) cite, :is(#view, .vghost) i:not([class]) { font-style: normal; }
 /* Superfoods hero (16 Nov 2026, her photo): a bee on a drop of raw honey, cut out, floating on the sparkled stage */
 .sfi-stage { display: grid; place-items: center; padding: 14px 0 6px; margin-bottom: -6px; }
 .sfi-hero { position: relative; z-index: 1; width: min(84%, 320px); height: auto; filter: drop-shadow(0 18px 22px rgba(120,80,10,.22)) drop-shadow(0 3px 6px rgba(120,80,10,.18)); animation: sfiFloat 7s ease-in-out infinite; }
@@ -17202,7 +17202,7 @@ html .gx2-note h2.ul4-h em { font-size: 37px; }
 
 /* Anything that bleeds past the page edge (the 3D dish canvas on recipes) is clipped at the page, so it never widens the scroll area.
    The frame scrolls with the page (background-attachment: local), and a wider scroll area pushed its right band off-screen. */
-#view > .pad { overflow-x: clip; }
+:is(#view, .vghost) > .pad { overflow-x: clip; }
 
 /* Zen player (18 Nov 2026): a breathing practice plays full screen. The page dims and blurs away, a soft blush glow breathes
    behind the lotus with her breath (--b), white words in light Outfit, one white pill. Opacity/transform only, slow. */
@@ -18867,3 +18867,9 @@ img[src^="https://images.unsplash.com"]:not(.ld):not(.img-off), img[src^="https:
 
 /* ---------- swipe between the main pages (2 Dec 2026) ---------- */
 #view.bk-drag { will-change: transform; }
+/* the page she is swiping to, drawn beside the one under her thumb; it sits under the app, so the bottom bar stays on top */
+.vghost { position: absolute; z-index: 1; overflow: hidden !important; pointer-events: none; will-change: transform; }
+/* 3D models are not started in that picture, so their photos stand in (the same swap battery saver uses) */
+.vghost canvas.teacup3d { display: none !important; }
+.vghost .cup3d-w:has(canvas.teacup3d) > img, .vghost .cup3d-w img, .vghost .cup3d-w.tg-ready img { opacity: 1 !important; }
+.vghost .tg-3d > img { display: block !important; }

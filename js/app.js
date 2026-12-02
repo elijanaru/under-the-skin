@@ -13741,7 +13741,32 @@ document.addEventListener('touchend', e => {
 // sideways keeps its own swipe until it is back at its start, and anything that handles a sideways drag itself (charts,
 // the calendar, sliders, 3D models, sheets) is left alone. The touchmove listener has to be there before the touch starts,
 // or iOS won't let it hold the page still.
-let backSwipe = null, backClear = null, backTimer = 0, tabIn = 0;
+let backSwipe = null, backClear = null, backTimer = 0, tabIn = 0, seamLive = null, seamT = 0;
+// The page beside her thumb (2 Dec 2026, her ask: a swipe showed an empty background until she let go). While she drags,
+// the page she is heading for is drawn beside the one under her finger and moves with it, like turning a page. When she
+// lets go it slides into place, the real page is drawn under it and takes over a moment later, so nothing flashes.
+function seamMake(hash, side, top) {
+  const v = document.getElementById('view'); if (!v || !state?.onboarded || locked() || !M?.info) return null;
+  const [path, q] = String(hash).split('?'), [name, id] = path.split('/'), n0 = secN; let html = '';
+  if (['love', 'account', 'with', 'w', 'i', 'season'].includes(name)) return null;
+  try { route.o = { name, id, q: new URLSearchParams(q || ''), key: hash }; secN = 0; const f = viewsOf(route.o)[name]; if (!f) return null; html = f(); }
+  catch { return null; } finally { route.o = null; secN = n0; }
+  const t = document.createElement('template'); t.innerHTML = `<div class="view vghost" aria-hidden="true" inert>${html}</div>`; I18N.tr(t.content);
+  const g = t.content.firstElementChild;
+  g.querySelectorAll('img[loading="lazy"]').forEach(im => { im.loading = 'eager'; }); // it is off screen at first, and lazy pictures would stay empty
+  g.style.cssText = `left:${v.offsetLeft}px;top:${v.offsetTop}px;width:${v.offsetWidth}px;height:${v.offsetHeight}px;transform:translate3d(${side * innerWidth}px,0,0)`;
+  g.style.setProperty('--viewH', `${v.clientHeight}px`);
+  $app.before(g); decorateStudies(g); if (top) g.scrollTop = top;
+  return g;
+}
+// the real page has been drawn under the neighbour picture: show it and take the picture away
+function seamDone() { clearTimeout(seamT); const g = seamLive; seamLive = null; if (!g) return; g.remove(); const v = document.getElementById('view'); if (v) v.style.opacity = ''; }
+// where the back arrow leads, when the app knows it for sure (the page she came from)
+function backTarget() {
+  const st = ui.navStack || [], prev = st[st.length - 2];
+  if (prev && !/^(with|w)([/?]|$)/.test(prev)) return prev;
+  return history.length > 1 ? null : 'today';
+}
 // Swipe between the main pages (2 Dec 2026, her ask): on Today, Calendar, Log, Food guide and Insights a sideways swipe
 // slides to the page beside it, in the order of the bottom bar. The page follows her thumb; the first and the last page
 // give a little and spring back. Rows that scroll sideways, the calendar (its swipe changes the month), charts, sliders
@@ -13770,21 +13795,29 @@ function backSwipeOk(t) {
 }
 function backSwipeEnd(go) {
   const s = backSwipe; backSwipe = null; if (!s || !s.on) return;
-  const el = s.el, w = innerWidth, clear = () => { backClear = null; el.style.transition = ''; el.style.transform = ''; el.classList.remove('bk-drag'); };
+  const el = s.el, g = s.g, w = innerWidth, clear = () => { backClear = null; el.style.transition = ''; el.style.transform = ''; el.classList.remove('bk-drag'); };
   clearTimeout(backTimer);
-  if (!go) { el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; el.style.transform = ''; backTimer = setTimeout(clear, 240); return; }
-  const tab = s.tab >= 0, dir = tab && s.dx < 0 ? -1 : 1;
-  el.style.transition = `transform ${tab ? '.16s' : '.2s'} cubic-bezier(.3,.7,.3,1)`; if (!s.calm) el.style.transform = `translate3d(${dir * w}px,0,0)`;
+  if (!go) {
+    el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; el.style.transform = '';
+    if (g) { g.style.transition = el.style.transition; g.style.transform = `translate3d(${s.side * w}px,0,0)`; }
+    backTimer = setTimeout(() => { clear(); g?.remove(); }, 240); return;
+  }
+  const tab = s.tab >= 0, dir = tab && s.dx < 0 ? -1 : 1, ease = 'transform .24s cubic-bezier(.25,.8,.25,1)';
+  el.style.transition = ease; if (!s.calm) el.style.transform = `translate3d(${dir * w}px,0,0)`;
+  if (g) { g.style.transition = ease; g.style.transform = 'translate3d(0,0,0)'; }
   backTimer = setTimeout(() => {
-    const b = tab ? document.querySelector(`#app > .tabbar [data-to="${SWIPE_TABS[s.tab - dir]}"]`) : backBtn(); if (!b) return clear();
-    // the screen comes back only once the page behind has been drawn (render calls backClear), so the old page never flashes
-    backClear = clear; if (tab && !s.calm) tabIn = -dir; b.click(); // the next page slides in from the side she pulled it from
-    backTimer = setTimeout(() => { tabIn = 0; if (backClear) backClear(); }, 600);
-  }, s.calm ? 0 : tab ? 150 : 190);
+    const b = tab ? document.querySelector(`#app > .tabbar [data-to="${SWIPE_TABS[s.tab - dir]}"]`) : backBtn(); if (!b) { g?.remove(); return clear(); }
+    // the page she let go of stays out of sight until the next one is drawn (render calls backClear), so it never flashes back
+    backClear = clear;
+    if (g) seamLive = g; else if (tab && !s.calm) tabIn = -dir; // no picture of the next page: it slides in from her side instead
+    b.click();
+    backTimer = setTimeout(() => { tabIn = 0; if (backClear) backClear(); seamDone(); }, 700);
+  }, s.calm ? 0 : 230);
 }
 document.addEventListener('touchstart', e => {
   // a drag whose end never arrived (the touched card was redrawn under her finger) is put back before a new touch starts
   if (backSwipe?.on) { if (e.touches.length !== 1) return; backSwipeEnd(false); }
+  if (seamLive) seamDone();
   backSwipe = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target, on: null, dx: 0, px: e.touches[0].clientX, pt: performance.now(), v: 0 } : null;
 }, { passive: true });
 document.addEventListener('touchmove', e => {
@@ -13797,7 +13830,7 @@ document.addEventListener('touchmove', e => {
     s.tab = -1; s.on = side && dx > 0 && backSwipeOk(s.t);
     if (!s.on && side) { s.tab = tabSwipeAt(s.t); s.on = s.tab >= 0; }
     if (!s.on) return;
-    s.el = document.getElementById(s.tab >= 0 ? 'view' : 'app'); s.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; s.x0 = dx;
+    s.el = document.getElementById('view'); if (!s.el) { s.on = false; return; } s.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; s.x0 = dx;
     clearTimeout(backTimer); if (backClear) backClear();
     s.el.style.transition = 'none'; s.el.classList.add('bk-drag');
   }
@@ -13807,7 +13840,12 @@ document.addEventListener('touchmove', e => {
   if (s.tab < 0) d = Math.max(0, d);
   else if (d > 0 ? s.tab === 0 : s.tab === SWIPE_TABS.length - 1) d *= .2; // no page on that side: it gives a little
   s.dx = d;
-  if (!s.calm) s.el.style.transform = `translate3d(${s.dx}px,0,0)`;
+  if (s.calm) return;
+  // the page she is heading for, drawn on the side it comes from (and swapped when she turns round on a main page)
+  const side = d < 0 ? 1 : -1, to = s.tab < 0 ? backTarget() : SWIPE_TABS[s.tab - (d < 0 ? -1 : 1)];
+  if (d && s.side !== side) { s.g?.remove(); s.side = side; s.g = to ? seamMake(to, side, s.tab < 0 ? (ui.scrollMem || {})[to] || 0 : 0) : null; }
+  s.el.style.transform = `translate3d(${s.dx}px,0,0)`;
+  if (s.g) s.g.style.transform = `translate3d(${side * innerWidth + s.dx}px,0,0)`;
 }, { passive: false });
 document.addEventListener('touchend', () => { const s = backSwipe; if (!s) return; if (!s.on) { backSwipe = null; return; }
   if (s.tab < 0) return backSwipeEnd(s.dx > innerWidth * .33 || (s.v > .45 && s.dx > 24));
@@ -14354,6 +14392,20 @@ function morphKids(from, to) {
 }
 function morphInto(el, html) { const t = document.createElement('template'); t.innerHTML = html; I18N.tr(t.content); morphKids(el, t.content); }
 function pageInto(el, html) { const t = document.createElement('template'); t.innerHTML = html; I18N.tr(t.content); el.replaceChildren(t.content); }
+// every page of the app by its name (r is the route it is drawn for)
+function viewsOf(r) {
+  return {
+    today: viewToday, saved: viewSaved, ground: viewGround, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrain(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? viewTeaItem(r.id) : viewTea()), drink: () => viewDrink(r.id), quiet: () => viewQuiet(), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, energy: viewEnergy, partners: () => viewPartners(r.id), hormones: viewHormones, move: viewMove, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
+    unlock: viewUnlock,
+    touch: viewTouch,
+    after: viewAfter,
+    trying: viewTrying,
+    loss: viewLoss,
+    comeback: viewComeback,
+    pill: viewPill,
+    recipe: () => viewRecipe(r.id), ritual: () => viewRitual(r.id), point: () => viewPoint(r.id), article: () => viewArticle(r.id), learn: viewLearn,
+  };
+}
 function render() {
   // swipe back: the screen returns once this page is drawn; a drag whose touched card this draw replaces is put back
   if (backClear) requestAnimationFrame(() => backClear && backClear());
@@ -14425,21 +14477,12 @@ function render() {
     return;
   } // the whole app takes the colour of her phase
   if (document.documentElement.dataset.phase !== ph) document.documentElement.dataset.phase = ph;
-  const views = {
-    today: viewToday, saved: viewSaved, ground: viewGround, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrain(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? viewTeaItem(r.id) : viewTea()), drink: () => viewDrink(r.id), quiet: () => viewQuiet(), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, energy: viewEnergy, partners: () => viewPartners(r.id), hormones: viewHormones, move: viewMove, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
-    unlock: viewUnlock,
-    touch: viewTouch,
-    after: viewAfter,
-    trying: viewTrying,
-    loss: viewLoss,
-    comeback: viewComeback,
-    pill: viewPill,
-    recipe: () => viewRecipe(r.id), ritual: () => viewRitual(r.id), point: () => viewPoint(r.id), article: () => viewArticle(r.id), learn: viewLearn,
-  };
+  const views = viewsOf(r);
   const tabs = ['today', 'calendar', 'log', 'plan', 'insights'];
   const html = ((Object.hasOwn(views, r.name) && views[r.name]) || viewToday)();
   const arriving = $app.querySelector('.arrive');
-  const page = `${statusbar()}<div class="view ${fresh ? 'enter' : ''} ${again ? 'again' : ''} ${arriving ? 'arrive-in' : ''}" id="view">${html}</div>${tabs.includes(r.name) || !views[r.name] ? tabbar(r.name in views ? r.name : 'today') : r.name !== 'unlock' ? tabbar('', !NO_PEEK.includes(r.name)) : ''}${!termsOK() && r.name !== 'privacy' ? termsSheet() : ''}`;
+  if (seamLive && !fresh) seamDone();
+  const page = `${statusbar()}<div class="view ${fresh && !seamLive ? 'enter' : ''} ${again ? 'again' : ''} ${arriving ? 'arrive-in' : ''}" id="view">${html}</div>${tabs.includes(r.name) || !views[r.name] ? tabbar(r.name in views ? r.name : 'today') : r.name !== 'unlock' ? tabbar('', !NO_PEEK.includes(r.name)) : ''}${!termsOK() && r.name !== 'privacy' ? termsSheet() : ''}`;
   I18N.setNames([state?.profile?.name, ...(state.partners || []).map(p => p.n)]);
   if (fresh || arriving || !prev) pageInto($app, page); else morphInto($app, page);
   if (UTSW) setTimeout(widgetSync, 800);
@@ -14447,6 +14490,7 @@ function render() {
   if (ui.loveFor) $app.insertAdjacentHTML('beforeend', loveSheet());
   else if (SIG_Q.length && !document.querySelector('.sig-pop')) setTimeout(sigNext, 600);
   const v = document.getElementById('view');
+  if (seamLive) { v.style.opacity = '0'; clearTimeout(seamT); seamT = setTimeout(seamDone, 240); }
   if (tabIn) { const from = tabIn; tabIn = 0; v.animate([{ transform: `translate3d(${from * 34}%,0,0)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
   v.style.setProperty('--viewH', `${v.clientHeight}px`); // full-page photo intros fill exactly one screen
   if (fresh) { holdSet(v, 0); v.scrollTop = keep; } else holdPlace(v, keep);
