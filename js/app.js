@@ -2609,7 +2609,8 @@ function mindSection(phase, noFine) {
 // sex with a woman: she picked it that day, or she only sleeps with women, or her partner in the app is a woman
 const withWoman = lg => { const p = state.profile, v = ((lg && lg.intim) || []).find(x => x.startsWith('Sex,'));
   if (v) return v === 'Sex, with a woman';
-  return p.sexWith === 'w' || (p.sexWith !== 'm' && p.sexWith !== 'mw' && p.ptRel === 'partner' && p.ptWho === 'w'); };
+  // "both" with a woman as her partner in the app also reads as with a woman, unless she picked protected/unprotected that day (2 Dec 2026, her call)
+  return p.sexWith === 'w' || (p.sexWith !== 'm' && p.ptRel === 'partner' && p.ptWho === 'w'); };
 const hadSex = lg => !!lg && lg.sex !== 'n' && (lg.sex === 'y' || (lg.intim || []).some(v => v.startsWith('Sex,')));
 // the weekday letters and month title in her language (Korean: 월 화 수…, "2026년 11월"; Spanish: L M X…, "Noviembre 2026")
 const wdLetters = () => I18N.LANG === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'S']
