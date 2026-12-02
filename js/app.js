@@ -295,9 +295,10 @@ const TB_ARCH = `<svg class="tb-bg" viewBox="0 0 340 104" preserveAspectRatio="n
   <path d="M8 78V60Q8 38 30 38H104C126 38 128 6 170 6C212 6 214 38 236 38H310Q332 38 332 60V78Q332 100 310 100H30Q8 100 8 78Z" fill="#c7d2ad"/>
   <path d="M14 78V61Q14 44 31 44H106C132 44 132 12 170 12C208 12 208 44 234 44H309Q326 44 326 61V78Q326 94 309 94H31Q14 94 14 78Z" fill="url(#tbArch)"/></svg>`;
 function tabbar(active, peek) {
-  const items = [['today', 'home', 'Today'], ['calendar', 'calendar', 'Calendar'], ['log', 'plus', 'Log'], ['plan', 'bowl', 'Food guide'], ['insights', 'chart', 'Insights']];
+  // the four icons are her own drawings (images/tab, 2 Dec 2026); the lotus sits in the middle of the bar with "log" under it
+  const items = [['today', 'home', 'Today'], ['calendar', 'calendar', 'Calendar'], ['log', 'plus', 'Log'], ['plan', 'food', 'Food guide'], ['insights', 'insights', 'Insights']];
   return `<nav class="tabbar tb-arch${peek ? ' peek' : ''}">${TB_ARCH}${items.map(([to, ic, label]) =>
-    `<button class="tab ${to === 'log' ? 'tab-main' : ''} ${active === to ? 'active' : ''}" data-action="nav" data-to="${to}" data-top="1" aria-label="${label}">${to === 'log' ? `<img class="tb-lotus" src="images/lotus-${PHASES[M?.info?.phase] ? M.info.phase : 'ovulatory'}.webp" alt="" aria-hidden="true" decoding="async">` : icon(ic, 22)}</button>`).join('')}</nav>`;
+    `<button class="tab ${to === 'log' ? 'tab-main' : ''} ${active === to ? 'active' : ''}" data-action="nav" data-to="${to}" data-top="1" aria-label="${label}">${to === 'log' ? `<img class="tb-lotus" src="images/lotus-${PHASES[M?.info?.phase] ? M.info.phase : 'ovulatory'}.webp" alt="" aria-hidden="true" decoding="async"><small class="tb-log notranslate" translate="no" aria-hidden="true">${esc(T('Log'))}</small>` : `<img class="tb-ic" src="images/tab/${ic}.webp" alt="" aria-hidden="true" width="26" height="26">`}</button>`).join('')}</nav>`;
 }
 // Each section on a page gets the next tone (deep green, lime glow, black glass), so sections are easy to tell apart.
 let secN = 0;
