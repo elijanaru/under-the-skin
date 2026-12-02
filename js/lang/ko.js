@@ -20383,4 +20383,5 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "Missed a period? Don’t worry. It happens all the time, and we’ve got you.":"생리를 한 번 건너뛰었나요? 걱정 마세요. 흔한 일이고, 저희가 함께할게요.",
 "Missed a period? Don’t worry, it happens all the time. We’ve got you.":"생리를 건너뛰었나요? 걱정 마세요, 흔한 일이에요. 저희가 함께할게요.",
 "Missed a period? Don’t worry. It happens all the time. We’ve got you.":"생리를 한 번 건너뛰었나요? 걱정 마세요. 흔한 일이에요. 저희가 함께할게요.",
-"How are you?":"오늘 어때요?"};
+"How are you?":"오늘 어때요?",
+"Pee afterwards to keep UTIs away. Short, smooth nails and clean hands protect you both. Wash toys with mild soap before they go from one body to the other, or put a fresh condom on them.":"관계 후엔 소변을 봐서 방광염을 막아요. 짧고 매끈한 손톱과 깨끗한 손이 두 사람 모두를 지켜줘요. 토이는 다른 사람 몸에 쓰기 전에 순한 비누로 씻거나 새 콘돔을 씌워요."};

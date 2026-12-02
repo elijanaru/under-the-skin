@@ -20349,4 +20349,5 @@ export default {"+ Cayenne":"+ Cayena",
 "Missed a period? Don’t worry. It happens all the time, and we’ve got you.":"¿Se te saltó una regla? Tranquila. Pasa muchísimo, y aquí estamos contigo.",
 "Missed a period? Don’t worry, it happens all the time. We’ve got you.":"¿Se te saltó una regla? Tranquila, pasa muchísimo. Aquí estamos contigo.",
 "Missed a period? Don’t worry. It happens all the time. We’ve got you.":"¿Se te saltó una regla? Tranquila. Pasa muchísimo. Aquí estamos contigo.",
-"How are you?":"¿Cómo estás?"};
+"How are you?":"¿Cómo estás?",
+"Pee afterwards to keep UTIs away. Short, smooth nails and clean hands protect you both. Wash toys with mild soap before they go from one body to the other, or put a fresh condom on them.":"Haz pis después para evitar infecciones de orina. Uñas cortas y lisas y manos limpias protegen a ambas. Lava los juguetes con jabón suave antes de pasarlos de un cuerpo a otro, o ponles un condón nuevo."};
