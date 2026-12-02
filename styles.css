@@ -18984,3 +18984,7 @@ html .ph-auth[data-mail="1"] button.link.ph-mail-go { display: none; }
 .onb.step-3 .dt-grid .dt-c:first-child:nth-last-child(5) ~ .dt-c { aspect-ratio: 1 / .95; }
 .onb.step-2 .pz.mini { width: 156px; margin-bottom: 2px; }
 .pz-day > span { display: inline-flex; align-items: baseline; gap: 6px; }
+
+/* ---------- Calendar and check-in fixes (2 Dec 2026) ---------- */
+.cal2-legend .lg-n { background: #f4f1ea; box-shadow: inset 0 0 0 1px rgba(48,64,35,.16); border-radius: 5px; }
+.lg-copy.used { opacity: .45; pointer-events: none; }

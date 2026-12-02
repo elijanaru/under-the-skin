@@ -20328,4 +20328,5 @@ export default {"+ Cayenne":"+ Cayena",
 "{0} of {1} pieces. Your app is coming together.":"{0} de {1} piezas. Tu app va tomando forma.",
 "All {0} pieces are in. Your app is ready.":"Las {0} piezas están en su sitio. Tu app está lista.",
 "Your app, piece by piece":"Tu app, pieza a pieza",
-"You’re on day {0}":"Estás en el día {0}"};
+"You’re on day {0}":"Estás en el día {0}",
+"Regular day":"Día normal"};

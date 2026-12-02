@@ -20362,4 +20362,5 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "{0} of {1} pieces. Your app is coming together.":"{1}조각 중 {0}조각. 앱이 완성되어 가요.",
 "All {0} pieces are in. Your app is ready.":"{0}조각이 모두 맞춰졌어요. 앱이 준비됐어요.",
 "Your app, piece by piece":"조각조각 완성되는 나의 앱",
-"You’re on day {0}":"오늘은 주기 {0}일차"};
+"You’re on day {0}":"오늘은 주기 {0}일차",
+"Regular day":"보통 날"};
