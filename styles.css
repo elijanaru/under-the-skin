@@ -18940,3 +18940,47 @@ html .ph-auth[data-mail="1"] button.link.ph-mail-go { display: none; }
 .cap-pill .cap-ic.ci-heart { height: 19px; }
 /* the account page: the one switch sits on the white card like on the setup page */
 .ac-one .gx-auth .gate-checks { border-radius: 20px; background: rgba(48,64,35,.05); margin-bottom: 14px; }
+
+/* ---------- Setup as a puzzle (2 Dec 2026, her pick): six jigsaw pieces, each filled edge to edge with her own picture ----------
+   A new piece drops in with a bounce and three sparkles; a piece that changes wiggles. Reduce Motion keeps them still. */
+.pz { width: min(100%, 336px); margin: 0 auto 10px; text-align: center; }
+.pz svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 12px 20px rgba(70,30,50,.26)); }
+.pz.mini { width: 204px; margin-bottom: 6px; }
+.pz.mini svg { filter: drop-shadow(0 6px 12px rgba(70,30,50,.22)); }
+.pz-p { transform-box: fill-box; transform-origin: 50% 50%; }
+.pz-p .pz-e { fill: none; stroke: rgba(255,255,255,.96); stroke-width: 1.6; stroke-linejoin: round; }
+.pz-p.off .pz-e { fill: rgba(255,255,255,.13); stroke: rgba(255,255,255,.7); stroke-dasharray: 5 4; }
+.pz-h { font: 300 11.5px Outfit, sans-serif; fill: rgba(255,255,255,.88); letter-spacing: .02em; }
+.pz-a { font: 400 10.5px Outfit, sans-serif; fill: #55604a; }
+.pz-b { font: 500 13px Outfit, sans-serif; fill: #20301a; }
+.pz-a.lt { fill: rgba(255,255,255,.9); } .pz-b.lt { fill: #fff; }
+.pz-b.gr { fill: #55702a; font-size: 12px; }
+.pz-n { font: 700 22px Doto, monospace; fill: #20301a; } .pz-n.sm { font-size: 17px; }
+.pz-flag { font-size: 26px; }
+.pz-big { font: 500 30px Outfit, sans-serif; fill: #a8386a; letter-spacing: -.01em; }
+.pz-d { font-family: Outfit, sans-serif; fill: #fff; } .pz-d.ht { font-size: 12px; fill: #e58fb0; opacity: .9; }
+.pz-p.pz-soft { animation: pzSoft .7s ease both; }
+@keyframes pzSoft { from { opacity: 0; } to { opacity: 1; } }
+/* the food page is the tallest: its puzzle is smaller and the note under the title steps aside, so Continue stays in reach */
+.onb.step-3 .pz.mini { width: 156px; margin-bottom: 2px; }
+.onb.step-3 .onb-body > .muted { display: none; }
+.pz-r0 { fill: none; stroke: rgba(48,64,35,.14); stroke-width: 4; } .pz-r1 { fill: none; stroke: #c2577a; stroke-width: 4; stroke-linecap: round; }
+.pz-sp { font: 400 13px Outfit, sans-serif; fill: #fff; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; filter: drop-shadow(0 0 4px rgba(255,220,235,1)); }
+.pz-p.pz-new { animation: pzSnap .72s cubic-bezier(.3,1.45,.4,1) both; }
+.pz-p.pz-new .pz-e { stroke: #fff; filter: drop-shadow(0 0 7px rgba(255,225,238,1)); animation: pzGlow 1.6s ease-out .5s both; }
+.pz-p.pz-new .pz-sp { animation: pzSpk 1s ease-out .42s both; } .pz-p.pz-new .pz-sp.b { animation-delay: .52s; } .pz-p.pz-new .pz-sp.c { animation-delay: .62s; }
+.pz-p.pz-upd { animation: pzWig .42s cubic-bezier(.3,1.4,.4,1) both; }
+@keyframes pzSnap { 0% { opacity: 0; transform: translateY(-34px) rotate(-11deg) scale(1.22); } 55% { opacity: 1; transform: translateY(2px) rotate(2deg) scale(.97); } 78% { transform: translateY(-1px) rotate(-1deg) scale(1.02); } 100% { opacity: 1; transform: none; } }
+@keyframes pzGlow { from { filter: drop-shadow(0 0 9px rgba(255,225,238,1)); } to { filter: none; } }
+@keyframes pzSpk { 0% { opacity: 0; transform: scale(.3) rotate(0); } 35% { opacity: 1; transform: scale(1.5) rotate(30deg); } 100% { opacity: 0; transform: scale(.6) translateY(-12px) rotate(70deg); } }
+@keyframes pzWig { 0% { transform: none; } 35% { transform: scale(1.07) rotate(-2.5deg); } 70% { transform: scale(.98) rotate(1.5deg); } 100% { transform: none; } }
+.pz.done svg { filter: drop-shadow(0 0 16px rgba(255,232,242,.85)) drop-shadow(0 12px 20px rgba(70,30,50,.26)); }
+.pz-cap { margin: 8px 0 0; font: 300 13.5px/1.3 Outfit, sans-serif; color: #fff; text-shadow: 0 1px 8px rgba(60,20,40,.5); }
+.pz-day { display: inline-flex; align-items: baseline; gap: 7px; margin: 8px auto 0; padding: 8px 17px; border-radius: 99px; background: rgba(255,255,255,.95); box-shadow: 0 8px 22px rgba(80,40,60,.2); color: #20301a; font: 400 14.5px/1 Outfit, sans-serif; animation: pzDay .5s cubic-bezier(.3,1.4,.4,1) .35s both; }
+.pz-day b { font-size: 23px; line-height: 1; } .pz-day i { font-style: normal; color: #6c823e; font-weight: 500; }
+@keyframes pzDay { from { opacity: 0; transform: translateY(8px) scale(.94); } to { opacity: 1; transform: none; } }
+.onb .pz + .onb-title { margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) { .pz-p.pz-new, .pz-p.pz-upd, .pz-p.pz-soft, .pz-p.pz-new .pz-e, .pz-p.pz-new .pz-sp, .pz-day { animation: none; } }
+.onb.step-3 .dt-grid .dt-c:first-child:nth-last-child(5) ~ .dt-c { aspect-ratio: 1 / .95; }
+.onb.step-2 .pz.mini { width: 156px; margin-bottom: 2px; }
+.pz-day > span { display: inline-flex; align-items: baseline; gap: 6px; }
