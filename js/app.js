@@ -3109,7 +3109,7 @@ function sexAsk(l, isToday) {
   const yes = hadSex(l), no = l.sex === 'n', prot = (l.intim || []).find(v => v.startsWith('Sex,'));
   return `<section class="lg-sxq ${yes ? 'yes' : ''}"><b>${isToday ? 'Did you have sex today?' : 'Did you have sex on this day?'}</b>
     <div class="sxq-yn"><button class="${yes ? 'on' : ''}" data-action="sexYN" data-v="y" aria-pressed="${yes}"><span aria-hidden="true">🔥</span>Yes</button><button class="${no ? 'on' : ''}" data-action="sexYN" data-v="n" aria-pressed="${no}">No</button></div>
-    ${yes && state.profile.sexWith !== 'w' ? `<div class="sxq-p ${state.profile.sexWith === 'mw' ? 'n3' : ''}">${[['Sex, protected', '🛡️', 'Protected'], ['Sex, unprotected', '💞', 'Unprotected'], ...(state.profile.sexWith === 'mw' ? [['Sex, with a woman', '👩', 'With a woman']] : [])].map(([v, e, t]) => `<button class="${prot === v ? 'on' : ''}" data-action="sexProt" data-v="${v}" aria-pressed="${prot === v}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div>` : ''}
+    ${yes && state.profile.sexWith !== 'w' ? `<div class="sxq-p">${[['Sex, protected', '🛡️', 'Protected'], ['Sex, unprotected', '💞', 'Unprotected']].map(([v, e, t]) => `<button class="${prot === v ? 'on' : ''}" data-action="sexProt" data-v="${v}" aria-pressed="${prot === v}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div>` : ''}
     <p>${yes ? 'A 🔥 marks this day on your calendar. Only you see it.' : 'Only you see this.'}</p></section>`;
 }
 
