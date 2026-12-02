@@ -2107,7 +2107,7 @@ function viewOnboarding() {
         <p class="gx-sub">So your food, daylight and sun fit your place.</p>
         <div class="gxw-why">${[['leaf', 't2', 'Season foods'], ['sun', 't4', 'Sunrise & sunset'], ['spark', 't1', 'UV for vitamin D']].map(([ic, t, l]) => `<span><i class="gx-fi ${t}">${icon(ic, 18, 1.8)}</i>${l}</span>`).join('')}</div>
         ${countryPicker('onb', o.country || myCountry(), 'cp-onb')}` : `<div class="onb-avatar">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : AVATAR_SVG}</div><h2 class="onb-title">What should we <span>call you?</span></h2>
-        <input class="field big-in" data-input="onb.name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
+        <input class="field big-in" data-input="onb.name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name (optional)" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
         <p class="onb-greet ${o.name.trim() ? 'on' : ''}">Nice to meet you, <b>${esc(o.name.trim())}</b> ✦</p>
         ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}"><i aria-hidden="true">${o.age16 ? icon('check', 14, 2.8) : ''}</i>I’m 16 or older</button>
         <button class="link onb-young" data-action="onbYoung">I’m younger than 16</button>`) : ''}`,
@@ -2162,7 +2162,7 @@ function viewOnboarding() {
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}${sndBtn()}</div>
     <div class="onb-body">${body}</div>
     <div class="onb-foot">
-      <button class="pearl-btn wide" data-action="onbNext" ${s === 1 && !ui.onbWhere && !o.name.trim() ? 'disabled' : ''}><span>${s === 11 ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start free until my period' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
+      <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start free until my period' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : ''}
       ${s < 10 ? '<button class="onb-skip" data-action="onbSkip">Skip setup</button>' : ''}
       ${s === 1 && !ui.onbWhere && gateNext() ? '<button class="onb-skip onb-have" data-action="nav" data-to="account">I already have an account</button>' : ''}
@@ -11412,6 +11412,7 @@ function viewProfile() {
     <section class="card glass">
       <button class="list-btn" data-action="export"><span class="pf-ic">${icon('download', 16)}</span><span class="pf-lt">Export my data<small>A JSON file of everything you logged</small></span></button>
       ${A.currentUser() ? '' : `<button class="list-btn" data-action="demo"><span class="pf-ic">${icon('spark', 16)}</span><span class="pf-lt">Load sample cycles<small>See the app with example data</small></span></button>`}
+      <button class="list-btn" data-action="tourStart"><span class="pf-ic">${icon('hand', 16)}</span><span class="pf-lt">Show me around<small>Taeri’s short tour of the app</small></span></button>
       <button class="list-btn" data-action="nav" data-to="privacy"><span class="pf-ic">${icon('save', 16)}</span><span class="pf-lt">Privacy<small>How your data is kept</small></span>${icon('chevR', 15)}</button>
       <button class="list-btn" data-action="nav" data-to="imprint"><span class="pf-ic">${icon('leaf', 16)}</span><span class="pf-lt">Imprint<small>Who makes Underskin</small></span>${icon('chevR', 15)}</button>
       <button class="list-btn danger" data-action="reset"><span class="pf-ic">${icon('trash', 16)}</span><span class="pf-lt">Delete all data<small>Can't be undone</small></span></button>
@@ -12445,11 +12446,11 @@ function viewGate() {
         ${linking ? '<p class="o3-lead gx2-wait" role="status">Signed in. <mark>Opening your app…</mark></p>' : `<div class="gx-card gx2-auth">${socialAuth(true)}</div>`}
         <p class="o3-sign">locked to you, always <i>♡</i></p>
       </section>
-      <ul class="ul3-no">${['No password', 'No spam', 'Never sold'].map((t, i) => `<li style="--r:${[-2, 1.5, -1][i]}deg"><span class="o3-x">${O3_X}</span>${t}</li>`).join('')}</ul>
       ${linking ? '' : `<div class="gx-later">
         <button class="gx-skip" data-action="gateSkip">Use without an account</button>
         <p class="gx-note">${GX_IC.info}<span>Without one, your logs stay on this phone only. Add one anytime in Profile.</span></p>
       </div>`}
+      <ul class="ul3-no">${['No password', 'No spam', 'Never sold'].map((t, i) => `<li style="--r:${[-2, 1.5, -1][i]}deg"><span class="o3-x">${O3_X}</span>${t}</li>`).join('')}</ul>
     </div>
   </div>`;
 }
@@ -12495,20 +12496,21 @@ function viewAccount() {
 const socialOK = () => A.oauthOK('apple') || A.oauthOK('google');
 function socialAuth(gx) {
   setTimeout(A.warm, 0);
-  return `<div class="ph-auth ${gx ? 'gx-auth' : ''}" data-step="${ui.acStep === 'code' ? 'code' : 'phone'}">
+  const mailOpen = !socialOK() || ui.acMailOpen || ui.acStep === 'code';
+  return `<div class="ph-auth ${gx ? 'gx-auth' : ''}" data-step="${ui.acStep === 'code' ? 'code' : 'phone'}" data-mail="${mailOpen ? 1 : 0}">
     <div class="ph-s1">
       <div class="gate-checks">
         ${gx ? `
         <label class="ac-consent gx-sw"><span class="gx-sw-t"><b>Save my logs in a private account</b><small>Only I can see my periods, symptoms and notes. I can delete them anytime. <a href="#/privacy">Privacy</a></small></span><input type="checkbox" id="ac-consent" role="switch"><i class="gx-tr" aria-hidden="true"></i></label>
         <label class="ac-consent ac-terms gx-sw"><span class="gx-sw-t"><b>Wellness, not medical advice</b><small>I choose what I try and ask a doctor when unsure. <a href="#/privacy">Terms</a></small></span><input type="checkbox" id="ac-terms" role="switch" ${termsOK() ? 'checked' : ''}><i class="gx-tr" aria-hidden="true"></i></label>
-        <label class="ac-consent ac-age gx-sw"><span class="gx-sw-t"><b>I’m 16 or older</b><small>Underskin keeps health notes, so it is for 16 and up. <button type="button" class="link" data-action="onbYoung">Younger?</button></small></span><input type="checkbox" id="ac-age" role="switch" ${ui.onb.age16 ? 'checked' : ''}><i class="gx-tr" aria-hidden="true"></i></label>`
+        ${ui.onb.age16 ? '' : `<label class="ac-consent ac-age gx-sw"><span class="gx-sw-t"><b>I’m 16 or older</b><small>Underskin keeps health notes, so it is for 16 and up. <button type="button" class="link" data-action="onbYoung">Younger?</button></small></span><input type="checkbox" id="ac-age" role="switch"><i class="gx-tr" aria-hidden="true"></i></label>`}`
         : `<label class="ac-consent"><input type="checkbox" id="ac-consent"><span>Save my periods, symptoms and notes in my own private account. Only I can see them, and I can delete them anytime. <a href="#/privacy">Privacy</a></span></label>
         <label class="ac-consent ac-terms"><input type="checkbox" id="ac-terms" ${termsOK() ? 'checked' : ''}><span>Underskin is wellness information, not medical advice. What I try is my own choice and responsibility, and I ask a doctor when unsure. <a href="#/privacy">Terms</a></span></label>
         ${state && state.onboarded ? '' : `<label class="ac-consent ac-age"><input type="checkbox" id="ac-age" ${ui.onb.age16 ? 'checked' : ''}><span>I’m 16 or older</span></label>`}`}
       </div>
       ${A.oauthOK('apple') ? `<button class="ac-btn ac-apple" data-action="acProvider" data-p="apple">${APPLE_SVG}<span>Continue with Apple</span></button>` : ''}
       ${A.oauthOK('google') ? `<button class="ac-btn ac-google" data-action="acProvider" data-p="google">${GOOGLE_SVG}<span>Continue with Google</span></button>` : ''}
-      ${socialOK() ? `<div class="ph-or"><span>or ${gx ? 'with' : 'by'} email</span></div>` : ''}
+      ${socialOK() ? `<button type="button" class="link ph-mail-go" data-action="acMailShow">Use email instead</button><div class="ph-or"><span>or ${gx ? 'with' : 'by'} email</span></div>` : ''}
       <div class="ph-row"><input class="field" id="ac-mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Your email" value="${esc(ui.acMail || '')}" aria-label="Email"></div>
       <button type="button" class="ac-btn ac-code-go" data-action="acMailCode">${icon('mail', 18)}<span>Email me a code</span></button>
     </div>
@@ -12663,9 +12665,9 @@ function onbFinish() {
   try { sessionStorage.removeItem('uts.onbDraft'); } catch {}
   const o = ui.onb, logs = {}, s = C.parseISO(o.last);
   if (!o.noPeriod) for (let i = 0; i < o.periodLength; i++) { const d = C.addDays(s, i); if (d <= new Date()) logs[C.iso(d)] = { flow: i === 0 || i === 1 ? 'medium' : 'light' }; }
-  ui.arrive = true;
+  ui.arrive = true; ui.tourDue = true; // the welcome plays, then Taeri shows her around
   let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
-  state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
+  state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim() || A.givenName(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
   if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: she confirms first
   if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
   const me = A.currentUser(); if (me && ui.cloudRead !== me.id) state.fresh = { ...logs }; // signed in, but her account hasn't been read yet (see cloudSync): these are the days setup itself filled in
@@ -12692,6 +12694,8 @@ const actions = {
     if (!NATIVE && ui.onbStep === 12) { try { sessionStorage.setItem('uts.onbDraft', JSON.stringify({ ...ui.onb, photo: undefined, thumb: undefined })); } catch {} }
     try { await A.withProvider(d.p); el.classList.remove('busy'); } catch (e) { el.classList.remove('busy'); acMsg(e.message, true); }
   },
+  // the email field opens in place, so the switches she already set stay as they are
+  acMailShow: (d, el) => { ui.acMailOpen = true; const box = el.closest('.ph-auth'); if (box) box.dataset.mail = '1'; setTimeout(() => document.getElementById('ac-mail')?.focus({ preventScroll: true }), 60); },
   acMailCode: async (d, el) => {
     const raw = (document.getElementById('ac-mail')?.value || ui.acMail || '').trim(), email = d.again ? ui.acMailSent : raw;
     ui.acMail = raw;
@@ -13772,7 +13776,7 @@ function backTarget() {
 // give a little and spring back. Rows that scroll sideways, the calendar (its swipe changes the month), charts, sliders
 // and 3D models keep their own gestures.
 const SWIPE_TABS = ['today', 'calendar', 'log', 'plan', 'insights'];
-const SWIPE_BUSY = '.ws, #overlay.show, .sig-pop, .arrive, .bzx, .love-sheet, .tm-wrap, #splash';
+const SWIPE_BUSY = '.ws, #overlay.show, .sig-pop, .arrive, .bzx, .love-sheet, .tm-wrap, #splash, #tour';
 function tabSwipeAt(t) {
   const i = SWIPE_TABS.indexOf(document.querySelector('#app > .tabbar .tab.active')?.dataset.to);
   if (i < 0 || backBtn() || document.querySelector(SWIPE_BUSY)) return -1;
@@ -13861,6 +13865,95 @@ window.addEventListener('statusTap', () => {
   if (sheet) return top(sheet);
   top(document.getElementById('view')); if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
 });
+
+// ---------- Taeri shows her around (2 Dec 2026, her ask: a little tour that darkens the page and shows the most important parts) ----------
+// Right after setup, once the welcome has played: the page dims, a soft light lands on one important part at a time and
+// Taeri says one short line about it. A tap anywhere goes on, Skip ends it. It plays once (uts.tour); Profile → Data can
+// play it again. The light follows the part it shows, so it stays right while the page scrolls or is redrawn.
+const TOUR = [
+  { t: 'Hi, I’m Taeri', p: 'I live in your garden. Let me show you around. It takes 20 seconds.', go: 'Show me' },
+  { q: ['.hub .stage-phase', '.hub .stage-orb'], pad: 6, r: 44, t: 'Your lotus', p: 'It opens and closes with your cycle. The word above it is your phase.' },
+  { q: ['.hub .stage-stats'], pad: 8, r: 34, t: 'Your day at a glance', p: 'Your cycle day, your energy, your next period and your fertile days. Tap any of them to see more.' },
+  { q: ['.hub .stage-after .fh-period'], pad: 8, r: 99, t: 'When your period comes', p: 'Tap here. That day becomes day 1 and everything adjusts to you.' },
+  { q: ['.hub .hub-plan'], pad: 6, r: 34, max: .44, t: 'Made for today', p: 'Food, tea, light and rest, picked for this exact day. They change as you do.' },
+  { q: ['#app > .tabbar .tab-main'], pad: 7, r: 99, t: 'Tell me how you feel', p: 'Log your mood, body and flow here. The more you log, the better I know you.' },
+  { q: ['#app > .tabbar'], pad: 5, r: 99, t: 'The rest of your garden', p: 'Calendar, food and insights live here. You can also swipe sideways between them.', go: 'Start exploring' },
+];
+const tour = { on: false, wait: false, i: -1, el: null, raf: 0, cur: null, cy: null };
+function tourRect(s) {
+  const host = tour.el || $app.parentElement, nodes = s.q.map(q => document.querySelector(q)).filter(n => n && n.offsetParent !== null); if (!nodes.length) return null;
+  const hb = host.getBoundingClientRect(); let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const n of nodes) { const b = n.getBoundingClientRect(); x0 = Math.min(x0, b.left); y0 = Math.min(y0, b.top); x1 = Math.max(x1, b.right); y1 = Math.max(y1, b.bottom); }
+  const pad = s.pad || 0, W = hb.width; let x = Math.max(6, x0 - hb.left - pad), y = y0 - hb.top - pad, w = Math.min(W - 6, x1 - hb.left + pad) - x, h = y1 - y0 + pad * 2;
+  if (s.max) h = Math.min(h, hb.height * s.max);
+  return { x, y, w, h, r: Math.min(s.r || 30, h / 2) };
+}
+function tourStep(d) {
+  let i = tour.i + d;
+  while (i < TOUR.length && TOUR[i].q && !tourRect(TOUR[i])) i++; // a part that isn't on her page today is left out
+  if (i >= TOUR.length) return tourEnd(true);
+  tour.i = i; const s = TOUR[i], el = tour.el, inn = el.querySelector('.tr-in');
+  el.querySelector('.tr-t').textContent = T(s.t); el.querySelector('.tr-p').textContent = T(s.p);
+  el.querySelector('.tr-next').textContent = T(s.go || 'Next');
+  el.querySelectorAll('.tr-dots i').forEach((x, k) => x.classList.toggle('on', k === i));
+  el.classList.toggle('free', !s.q);
+  inn.classList.remove('pop'); void inn.offsetWidth; inn.classList.add('pop');
+  if (i) buzz('tick');
+  // the part comes into view, a little above the middle, so Taeri's note fits under it
+  const v = document.getElementById('view'), n = s.q && document.querySelector(s.q[0]);
+  if (v && n && v.contains(n)) { const b = n.getBoundingClientRect(), H = el.clientHeight, r = tourRect(s);
+    v.scrollTo({ top: Math.max(0, v.scrollTop + b.top - Math.max(96, H * .34 - r.h / 2)), behavior: tour.calm ? 'auto' : 'smooth' }); }
+}
+function tourFrame() {
+  if (!tour.on) return;
+  if (route().name !== 'today' || !state?.onboarded) return tourEnd();
+  const el = tour.el, s = TOUR[tour.i], H = el.clientHeight, W = el.clientWidth, hole = el.querySelector('.tr-hole'), card = el.querySelector('.tr-card');
+  const t = (s.q && tourRect(s)) || { x: W / 2, y: H * .3, w: 0, h: 0, r: 0 };
+  const c = tour.cur || (tour.cur = { ...t }), k = tour.calm ? 1 : .2;
+  for (const p of ['x', 'y', 'w', 'h', 'r']) c[p] += (t[p] - c[p]) * k;
+  hole.style.transform = `translate3d(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px,0)`; hole.style.width = `${c.w.toFixed(1)}px`; hole.style.height = `${c.h.toFixed(1)}px`; hole.style.borderRadius = `${c.r.toFixed(1)}px`;
+  // Taeri's note sits under the light when there is room, above it when there isn't
+  const ch = card.offsetHeight, below = t.y + t.h + 52, above = t.y - 20 - ch;
+  const want = !s.q ? H * .5 - ch / 2 + 34 : below + ch < H - 14 ? below : above > 70 ? above : H - ch - 14;
+  tour.cy = tour.cy == null ? want : tour.cy + (want - tour.cy) * k;
+  card.style.transform = `translate3d(0,${tour.cy.toFixed(1)}px,0)`;
+  tour.raf = requestAnimationFrame(tourFrame);
+}
+function tourKey(e) { if (e.key === 'Escape') tourEnd(); }
+function tourOpen() {
+  if (tour.on || !state?.onboarded || locked() || !M?.info || route().name !== 'today') return;
+  try { localStorage.setItem('uts.tour', '1'); } catch {}
+  const el = document.createElement('div'); el.id = 'tour'; el.tabIndex = -1;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', T('A quick look around'));
+  el.innerHTML = `<i class="tr-hole" aria-hidden="true"><i class="tr-ring"></i><b class="tr-sp a">✦</b><b class="tr-sp b">✦</b><b class="tr-sp c">✦</b></i>
+    <section class="tr-card"><div class="tr-in"><img class="tr-cat" src="images/taeri/taeri-open.webp" alt="" width="92" height="92">
+      <h2 class="tr-t"></h2><p class="tr-p" aria-live="polite"></p>
+      <div class="tr-f"><span class="tr-dots" aria-hidden="true">${TOUR.map(() => '<i></i>').join('')}</span><button type="button" class="tr-skip">${T('Skip the tour')}</button><button type="button" class="tr-next"></button></div></div></section>`;
+  $app.parentElement.appendChild(el);
+  Object.assign(tour, { on: true, i: -1, el, cur: null, cy: null, calm: matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower') });
+  el.addEventListener('click', e => { if (e.target.closest('.tr-skip')) tourEnd(); else tourStep(1); });
+  document.addEventListener('keydown', tourKey);
+  tourStep(1);
+  tour.raf = requestAnimationFrame(tourFrame);
+  requestAnimationFrame(() => { el.classList.add('in'); el.focus({ preventScroll: true }); });
+}
+function tourEnd(done) {
+  if (!tour.on) return; tour.on = false; cancelAnimationFrame(tour.raf); document.removeEventListener('keydown', tourKey);
+  const el = tour.el; tour.el = null; el.classList.remove('in'); setTimeout(() => el.remove(), 380);
+  if (done) buzz('done');
+  const v = document.getElementById('view'); if (v && route().name === 'today') v.scrollTo({ top: 0, behavior: tour.calm ? 'auto' : 'smooth' });
+}
+// waits until the welcome, a sheet or a pop-up has left the screen, then opens the tour (once per ask)
+function tourMaybe() {
+  if (!ui.tourDue || tour.on || tour.wait) return; tour.wait = true;
+  const wait = () => {
+    if (!ui.tourDue || route().name !== 'today' || !state?.onboarded) { tour.wait = false; return; } // she left Today: it starts when she is back
+    if (document.getElementById('splash') || document.querySelector('.arrive, .ws, .tm-wrap, .sig-pop, .love-sheet, #overlay.show') || document.visibilityState !== 'visible') return setTimeout(wait, 300);
+    tour.wait = false; ui.tourDue = false; tourOpen();
+  };
+  setTimeout(wait, 900);
+}
+actions.tourStart = () => { ui.tourDue = true; if (route().name === 'today') { const v = document.getElementById('view'); if (v) v.scrollTop = 0; tourMaybe(); } else go('today'); };
 
 // ---------- render ----------
 let unmountFigs = [];
@@ -14497,7 +14590,7 @@ function render() {
   peekTabs(); setTimeout(peekTabs, 400);
   if (ui.arrive && r.name === 'today' && M.info) { ui.arrive = false; playArrival(v); }
   decorateStudies(v);
-  if (r.name === 'today') dayRoll();
+  if (r.name === 'today') { dayRoll(); tourMaybe(); }
   if ((state?.links || []).length) publishLive();
   bindCharts();
   bindGuide();

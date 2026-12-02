@@ -18873,3 +18873,48 @@ img[src^="https://images.unsplash.com"]:not(.ld):not(.img-off), img[src^="https:
 .vghost canvas.teacup3d { display: none !important; }
 .vghost .cup3d-w:has(canvas.teacup3d) > img, .vghost .cup3d-w img, .vghost .cup3d-w.tg-ready img { opacity: 1 !important; }
 .vghost .tg-3d > img { display: block !important; }
+
+/* ---------- Taeri shows her around (2 Dec 2026): the page dims, a soft light lands on one part at a time ----------
+   One element with a very wide shadow is the dimming, so the part under it stays in full light. Taeri sits on the corner
+   of a taped pearl note. Everything moves softly; Reduce Motion and Low Power Mode keep it still. */
+#tour { position: absolute; inset: 0; z-index: 60; overflow: hidden; opacity: 0; transition: opacity .4s ease; touch-action: none; cursor: pointer; -webkit-tap-highlight-color: transparent; font-family: var(--font); }
+#tour.in { opacity: 1; }
+.tr-hole { position: absolute; left: 0; top: 0; display: block; box-shadow: 0 0 0 200vmax rgba(38,26,40,.68); pointer-events: none; will-change: transform, width, height; }
+.tr-ring { position: absolute; inset: -3px; display: block; border-radius: inherit; border: 2px solid rgba(255,255,255,.94); box-shadow: 0 0 0 6px rgba(239,212,221,.28), 0 0 28px rgba(255,232,242,.6), inset 0 0 20px rgba(255,255,255,.16); animation: trBreathe 3.4s ease-in-out infinite; }
+@keyframes trBreathe { 0%, 100% { box-shadow: 0 0 0 6px rgba(239,212,221,.28), 0 0 28px rgba(255,232,242,.6), inset 0 0 20px rgba(255,255,255,.16); } 50% { box-shadow: 0 0 0 10px rgba(239,212,221,.16), 0 0 40px rgba(255,232,242,.8), inset 0 0 26px rgba(255,255,255,.22); } }
+.tr-sp { position: absolute; font: 400 14px/1 var(--font); color: #fff; text-shadow: 0 0 8px rgba(255,220,235,.95); opacity: 0; animation: pcTwinkle 2.8s ease-in-out infinite; }
+.tr-sp.a { left: -13px; top: -11px; } .tr-sp.b { right: -15px; top: 22%; font-size: 10px; animation-delay: .9s; } .tr-sp.c { left: 12%; bottom: -16px; font-size: 11px; animation-delay: 1.7s; }
+#tour.free .tr-ring, #tour.free .tr-sp { display: none; }
+.tr-card { position: absolute; left: 20px; right: 20px; top: 0; cursor: default; will-change: transform; }
+.tr-in { position: relative; padding: 22px 20px 16px; border-radius: 28px; background: linear-gradient(172deg, #fff 0%, #fdf5f8 100%); box-shadow: 0 20px 46px rgba(22,12,26,.34), inset 0 0 0 1px rgba(255,255,255,.9); color: #20301a; transform: rotate(-.6deg); }
+.tr-in.pop { animation: trPop .46s cubic-bezier(.2,.9,.25,1.15) both; }
+@keyframes trPop { from { opacity: 0; transform: translateY(10px) scale(.96) rotate(-2deg); } to { opacity: 1; transform: rotate(-.6deg); } }
+/* a strip of blush tape holds the note */
+.tr-in::before { content: ''; position: absolute; left: 50%; top: -9px; width: 74px; height: 20px; margin-left: -37px; border-radius: 3px; transform: rotate(-2.5deg);
+  background: repeating-linear-gradient(90deg, rgba(239,212,221,.95) 0 9px, rgba(246,228,234,.95) 9px 18px); box-shadow: 0 2px 5px rgba(60,30,50,.12); }
+.tr-cat { position: absolute; right: 10px; top: -44px; width: 84px; height: 84px; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 8px 10px rgba(31,22,34,.22)); transform-origin: 50% 100%; animation: trCat 4.6s ease-in-out infinite; pointer-events: none; }
+@keyframes trCat { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg) translateY(-3px); } }
+.tr-t { margin: 0; padding-right: 92px; font-size: 20px; font-weight: 500; letter-spacing: -.01em; line-height: 1.2; color: #20301a; }
+.tr-p { margin: 8px 0 0; font-size: 15px; font-weight: 300; line-height: 1.5; color: #304023; }
+.tr-f { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+.tr-dots { display: flex; gap: 5px; flex: 1; }
+.tr-dots i { width: 6px; height: 6px; border-radius: 99px; background: rgba(48,64,35,.18); transition: width .3s ease, background .3s ease; }
+.tr-dots i.on { width: 18px; background: #6c823e; }
+.tr-skip { border: 0; background: none; padding: 10px 8px; font: 400 14px/1 var(--font); color: #6b7560; cursor: pointer; }
+.tr-next { min-height: 44px; padding: 0 22px; border: 0; border-radius: 99px; background: #304023; color: #fff; font: 500 15px/1 var(--font); cursor: pointer; box-shadow: 0 6px 16px rgba(48,64,35,.28); }
+.tr-next:active { scale: .96; }
+/* her hello: Taeri bigger, in the middle above the note */
+#tour.free .tr-cat { right: 50%; margin-right: -64px; top: -112px; width: 128px; height: 128px; }
+#tour.free .tr-in { text-align: center; padding-top: 30px; }
+#tour.free .tr-t { padding-right: 0; font-size: 24px; font-weight: 400; }
+#tour.free .tr-in::before { display: none; }
+@media (prefers-reduced-motion: reduce) { #tour { transition: none; } .tr-ring, .tr-sp, .tr-cat, .tr-in.pop { animation: none; } .tr-sp { opacity: .9; } }
+.lowpower .tr-ring, .lowpower .tr-sp, .lowpower .tr-cat { animation: none; } .lowpower .tr-sp { opacity: .9; }
+.tr-skip:focus:not(:focus-visible), .tr-next:focus:not(:focus-visible), #tour:focus { outline: 0; }
+.tr-hole { box-shadow: 0 0 0 200vmax rgba(34,22,36,.74); }
+
+/* ---------- Sign-in without typing (2 Dec 2026): Apple and Google first, the email field waits behind a small link ---------- */
+.ph-auth[data-mail="0"] .ph-or, .ph-auth[data-mail="0"] .ph-row, .ph-auth[data-mail="0"] .ac-code-go { display: none; }
+.ph-auth[data-mail="1"] .ph-mail-go { display: none; }
+html .ph-auth button.link.ph-mail-go { display: block; margin: 12px auto 0; padding: 8px 10px; font-size: 14.5px; font-weight: 400; color: #304023 !important; opacity: 1; text-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
+html .ph-auth[data-mail="1"] button.link.ph-mail-go { display: none; }

@@ -89,6 +89,8 @@ export function warm() {
   client().catch(() => {});
   if (NATIVE && SL()) slInit().catch(() => {});
 }
+let given = '';
+export const givenName = () => given;
 async function nativeProvider(provider) {
   const P = SL();
   await slInit();
@@ -99,6 +101,8 @@ async function nativeProvider(provider) {
   // Apple: no scopes passed, so the plugin asks for Apple's own full name + email (a made-up 'name' scope can break a first sign-in)
   try { res = await P.login({ provider, options: provider === 'apple' ? { nonce } : { scopes: ['email', 'profile'], nonce } }); }
   catch (e) { const why = loginWhy(provider, e); if (!why) return; throw new Error(why); }
+  // her first name as Apple or Google hands it over (Apple only the very first time): it fills the name she didn't type
+  given = String(res?.result?.profile?.givenName || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 24);
   const token = res?.result?.idToken;
   if (!token) throw new Error(`${provider === 'apple' ? 'Apple' : 'Google'} didn’t send a sign-in back. Try again, or use your email below.`);
   const c = await client();
