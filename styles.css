@@ -18918,3 +18918,18 @@ img[src^="https://images.unsplash.com"]:not(.ld):not(.img-off), img[src^="https:
 .ph-auth[data-mail="1"] .ph-mail-go { display: none; }
 html .ph-auth button.link.ph-mail-go { display: block; margin: 12px auto 0; padding: 8px 10px; font-size: 14.5px; font-weight: 400; color: #304023 !important; opacity: 1; text-shadow: none; text-decoration: underline; text-underline-offset: 3px; }
 html .ph-auth[data-mail="1"] button.link.ph-mail-go { display: none; }
+
+/* ---------- Setup's sign-in page: one switch (2 Dec 2026, her call) ----------
+   The private-account switch answers back when she turns it on (a small bounce and three sparkles); the wellness terms
+   are one quiet line under the buttons. */
+.gx-sw { position: relative; }
+.gx-sw .gx-spk { position: absolute; right: 14px; top: 50%; width: 58px; height: 0; pointer-events: none; font-style: normal; }
+.gx-sw .gx-spk b { position: absolute; font: 400 13px/1 var(--font); color: #e6b1c4; text-shadow: 0 0 6px rgba(255,255,255,.9); opacity: 0; }
+.gx-sw .gx-spk b:nth-child(1) { left: -8px; top: -30px; } .gx-sw .gx-spk b:nth-child(2) { right: -6px; top: -34px; font-size: 10px; } .gx-sw .gx-spk b:nth-child(3) { left: 22px; top: 18px; font-size: 11px; color: #c9d6a8; }
+.gx-sw.pop .gx-tr { animation: gxSwPop .5s cubic-bezier(.3,1.6,.4,1); }
+.gx-sw.pop .gx-spk b { animation: gxSpk .9s ease-out both; } .gx-sw.pop .gx-spk b:nth-child(2) { animation-delay: .08s; } .gx-sw.pop .gx-spk b:nth-child(3) { animation-delay: .16s; }
+@keyframes gxSwPop { 0% { transform: scale(1); } 40% { transform: scale(1.18); } 100% { transform: scale(1); } }
+@keyframes gxSpk { 0% { opacity: 0; transform: scale(.3) rotate(0); } 35% { opacity: 1; transform: scale(1.2) rotate(25deg); } 100% { opacity: 0; transform: scale(.7) translateY(-10px) rotate(60deg); } }
+.gate-agree { margin: 14px 6px 0; font-size: 12.5px; font-weight: 300; line-height: 1.45; text-align: center; color: #5d6a52; }
+.gate-agree a { color: #304023; text-decoration: underline; text-underline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .gx-sw.pop .gx-tr, .gx-sw.pop .gx-spk b { animation: none; } }

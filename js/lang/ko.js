@@ -20340,4 +20340,6 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "Taeri’s short tour of the app":"태리와 함께하는 짧은 안내",
 "Show me around<t0>Taeri’s short tour of the app</t0>":"앱 둘러보기<t0>태리와 함께하는 짧은 안내</t0>",
 "Your first name (optional)":"이름 (선택)",
-"Use email instead":"이메일로 계속하기"};
+"Use email instead":"이메일로 계속하기",
+"By continuing you agree that Underskin is wellness, not medical advice. <t0>Terms</t0>":"계속하면 Underskin이 의료 조언이 아닌 웰니스 정보라는 데 동의하게 돼요. <t0>약관</t0>",
+"By continuing you agree that Underskin is wellness, not medical advice.":"계속하면 Underskin이 의료 조언이 아닌 웰니스 정보라는 데 동의하게 돼요."};

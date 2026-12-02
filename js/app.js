@@ -189,6 +189,7 @@ function peekTabs() {
 document.addEventListener('scroll', e => { if (e.target.id === 'view') peekTabs(); }, { capture: true, passive: true });
 // and for each step of a slider
 document.addEventListener('input', e => { if (e.target.type === 'range') buzz('tick'); }, true);
+document.addEventListener('change', e => { if (e.target.id !== 'ac-consent') return; const l = e.target.closest('label'); if (!l) return; l.classList.remove('need', 'pop'); if (e.target.checked) { void l.offsetWidth; l.classList.add('pop'); buzz('done'); } }, true);
 const appBase = () => (NATIVE ? PUBLIC_URL : location.origin + location.pathname);
 // Shared links (partner page, love notes) open right here in the app: tapped links to the website come in as
 // universal links, and the website's "Open in the app" button uses the underskin:// scheme. Either way the
@@ -12501,8 +12502,7 @@ function socialAuth(gx) {
     <div class="ph-s1">
       <div class="gate-checks">
         ${gx ? `
-        <label class="ac-consent gx-sw"><span class="gx-sw-t"><b>Save my logs in a private account</b><small>Only I can see my periods, symptoms and notes. I can delete them anytime. <a href="#/privacy">Privacy</a></small></span><input type="checkbox" id="ac-consent" role="switch"><i class="gx-tr" aria-hidden="true"></i></label>
-        <label class="ac-consent ac-terms gx-sw"><span class="gx-sw-t"><b>Wellness, not medical advice</b><small>I choose what I try and ask a doctor when unsure. <a href="#/privacy">Terms</a></small></span><input type="checkbox" id="ac-terms" role="switch" ${termsOK() ? 'checked' : ''}><i class="gx-tr" aria-hidden="true"></i></label>
+        <label class="ac-consent gx-sw"><span class="gx-sw-t"><b>Save my logs in a private account</b><small>Only I can see my periods, symptoms and notes. I can delete them anytime. <a href="#/privacy">Privacy</a></small></span><input type="checkbox" id="ac-consent" role="switch"><i class="gx-tr" aria-hidden="true"></i><em class="gx-spk" aria-hidden="true"><b>✦</b><b>✦</b><b>✦</b></em></label>
         ${ui.onb.age16 ? '' : `<label class="ac-consent ac-age gx-sw"><span class="gx-sw-t"><b>I’m 16 or older</b><small>Underskin keeps health notes, so it is for 16 and up. <button type="button" class="link" data-action="onbYoung">Younger?</button></small></span><input type="checkbox" id="ac-age" role="switch"><i class="gx-tr" aria-hidden="true"></i></label>`}`
         : `<label class="ac-consent"><input type="checkbox" id="ac-consent"><span>Save my periods, symptoms and notes in my own private account. Only I can see them, and I can delete them anytime. <a href="#/privacy">Privacy</a></span></label>
         <label class="ac-consent ac-terms"><input type="checkbox" id="ac-terms" ${termsOK() ? 'checked' : ''}><span>Underskin is wellness information, not medical advice. What I try is my own choice and responsibility, and I ask a doctor when unsure. <a href="#/privacy">Terms</a></span></label>
@@ -12513,6 +12513,7 @@ function socialAuth(gx) {
       ${socialOK() ? `<button type="button" class="link ph-mail-go" data-action="acMailShow">Use email instead</button><div class="ph-or"><span>or ${gx ? 'with' : 'by'} email</span></div>` : ''}
       <div class="ph-row"><input class="field" id="ac-mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Your email" value="${esc(ui.acMail || '')}" aria-label="Email"></div>
       <button type="button" class="ac-btn ac-code-go" data-action="acMailCode">${icon('mail', 18)}<span>Email me a code</span></button>
+      ${gx ? `<p class="gate-agree">By continuing you agree that Underskin is wellness, not medical advice. <a href="#/privacy">Terms</a></p>` : ''}
     </div>
     <div class="ph-s2">
       <p class="ph-sent">We emailed a 6-digit code to <b class="ph-num">${esc(ui.acMailSent || '')}</b></p>
@@ -12643,9 +12644,11 @@ function termsOK() { return Math.max(+(state && state.termsAt) || 0, +lsGet('uts
 function termsTick() {
   const ag = document.getElementById('ac-age'); // the sign-up form asks her age before anything is saved (28 Nov 2026)
   if (ag && ag.offsetParent) { if (!ag.checked) { acMsg('Underskin is for 16 and up. Please confirm your age.', true); const l = ag.closest('label'); l?.classList.add('need'); shake(l); return false; } ui.onb.age16 = true; }
-  const t = document.getElementById('ac-terms'); if (!t || !t.offsetParent) return true;
+  const t = document.getElementById('ac-terms'), agreed = () => { const at = Date.now(); try { localStorage.setItem('uts.termsAt', String(at)); } catch {} if (state) state.termsAt = at; };
+  // setup's sign-in page has no terms switch (2 Dec 2026, her call): the line under the buttons says going on means agreeing
+  if (!t || !t.offsetParent) { const line = document.querySelector('.gate-agree'); if (line && line.offsetParent) agreed(); return true; }
   if (!t.checked) { acMsg('Please tick that you use the app at your own responsibility.', true); const l = t.closest('label'); l?.classList.add('need'); l?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; }
-  const at = Date.now(); try { localStorage.setItem('uts.termsAt', String(at)); } catch {} if (state) state.termsAt = at;
+  agreed();
   return true;
 }
 function acReady() {
