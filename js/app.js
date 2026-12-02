@@ -1372,7 +1372,10 @@ function bindCharts() {
       const r = svg.getBoundingClientRect();
       const vx = (e.clientX - r.left) / r.width * W;
       const cd = Math.max(1, Math.min(L, Math.floor((vx - 4) / (W - 8) * L) + 1));
-      if (cd === last) return; last = cd;
+      if (cd === last) return;
+      // the ball clicks softly from day to day, with a fuller bump where a new phase begins and a light tap back on today
+      buzz(!flat && last !== null && C.phaseFor(cd, L, P) !== C.phaseFor(last, L, P) ? 'firm' : cd === cdYou && last !== null ? 'tap' : 'tick');
+      last = cd;
       const x = X(cd + 0.5), y = Y(chartH(cd, L, P, flat).estrogen);
       line.setAttribute('x1', x); line.setAttribute('x2', x); dot.setAttribute('cx', x); dot.setAttribute('cy', y);
       scrub.style.opacity = cd === cdYou ? 0 : 1;
@@ -8361,9 +8364,11 @@ function viewRhythm() {
   const info = M.info, done = doneToday(), lv = rhythmLevel(), streak = rhythmStreak(), r = rem(), D = dayMoments(info), h = nowH(), cur = momentAt(D, h), moon = Z.moonPhase(new Date());
   const week = Array.from({ length: 7 }, (_, i) => { const d = C.addDays(new Date(), i - 6), c = ((state.rhythm || {})[C.iso(d)] || []).length; return `<div class="rw"><i style="height:${Math.max(6, c / RH_GOAL * 100)}%" class="${c >= 4 ? 'ok' : ''}"></i><span>${fmt(d, { weekday: 'narrow' })}</span></div>`; }).join('');
   const span = m => `${hLabel(m.from)}–${hLabel(m.to)}`;
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, i = D.list.indexOf(cur), nx = D.list[(i + 1) % D.list.length];
-  return `<section class="rh3">
-    <video class="rh3-vid" src="images/sun-moon.mp4" poster="images/sun-moon-poster.webp" muted loop playsinline ${still ? '' : 'autoplay'} preload="auto" aria-hidden="true"></video><span class="rh3-shade"></span>
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower'), i = D.list.indexOf(cur), nx = D.list[(i + 1) % D.list.length];
+  // her two films (2 Dec 2026): the sun over the water by day, the full moon after sunset where she is, as on the Today card
+  const night = h < D.rise || h >= D.set, film = night ? 'sun-night' : 'sun-day';
+  return `<section class="rh3 rh3-own${night ? ' rh3-night' : ''}">
+    <video class="rh3-vid" src="images/${film}.mp4" poster="images/${film}.webp" muted loop playsinline ${still ? '' : 'autoplay'} preload="auto" aria-hidden="true"></video><span class="rh3-shade"></span>
     <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>
     <div class="rh3-copy">
       <h1 class="rh3-h">Live with the <em>sun</em></h1>
@@ -13736,10 +13741,26 @@ document.addEventListener('touchend', e => {
 // sideways keeps its own swipe until it is back at its start, and anything that handles a sideways drag itself (charts,
 // the calendar, sliders, 3D models, sheets) is left alone. The touchmove listener has to be there before the touch starts,
 // or iOS won't let it hold the page still.
-let backSwipe = null, backClear = null, backTimer = 0;
+let backSwipe = null, backClear = null, backTimer = 0, tabIn = 0;
+// Swipe between the main pages (2 Dec 2026, her ask): on Today, Calendar, Log, Food guide and Insights a sideways swipe
+// slides to the page beside it, in the order of the bottom bar. The page follows her thumb; the first and the last page
+// give a little and spring back. Rows that scroll sideways, the calendar (its swipe changes the month), charts, sliders
+// and 3D models keep their own gestures.
+const SWIPE_TABS = ['today', 'calendar', 'log', 'plan', 'insights'];
+const SWIPE_BUSY = '.ws, #overlay.show, .sig-pop, .arrive, .bzx, .love-sheet, .tm-wrap, #splash';
+function tabSwipeAt(t) {
+  const i = SWIPE_TABS.indexOf(document.querySelector('#app > .tabbar .tab.active')?.dataset.to);
+  if (i < 0 || backBtn() || document.querySelector(SWIPE_BUSY)) return -1;
+  for (let n = t instanceof Element ? t : t?.parentElement; n && n !== document.body; n = n.parentElement) {
+    if (n.matches('input, textarea, select, canvas, .pdk, .cal, [data-nodrag]')) return -1;
+    const cs = getComputedStyle(n); if (cs.touchAction === 'pan-y' || cs.touchAction === 'none') return -1;
+    if (n.scrollWidth > n.clientWidth + 4 && /auto|scroll/.test(cs.overflowX)) return -1;
+  }
+  return i;
+}
 const backBtn = () => document.querySelector('#app [data-action="back"], #app [data-action="pvBack"]');
 function backSwipeOk(t) {
-  if (!backBtn() || document.querySelector('.ws, #overlay.show, .sig-pop, .arrive, .bzx, .love-sheet, .tm-wrap, #splash')) return false;
+  if (!backBtn() || document.querySelector(SWIPE_BUSY)) return false;
   for (let n = t instanceof Element ? t : t?.parentElement; n && n !== document.body; n = n.parentElement) {
     if (n.matches('input, textarea, select, canvas, .pdk, .cal, [data-nodrag]')) return false;
     const cs = getComputedStyle(n); if (cs.touchAction === 'pan-y' || cs.touchAction === 'none') return false;
@@ -13752,13 +13773,14 @@ function backSwipeEnd(go) {
   const el = s.el, w = innerWidth, clear = () => { backClear = null; el.style.transition = ''; el.style.transform = ''; el.classList.remove('bk-drag'); };
   clearTimeout(backTimer);
   if (!go) { el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; el.style.transform = ''; backTimer = setTimeout(clear, 240); return; }
-  el.style.transition = 'transform .2s cubic-bezier(.3,.7,.3,1)'; if (!s.calm) el.style.transform = `translate3d(${w}px,0,0)`;
+  const tab = s.tab >= 0, dir = tab && s.dx < 0 ? -1 : 1;
+  el.style.transition = `transform ${tab ? '.16s' : '.2s'} cubic-bezier(.3,.7,.3,1)`; if (!s.calm) el.style.transform = `translate3d(${dir * w}px,0,0)`;
   backTimer = setTimeout(() => {
-    const b = backBtn(); if (!b) return clear();
+    const b = tab ? document.querySelector(`#app > .tabbar [data-to="${SWIPE_TABS[s.tab - dir]}"]`) : backBtn(); if (!b) return clear();
     // the screen comes back only once the page behind has been drawn (render calls backClear), so the old page never flashes
-    backClear = clear; b.click();
-    backTimer = setTimeout(() => backClear && backClear(), 600);
-  }, s.calm ? 0 : 190);
+    backClear = clear; if (tab && !s.calm) tabIn = -dir; b.click(); // the next page slides in from the side she pulled it from
+    backTimer = setTimeout(() => { tabIn = 0; if (backClear) backClear(); }, 600);
+  }, s.calm ? 0 : tab ? 150 : 190);
 }
 document.addEventListener('touchstart', e => {
   // a drag whose end never arrived (the touched card was redrawn under her finger) is put back before a new touch starts
@@ -13771,18 +13793,27 @@ document.addEventListener('touchmove', e => {
   const p = e.touches[0], dx = p.clientX - s.x, dy = p.clientY - s.y;
   if (s.on === null) {
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-    s.on = dx > 0 && dx > Math.abs(dy) * 1.6 && e.cancelable && backSwipeOk(s.t);
+    const side = Math.abs(dx) > Math.abs(dy) * 1.6 && e.cancelable;
+    s.tab = -1; s.on = side && dx > 0 && backSwipeOk(s.t);
+    if (!s.on && side) { s.tab = tabSwipeAt(s.t); s.on = s.tab >= 0; }
     if (!s.on) return;
-    s.el = document.getElementById('app'); s.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; s.x0 = dx;
+    s.el = document.getElementById(s.tab >= 0 ? 'view' : 'app'); s.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; s.x0 = dx;
     clearTimeout(backTimer); if (backClear) backClear();
     s.el.style.transition = 'none'; s.el.classList.add('bk-drag');
   }
   if (e.cancelable) e.preventDefault();
   const now = performance.now(); if (now - s.pt > 8) { s.v = (p.clientX - s.px) / (now - s.pt); s.px = p.clientX; s.pt = now; }
-  s.dx = Math.max(0, dx - s.x0);
+  let d = dx - s.x0;
+  if (s.tab < 0) d = Math.max(0, d);
+  else if (d > 0 ? s.tab === 0 : s.tab === SWIPE_TABS.length - 1) d *= .2; // no page on that side: it gives a little
+  s.dx = d;
   if (!s.calm) s.el.style.transform = `translate3d(${s.dx}px,0,0)`;
 }, { passive: false });
-document.addEventListener('touchend', () => { const s = backSwipe; if (!s) return; if (!s.on) { backSwipe = null; return; } backSwipeEnd(s.dx > innerWidth * .33 || (s.v > .45 && s.dx > 24)); });
+document.addEventListener('touchend', () => { const s = backSwipe; if (!s) return; if (!s.on) { backSwipe = null; return; }
+  if (s.tab < 0) return backSwipeEnd(s.dx > innerWidth * .33 || (s.v > .45 && s.dx > 24));
+  const to = s.tab + (s.dx < 0 ? 1 : -1), far = Math.abs(s.dx);
+  backSwipeEnd(to >= 0 && to < SWIPE_TABS.length && (far > innerWidth * .3 || (Math.abs(s.v) > .45 && far > 24 && s.v * s.dx > 0)));
+});
 document.addEventListener('touchcancel', () => { if (backSwipe?.on) backSwipeEnd(false); else backSwipe = null; });
 // A tap on the status bar (the clock at the very top) brings her back to the top of the page, as on every iPhone app.
 // The iPhone only does this by itself for the outer page, and our pages scroll inside, so the app passes the tap on.
@@ -14416,6 +14447,7 @@ function render() {
   if (ui.loveFor) $app.insertAdjacentHTML('beforeend', loveSheet());
   else if (SIG_Q.length && !document.querySelector('.sig-pop')) setTimeout(sigNext, 600);
   const v = document.getElementById('view');
+  if (tabIn) { const from = tabIn; tabIn = 0; v.animate([{ transform: `translate3d(${from * 34}%,0,0)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
   v.style.setProperty('--viewH', `${v.clientHeight}px`); // full-page photo intros fill exactly one screen
   if (fresh) { holdSet(v, 0); v.scrollTop = keep; } else holdPlace(v, keep);
   peekTabs(); setTimeout(peekTabs, 400);

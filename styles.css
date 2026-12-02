@@ -18857,3 +18857,13 @@ img[src^="https://images.unsplash.com"]:not(.ld):not(.img-off), img[src^="https:
 .hub .dpt.ph-full.ph-fr.ph-vid.ph-sun.ph-sun2 .dpt-g i { background: linear-gradient(180deg, rgba(12,12,44,.5) 0%, rgba(12,12,44,.06) 30%, rgba(10,10,38,.1) 50%, rgba(8,8,32,.62) 74%, rgba(6,6,26,.8) 100%) !important; }
 .hub .dpt.ph-sun.ph-moon .dpt-k { color: #ece8f8 !important; }
 .hub .dpt.ph-sun.ph-moon .dsun-badge { background: radial-gradient(circle at 35% 30%, #fff, #e9e4f5 60%, #b9b2cf); color: #2a2440; box-shadow: 0 0 12px rgba(233,228,245,.35); }
+
+/* ---------- Follow the sun page: her own films in the hero (2 Dec 2026) ----------
+   The sun over the water by day and the full moon after sunset, the same two films as the Today card. They are framed
+   as filmed (no zoom); the night keeps a cool blue veil at the top and still melts into the page below. */
+.rh3.rh3-own .rh3-vid { transform: none; object-position: 50% 30%; }
+.rh3.rh3-night .rh3-h em { color: #e6e2f6; }
+.view:has(> .rh3.rh3-night) .rh3-shade { background: linear-gradient(180deg, rgba(8,12,30,.4) 0%, rgba(8,12,30,0) 24%, rgba(8,12,30,0) 42%, rgba(22,14,14,.6) 74%, #1f0f08 100%); }
+
+/* ---------- swipe between the main pages (2 Dec 2026) ---------- */
+#view.bk-drag { will-change: transform; }
