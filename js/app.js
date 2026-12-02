@@ -5196,7 +5196,7 @@ async function scheduleLateNative() {
       if (n >= C.AWAY_AFTER) break; // from two weeks on the app speaks of a break, and stops reminding her that she is late
       if (n < first || (n - first) % 3) continue;
       const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 15); if (at <= now) continue;
-      const body = `Often it’s stress, travel or short sleep. Tap for what helps it come${ttc() ? ', when to test' : ''} and when to see a doctor.`;
+      const body = `Often it’s stress, travel or short sleep. Tap for what helps it come and when to see a doctor.`;
       list.push({ id: 7400 + list.length, title: `🩸 Your period is ${plural(n, 'day')} late`, body, largeBody: body, schedule: { at }, ...notifLook('cycle', 'letter-menstrual', { late: 1 }) });
     }
     if (list.length) await notifSchedule(LN, list);
@@ -5266,7 +5266,6 @@ function lateSheet() {
   const info = M && M.info; if (!info || !info.late) return '';
   const st = C.iso(info.cycleStart), mine = new Set();
   for (const k in state.logs) if (k >= st) (state.logs[k].disrupt || []).forEach(x => mine.add(x));
-  const sexCycle = Object.keys(state.logs).some(k => k >= st && hadSex(state.logs[k]) && !withWoman(state.logs[k]));
   const why = [['Big stress', '🌪️', 'Stress', 'Cortisol can hold back egg release, and the whole cycle moves later.'],
     ['Travel', '✈️', 'Travel and short sleep', 'New time zones and late nights unsettle the brain signals that start your cycle.'],
     ['Illness', '🤒', 'Being ill', 'Even a cold around the middle of your cycle can delay ovulation by days.'],
@@ -5274,7 +5273,6 @@ function lateSheet() {
     ['', '💊', 'Coming off the pill or a new medicine', 'Your own rhythm can take a few cycles to settle.'],
     ['', '🦋', 'Thyroid or PCOS', 'If late periods keep happening, these two are worth a simple blood test.']];
   const picked = why.filter(w => w[0] && mine.has(w[0])), rest = why.filter(w => !picked.includes(w));
-  const preg = state.profile.sexWith !== 'w' && (sexCycle || ttc() || !state.profile.sexWith);
   const row = ([, e, t, p], hi) => `<div class="np-s ${hi ? 'lts-hi' : ''}"><span class="emo" aria-hidden="true">${e}</span><span><b>${t}</b><small>${p}</small></span></div>`;
   const help = [['🔥', 'Keep warm', 'A hot water bottle on your belly and warm socks. Chinese medicine says warmth keeps Blood moving.'],
     ['🍲', 'Eat real, warm meals', 'Three cooked meals a day with protein and good fat tell your body it is safe.'],
@@ -5286,13 +5284,12 @@ function lateSheet() {
   return `<div class="tyf lts"><span class="tyf-e"><span class="emo" aria-hidden="true">${info.away ? '🌙' : '🩸'}</span></span><h2>${info.away ? 'Your period is taking a break' : 'Period late?'}</h2>
     <p class="tyf-s">${info.away ? `Day ${info.cd} since your last period started` : M.stats.learning ? `Day ${info.cd} of your cycle` : `${plural(info.late, 'day')} later than your usual ${info.L} days`}</p>
     ${forgot}
-    ${preg ? `<div class="tyf-c"><b>Could you be pregnant?</b><p>A test from a pharmacy is reliable from the first day your period is late. Morning pee gives the clearest result.</p></div>` : ''}
     <h5>Why it can be late</h5>
     ${picked.length ? `<p class="lts-mine">${picked.length > 1 ? 'You logged both this cycle. They are the most likely reasons.' : 'You logged this one this cycle. It is the most likely reason.'}</p>` : ''}
     <div class="lts-l">${picked.map(w => row(w, 1)).join('')}${rest.slice(0, picked.length ? 3 : 5).map(w => row(w)).join('')}</div>
     <h5>What helps it come</h5>
     <div class="lts-l">${help.map(([e, t, p]) => row(['', e, t, p])).join('')}</div>
-    <div class="tyf-c lts-doc"><b>See a doctor if</b><p>${preg ? 'Your test is positive and you have strong pain or bleeding, there is no period for 3 months, or late periods keep happening.' : 'There is no period for 3 months, or late periods keep happening.'}</p></div>
+    <div class="tyf-c lts-doc"><b>See a doctor if</b><p>There is no period for 3 months, or late periods keep happening.</p></div>
     <div class="lts-btns"><button class="btn btn-dark" data-action="lateStart">${icon('drop', 16)} My period started today</button>
       ${info.late >= 7 ? `<button class="btn btn-light" data-action="lateGo" data-to="comeback">Your guide to getting it back</button>` : ''}</div></div>`;
 }
