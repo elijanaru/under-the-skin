@@ -20308,4 +20308,8 @@ export default {"+ Cayenne":"+ Cayena",
 "Your first name (optional)":"Tu nombre (opcional)",
 "Use email instead":"Usar mi correo",
 "By continuing you agree that Underskin is wellness, not medical advice. <t0>Terms</t0>":"Al continuar aceptas que Underskin es bienestar, no consejo médico. <t0>Términos</t0>",
-"By continuing you agree that Underskin is wellness, not medical advice.":"Al continuar aceptas que Underskin es bienestar, no consejo médico."};
+"By continuing you agree that Underskin is wellness, not medical advice.":"Al continuar aceptas que Underskin es bienestar, no consejo médico.",
+"Sign-in can’t be reached right now. Everything stays safely on this phone.":"Ahora mismo no se puede iniciar sesión. Todo se queda a salvo en este teléfono.",
+"The App Store can’t be reached right now. Please try again in a moment.":"Ahora mismo no se puede conectar con el App Store. Inténtalo de nuevo en un momento.",
+"A code is on its way. You can ask for a new one in a moment.":"Ya va un código en camino. En un momento podrás pedir otro.",
+"One-time payment of €{0}. No renewal and nothing charged automatically. Your logs are never deleted, even if you wait.":"Pago único de €{0}. Sin renovación y sin cargos automáticos. Tus registros nunca se borran, aunque esperes."};

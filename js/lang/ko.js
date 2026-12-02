@@ -20342,4 +20342,8 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "Your first name (optional)":"이름 (선택)",
 "Use email instead":"이메일로 계속하기",
 "By continuing you agree that Underskin is wellness, not medical advice. <t0>Terms</t0>":"계속하면 Underskin이 의료 조언이 아닌 웰니스 정보라는 데 동의하게 돼요. <t0>약관</t0>",
-"By continuing you agree that Underskin is wellness, not medical advice.":"계속하면 Underskin이 의료 조언이 아닌 웰니스 정보라는 데 동의하게 돼요."};
+"By continuing you agree that Underskin is wellness, not medical advice.":"계속하면 Underskin이 의료 조언이 아닌 웰니스 정보라는 데 동의하게 돼요.",
+"Sign-in can’t be reached right now. Everything stays safely on this phone.":"지금은 로그인에 연결할 수 없어요. 모든 것은 이 휴대폰에 안전하게 보관돼요.",
+"The App Store can’t be reached right now. Please try again in a moment.":"지금은 App Store에 연결할 수 없어요. 잠시 후 다시 시도해 주세요.",
+"A code is on its way. You can ask for a new one in a moment.":"코드를 보내는 중이에요. 잠시 후에 새 코드를 요청할 수 있어요.",
+"One-time payment of €{0}. No renewal and nothing charged automatically. Your logs are never deleted, even if you wait.":"€{0} 일회성 결제. 갱신도 자동 결제도 없어요. 결제를 미뤄도 기록은 절대 지워지지 않아요."};

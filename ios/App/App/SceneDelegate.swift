@@ -66,6 +66,7 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "isTestFlight", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "owned", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "buy", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "price", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "restore", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "redeemCode", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
@@ -143,6 +144,15 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
         Task {
             if let t = await entitlement(id) { call.resolve(["owned": true, "transactionId": String(t.id)]) }
             else { call.resolve(["owned": false]) }
+        }
+    }
+
+    // the price as the App Store shows it in her country and currency (for the pages that name it)
+    @objc func price(_ call: CAPPluginCall) {
+        let id = call.getString("productId") ?? ""
+        Task {
+            guard let product = try? await Product.products(for: [id]).first else { return call.resolve([:]) }
+            call.resolve(["price": product.displayPrice, "currency": product.priceFormatStyle.currencyCode])
         }
     }
 

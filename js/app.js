@@ -426,7 +426,7 @@ function pcChains(k, big, wide) {
 }
 function purposePicker(cur, act, full, soft) {
   if (cur === 'notnow') cur = 'know';
-  return `<div class="purp ${full ? 'full' : ''}">${PURPOSES.map(x0 => { const x = soft && x0.k === 'conceive' ? { ...x0, s: 'Now, or later when I’m ready' } : x0; const u = x.img || hormonePhoto(x.photo, 600); return `<button class="purp-c ${cur === x.k ? 'on' : ''} ${x.soon ? 'soon' : ''}" ${x.soon ? 'disabled' : `data-action="${act}" data-v="${x.k}"`}>${u ? `<img src="${u}" alt=""${x.pos ? ` style="object-position:${x.pos}"` : ''}>` : ''}<span class="pc-shade"></span><span class="pc-in"><b>${x.t}</b><small>${x.s}</small></span>${x.soon ? pcChains(x.k, full, !full) + `<span class="pc-soon">Coming soon</span>` : `<span class="pc-check">${icon('check', 14, 2.6)}</span>`}</button>`; }).join('')}</div>`;
+  return `<div class="purp ${full ? 'full' : ''}">${PURPOSES.filter(x => V2_SOON_CARDS || !x.soon).map(x0 => { const x = soft && x0.k === 'conceive' ? { ...x0, s: 'Now, or later when I’m ready' } : x0; const u = x.img || hormonePhoto(x.photo, 600); return `<button class="purp-c ${cur === x.k ? 'on' : ''} ${x.soon ? 'soon' : ''}" ${x.soon ? 'disabled' : `data-action="${act}" data-v="${x.k}"`}>${u ? `<img src="${u}" alt=""${x.pos ? ` style="object-position:${x.pos}"` : ''}>` : ''}<span class="pc-shade"></span><span class="pc-in"><b>${x.t}</b><small>${x.s}</small></span>${x.soon ? pcChains(x.k, full, !full) + `<span class="pc-soon">Coming soon</span>` : `<span class="pc-check">${icon('check', 14, 2.6)}</span>`}</button>`; }).join('')}</div>`;
 }
 const FOCUS_G = { pms: '🌺', skin: '💧', sleep: '😴', mood: '🌤️', energy: '⚡', eat: '🥗', tcm: '☯️', hormones: '🧬', body: '🔥', bloat: '🫧', regular: '🗓️' };
 function focusTiles(cur, act) { return `<div class="ftiles">${FOCUS.map(f => `<button class="ft ${cur.includes(f.k) ? 'on' : ''}" data-action="${act}" data-v="${f.k}"><span>${FOCUS_G[f.k]}</span>${f.t}</button>`).join('')}</div>`; }
@@ -465,6 +465,9 @@ const saveBtn = (id, cls = '') => `<button class="sv-btn ${cls} ${isSaved(id) ? 
 const doSteps = d => `<span class="dos"><span class="dos-w">${icon('clock', 12)} ${d[3]}</span><b>${d[0]}</b><ol><li>${d[1]}</li><li>${d[2]}</li></ol></span>`;
 // 'Your tip today' on Today is parked for Underskin v2 (her call, 21 Nov 2026): flip to true to bring it back
 const V2_TIP_TODAY = false;
+// The locked "Coming soon" purpose cards (After birth, Menopause) are parked too (2 Dec 2026): App Review rejects apps
+// that show unfinished or "coming soon" parts. They come back when those two paths are built.
+const V2_SOON_CARDS = false;
 function tipsCard(info) {
   const ph = info.phase, list = [], mine = checkinTip(info);
   if (mine) list.push(mine);
@@ -2321,7 +2324,7 @@ function exploreGrid(info) {
   // each orb's painted rim colour, which also glows softly around it
   const glow = ['#ff8a3d', '#f2477a', '#f0185a', '#f6a12e', '#c9b0ff', '#c9b8f0'];
   const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o">${vid ? `<video class="dpt-vid" src="${vid}" poster="${img}" muted loop playsinline preload="none" aria-hidden="true"></video>` : `<img src="${img}" alt="" loading="lazy">`}</span><span class="xb-t">${t}</span></button>`;
-  return `<div class="xp3">${tiles.map(bub).join('')}</div>`;
+  return `<div class="xp3">${tiles.filter(x => x[0] !== 'quiet' || qpOK()).map(bub).join('')}</div>`;
 }
 // Home: today's habits as a cute tick list; her phase's habits first, a little sprout that grows leaves as she ticks.
 const HB_SHORT = { 'morning-sun': ['sun', 'Morning sun'], lemon: ['drop', 'Warm lemon water'], 'phone-free': ['mind', 'No phone first hour'], walk: ['leaf', 'Walk after meals'], calm: ['heart', 'Breathe 5 minutes'], ground: ['seed', 'Barefoot on the ground'] };
@@ -12522,7 +12525,7 @@ function socialAuth(gx) {
       <div class="ph-links"><button type="button" class="link" data-action="acMailBack">Change email</button><button type="button" class="link" data-action="acMailCode" data-again="1">Send a new code</button></div>
       <p class="ph-tip">No email? Check spam, or wait a minute and send a new code.</p>
     </div>
-    <p class="ac-msg" id="ac-msg" role="status">${A.configured() ? '' : 'Accounts open very soon. Until then everything stays safely on this phone.'}</p>
+    <p class="ac-msg" id="ac-msg" role="status">${A.configured() ? '' : 'Sign-in can’t be reached right now. Everything stays safely on this phone.'}</p>
   </div>`;
 }
 function termsSheet() {
@@ -12653,7 +12656,7 @@ function termsTick() {
 }
 function acReady() {
   if (!termsTick()) return false;
-  if (!A.configured()) { acMsg('Accounts open very soon. Until then everything stays safely on this phone.', true); return false; }
+  if (!A.configured()) { acMsg('Sign-in can’t be reached right now. Everything stays safely on this phone.', true); return false; }
   const box = document.getElementById('ac-consent');
   if (box && box.offsetParent && !box.checked) { acMsg('Please tick the box to agree first.', true); const l = box.closest('label'); l?.classList.add('need'); l?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return false; } // the tick sits at the bottom of the gate
   if (box) { try { localStorage.setItem('uts.consentAt', String(Date.now())); } catch {} }
@@ -12704,10 +12707,11 @@ const actions = {
     ui.acMail = raw;
     if (!/^\S+@\S+\.\S+$/.test(email || '')) return acMsg('Enter your email address.', true);
     if (!d.again && !acReady()) return;
+    if (ui.mailAt && Date.now() - ui.mailAt < 45000) return acMsg('A code is on its way. You can ask for a new one in a moment.', true);
     const box = el.closest('.ph-auth');
     el.classList.add('busy'); acMsg('');
     try {
-      await A.sendEmailCode(email); ui.acMailSent = email; ui.acStep = 'code';
+      await A.sendEmailCode(email); ui.mailAt = Date.now(); ui.acMailSent = email; ui.acStep = 'code';
       box.dataset.step = 'code'; box.querySelector('.ph-num').textContent = email;
       const ci = box.querySelector('#ac-code'); ci.value = ''; setTimeout(() => ci.focus({ preventScroll: true }), 120);
       acMsg(d.again ? 'New code sent.' : '');
@@ -13294,7 +13298,7 @@ const actions = {
   },
   superGo: () => go('plan/foods'),
   // Quiet phone needs Apple's Screen Time permission; until the app has it, the orb says so kindly
-  quietGo: () => qpOK() ? go('quiet') : toast('Quiet phone is coming soon to the iPhone app'),
+  quietGo: () => { if (qpOK()) go('quiet'); },
   eatCat: (d, el) => {
     ui.eatCat = d.v; const card = document.querySelector('.eat-cat'); if (!card) return render();
     document.querySelectorAll('[data-action="eatCat"]').forEach(b => b.classList.toggle('on', b === el));
@@ -14111,6 +14115,21 @@ function locked() {
 }
 // the native bridge exposes our StoreKit plugin as Capacitor.Plugins.UTSStore (there is no registerPlugin without @capacitor/core)
 const UTSS = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.UTSStore || (CAP.registerPlugin ? CAP.registerPlugin('UTSStore') : null)) : null;
+// The price she sees is the App Store's own, in her currency (2 Dec 2026): the pages are written with €24.99, and where the
+// store answers with another price (dollars, won, pounds) every place that shows it is swapped after the page is drawn,
+// so the app never names a different price than the payment sheet. The last answer is kept for the next start.
+const storePrice = { text: (() => { const t = lsGet('uts.price') || ''; return /^[^<>&"']{1,24}$/.test(t) ? t : ''; })() };
+const PRICE_RE = /€\s?24[.,]99|24[.,]99\s?€/g;
+const priceOther = () => !!storePrice.text && !/€/.test(storePrice.text);
+function priceFix(root) {
+  if (!root || !priceOther()) return;
+  root.querySelectorAll('.tk4-p em').forEach(em => { if (em.textContent !== storePrice.text) em.textContent = storePrice.text; });
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
+  while ((n = w.nextNode())) { if (n.nodeValue.includes('24')) { const v = n.nodeValue.replace(PRICE_RE, storePrice.text); if (v !== n.nodeValue) n.nodeValue = v; } }
+  root.querySelectorAll('[aria-label*="24"]').forEach(el => { const a = el.getAttribute('aria-label'), v = a.replace(PRICE_RE, storePrice.text); if (v !== a) el.setAttribute('aria-label', v); });
+}
+if (UTSS) UTSS.price({ productId: 'underskin_unlock' }).then(r => { const t = String(r?.price || '').trim(); if (!/^[^<>&"']{1,24}$/.test(t) || t === storePrice.text) return;
+  storePrice.text = t; try { localStorage.setItem('uts.price', t); } catch {} if (state?.onboarded) render(); }).catch(() => {});
 let TEST_BUILD = DEV_HOST; // TestFlight, Xcode or the dev server
 // ---------- home screen widget (28 Nov 2026): the next 14 days go to the native widget, already in her language ----------
 const UTSW = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.UTSWidget || (CAP.registerPlugin ? CAP.registerPlugin('UTSWidget') : null)) : null;
@@ -14207,12 +14226,12 @@ document.addEventListener('visibilitychange', async () => {
 async function buyUnlock() {
   if (UTSS) {
     try { ui.paying = true; render(); const r = await UTSS.buy({ productId: UNLOCK_ID }); return unlocked(r?.transactionId); }
-    catch (e) { const c = e?.code || ''; toast(c === 'cancelled' ? 'Payment cancelled' : c === 'notfound' ? 'Payments open very soon. Everything stays free until then.' : c === 'pending' ? 'Waiting for approval. It unlocks as soon as it goes through.' : 'The payment didn’t go through. Please try again.'); }
+    catch (e) { const c = e?.code || ''; toast(c === 'cancelled' ? 'Payment cancelled' : c === 'notfound' ? 'The App Store can’t be reached right now. Please try again in a moment.' : c === 'pending' ? 'Waiting for approval. It unlocks as soon as it goes through.' : 'The payment didn’t go through. Please try again.'); }
     ui.paying = false; render(); return;
   }
   let link = ''; try { link = (await import('./config.js')).PAY_LINK || ''; } catch {}
   if (!NATIVE && link) { location.href = link; return; }
-  toast('Payments open very soon. Everything stays free until then.');
+  toast('The App Store can’t be reached right now. Please try again in a moment.');
 }
 async function restoreUnlock() {
   if (!UTSS) return toast(A.currentUser() ? 'No purchase found on this account yet' : 'Sign in with the account you paid with to restore it');
@@ -14447,7 +14466,7 @@ function viewUnlock() {
       ${UNLOCK_KEEP.map(([ic, t, sub], i) => `<div class="ul3-r" style="--i:${i}"><span class="ul3-ic emo" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${sub}</small></span><i class="ul3-tick">${O3_TICK}</i></div>`).join('')}</section>
     ${paid ? '' : `<div class="ul-links"><button data-action="creatorCode">Have a creator code?</button><button data-action="restoreUnlock">Restore purchase</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
     ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
-    <p class="fine center ul-fine">One-time payment of €${PRICE}, VAT included. No renewal and nothing charged automatically. Your logs are never deleted, even if you wait.</p>`}
+    <p class="fine center ul-fine">${priceOther() ? `One-time payment of €${PRICE}. No renewal and nothing charged automatically. Your logs are never deleted, even if you wait.` : `One-time payment of €${PRICE}, VAT included. No renewal and nothing charged automatically. Your logs are never deleted, even if you wait.`}</p>`}
   </div>`;
 }
 // His page: a tap on a tile, a day or a tab swaps only the cards whose markup changed,
@@ -14595,6 +14614,7 @@ function render() {
   decorateStudies(v);
   if (r.name === 'today') { dayRoll(); tourMaybe(); }
   if ((state?.links || []).length) publishLive();
+  priceFix($app);
   bindCharts();
   bindGuide();
   bindSky();
