@@ -7255,7 +7255,7 @@ const SPORES = Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 
 // o.nav false = a partner's view: the same flower stage, nothing to tap into her own pages
 function stageHero(info, energy, o = {}) {
   const ph = PHASES[info.phase], L = info.L, cd = Math.min(info.cd, L), nav = o.nav !== false;
-  const cap = (ic, v, pct, k, to) => `<${nav ? 'button' : 'div'} class="cap" ${nav ? `data-action="nav" data-to="${to}"` : ''}><span class="cap-pill"><svg class="cap-o" viewBox="0 0 120 52" preserveAspectRatio="none" aria-hidden="true"><rect class="cap-t" x="1.5" y="1.5" width="117" height="49" rx="24.5"/><rect class="cap-p" x="1.5" y="1.5" width="117" height="49" rx="24.5" pathLength="100" stroke-dasharray="${Math.max(2, Math.round(pct))} 100"/></svg>${icon(ic, 15)}<b class="${/\d/.test(v) ? '' : 'word'}">${v}</b></span><small>${k}</small></${nav ? 'button' : 'div'}>`;
+  const cap = (ic, v, pct, k, to) => `<${nav ? 'button' : 'div'} class="cap" ${nav ? `data-action="nav" data-to="${to}"` : ''}><span class="cap-pill"><svg class="cap-o" viewBox="0 0 120 52" preserveAspectRatio="none" aria-hidden="true"><rect class="cap-t" x="1.5" y="1.5" width="117" height="49" rx="24.5"/><rect class="cap-p" x="1.5" y="1.5" width="117" height="49" rx="24.5" pathLength="100" stroke-dasharray="${Math.max(2, Math.round(pct))} 100"/></svg><img class="cap-ic ci-${ic}" src="images/cap/${ic}.webp" alt="" aria-hidden="true" decoding="async"><b class="${/\d/.test(v) ? '' : 'word'}">${v}</b></span><small>${k}</small></${nav ? 'button' : 'div'}>`;
   const nextP = Math.max(0, info.daysToPeriod);
   const perCap = cap('drop', nextP === 0 ? 'Today' : `${nextP}d`, nextP === 0 ? 100 : (1 - nextP / L) * 100, info.pillDay ? 'Next bleed' : 'Next period', 'calendar');
   const perCapX = info.noPred ? cap('drop', 'Pill', 0, 'No bleed due', nav ? 'pill' : 'calendar') : perCap;
@@ -12490,7 +12490,7 @@ function viewAccount() {
   return `${head}<div class="pad ac">
     <section class="ac-hero card-light"><div class="eyebrow dark">Account</div><h2>Save your cycle</h2>
       <p>Keep your periods and logs safe in a private account and take them to any new phone. New or coming back, the steps are the same.</p></section>
-    <section class="card glass ac-form ac-phone">${socialAuth()}</section>
+    <section class="card glass ac-form ac-phone ac-one">${socialAuth(true)}</section>
     <p class="fine">No account needed to use the app. Without one, everything stays only on this phone.</p></div>`;
 }
 // Sign in with Apple, Google or a 6-digit code by email (all free, no passwords). The ticks sit right above the buttons.
@@ -12503,7 +12503,7 @@ function socialAuth(gx) {
       <div class="gate-checks">
         ${gx ? `
         <label class="ac-consent gx-sw"><span class="gx-sw-t"><b>Save my logs in a private account</b><small>Only I can see my periods, symptoms and notes. I can delete them anytime. <a href="#/privacy">Privacy</a></small></span><input type="checkbox" id="ac-consent" role="switch"><i class="gx-tr" aria-hidden="true"></i><em class="gx-spk" aria-hidden="true"><b>✦</b><b>✦</b><b>✦</b></em></label>
-        ${ui.onb.age16 ? '' : `<label class="ac-consent ac-age gx-sw"><span class="gx-sw-t"><b>I’m 16 or older</b><small>Underskin keeps health notes, so it is for 16 and up. <button type="button" class="link" data-action="onbYoung">Younger?</button></small></span><input type="checkbox" id="ac-age" role="switch"><i class="gx-tr" aria-hidden="true"></i></label>`}`
+        ${ui.onb.age16 || (state && state.onboarded) ? '' : `<label class="ac-consent ac-age gx-sw"><span class="gx-sw-t"><b>I’m 16 or older</b><small>Underskin keeps health notes, so it is for 16 and up. <button type="button" class="link" data-action="onbYoung">Younger?</button></small></span><input type="checkbox" id="ac-age" role="switch"><i class="gx-tr" aria-hidden="true"></i></label>`}`
         : `<label class="ac-consent"><input type="checkbox" id="ac-consent"><span>Save my periods, symptoms and notes in my own private account. Only I can see them, and I can delete them anytime. <a href="#/privacy">Privacy</a></span></label>
         <label class="ac-consent ac-terms"><input type="checkbox" id="ac-terms" ${termsOK() ? 'checked' : ''}><span>Underskin is wellness information, not medical advice. What I try is my own choice and responsibility, and I ask a doctor when unsure. <a href="#/privacy">Terms</a></span></label>
         ${state && state.onboarded ? '' : `<label class="ac-consent ac-age"><input type="checkbox" id="ac-age" ${ui.onb.age16 ? 'checked' : ''}><span>I’m 16 or older</span></label>`}`}

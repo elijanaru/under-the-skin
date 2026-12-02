@@ -18933,3 +18933,10 @@ html .ph-auth[data-mail="1"] button.link.ph-mail-go { display: none; }
 .gate-agree { margin: 14px 6px 0; font-size: 12.5px; font-weight: 300; line-height: 1.45; text-align: center; color: #5d6a52; }
 .gate-agree a { color: #304023; text-decoration: underline; text-underline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .gx-sw.pop .gx-tr, .gx-sw.pop .gx-spk b { animation: none; } }
+
+/* ---------- Her hand-drawn pill icons (2 Dec 2026): bolt, drop and heart from her own drawings ---------- */
+.cap-pill .cap-ic { flex: none; width: auto; height: 21px; filter: drop-shadow(0 1px 1px rgba(60,30,40,.12)); }
+.cap-pill .cap-ic.ci-drop { height: 19px; }
+.cap-pill .cap-ic.ci-heart { height: 17px; }
+/* the account page: the one switch sits on the white card like on the setup page */
+.ac-one .gx-auth .gate-checks { border-radius: 20px; background: rgba(48,64,35,.05); margin-bottom: 14px; }
