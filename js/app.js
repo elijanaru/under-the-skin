@@ -2959,8 +2959,9 @@ function journalCard(d, di, l, isToday) {
     ${past.length ? `<details class="jr-past"><summary>Your journal <small>${past.length} ${past.length === 1 ? 'entry' : 'entries'}</small>${icon('chevD', 13)}</summary>${past.map(k => { const x = state.logs[k]; return `<div class="jr-e"><small>${fmt(C.parseISO(k), { weekday: 'short', month: 'short', day: 'numeric' })}</small>${x.jp ? `<b>${esc(x.jp)}</b>` : ''}<p>${esc(x.notes)}</p></div>`; }).join('')}</details>` : ''}
   </div>`;
 }
-const LOG_SECS = [['flow', 'drop', 'Period & down there'], ['body', 'user', 'Body'], ['mind', 'mind', 'Mind & mood'], ['rest', 'bolt', 'Energy & sleep'],
-  ['desire', 'heart', 'Desire & intimacy'], ['disrupt', 'clock', 'Cycle disruptors'], ['note', 'book', 'Journal']];
+// each part of the check-in has its own emoji (2 Dec 2026, her ask: emojis instead of the line icons), no two alike
+const LOG_SECS = [['flow', '🩸', 'Period & down there'], ['body', '🧍‍♀️', 'Body'], ['mind', '💭', 'Mind & mood'], ['rest', '⚡', 'Energy & sleep'],
+  ['desire', '💞', 'Desire & intimacy'], ['disrupt', '🌪️', 'Cycle disruptors'], ['note', '📝', 'Journal']];
 // What she is most likely to feel today: her own patterns first, then what's common in this phase.
 const PHASE_LIKELY = { menstrual: ['Cramps', 'Fatigue', 'Back pain', 'Bloating'], follicular: ['Energetic', 'Glowing skin', 'Acne', 'Headache'],
   ovulatory: ['Energetic', 'Glowing skin', 'Bloating', 'Pelvic pain'], luteal: ['Bloating', 'Tender breasts', 'Cravings', 'Acne'] };
@@ -3050,7 +3051,7 @@ function viewLog() {
   const inner = {
     flow: `${bleedOn ? `<div class="lg-k">Bleeding</div><p class="lg-why">${icon('spark', 12)}<span>Sharpens your period and egg release dates.</span></p>
       <div class="fd">${FLOWS.map((f, i) => lgPick(l.flow === f.id, 'flow', f.id, false, 'fd-o', `<i style="--s:${[14, 22, 30, 40][i]}px"></i><small>${f.label}</small>`, f.label)).join('')}</div>`
-      : `<button class="lg-pstart" data-action="logBleed">${icon('drop', 16)}<span><b>My period started</b><small>Or log bleeding or spotting</small></span>${icon('chevR', 15)}</button>`}
+      : `<button class="lg-pstart" data-action="logBleed"><img class="lg-pdrop" src="images/cap/drop.webp" alt="" aria-hidden="true"><span><b>My period started</b><small>Or log bleeding or spotting</small></span>${icon('chevR', 15)}</button>`}
       ${bleeding ? `<div class="lg-k">Colour</div><p class="lg-why">${icon('spark', 12)}<span>The colour shows how fresh the blood is.</span></p>
       <div class="bcl">${BLOOD_COL.map(([v, c]) => lgPick(l.bcol === v, 'bcol', v, false, 'bcl-o', `<i style="--c:${c}"></i><small>${v}</small>`)).join('')}</div>
       ${l.bcol ? `<p class="bcl-say">${BLOOD_COL.find(b => b[0] === l.bcol)?.[2] || ''}</p>` : ''}`
@@ -3088,7 +3089,7 @@ function viewLog() {
       <button class="icon-btn" data-action="logMove" data-d="1" aria-label="Next day" ${isToday ? 'disabled' : ''}>${icon('chevR', 20)}</button></div>
     ${(() => { const y = state.logs[C.iso(C.addDays(d, -1))]; const can = y && Object.keys(y).some(f => !['notes', 'jp', 'cn', 'sex', 'ny'].includes(f)), key = C.iso(d); if (can && !total) ui.logCopyFor = key; return can && (!total || ui.logCopyFor === key) ? `<button class="lg-copy ${total ? 'used' : ''}" data-action="logCopy" ${total ? 'disabled' : ''}>${icon('plus', 16)}<span><b>Same as yesterday</b><small>One tap, then change what’s different</small></span></button>` : ''; })()}
     ${LOG_SECS.map(([id, e, t], i) => `<section class="lg-sec ${open[id] ? 'open' : ''}" style="animation-delay:${i * 40}ms">
-      <button class="lg-head" data-action="logSec" data-s="${id}" aria-expanded="${!!open[id]}"><span class="lg-ic">${icon(e, 18)}</span><b>${t}</b>${count[id] ? `<small>${count[id]}</small>` : ''}<span class="lg-chev">${icon('chevR', 16)}</span></button>
+      <button class="lg-head" data-action="logSec" data-s="${id}" aria-expanded="${!!open[id]}"><span class="lg-ic"><span class="emo" aria-hidden="true">${e}</span></span><b>${t}</b>${count[id] ? `<small>${count[id]}</small>` : ''}<span class="lg-chev">${icon('chevR', 16)}</span></button>
       ${open[id] ? `<div class="lg-in">${inner[id]}</div>` : ''}</section>`).join('')}
     ${sexAsk(l, isToday)}
     <div class="lg-go">${total ? `<button class="btn btn-light btn-block" data-action="nav" data-to="brain${isToday ? '' : '/' + k}">Continue ${icon('chevR', 18)}</button>` : `<p class="lg-hint"><span>${icon('hand', 16)}</span>Tap what fits today, then continue</p>`}</div>

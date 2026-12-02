@@ -19023,3 +19023,7 @@ html .tabbar.tb-arch .tab-main, html .tabbar.tb-arch .tab-main.active { height: 
 .tb-arch .tab-main.active .tb-log { color: #a8386a; }
 /* a lower, narrower hump (her call): the lotus is a little smaller so it sits inside it */
 .tb-arch .tb-lotus { width: 42px; height: 42px; }
+
+/* ---------- Check-in: emojis for the section heads (2 Dec 2026, her ask) ---------- */
+.lg .lg-ic .emo { font-size: 21px; line-height: 1; }
+.lg-pstart .lg-pdrop { height: 20px; width: auto; flex: none; }
