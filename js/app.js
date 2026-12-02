@@ -292,8 +292,8 @@ function topbar(title, { back } = {}) {
 // the middle, and in the arch the lotus, which is the check-in button (it took the place of the plus). It is the lotus of
 // her phase, the same one as on Today: a bud during her period, full bloom around ovulation.
 const TB_ARCH = `<svg class="tb-bg" viewBox="0 0 340 104" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="tbArch" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#f7f1ea"/></linearGradient></defs>
-  <path d="M8 78V60Q8 38 30 38H104C126 38 128 6 170 6C212 6 214 38 236 38H310Q332 38 332 60V78Q332 100 310 100H30Q8 100 8 78Z" fill="#c7d2ad"/>
-  <path d="M14 78V61Q14 44 31 44H106C132 44 132 12 170 12C208 12 208 44 234 44H309Q326 44 326 61V78Q326 94 309 94H31Q14 94 14 78Z" fill="url(#tbArch)"/></svg>`;
+  <path d="M8 78V60Q8 38 30 38H118C138 38 142 21 170 21C198 21 202 38 222 38H310Q332 38 332 60V78Q332 100 310 100H30Q8 100 8 78Z" fill="#c7d2ad"/>
+  <path d="M14 78V61Q14 44 31 44H121C143 44 144 27 170 27C196 27 197 44 219 44H309Q326 44 326 61V78Q326 94 309 94H31Q14 94 14 78Z" fill="url(#tbArch)"/></svg>`;
 function tabbar(active, peek) {
   // the four icons are her own drawings (images/tab, 2 Dec 2026); the lotus sits in the middle of the bar with "log" under it
   const items = [['today', 'home', 'Today'], ['calendar', 'calendar', 'Calendar'], ['log', 'plus', 'Log'], ['plan', 'food', 'Food guide'], ['insights', 'insights', 'Insights']];

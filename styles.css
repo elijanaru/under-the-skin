@@ -19021,3 +19021,5 @@ html .tabbar.tb-arch .tab-main, html .tabbar.tb-arch .tab-main.active { height: 
 .tb-arch .tb-lotus { width: 46px; height: 46px; margin-top: 0; }
 .tb-arch .tb-log { display: block; margin-top: -1px; font: 500 11px/1.2 var(--font); letter-spacing: .02em; text-transform: lowercase; color: #304023; }
 .tb-arch .tab-main.active .tb-log { color: #a8386a; }
+/* a lower, narrower hump (her call): the lotus is a little smaller so it sits inside it */
+.tb-arch .tb-lotus { width: 42px; height: 42px; }
