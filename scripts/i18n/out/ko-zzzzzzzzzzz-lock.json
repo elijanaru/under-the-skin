@@ -1,0 +1,19 @@
+{
+ "Underskin is locked": "Underskin이 잠겨 있어요",
+ "Unlock to see your cycle.": "잠금을 풀면 내 주기를 볼 수 있어요.",
+ "Unlock": "잠금 해제",
+ "<x0/> Unlock": "<x0/> 잠금 해제",
+ "Open Underskin": "Underskin 열기",
+ "Turn on the lock": "잠금 켜기",
+ "Turn off the lock": "잠금 끄기",
+ "Set a passcode on your iPhone first": "먼저 iPhone에 암호를 설정해 주세요",
+ "The lock is on": "잠금을 켰어요",
+ "The lock is off": "잠금을 껐어요",
+ "Lock with Face ID": "Face ID로 잠그기",
+ "Lock with Touch ID": "Touch ID로 잠그기",
+ "Lock with your passcode": "암호로 잠그기",
+ "Asks before Underskin opens and hides it in the app switcher. Your widget and reminders still show.": "Underskin을 열 때 먼저 확인하고, 앱 전환 화면에서도 가려 줘요. 위젯과 알림은 그대로 보여요.",
+ "Lock with Face ID<t0>Asks before Underskin opens and hides it in the app switcher. Your widget and reminders still show.</t0>": "Face ID로 잠그기<t0>Underskin을 열 때 먼저 확인하고, 앱 전환 화면에서도 가려 줘요. 위젯과 알림은 그대로 보여요.</t0>",
+ "Lock with Touch ID<t0>Asks before Underskin opens and hides it in the app switcher. Your widget and reminders still show.</t0>": "Touch ID로 잠그기<t0>Underskin을 열 때 먼저 확인하고, 앱 전환 화면에서도 가려 줘요. 위젯과 알림은 그대로 보여요.</t0>",
+ "Lock with your passcode<t0>Asks before Underskin opens and hides it in the app switcher. Your widget and reminders still show.</t0>": "암호로 잠그기<t0>Underskin을 열 때 먼저 확인하고, 앱 전환 화면에서도 가려 줘요. 위젯과 알림은 그대로 보여요.</t0>"
+}

@@ -1048,7 +1048,7 @@ function viewLoss() {
       <button class="${p.lossReady ? 'ls-btn ghost' : 'ls-btn'}" data-action="lossSet" data-f="ready">${p.lossReady ? 'Not yet after all' : 'I’m ready to try again'}</button></section>
     <section class="card glass ls-mem"><div class="eyebrow">Only for you</div><h3>A private place to remember</h3><p class="tr-sub">A date, a name or a few words. Nothing here is shared, ever.</p>
       <label class="ls-f"><span>Date</span><input class="field" type="date" data-input="profile.lossMemDate" value="${esc(p.lossMemDate || p.lossAt || '')}" max="${todayISO()}"></label>
-      <label class="ls-f"><span>A name</span><input class="field" data-input="profile.lossName" value="${esc(p.lossName || '')}" maxlength="40" placeholder="Optional"></label>
+      <label class="ls-f"><span>A name</span><input class="field" data-input="profile.lossName" value="${esc(p.lossName || '')}" maxlength="40" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Optional"></label>
       <label class="ls-f"><span>A few words</span><textarea class="field" data-input="profile.lossWords" rows="3" maxlength="400" placeholder="Anything you want to keep">${esc(p.lossWords || '')}</textarea></label></section>
     <section class="card glass ls-set"><div class="eyebrow">Your settings</div>
       ${tg('care', 'Recovery mode', 'A gentle home screen, letters and journal', on)}
@@ -2104,7 +2104,7 @@ function viewOnboarding() {
         <p class="gx-sub">So your food, daylight and sun fit your place.</p>
         <div class="gxw-why">${[['leaf', 't2', 'Season foods'], ['sun', 't4', 'Sunrise & sunset'], ['spark', 't1', 'UV for vitamin D']].map(([ic, t, l]) => `<span><i class="gx-fi ${t}">${icon(ic, 18, 1.8)}</i>${l}</span>`).join('')}</div>
         ${countryPicker('onb', o.country || myCountry(), 'cp-onb')}` : `<div class="onb-avatar">${o.photo ? `<img src="${esc(o.photo)}" alt="">` : AVATAR_SVG}</div><h2 class="onb-title">What should we <span>call you?</span></h2>
-        <input class="field big-in" data-input="onb.name" placeholder="Your first name" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
+        <input class="field big-in" data-input="onb.name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
         <p class="onb-greet ${o.name.trim() ? 'on' : ''}">Nice to meet you, <b>${esc(o.name.trim())}</b> ✦</p>
         ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}"><i aria-hidden="true">${o.age16 ? icon('check', 14, 2.8) : ''}</i>I’m 16 or older</button>
         <button class="link onb-young" data-action="onbYoung">I’m younger than 16</button>`) : ''}`,
@@ -2201,8 +2201,10 @@ function pregPicker(src, scope) {
     ${what ? `<p class="pg-what pg-what2">${icon('heart', 15)}<span><b>What this changes for you</b>${what}</span></p>` : ''}`;
 }
 function stepper(field, val, scope, big) {
+  // the number rolls up or down when she changes it (2 Dec 2026)
+  const r = ui.stepRoll, roll = r && r.f === field && r.s === scope && Date.now() - r.at < 400 ? (r.d > 0 ? ' roll-up' : ' roll-dn') : '';
   return `<div class="stepper ${big ? 'big' : ''}"><button data-action="step" data-field="${field}" data-d="-1" data-scope="${scope}">−</button>
-    <span class="num">${esc(val)}</span><button data-action="step" data-field="${field}" data-d="1" data-scope="${scope}">+</button></div>`;
+    <span class="num${roll}">${esc(val)}</span><button data-action="step" data-field="${field}" data-d="1" data-scope="${scope}">+</button></div>`;
 }
 
 // a soft, filled blood drop with a highlight for iron and period reminders
@@ -4296,7 +4298,7 @@ function birthInputs(scope, src) {
   return `<div class="bi">
     <label class="bi-row"><span>${icon('clock', 16)} Birth time</span><input class="field" type="time" data-input="${scope}.birthTime" value="${esc(src.birthTime || '')}"></label>
     ${pl ? `<div class="bi-row bi-pl"><span>${icon('pin', 16)} Born in</span><b>${esc(pl.name)}</b><button class="link" data-action="placeClear" data-scope="${scope}">Change</button></div>`
-      : `<div class="bi-find"><input class="field" data-input="${scope === 'onb' ? 'onb' : 'ui'}.placeQ" placeholder="City you were born in" value="${esc(q || '')}" autocomplete="off" enterkeyhint="search"><button class="btn btn-dark" data-action="placeFind" data-scope="${scope}" ${ui.placeBusy ? 'disabled' : ''}>${ui.placeBusy ? '…' : 'Find'}</button></div>
+      : `<div class="bi-find"><input class="field" data-input="${scope === 'onb' ? 'onb' : 'ui'}.placeQ" placeholder="City you were born in" autocapitalize="words" autocorrect="off" spellcheck="false" value="${esc(q || '')}" autocomplete="off" enterkeyhint="search"><button class="btn btn-dark" data-action="placeFind" data-scope="${scope}" ${ui.placeBusy ? 'disabled' : ''}>${ui.placeBusy ? '…' : 'Find'}</button></div>
         ${res.length ? `<div class="bi-res">${res.map((r, i) => `<button data-action="placePick" data-scope="${scope}" data-i="${i}">${icon('pin', 14)}<span>${esc(r.name)}${r.area ? `<small>${esc(r.area)}</small>` : ''}</span></button>`).join('')}</div>` : ''}`}
     <p class="bi-note">${src.birthTime && pl ? 'Your Moon, Rising sign and houses are ready.' : 'Time and place give you your Rising sign and houses. The time is usually on your birth certificate.'}</p>
   </div>`;
@@ -4700,7 +4702,7 @@ function sceneBuilder() {
   const S = state.maniScene || {}, n = SCENE_F.filter(([k]) => (S[k] || '').trim()).length;
   return `<section class="card msb">
     <div class="msb-h"><div><small>Your scene</small><h3>One moment, after it came true</h3></div><b class="msb-n"><span class="dotnum">${n}</span>/4</b></div>
-    <div class="msb-film">${SCENE_F.map(([k, ic, q, ph], i) => `<label class="msb-f ${(S[k] || '').trim() ? 'on' : ''}" style="--i:${i}"><span class="msb-ic">${icon(ic, 16)}</span><small>${q}</small><input class="msb-in" data-input="scene.${k}" value="${esc(S[k] || '')}" placeholder="${ph}" maxlength="60" autocomplete="off"></label>`).join('')}</div>
+    <div class="msb-film">${SCENE_F.map(([k, ic, q, ph], i) => `<label class="msb-f ${(S[k] || '').trim() ? 'on' : ''}" style="--i:${i}"><span class="msb-ic">${icon(ic, 16)}</span><small>${q}</small><input class="msb-in" data-input="scene.${k}" value="${esc(S[k] || '')}" placeholder="${ph}" maxlength="60" autocomplete="off" enterkeyhint="done"></label>`).join('')}</div>
     <div class="msb-play"><span class="msb-loop" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></svg></span><p class="msb-line">${sceneLine(S)}</p></div>
     <ol class="msb-steps" aria-label="How to play it">${[['eye', 'Eyes closed', 'Be there, not watching'], ['loop', 'Replay it', 'Until it feels normal'], ['moon', 'Sleep on it', 'Let it carry you off']].map(([ic, t, d], i) => `<li style="--i:${i}"><span>${ic === 'loop' ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3"/><path d="M4 11V9a3 3 0 0 1 3-3h13"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v2a3 3 0 0 1-3 3H4"/></svg>' : ic === 'eye' ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 10c2.5 3.5 5.5 5 9 5s6.5-1.5 9-5"/><path d="M7 13.5 5.5 16M12 15v2.8M17 13.5l1.5 2.5"/></svg>' : icon(ic, 16)}</span><b>${t}</b><small>${d}</small></li>`).join('')}</ol>
     <details class="msb-more"><summary>Why a tiny scene works ${icon('chevD', 13)}</summary>
@@ -4793,7 +4795,7 @@ function moonPage(embed) {
       ${rit === 'new' && lastNew && !nearNew && cur ? `<div class="mn-past"><small>This month's intentions · set ${mnDay(new Date(lastNew.date + 'T12:00'))}</small>${lastNew.items.map((t, i) => `<button class="mn-it ${lastNew.done && lastNew.done[i] ? 'done' : ''}" data-action="moonTick" data-id="${esc(lastNew.id)}" data-i="${i}">${icon('check', 14)}<span>${esc(t)}</span></button>`).join('')}</div>` : ''}
       ${rit === 'new' && lastNew && (nearNew || !cur) ? `<div class="mn-past"><small>Last time you wished for</small>${lastNew.items.map((t, i) => `<div class="mn-it ${lastNew.done && lastNew.done[i] ? 'done' : ''}">${icon('check', 14)}<span>${esc(t)}</span></div>`).join('')}</div>` : ''}
       ${rit === 'full' && lastFull ? `<p class="mn-rel">${icon('leaf', 14)} You released ${lastFull.items.length} thing${lastFull.items.length === 1 ? '' : 's'} on ${mnDay(new Date(lastFull.date + 'T12:00'))}.</p>` : ''}
-      <div class="mn-ins">${[0, 1, 2].map(i => `<input class="field" data-input="moon.i${i}" value="${esc(draft['i' + i] || '')}" placeholder="${rit === 'new' ? ['I want to feel…', 'I will make time for…', 'I am open to…'][i] : ['I let go of…', 'I no longer need…', 'I forgive…'][i]}" maxlength="90">`).join('')}</div>
+      <div class="mn-ins">${[0, 1, 2].map(i => `<input class="field" data-input="moon.i${i}" value="${esc(draft['i' + i] || '')}" placeholder="${rit === 'new' ? ['I want to feel…', 'I will make time for…', 'I am open to…'][i] : ['I let go of…', 'I no longer need…', 'I forgive…'][i]}" maxlength="90" enterkeyhint="done">`).join('')}</div>
       <button class="btn btn-dark btn-block" data-action="moonSave" data-t="${rit}">${rit === 'new' ? `${icon('spark', 16)} Set my intentions` : `${icon('leaf', 16)} Release it`}</button>
       ${ritEvent ? `<p class="fine center">Saved with today's date. You can come back on ${mnDay(ritEvent)} too.</p>` : ''}
     </section>
@@ -7082,7 +7084,9 @@ function todayTiles(info, only) {
   if (only) return tipBody(only);
   return `<div class="dpt-grid">
       ${rec ? tile(`t-tea t-cup t-dish${recD && recD.hero ? ' t-big' : ''}`, { to: `recipe/${rec.id}` }, recD ? `<span class="cup3d-w"><img class="dpt-cup" src="${recD.img}" alt="" loading="lazy"><canvas class="teacup3d" data-model="${recD.model}" data-elev="${recD.elev || 0.9}" data-fit="${+(Math.min(recD.tileFit || recD.fit, 1.45) * 0.85).toFixed(2)}"${recD.steam === 0 ? ' data-steam="0"' : ''} aria-label="${esc(rec.name)}, turning slowly"></canvas></span>` : `<span class="dish-ph"><img src="${photoUrl(rec.id, 400)}" alt="" loading="lazy"></span>`, 'Eat today', rec.name, `<span class="dpt-why">${recWhy(rec)}</span><span class="dpt-rule">${icon('clock', 12)} ${rec.time >= 60 ? `${Math.floor(rec.time / 60)} h${rec.time % 60 ? ` ${rec.time % 60}` : ''}` : `${rec.time} min`} · Cook it ${icon('chevR', 12)}</span>`) : tile('t-tea t-cup t-dish', { to: 'do/eat' }, `<span class="cup3d-w"><img class="dpt-cup" src="${D.img}" alt="" loading="lazy"><canvas class="teacup3d" data-model="${D.model}" data-elev="0.9" data-fit="${+(Math.min(D.fit, 1.45) * 0.85).toFixed(2)}" aria-label="${dish.t}, turning slowly"></canvas></span>`, 'Eat today', dish.t, `<span class="dpt-why">${dish.why}</span><span class="dpt-rule">${warm ? `${icon('thermo', 12)} Warm & cooked only` : `${icon('leaf', 12)} Fresh & raw welcome`}</span>`)}
-      ${(() => { const D = dayMoments(info), h = nowH(), cur = momentAt(D, h); return tile('t-deep ph-full keep ph-fr ph-vid ph-sun', { to: 'rhythm' }, `<video class="dpt-vid" src="images/sun-moon.mp4" poster="images/sun-moon-poster.webp" muted loop playsinline preload="none" aria-hidden="true"></video><i></i>`, `<span class="dsun-badge">${icon('sun', 14, 2.2)}</span>Follow the sun`, (SUN_DO[cur.id] || SUN_DO.midday)[0], `Rise ${hLabel(D.rise)} · Set ${hLabel(D.set)}`); })()}
+      ${(() => { const D = dayMoments(info), h = nowH(), cur = momentAt(D, h); // her own films (2 Dec 2026): the sun over the water by day, and the full moon once the sun has set where she is
+        const night = h < D.rise || h >= D.set, film = night ? 'sun-night' : 'sun-day';
+        return tile(`t-deep ph-full keep ph-fr ph-vid ph-sun ph-sun2${night ? ' ph-moon' : ''}`, { to: 'rhythm' }, `<video class="dpt-vid" src="images/${film}.mp4" poster="images/${film}.webp" muted loop playsinline preload="none" aria-hidden="true"></video><i></i>`, `<span class="dsun-badge">${icon(night ? 'moon' : 'sun', 14, 2.2)}</span>Follow the sun`, (SUN_DO[cur.id] || SUN_DO.midday)[0], `Rise ${hLabel(D.rise)} · Set ${hLabel(D.set)}`); })()}
       ${tile('t-sage ph-full ph-vid', { to: 'relief' }, `<video class="dpt-vid" src="images/move-stardust.mp4" poster="images/move-stardust.webp" muted loop playsinline preload="none" aria-hidden="true"></video><i></i>`, 'Hormones', 'Balance step by step', 'Start with the fundamentals')}
       ${tile(`calm lv${lvl} t-cort t-mol`, { to: 'breathe/stress' }, `<span class="cup3d-w"><img class="dpt-cup" src="images/cortisol-mol.webp" alt="" loading="lazy"><canvas class="teacup3d" data-model="models/cortisol.glb" data-elev="0.3" data-fit="1.9" data-steam="0" data-shadow="0" aria-label="The cortisol molecule, turning slowly"></canvas></span>`, 'Cortisol', `${['', 'Low', 'Rising', 'High'][lvl]}<span class="cv-lv" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</span>`, `${['', 'Calm and settled', 'Building up', 'Full, let it out'][lvl]}<span class="dpt-go">${icon('leaf', 13)} Breathe now</span>`)}
       ${tile('t-tea t-cup', { to: 'do/tea' }, `<span class="cup3d-w"><img class="dpt-cup" src="${teaCupImg(td[1])}" alt="" loading="lazy">${teaCupAttr(td[1]) ? `<canvas class="teacup3d"${teaCupAttr(td[1])} aria-label="${td[1]}, turning slowly"></canvas>` : ''}</span>`, 'Tea for today', td[1], td[2])}
@@ -7260,7 +7264,7 @@ function stageHero(info, energy, o = {}) {
         <span class="bubble ${info.phase}" title="${FLOWER[info.phase].n}">${flowerImg(info.phase)}<i class="bubble-glass"></i></span></div>
       <span class="stage-base"></span>
       <div class="stage-stats">
-        <div class="stage-day"><small>Day</small> ${info.cd}</div>
+        <div class="stage-day"><small>Day</small> <b class="sdy-n">${o.id ? info.cd : dayShown(info)}</b></div>
         <svg class="stage-br" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M150 0 V12 M150 12 C150 18 140 18 130 18 H62 C52 18 50 22 50 30 M150 12 C150 18 160 18 170 18 H238 C248 18 250 22 250 30" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
         <div class="caps">${cap('bolt', `${energy}%`, energy, 'Energy', 'energy')}${perCapX}${o.fert === false ? '' : fertCap}</div>
       </div>
@@ -11321,7 +11325,7 @@ const ambience = on => import('./sfx.js').then(S => S.ambience(on)).catch(() => 
 document.addEventListener('pointerdown', () => { if (!state?.onboarded) ambience(true); });
 // Picture load and error reactions without inline handlers, so the page's security policy can forbid inline script (30 Nov 2026):
 // data-img="spec" fades the photo in (or marks its frame empty), data-img="drop" removes a picture that didn't load.
-document.addEventListener('load', e => { const t = e.target; if (t?.dataset?.img === 'spec') t.classList.add('in'); }, true);
+document.addEventListener('load', e => { const t = e.target; if (t?.dataset?.img === 'spec') t.classList.add('in'); if (t?.tagName === 'IMG' && /^https:/.test(t.currentSrc || t.src || '')) t.classList.add('ld'); }, true);
 document.addEventListener('error', e => { const t = e.target, k = t?.dataset?.img; if (k === 'spec') t.closest('.spec-media')?.classList.add('noimg'); else if (k === 'drop') t.remove(); }, true);
 // Return in the gate's password field creates the account (or signs in) right there
 document.addEventListener('change', e => {
@@ -11400,6 +11404,7 @@ function viewProfile() {
       ${(state.partners || []).map(x => `<div class="list-btn">${ptAvatar(x, 'sm')}<span style="flex:1">${esc(x.n)}<small class="muted" style="display:block;font-size:12px">On your dashboard</small></span><button class="link muted-l" data-action="removePartner" data-id="${esc(x.id)}">Remove</button></div>`).join('')}</section>`;
   else if (tab === 'data') body = `${A.configured() || A.currentUser() ? accountCard() : ''}
     ${sectionTitle('Your data')}
+    ${lockCard()}
     <section class="card glass">
       <button class="list-btn" data-action="export"><span class="pf-ic">${icon('download', 16)}</span><span class="pf-lt">Export my data<small>A JSON file of everything you logged</small></span></button>
       ${A.currentUser() ? '' : `<button class="list-btn" data-action="demo"><span class="pf-ic">${icon('spark', 16)}</span><span class="pf-lt">Load sample cycles<small>See the app with example data</small></span></button>`}
@@ -11425,7 +11430,7 @@ function viewProfile() {
     <section class="card card-light pf-hero o3-note pf3">
       <svg class="o3-dood pf3-dood" viewBox="0 0 340 220" aria-hidden="true">${o3Spark('#f6c6d4', 40, 46, 0)}${o3Spark('#f1d58a', 298, 36, 1.2)}${o3Spark('#c9d6a8', 306, 150, 2)}${o3Spark('#f6c6d4', 30, 160, 1.6)}</svg>
       <div class="profile-head"><label class="avatar xl ${p.photo ? 'has-photo' : ''}">${avatarInner(p)}<svg class="pf3-ring" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 6 C 92 5, 115 28, 113 61 C 111 93, 88 114, 58 113 C 27 112, 6 90, 7 59 C 8 30, 30 8, 63 9"/></svg><span class="av-edit">${icon('plus', 14, 2.4)}</span><input type="file" accept="image/*" data-photo="profile" hidden></label>
-        <span class="pf3-name"><input class="field name-field" data-input="profile.name" value="${esc(p.name)}" placeholder="Your name" maxlength="24" aria-label="Your name"></span></div>
+        <span class="pf3-name"><input class="field name-field" data-input="profile.name" value="${esc(p.name)}" placeholder="Your name" maxlength="24" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name"></span></div>
       ${petRow('profile', p.photo)}
       <p class="pf-learn">${learn}</p>
       ${signedOut ? `<button class="pill-cta pf-cta" data-action="pfTab" data-v="data"${tab === 'data' ? ' hidden' : ''}>${icon('heart', 15)} Save my cycle to an account</button>` : ''}
@@ -11549,14 +11554,14 @@ async function publishLive() {
   if (state.profile.liveSig === sig && Date.now() - (state.profile.liveAt || 0) < 6 * 36e5) return;
   publishLive.busy = true;
   try {
-    const me = await myIdk(); let all = !!me;
-    for (const L of me ? links : []) {
+    // every link is sent at the same time, so five people take as long as one (2 Dec 2026)
+    const me = await myIdk(), sent = await Promise.all((me ? links : []).map(async L => {
       try {
         const snap = { ...mySnap({ a: L.a, px: true }), w: L.w, pb: me.pb, ts: Date.now() };
         let body = await E2E.sealLive(L.ky, snap, me); if (body.length > 3900) { delete snap.t; body = await E2E.sealLive(L.ky, snap, me); } // the relay takes 4096 bytes
-        all = (await fetch(RELAY + (await E2E.topics(L.ky)).live, { method: 'POST', body })).ok && all;
-      } catch { all = false; }
-    }
+        return (await fetch(RELAY + (await E2E.topics(L.ky)).live, { method: 'POST', body })).ok;
+      } catch { return false; }
+    })), all = !!me && sent.every(Boolean);
     if (all) { state.profile.liveSig = sig; state.profile.liveAt = Date.now(); save(); }
   } finally { publishLive.busy = false; if (publishLive.again) { publishLive.again = false; publishLive(); } }
 }
@@ -11737,7 +11742,7 @@ function himOnboarding(name) {
     ${i === 0 ? `<label class="hob-av">${a.ph ? `<img src="${esc(a.ph)}" alt="">` : '<span>🌳</span>'}<i>${icon(a.ph ? 'check' : 'plus', 13, 2.6)}</i><input type="file" accept="image/*" data-photo="him" hidden></label><em class="hob-avt">${a.ph ? 'Looking good' : 'Add a photo, if you like'}</em>` : `<span class="hob-e">${Q.e}</span>`}
     <small>${i === 0 ? `Welcome. ${name} shared her rhythm with you.` : `${i + 1} of ${HOB.length}`}</small>
     <h1>${Q.q}</h1>
-    ${Q.input ? `<input class="hob-in" id="hob-n" type="text" maxlength="24" autocomplete="given-name" placeholder="Your first name" value="${esc(a.n || '')}">
+    ${Q.input ? `<input class="hob-in" id="hob-n" type="text" maxlength="24" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(a.n || '')}">
       <button class="hob-go" data-action="hobNext">Next ${icon('chevR', 16)}</button>`
     : `<div class="hob-o">${Q.o.map(([v, l]) => `<button class="${a[Q.k] === v ? 'on' : ''}" data-action="hobPick" data-k="${Q.k}" data-v="${v}">${l}</button>`).join('')}</div>`}
     ${i > 0 ? `<button class="hob-back" data-action="hobBack">${icon('back', 14)} Back</button>` : ''}
@@ -12464,7 +12469,7 @@ function viewAccount() {
   const head = topbar('Account', { back: true });
   if (ui.acRecover) return `${head}<div class="pad ac">
     <section class="ac-hero card-light"><div class="eyebrow dark">Account</div><h2>Choose a new password</h2><p>At least 8 characters.</p></section>
-    <section class="card glass ac-form"><input class="field" id="ac-pw" aria-label="Password" type="password" autocomplete="new-password" placeholder="New password" minlength="8">
+    <section class="card glass ac-form"><input class="field" id="ac-pw" aria-label="Password" type="password" autocomplete="new-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="New password" minlength="8">
       <button class="btn btn-light btn-block" data-action="acNewPw">Save new password</button><p class="ac-msg" id="ac-msg" role="status"></p></section></div>`;
   if (u) return `${head}<div class="pad ac">
     <section class="ac-hero card-light"><div class="eyebrow dark">Signed in</div><h2>Your data is saved</h2><p class="ac-email">${esc(u.email || (u.phone ? '+' + u.phone : ''))}</p>
@@ -12500,12 +12505,12 @@ function socialAuth(gx) {
       ${A.oauthOK('apple') ? `<button class="ac-btn ac-apple" data-action="acProvider" data-p="apple">${APPLE_SVG}<span>Continue with Apple</span></button>` : ''}
       ${A.oauthOK('google') ? `<button class="ac-btn ac-google" data-action="acProvider" data-p="google">${GOOGLE_SVG}<span>Continue with Google</span></button>` : ''}
       ${socialOK() ? `<div class="ph-or"><span>or ${gx ? 'with' : 'by'} email</span></div>` : ''}
-      <div class="ph-row"><input class="field" id="ac-mail" type="email" inputmode="email" autocomplete="email" placeholder="Your email" value="${esc(ui.acMail || '')}" aria-label="Email"></div>
+      <div class="ph-row"><input class="field" id="ac-mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Your email" value="${esc(ui.acMail || '')}" aria-label="Email"></div>
       <button type="button" class="ac-btn ac-code-go" data-action="acMailCode">${icon('mail', 18)}<span>Email me a code</span></button>
     </div>
     <div class="ph-s2">
       <p class="ph-sent">We emailed a 6-digit code to <b class="ph-num">${esc(ui.acMailSent || '')}</b></p>
-      <input class="field ph-code" id="ac-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" placeholder="······" aria-label="6-digit code">
+      <input class="field ph-code" id="ac-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" enterkeyhint="done" placeholder="······" aria-label="6-digit code">
       <button type="button" class="ac-btn ac-go" data-action="acCode"><span>Verify and continue</span></button>
       <div class="ph-links"><button type="button" class="link" data-action="acMailBack">Change email</button><button type="button" class="link" data-action="acMailCode" data-again="1">Send a new code</button></div>
       <p class="ph-tip">No email? Check spam, or wait a minute and send a new code.</p>
@@ -12904,7 +12909,9 @@ const actions = {
   step: d => {
     const lim = { cycleLength: [20, 45], periodLength: [2, 10], periodDays: [1, 7] }[d.field];
     const tgt = d.scope === 'onb' ? ui.onb : d.scope === 'rem' ? rem() : state.profile;
+    const was = +tgt[d.field];
     tgt[d.field] = Math.max(lim[0], Math.min(lim[1], (+tgt[d.field] || (d.field === 'cycleLength' ? 28 : 5)) + +d.d));
+    ui.stepRoll = tgt[d.field] !== was ? { f: d.field, s: d.scope, d: +d.d, at: Date.now() } : null;
     if (d.scope === 'onb' && d.field === 'cycleLength') tgt.unsure = false; // she picked a number, so she knows it
     if (d.scope === 'profile' && d.field === 'cycleLength') delete tgt.cycleUnsure;
     if (d.scope !== 'onb') save();
@@ -13584,7 +13591,7 @@ const actions = {
     saveFile(`underskin-${todayISO()}.json`, JSON.stringify({ ...rest, profile, partners: (state.partners || []).map(({ ky, pb, ...x }) => x) }, null, 2), 'application/json');
   },
   demo: () => { if (confirm('Replace your logs with sample cycles?')) { state = demoState(state.profile.name); save(); toast('Sample cycles loaded'); go('today'); render(); } },
-  reset: () => { if (confirm('Delete all your Underskin data from this device?')) { localStorage.removeItem(KEY); try { localStorage.removeItem(KEY + '.backup'); localStorage.removeItem('uts.pendingPartner'); } catch {} state = null; ui.onbStep = 0; go('today'); render(); } },
+  reset: () => { if (confirm('Delete all your Underskin data from this device?')) { localStorage.removeItem(KEY); try { localStorage.removeItem(KEY + '.backup'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.daySeen'); } catch {} state = null; ui.onbStep = 0; go('today'); render(); } },
 };
 
 // A web photo that fails (offline, blocked host) gets a flag so its slot can show a tinted tile instead of a blank hole.
@@ -13641,6 +13648,14 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => { if (e.key !== 'Enter' || (e.target.id !== 'ac-mail' && e.target.id !== 'ac-code')) return; e.preventDefault(); e.target.closest('.ph-auth')?.querySelector(e.target.id === 'ac-code' ? '[data-action="acCode"]' : '.ph-s1 [data-action="acMailCode"]')?.click(); });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && e.target.id === 'ulCode') { e.preventDefault(); return testCode(); }
+  // the keyboard's own key does what it says (2 Dec 2026): Go saves, Next moves on, Done puts the keyboard away
+  if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target.tagName === 'INPUT') {
+    const t = e.target, hit = q => { const b = [...document.querySelectorAll(q)].pop(); if (!b) return false; e.preventDefault(); t.blur(); b.click(); return true; };
+    if (t.id === 'ac-pw' && hit('[data-action="acNewPw"]')) return;
+    if (t.id === 'hob-n' && hit('[data-action="hobNext"]')) return;
+    if (t.dataset.input === 'onb.name' && hit('.onb [data-action="onbNext"]')) return;
+    if (t.getAttribute('enterkeyhint') === 'done') { e.preventDefault(); return t.blur(); }
+  }
   if (e.key === 'Enter' && e.target.matches?.('[data-cpq]')) { e.preventDefault(); const r = [...e.target.closest('.cpick').querySelectorAll('.cp-row:not(.cp-cur)')].find(x => !x.hidden); if (r) r.click(); else e.target.blur(); return; }
   const f = e.target.dataset?.input; if (e.key !== 'Enter' || !/placeQ$/.test(f || '')) return;
   e.preventDefault(); placeFind(f.startsWith('onb') ? 'onb' : 'profile');
@@ -13717,6 +13732,67 @@ document.addEventListener('touchend', e => {
   if (!calSwipe) return; const t = e.changedTouches[0], dx = t.clientX - calSwipe.x, dy = t.clientY - calSwipe.y; calSwipe = null;
   if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) { e.preventDefault(); actions.calMove({ d: dx < 0 ? 1 : -1 }); }
 });
+// Swipe back from anywhere (2 Dec 2026): on every page with a back arrow, a drag to the right that starts anywhere on the
+// screen pulls the page along and goes back when she lets go past a third of the way, or flicks. A row that scrolls
+// sideways keeps its own swipe until it is back at its start, and anything that handles a sideways drag itself (charts,
+// the calendar, sliders, 3D models, sheets) is left alone. The touchmove listener has to be there before the touch starts,
+// or iOS won't let it hold the page still.
+let backSwipe = null, backClear = null, backTimer = 0;
+const backBtn = () => document.querySelector('#app [data-action="back"], #app [data-action="pvBack"]');
+function backSwipeOk(t) {
+  if (!backBtn() || document.querySelector('.ws, #overlay.show, .sig-pop, .arrive, .bzx, .love-sheet, .tm-wrap, #splash, #lock')) return false;
+  for (let n = t instanceof Element ? t : t?.parentElement; n && n !== document.body; n = n.parentElement) {
+    if (n.matches('input, textarea, select, canvas, .pdk, .cal, [data-nodrag]')) return false;
+    const cs = getComputedStyle(n); if (cs.touchAction === 'pan-y' || cs.touchAction === 'none') return false;
+    if (n.scrollWidth > n.clientWidth + 4 && n.scrollLeft > 1 && /auto|scroll/.test(cs.overflowX)) return false;
+  }
+  return true;
+}
+function backSwipeEnd(go) {
+  const s = backSwipe; backSwipe = null; if (!s || !s.on) return;
+  const el = s.el, w = innerWidth, clear = () => { backClear = null; el.style.transition = ''; el.style.transform = ''; el.classList.remove('bk-drag'); };
+  clearTimeout(backTimer);
+  if (!go) { el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; el.style.transform = ''; backTimer = setTimeout(clear, 240); return; }
+  el.style.transition = 'transform .2s cubic-bezier(.3,.7,.3,1)'; if (!s.calm) el.style.transform = `translate3d(${w}px,0,0)`;
+  backTimer = setTimeout(() => {
+    const b = backBtn(); if (!b) return clear();
+    // the screen comes back only once the page behind has been drawn (render calls backClear), so the old page never flashes
+    backClear = clear; b.click();
+    backTimer = setTimeout(() => backClear && backClear(), 600);
+  }, s.calm ? 0 : 190);
+}
+document.addEventListener('touchstart', e => {
+  // a drag whose end never arrived (the touched card was redrawn under her finger) is put back before a new touch starts
+  if (backSwipe?.on) { if (e.touches.length !== 1) return; backSwipeEnd(false); }
+  backSwipe = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target, on: null, dx: 0, px: e.touches[0].clientX, pt: performance.now(), v: 0 } : null;
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  const s = backSwipe; if (!s || s.on === false) return;
+  if (e.touches.length !== 1) { if (s.on) backSwipeEnd(false); else s.on = false; return; }
+  const p = e.touches[0], dx = p.clientX - s.x, dy = p.clientY - s.y;
+  if (s.on === null) {
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+    s.on = dx > 0 && dx > Math.abs(dy) * 1.6 && e.cancelable && backSwipeOk(s.t);
+    if (!s.on) return;
+    s.el = document.getElementById('app'); s.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; s.x0 = dx;
+    clearTimeout(backTimer); if (backClear) backClear();
+    s.el.style.transition = 'none'; s.el.classList.add('bk-drag');
+  }
+  if (e.cancelable) e.preventDefault();
+  const now = performance.now(); if (now - s.pt > 8) { s.v = (p.clientX - s.px) / (now - s.pt); s.px = p.clientX; s.pt = now; }
+  s.dx = Math.max(0, dx - s.x0);
+  if (!s.calm) s.el.style.transform = `translate3d(${s.dx}px,0,0)`;
+}, { passive: false });
+document.addEventListener('touchend', () => { const s = backSwipe; if (!s) return; if (!s.on) { backSwipe = null; return; } backSwipeEnd(s.dx > innerWidth * .33 || (s.v > .45 && s.dx > 24)); });
+document.addEventListener('touchcancel', () => { if (backSwipe?.on) backSwipeEnd(false); else backSwipe = null; });
+// A tap on the status bar (the clock at the very top) brings her back to the top of the page, as on every iPhone app.
+// The iPhone only does this by itself for the outer page, and our pages scroll inside, so the app passes the tap on.
+window.addEventListener('statusTap', () => {
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, top = el => el && el.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+  const sheet = [...document.querySelectorAll('.ws *')].find(x => x.scrollTop > 0 && x.scrollHeight > x.clientHeight + 4);
+  if (sheet) return top(sheet);
+  top(document.getElementById('view')); if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+});
 
 // ---------- render ----------
 let unmountFigs = [];
@@ -13764,7 +13840,8 @@ function mountFigures() {
   document.querySelectorAll('canvas.teacup3d').forEach(c => {
     const hero = c.closest('.tg-hero, .cup3d-w'), fail = () => { hero?.classList.remove('tg-3d', 'tg-ready'); c.remove(); };
     const start = () => import('./teacup3d.js').then(m => {
-      if (!c.isConnected) return; if (document.documentElement.classList.contains('saver')) return fail(); // low battery: the photo, no 3D if (!m.webglOK()) throw new Error('no webgl');
+      if (!c.isConnected) return; if (document.documentElement.classList.contains('saver')) return fail(); // low battery: the photo, no 3D
+      if (!m.webglOK()) throw new Error('no webgl');
       unmountFigs.push(m.mountTeaCup(c, { model: c.dataset.model || undefined, elev: c.dataset.elev ? +c.dataset.elev : undefined, fit: c.dataset.fit ? +c.dataset.fit : undefined, steam: c.dataset.steam !== '0', shadow: c.dataset.shadow !== '0', onReady: () => hero?.classList.add('tg-ready'), onFail: fail }));
     }).catch(fail);
     const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 300));
@@ -13786,6 +13863,43 @@ function mountFigures() {
     if (fig3d) return go(fig3d);
     import('./figure3d.js').then(m => { if (!m.webglOK()) throw new Error('no webgl'); fig3d = m; go(m); }).catch(() => { fig3d = false; if (c.isConnected) flat(); });
   });
+}
+// The day number rolls forward (2 Dec 2026, her ask): the first time she opens Today on a new day, the big number still
+// shows the day she saw last (11), then rolls up to today's (12) in front of her, so she sees her cycle move on. A few
+// days away roll through one by one; after a longer break, or when a new cycle starts, it rolls straight to today.
+// Once per day, kept on this phone (uts.daySeen). With Reduce Motion the number is simply today's.
+function daySeen() { try { const v = JSON.parse(lsGet('uts.daySeen') || 'null'); return v && typeof v.d === 'string' && Number.isInteger(v.cd) ? v : null; } catch { return null; } }
+function dayPending(info) {
+  const last = daySeen(); if (!last || !info || last.d === todayISO() || last.cd === info.cd || last.cd < 1 || last.cd > 99) return null;
+  return matchMedia('(prefers-reduced-motion: reduce)').matches ? null : last;
+}
+function dayShown(info) { const last = dayPending(info); return last ? last.cd : info.cd; }
+function dayRoll() {
+  const info = M?.info, el = document.querySelector('.stage-day .sdy-n'); if (!info || !el) return;
+  const mark = () => { try { localStorage.setItem('uts.daySeen', JSON.stringify({ d: todayISO(), cd: info.cd })); } catch {} };
+  const last = dayPending(info); if (!last) return mark();
+  if (dayRoll.busy) return; dayRoll.busy = true;
+  const wait = () => {
+    // not while the opening picture, the lock or another page is in front of the number
+    if (document.getElementById('splash') || document.getElementById('lock') || document.querySelector('.arrive') || document.visibilityState !== 'visible') return setTimeout(wait, 150);
+    setTimeout(async () => {
+      if (route().name !== 'today' || !document.querySelector('.stage-day .sdy-n')) { dayRoll.busy = false; return; } // she left Today first: it rolls when she is back
+      if (M?.info?.cd !== info.cd || !dayPending(info)) { dayRoll.busy = false; return dayRoll(); } // the day changed while it waited (midnight): start over with today's numbers
+      const gap = info.cd - last.cd, steps = gap > 0 && gap <= 5 ? Array.from({ length: gap }, (_, i) => last.cd + i + 1) : [info.cd];
+      mark();
+      for (const n of steps) {
+        const now = document.querySelector('.stage-day .sdy-n'); if (!now || route().name !== 'today') break; // she moved on: the next page draw shows today's number
+        const fast = steps.length > 1;
+        try { await now.animate([{ transform: 'translateY(0)', opacity: 1 }, { transform: 'translateY(-42%)', opacity: 0 }], { duration: fast ? 130 : 190, easing: 'cubic-bezier(.5,0,.8,.4)' }).finished; } catch {}
+        if (!now.isConnected) break;
+        now.textContent = n; buzz('tick');
+        try { await now.animate([{ transform: 'translateY(46%)', opacity: 0 }, { transform: 'translateY(0)', opacity: 1 }], { duration: fast ? 170 : 260, easing: 'cubic-bezier(.2,.9,.3,1.15)' }).finished; } catch {}
+      }
+      const end = document.querySelector('.stage-day .sdy-n'); if (end) end.textContent = info.cd;
+      dayRoll.busy = false;
+    }, 650);
+  };
+  wait();
 }
 // After the last onboarding question: a dark "arrival" moment, then the dashboard rises into place.
 function playArrival(view) {
@@ -13858,6 +13972,95 @@ function widgetSync() {
     if (json === widgetSync.last) return;
     widgetSync.last = json; UTSW.set({ json }).catch(() => {});
   } catch {}
+}
+// ---------- Lock with Face ID (2 Dec 2026) ----------
+// A switch in Profile → Data, off until she turns it on. With it on, Underskin opens only after Face ID (or Touch ID; the
+// iPhone's own code is the fallback, so she can never be locked out), and asks again when she comes back after more than
+// a minute away. The switch lives on this phone only (uts.lock), never in her account: each phone decides for itself.
+// The iPhone does the checking; the app never sees her face or her code, only yes or no. While the app is not in front,
+// a cover hides it (drawn natively too, see UTSLockPlugin, so the app switcher shows no cycle data).
+const UTSL = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.UTSLock || (CAP.registerPlugin ? CAP.registerPlugin('UTSLock') : null)) : null;
+const lock = { on: !!UTSL && lsGet('uts.lock') === '1', kind: ['face', 'touch', 'code'].find(k => k === lsGet('uts.lockKind')) || 'face', shut: false, busy: false, gen: 0 };
+const LOCK_AWAY = 60 * 1000;
+const lockName = () => ({ face: 'Face ID', touch: 'Touch ID' }[lock.kind] || 'your passcode');
+function lockCover() {
+  // nothing behind the cover can be reached or read out (aria-hidden as well: iPhones before iOS 15.5 don't know inert)
+  const st = document.querySelector('.stage'); if (st) { st.inert = true; st.setAttribute('aria-hidden', 'true'); }
+  let el = document.getElementById('lock'); if (el) { el.classList.remove('out'); return el; }
+  el = document.createElement('div'); el.id = 'lock'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Underskin is locked');
+  el.innerHTML = `<img src="images/bg/lotus.webp" alt="" width="172" height="112"><b>Underskin is locked</b><p>Unlock to see your cycle.</p><button class="lk-go" data-action="lockOpen">${icon('lock', 16)} Unlock</button>`;
+  document.body.appendChild(el);
+  return el;
+}
+function lockLift() {
+  lock.shut = false; const el = document.getElementById('lock'), st = document.querySelector('.stage'); if (st) { st.inert = false; st.removeAttribute('aria-hidden'); } if (!el) return;
+  el.classList.add('out'); setTimeout(() => { if (el.classList.contains('out')) el.remove(); }, 260);
+}
+// the lock can't work on an iPhone without a passcode: it switches itself off instead of pretending
+function lockOff() { lock.on = false; try { localStorage.removeItem('uts.lock'); } catch {} UTSL.set({ on: false }).catch(() => {}); lockLift(); }
+async function lockAsk() {
+  if (!lock.on || lock.busy) return;
+  lock.busy = true; lock.shut = true; lockCover();
+  const gen = lock.gen; // a yes only counts for this visit: if the app left the screen meanwhile, she is asked again
+  try {
+    await I18N.ready(); I18N.tr(document.getElementById('lock')); // at a cold start the cover is drawn before the language is loaded
+    const r = await UTSL.unlock({ reason: I18N.T('Open Underskin') });
+    if (r?.none) lockOff();
+    else if (r?.ok && gen === lock.gen && document.visibilityState === 'visible') lockLift();
+  } catch {}
+  lock.busy = false;
+  // she left and came back while the question was up: ask again by itself, so she isn't left on the cover
+  if (lock.on && lock.shut && gen !== lock.gen && document.visibilityState === 'visible') lockAsk();
+}
+async function lockToggle() {
+  if (!UTSL || lock.busy) return;
+  lock.busy = true;
+  try {
+    // she proves it is her before the lock changes, in both directions
+    const r = await UTSL.unlock({ reason: I18N.T(lock.on ? 'Turn off the lock' : 'Turn on the lock') });
+    if (r?.none) { if (lock.on) lockOff(); toast('Set a passcode on your iPhone first'); }
+    else if (r?.ok) {
+      lock.on = !lock.on; try { if (lock.on) localStorage.setItem('uts.lock', '1'); else localStorage.removeItem('uts.lock'); } catch {}
+      UTSL.set({ on: lock.on }).catch(() => {}); lock.shut = false; if (!lock.on) lockLift(); buzz('done'); toast(lock.on ? 'The lock is on' : 'The lock is off');
+    }
+  } catch {}
+  lock.busy = false; render();
+}
+function lockCard() {
+  if (!UTSL) return '';
+  return `<section class="card glass"><div class="stepper-row"><span class="pf-ic">${icon('lock', 16)}</span><span>Lock with ${lockName()}<small>Asks before Underskin opens and hides it in the app switcher. Your widget and reminders still show.</small></span><button class="toggle ${lock.on ? 'on' : ''}" data-action="lockToggle" role="switch" aria-checked="${lock.on}" aria-label="Lock with ${lockName()}"><i></i></button></div></section>`;
+}
+actions.lockToggle = lockToggle; actions.lockOpen = lockAsk;
+if (UTSL) {
+  if (lock.on) lockAsk(); // before the first page is drawn, so nothing shows until she is in
+  UTSL.set({ on: lock.on }).catch(() => {});
+  UTSL.available().then(r => { if (['face', 'touch', 'code'].includes(r?.kind) && r.kind !== lock.kind) { lock.kind = r.kind; try { localStorage.setItem('uts.lockKind', r.kind); } catch {} } }).catch(() => {});
+  document.addEventListener('visibilitychange', () => {
+    if (!lock.on) return;
+    if (document.visibilityState === 'hidden') { lock.gen++; return void lockCover(); }
+    if (lock.shut) return void lockAsk();
+    // How long she was away comes from the iPhone's own running clock (UTSLock.away), which changing the date in
+    // Settings can't move. Anything but a clear "under a minute" asks for Face ID again.
+    UTSL.away().then(r => Number.isFinite(r?.ms) && r.ms >= 0 && r.ms <= LOCK_AWAY, () => false).then(quick => {
+      if (quick && !lock.shut) return document.visibilityState === 'visible' ? lockLift() : undefined;
+      lock.shut = true; if (document.visibilityState === 'visible') lockAsk();
+    });
+  });
+}
+// ---------- Low Power Mode (2 Dec 2026) ----------
+// With the iPhone's Low Power Mode on, the moving pictures rest (the pearl body, the 3D models, the looping glows), the
+// same way they do with Reduce Motion. Everything still works; it only stops moving by itself. The last answer is kept, so
+// the very first page already knows.
+const UTSP = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.UTSPower || (CAP.registerPlugin ? CAP.registerPlugin('UTSPower') : null)) : null;
+function lowPower(low) {
+  const was = document.documentElement.classList.contains('lowpower');
+  document.documentElement.classList.toggle('lowpower', !!low); document.documentElement.classList.toggle('saver', !!low); // saver: the photo instead of the turning 3D cup
+  if (was !== !!low && document.getElementById('view')) render(); // the moving pictures are set up when a page is drawn
+  try { if (low) localStorage.setItem('uts.lowpower', '1'); else localStorage.removeItem('uts.lowpower'); } catch {} }
+if (UTSP) {
+  if (lsGet('uts.lowpower') === '1') document.documentElement.classList.add('lowpower', 'saver');
+  UTSP.get().then(r => lowPower(r?.low)).catch(() => {});
+  UTSP.addListener?.('power', r => lowPower(r?.low));
 }
 // ---------- Apple Health (28 Nov 2026): bring in her past period days, read-only; her own logs always win ----------
 const UTSH = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.UTSHealth || (CAP.registerPlugin ? CAP.registerPlugin('UTSHealth') : null)) : null;
@@ -13947,7 +14150,19 @@ function testCode() {
   if (CREATOR_CODES.includes(v)) { ui.codeOpen = false; return unlocked('creator-' + v); }
   toast('That code doesn’t work. Check the spelling?');
 }
-function unlocked(ref) { state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80) }; ui.paying = false; save(true); toast('Unlocked. It’s yours for good'); location.hash = '#/today'; render(); }
+function unlocked(ref) { state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80) }; ui.paying = false; save(true); toast('Unlocked. It’s yours for good'); location.hash = '#/today'; render(); buzz('done'); petalFall(); }
+// The one big celebration (2 Dec 2026): when Underskin becomes hers for good, lotus petals in the app's own colours drift
+// down once. Nothing else in the app does this, so it stays special. Rests with Reduce Motion and Low Power Mode.
+function petalFall() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower') || document.querySelector('.petals')) return;
+  const wrap = document.createElement('div'); wrap.className = 'petals'; wrap.setAttribute('aria-hidden', 'true');
+  const C5 = ['#f6c6d4', '#efd4dd', '#ffffff', '#f3dfa6', '#cfdab0'];
+  for (let i = 0; i < 34; i++) { const p = document.createElement('i'), st = p.style;
+    st.left = (Math.random() * 100) + '%'; st.setProperty('--s', (9 + Math.random() * 11).toFixed(1) + 'px'); st.setProperty('--c', C5[i % 5]);
+    st.setProperty('--dx', (Math.random() * 140 - 70).toFixed(0) + 'px'); st.setProperty('--r0', (Math.random() * 360).toFixed(0) + 'deg'); st.setProperty('--r1', (Math.random() * 720 - 360).toFixed(0) + 'deg');
+    st.setProperty('--d', (2.2 + Math.random() * 1.6).toFixed(2) + 's'); st.setProperty('--w', (Math.random() * .9).toFixed(2) + 's'); wrap.appendChild(p); }
+  document.body.appendChild(wrap); setTimeout(() => wrap.remove(), 5200);
+}
 const UNLOCK_KEEP = [['🗓️', 'Your cycle & predictions', 'Learns your rhythm with every period'], ['🧬', 'Hormones made simple', 'What they do, day by day'], ['🥗', 'Food & recipes for each phase', 'Warm, raw-first, real food'], ['🌿', 'Breathe, ground & move', 'Matched to how you feel'], ['💌', 'Letters from your body', 'Gentle check-ins every day'], ['💞', 'Partner view', 'They learn your cycle too']];
 // The price as a ticket, made like his date ticket: barcode stub, punched edges, serif and script title, typewriter lines,
 // the lotus collage and a round price stamp. It turns over from its "With love" back as the page opens.
@@ -14168,6 +14383,8 @@ function morphNode(o, n) {
   if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) return o.replaceWith(n);
   if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
   if (o.matches(MORPH_FRESH) || n.matches(MORPH_FRESH)) return o.replaceWith(n);
+  // a picture that is already in (or failed) keeps that mark: the same address fires no second load event (2 Dec 2026)
+  if (o.nodeName === 'IMG' && o.getAttribute('src') === n.getAttribute('src')) for (const c of ['ld', 'img-off']) if (o.classList.contains(c)) n.classList.add(c);
   for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
   for (const a of n.attributes) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
   morphKids(o, n.nodeName === 'TEMPLATE' ? n.content : n);
@@ -14182,6 +14399,9 @@ function morphKids(from, to) {
 function morphInto(el, html) { const t = document.createElement('template'); t.innerHTML = html; I18N.tr(t.content); morphKids(el, t.content); }
 function pageInto(el, html) { const t = document.createElement('template'); t.innerHTML = html; I18N.tr(t.content); el.replaceChildren(t.content); }
 function render() {
+  // swipe back: the screen returns once this page is drawn; a drag whose touched card this draw replaces is put back
+  if (backClear) requestAnimationFrame(() => backClear && backClear());
+  if (backSwipe?.on) queueMicrotask(() => { if (backSwipe?.on && !backSwipe.t?.isConnected) backSwipeEnd(false); });
   const r = route(); secN = 0;
   if (qpOK()) qpSync();
   unmountFigs.forEach(f => f()); unmountFigs = []; // stop 3D/particle loops even on views that mount none (account, love, with)
@@ -14276,6 +14496,7 @@ function render() {
   peekTabs(); setTimeout(peekTabs, 400);
   if (ui.arrive && r.name === 'today' && M.info) { ui.arrive = false; playArrival(v); }
   decorateStudies(v);
+  if (r.name === 'today') dayRoll();
   if ((state?.links || []).length) publishLive();
   bindCharts();
   bindGuide();

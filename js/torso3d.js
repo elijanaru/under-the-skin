@@ -232,7 +232,7 @@ export function mountTorso3D(canvas, grainCanvas) {
   }
   size();
   window.__torso = window.__torso || {};
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower'); // Low Power Mode rests it too
   const t0 = performance.now(); let raf, alive = true, last = t0;
   function frame(now) {
     if (!alive) return;

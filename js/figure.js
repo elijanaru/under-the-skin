@@ -65,7 +65,7 @@ export function mountFigure(canvas, { focus = null, mode = 'full', intro = true 
   }
   resize();
   const F = focus ? FOCUS[focus] : null;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower'); // Low Power Mode rests it too
   function frame(now) {
     const t = (now - t0) / 1000;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

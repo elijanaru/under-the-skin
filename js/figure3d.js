@@ -160,7 +160,7 @@ export function mountFigure3D(canvas, { focus = null, intro = true, turn = true 
     camera.updateProjectionMatrix();
   }
   size();
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower'); // Low Power Mode rests it too
   const t0 = performance.now(); let raf, alive = true;
   function frame(now) {
     if (!alive) return;

@@ -80,7 +80,7 @@ export function mountTorso(canvas, markEl) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   const shapes = anatomy();
   let W, H, grain, raf, alive = true;
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower'); // Low Power Mode rests it too
   // offscreen layers for each anatomy depth so we can fade them separately
   let layers = [];
   function build() {

@@ -18806,3 +18806,66 @@ html .pc-go-h { width: 32px; height: 32px; border-radius: 0; background: url(ima
 html .pc-go-h svg { display: none; }
 html .pc-go > svg { stroke-width: 2.6; }
 html .pc:active .pc-go { transform: translateY(3px) rotate(0deg) scale(.98); }
+
+/* ---------- swipe back from anywhere (2 Dec 2026): the page follows her thumb ---------- */
+#app.bk-drag { will-change: transform; }
+
+/* ---------- Low Power Mode (2 Dec 2026): the background rests, like with Reduce Motion ---------- */
+.lowpower .bgx i { animation: none !important; }
+
+/* ---------- Lock with Face ID (2 Dec 2026): the cover while Underskin is locked ---------- */
+#lock { position: fixed; inset: 0; z-index: 9990; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px 32px calc(24px + env(safe-area-inset-bottom));
+  background: #f0cfc2 url(images/bg/mist.webp) center / 100% 100% no-repeat; color: #304023; text-align: center; transition: opacity .24s ease; }
+#lock.out { opacity: 0; pointer-events: none; }
+#lock img { width: 172px; height: auto; margin-bottom: 14px; filter: drop-shadow(0 6px 22px rgba(255,255,255,.7)); }
+#lock b { font: 300 26px/1.15 var(--font); letter-spacing: -.01em; color: #fff; text-shadow: 0 1px 3px rgba(48,64,35,.35), 0 2px 16px rgba(48,64,35,.35); }
+#lock p { margin: 0; font: 300 15px/1.4 var(--font); color: #304023; }
+#lock .lk-go { margin-top: 22px; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 26px; border: 0; border-radius: 99px; background: #fff; color: #304023; font: 400 15.5px var(--font);
+  box-shadow: 0 8px 26px rgba(48,64,35,.16), inset 0 0 0 1px rgba(48,64,35,.06); transition: transform .16s ease; }
+#lock .lk-go:active { transform: scale(.96); }
+@media (prefers-reduced-motion: reduce) { #lock { transition: none; } #lock .lk-go:active { transform: none; } }
+
+/* ---------- every button gives a little under her finger (2 Dec 2026) ----------
+   The ones that had no press feedback yet (tab bar, round top buttons, chips, log choices, tabs, list rows). `scale` is
+   its own property, so it never fights a transform a button already has. */
+:where(.tab, .icon-btn, .chip, .pl-o, .fl-o, .tx-o, .lk-o, .seg > button, .avatar, .bn-x, .tf-hide, .hbc-why, .cdl-go, .grw-cold, .pill-cta, .cal-editbtn, .fx-all,
+  .lg-head, .fx-c, .fx-b, .sv-i, .al2-r, .purp-c, .lg-pstart, .gro2, .gro-cta, .ul-pf, .list-btn, .pf-link, .stage-phase) { transition: scale .16s cubic-bezier(.2,.8,.2,1); }
+button:is(.tab, .icon-btn, .chip, .pl-o, .fl-o, .tx-o, .lk-o, .avatar, .bn-x, .tf-hide, .hbc-why, .cdl-go, .grw-cold, .pill-cta, .cal-editbtn, .fx-all):active, .seg > button:active { scale: .94; }
+button:is(.lg-head, .fx-c, .fx-b, .sv-i, .al2-r, .purp-c, .lg-pstart, .gro2, .gro-cta, .ul-pf, .list-btn, .pf-link, .stage-phase):active { scale: .98; }
+button.link:active { opacity: .55; }
+@media (prefers-reduced-motion: reduce) {
+  button:is(.tab, .icon-btn, .chip, .pl-o, .fl-o, .tx-o, .lk-o, .avatar, .bn-x, .tf-hide, .hbc-why, .cdl-go, .grw-cold, .pill-cta, .cal-editbtn, .fx-all,
+    .lg-head, .fx-c, .fx-b, .sv-i, .al2-r, .purp-c, .lg-pstart, .gro2, .gro-cta, .ul-pf, .list-btn, .pf-link, .stage-phase):active, .seg > button:active { scale: none; }
+}
+
+/* ---------- numbers roll when she changes them (2 Dec 2026) ---------- */
+.stepper .num.roll-up { animation: numUp .2s cubic-bezier(.2,.8,.2,1); }
+.stepper .num.roll-dn { animation: numDn .2s cubic-bezier(.2,.8,.2,1); }
+@keyframes numUp { from { transform: translateY(55%); opacity: 0; } }
+@keyframes numDn { from { transform: translateY(-55%); opacity: 0; } }
+
+/* ---------- a photo that is still on its way shows a soft pearl shimmer, never an empty hole (2 Dec 2026) ---------- */
+img[src^="https://images.unsplash.com"]:not(.ld):not(.img-off), img[src^="https://images.pexels.com"]:not(.ld):not(.img-off) {
+  background: linear-gradient(100deg, rgba(239,212,221,.55) 30%, rgba(255,255,255,.85) 50%, rgba(239,212,221,.55) 70%) 0 0 / 300% 100%; animation: skel 1.3s ease-in-out infinite; }
+@keyframes skel { from { background-position: 100% 0; } to { background-position: 0 0; } }
+
+/* ---------- the one big celebration: lotus petals drift down once when the app becomes hers (2 Dec 2026) ---------- */
+.petals { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; }
+.petals i { position: absolute; top: -5%; width: var(--s); height: calc(var(--s) * 1.55); border-radius: 50% 50% 50% 50% / 68% 68% 32% 32%;
+  background: radial-gradient(120% 90% at 50% 100%, rgba(255,255,255,.9), var(--c) 62%); box-shadow: 0 2px 6px rgba(48,64,35,.1); opacity: 0;
+  animation: petalFall var(--d) cubic-bezier(.35,.1,.65,1) var(--w) forwards; will-change: transform, opacity; }
+@keyframes petalFall { 0% { opacity: 0; transform: translate3d(0, 0, 0) rotate(var(--r0)); } 12% { opacity: .95; } 80% { opacity: .9; }
+  100% { opacity: 0; transform: translate3d(var(--dx), 112vh, 0) rotate(var(--r1)); } }
+@media (prefers-reduced-motion: reduce) { .stepper .num.roll-up, .stepper .num.roll-dn, img[src^="https://images."] { animation: none !important; } .petals { display: none; } }
+.lowpower img[src^="https://images."] { animation: none !important; }
+
+/* ---------- Today: the day number rolls forward on a new day (2 Dec 2026, her ask) ---------- */
+.stage-day .sdy-n { display: inline-block; font: inherit; color: inherit; will-change: transform, opacity; }
+
+/* ---------- Follow the sun card: her own films (2 Dec 2026), the sun over the water by day and the full moon after sunset.
+   The old brown veil and the brightening were made for the dark eclipse film; her art is shown as it is, with a soft
+   night-blue veil only where the words sit. ---------- */
+.hub .dpt.ph-sun.ph-sun2 .dpt-vid { filter: none; object-position: 50% 34%; }
+.hub .dpt.ph-full.ph-fr.ph-vid.ph-sun.ph-sun2 .dpt-g i { background: linear-gradient(180deg, rgba(12,12,44,.5) 0%, rgba(12,12,44,.06) 30%, rgba(10,10,38,.1) 50%, rgba(8,8,32,.62) 74%, rgba(6,6,26,.8) 100%) !important; }
+.hub .dpt.ph-sun.ph-moon .dpt-k { color: #ece8f8 !important; }
+.hub .dpt.ph-sun.ph-moon .dsun-badge { background: radial-gradient(circle at 35% 30%, #fff, #e9e4f5 60%, #b9b2cf); color: #2a2440; box-shadow: 0 0 12px rgba(233,228,245,.35); }

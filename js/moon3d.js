@@ -12,7 +12,7 @@ export function webglOK() {
 
 // elong: Moon's angle from the Sun in degrees (0 new, 90 first quarter, 180 full); waxing is lit on the right
 export function mountMoon(canvas, { elong = 180, onReady, onFail } = {}) {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower'); // Low Power Mode rests it too
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
