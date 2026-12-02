@@ -20381,4 +20381,5 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "Day {0} since your last period started":"마지막 생리 시작일부터 {0}일째",
 "Your guide has what helps it return. Log your period the day it comes and everything adjusts.":"가이드에 다시 오게 돕는 방법이 있어요. 생리가 시작한 날 기록하면 모든 게 다시 맞춰져요.",
 "Missed a period? Don’t worry. It happens all the time, and we’ve got you.":"생리를 한 번 건너뛰었나요? 걱정 마세요. 흔한 일이고, 저희가 함께할게요.",
-"Missed a period? Don’t worry, it happens all the time. We’ve got you.":"생리를 건너뛰었나요? 걱정 마세요, 흔한 일이에요. 저희가 함께할게요."};
+"Missed a period? Don’t worry, it happens all the time. We’ve got you.":"생리를 건너뛰었나요? 걱정 마세요, 흔한 일이에요. 저희가 함께할게요.",
+"Missed a period? Don’t worry. It happens all the time. We’ve got you.":"생리를 한 번 건너뛰었나요? 걱정 마세요. 흔한 일이에요. 저희가 함께할게요."};

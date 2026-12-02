@@ -5280,7 +5280,7 @@ function lateSheet() {
     ['🫧', 'Ten calm minutes', 'Slow breathing lowers cortisol, one of the most common reasons a period waits.'],
     ['🚶‍♀️', 'Move gently', 'Walks and stretching instead of hard training until it comes.']];
   const forgot = info.late >= 7 ? `<div class="tyf-c lts-forgot"><b>Did it come, and you forgot to log it?</b><p>Pick the day it started and your cycle is put right.</p><button class="btn btn-dark" data-action="lateForgot">Pick the day</button></div>
-    <p class="lts-ok notranslate" translate="no">${esc(T('Missed a period? Don’t worry. It happens all the time, and we’ve got you.'))} <i aria-hidden="true">♡</i></p>` : '';
+    <p class="lts-ok notranslate" translate="no">${esc(T('Missed a period? Don’t worry. It happens all the time. We’ve got you.'))} <i aria-hidden="true">♡</i></p>` : '';
   return `<div class="tyf lts"><span class="tyf-e"><span class="emo" aria-hidden="true">${info.away ? '🌙' : '🩸'}</span></span><h2>${info.away ? 'Your period is taking a break' : 'Period late?'}</h2>
     <p class="tyf-s">${info.away ? `Day ${info.cd} since your last period started` : M.stats.learning ? `Day ${info.cd} of your cycle` : `${plural(info.late, 'day')} later than your usual ${info.L} days`}</p>
     ${forgot}
