@@ -20348,4 +20348,5 @@ export default {"+ Cayenne":"+ Cayena",
 "Your guide has what helps it return. Log your period the day it comes and everything adjusts.":"En tu guía está lo que ayuda a que vuelva. Anota tu regla el día que llegue y todo se ajusta.",
 "Missed a period? Don’t worry. It happens all the time, and we’ve got you.":"¿Se te saltó una regla? Tranquila. Pasa muchísimo, y aquí estamos contigo.",
 "Missed a period? Don’t worry, it happens all the time. We’ve got you.":"¿Se te saltó una regla? Tranquila, pasa muchísimo. Aquí estamos contigo.",
-"Missed a period? Don’t worry. It happens all the time. We’ve got you.":"¿Se te saltó una regla? Tranquila. Pasa muchísimo. Aquí estamos contigo."};
+"Missed a period? Don’t worry. It happens all the time. We’ve got you.":"¿Se te saltó una regla? Tranquila. Pasa muchísimo. Aquí estamos contigo.",
+"How are you?":"¿Cómo estás?"};
