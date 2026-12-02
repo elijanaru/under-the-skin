@@ -112,6 +112,9 @@ export function phaseRanges(L, P) {
   ].filter(r => r.to >= r.from);
 }
 
+// Two weeks past her expected day the app stops counting "days late" and stops drawing a period that keeps not coming:
+// her period is "taking a break" until she logs one (2 Dec 2026, her call). The day number keeps counting.
+export const AWAY_AFTER = 14;
 export function dayInfo(date, stats) {
   const { periods, avgCycle: L, avgPeriod: P, logs } = stats;
   if (!periods.length) return null;
@@ -125,9 +128,10 @@ export function dayInfo(date, stats) {
   const nextRaw = addDays(last.start, L);
   const lateBy = diffDays(today, nextRaw); // >0 → late, 0 → due today
   const anchor = lateBy >= 0 ? addDays(today, 1) : nextRaw;
+  const away = !stats.pill && !stats.noOv && !stats.noPred && lateBy >= AWAY_AFTER;
 
   let start = startP.start, predicted = false;
-  if (startP === last && d >= anchor && d > today) {
+  if (startP === last && d >= anchor && d > today && !away) {
     const k = Math.floor(diffDays(d, anchor) / L);
     start = addDays(anchor, k * L);
     predicted = true;
@@ -152,7 +156,7 @@ export function dayInfo(date, stats) {
   const log = logs[iso(d)] || {};
   const periodActual = PERIOD_FLOWS.includes(log.flow);
   // today counts too: on day 2 of her period before she has logged today, she is still on her period
-  const periodPredicted = !stats.noPred && !periodActual && d >= today && cd <= P;
+  const periodPredicted = !stats.noPred && !away && !periodActual && d >= today && cd <= P;
   const nextStart = (startP === last && !predicted) ? anchor : nextP ? nextP.start : addDays(start, L);
   const isToday = d.getTime() === today.getTime();
   // pill: the next bleed is the next pill break she hasn't bled in yet
@@ -175,6 +179,7 @@ export function dayInfo(date, stats) {
     isPeriod: periodActual || (pk ? pillPred : periodPredicted), periodActual, periodPredicted: pk ? pillPred : periodPredicted,
     // while the app is still guessing her length ("I'm not sure"), passing day 28 is not "late": the period is simply due any day
     // 28 Nov 2026 (her day 33 showed nothing): once she is past day 31, a period is late even while the length is a guess
+    away: away && startP === last,
     late: !pk && !noOv && !stats.noPred && isToday && startP === last && lateBy > (stats.learning ? 3 : 0) ? lateBy : 0,
     anyDay: !pk && !stats.noPred && !!stats.learning && isToday && startP === last && lateBy >= 0 && lateBy <= 3,
     dueToday: !pk && isToday && startP === last && lateBy === 0,

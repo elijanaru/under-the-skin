@@ -44,5 +44,22 @@
  "All {0} pieces are in. Your app is ready.": "{0}조각이 모두 맞춰졌어요. 앱이 준비됐어요.",
  "Your app, piece by piece": "조각조각 완성되는 나의 앱",
  "You’re on day {0}": "오늘은 주기 {0}일차",
- "Regular day": "보통 날"
+ "Regular day": "보통 날",
+ "Period taking a break": "생리가 쉬는 중",
+ "Period on a break": "생리 쉬는 중",
+ "Your period is taking a break": "생리가 잠시 쉬고 있어요",
+ "Day {0} · what helps it return": "{0}일째 · 다시 오게 돕는 방법",
+ "days since your last period started": "마지막 생리 시작 후 지난 날",
+ "Your period is taking a break. Log the day it comes and everything adjusts.": "생리가 잠시 쉬고 있어요. 시작한 날을 기록하면 모든 게 다시 맞춰져요.",
+ "Paused": "쉬는 중",
+ "It started today": "오늘 시작했어요",
+ "I forgot to log it": "기록을 깜빡했어요",
+ "Tap the day your period started. We fill in the rest.": "생리가 시작한 날을 눌러 주세요. 나머지는 채워 드릴게요.",
+ "Pick a day up to today": "오늘까지의 날짜를 골라 주세요",
+ "Period added · predictions updated": "생리를 추가했어요 · 예측을 새로 맞췄어요",
+ "Did it come, and you forgot to log it?": "생리가 왔는데 기록을 깜빡했나요?",
+ "Pick the day it started and your cycle is put right.": "시작한 날을 고르면 주기가 바로잡혀요.",
+ "Pick the day": "날짜 고르기",
+ "Day {0} since your last period started": "마지막 생리 시작일부터 {0}일째",
+ "Your guide has what helps it return. Log your period the day it comes and everything adjusts.": "가이드에 다시 오게 돕는 방법이 있어요. 생리가 시작한 날 기록하면 모든 게 다시 맞춰져요."
 }

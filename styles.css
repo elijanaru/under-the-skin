@@ -18988,3 +18988,5 @@ html .ph-auth[data-mail="1"] button.link.ph-mail-go { display: none; }
 /* ---------- Calendar and check-in fixes (2 Dec 2026) ---------- */
 .cal2-legend .lg-n { background: #f4f1ea; box-shadow: inset 0 0 0 1px rgba(48,64,35,.16); border-radius: 5px; }
 .lg-copy.used { opacity: .45; pointer-events: none; }
+.lts-forgot .btn { margin-top: 10px; }
+.np-away { padding-top: 0; padding-bottom: 0; }

@@ -26,6 +26,8 @@ const { T } = I18N;
 // the day she sees is her real day, also when her period is late (day 30 of a 28-day cycle, 26 Nov 2026: one panel said
 // 28 while Today said 30); the hormone curves, rings and bars use dayPos, which stops at the last day of the model
 const dayNo = i => i.cd;
+// two weeks past her expected day the app no longer counts the days: her period is "taking a break" (C.AWAY_AFTER)
+const lateLine = i => (i.away ? 'Period taking a break' : `Period ${plural(i.late, 'day')} late`);
 const dayPos = i => Math.min(i.cd, i.L);
 // pop-ups speak her language too
 const confirm = m => window.confirm(T(m)), prompt = (m, v) => window.prompt(T(m), v);
@@ -321,7 +323,7 @@ function ring(info, size = 270) {
   }
   const m = Math.min(cd, L);
   const [mx, my] = polar(cx, cy, r, ang(m) + 180 / L);
-  const sub = info.late ? `Period ${plural(info.late, 'day')} late`
+  const sub = info.late ? lateLine(info)
     : info.dueToday ? 'Period expected today'
     : info.anyDay ? 'Period due any day'
     : info.isPeriod ? (info.periodActual ? 'Period' : 'Period likely')
@@ -1189,7 +1191,7 @@ function viewAfter() {
 
 // ---------- flowing cycle hero (dark, liquid rings, glowing phase arc, today orb) ----------
 function ringSub(info) {
-  return info.late ? `Period ${plural(info.late, 'day')} late`
+  return info.late ? lateLine(info)
     : info.dueToday ? 'Period expected today'
     : info.anyDay ? 'Period due any day'
     : info.isPeriod || info.cd <= info.P ? `Period · day ${info.cd}`
@@ -2336,7 +2338,7 @@ function viewToday() {
     chips.push(`<span class="hchip">💊 Pill day ${info.pillDay} of 28</span>`);
     chips.push(`<span class="hchip">${icon('drop', 14)} ${info.isPeriod ? 'Pill-break bleed' : `Bleed in ${plural(info.daysToPeriod, 'day')}`}</span>`);
   } else {
-    if (info.late) chips.push(`<span class="hchip">${icon('drop', 14)} ${plural(info.late, 'day')} late</span>`);
+    if (info.late) chips.push(info.away ? `<span class="hchip notranslate" translate="no">${icon('drop', 14)} ${esc(T('Period on a break'))}</span>` : `<span class="hchip">${icon('drop', 14)} ${plural(info.late, 'day')} late</span>`);
     else if (info.isPeriod) chips.push(`<span class="hchip">${icon('drop', 14)} Period · day ${dayNo(info)}</span>`);
     else chips.push(`<span class="hchip">${icon('drop', 14)} Period in ${plural(info.daysToPeriod, 'day')}</span>`);
     if (!info.noOv) chips.push(`<span class="hchip">${icon('sun', 14)} ${info.isOvulation ? 'Ovulation today' : `Ovulation in ${plural(info.daysToOv, 'day')}`}</span>`);
@@ -2353,7 +2355,8 @@ function viewToday() {
       <button class="bn-x" data-action="dismissRem" data-id="${esc(x.id)}" aria-label="Dismiss">${icon('close', 14)}</button></div>`);
   // the important tips from today's check-in sit here too, warnings first (28 Nov 2026)
   alerts.unshift(...brainTips());
-  if (info.late && !hormonalBC(state.profile.bc)) alerts.unshift(`<button class="al2-r" data-action="lateSheet"><span class="al2-e emo" aria-hidden="true">🩸</span><span class="al2-t"><b>Period late?</b><small>${plural(info.late, 'day')} past ${M.stats.learning ? 'day 28' : `your usual ${info.L}`} · why, and what helps</small></span>${icon('chevR', 15)}</button>`);
+  if (info.away && !hormonalBC(state.profile.bc)) alerts.unshift(`<button class="al2-r notranslate" translate="no" data-action="lateSheet"><span class="al2-e emo" aria-hidden="true">🌙</span><span class="al2-t"><b>${esc(T('Your period is taking a break'))}</b><small>${esc(T(`Day ${info.cd} · what helps it return`))}</small></span>${icon('chevR', 15)}</button>`);
+  else if (info.late && !hormonalBC(state.profile.bc)) alerts.unshift(`<button class="al2-r" data-action="lateSheet"><span class="al2-e emo" aria-hidden="true">🩸</span><span class="al2-t"><b>Period late?</b><small>${plural(info.late, 'day')} past ${M.stats.learning ? 'day 28' : `your usual ${info.L}`} · why, and what helps</small></span>${icon('chevR', 15)}</button>`);
   if (onPill()) alerts.unshift(state.profile.pillStart && state.profile.pillKind !== 'cont'
     ? `<button class="al2-r" data-action="nav" data-to="pill"><span class="al2-e emo" aria-hidden="true">💊</span><span class="al2-t"><b>Your next bleed</b><small>In your pill break, around ${fmt(info.nextStart, { month: 'short', day: 'numeric' })}</small></span>${alWhen(info.daysToPeriod)}</button>`
     : state.profile.pillKind === 'cont' ? '' : `<button class="al2-r" data-action="pillSetup"><span class="al2-e emo" aria-hidden="true">💊</span><span class="al2-t"><b>Add your pill pack</b><small>So the app can show when your next bleed comes</small></span>${icon('chevR', 15)}</button>`);
@@ -2375,6 +2378,7 @@ function viewToday() {
       <button class="avatar ${state.profile.photo ? 'has-photo' : ''}" data-action="nav" data-to="profile" aria-label="Your profile">${avatarInner(state.profile)}</button></div>`;
   return `<div class="pad home">
     ${todayHub(info, energy, head)}
+    ${info.away && !hormonalBC(state.profile.bc) ? `<div class="pad np-away">${npCard()}</div>` : ''}
 
     ${letter ? letterCard(letter) : ''}
     ${conceiveCard(info)}
@@ -2553,8 +2557,8 @@ function calTop(inf, fStart, nextOv, short) {
   const fertileNow = inf.fertile && !inf.isPeriod, dOv = inf.daysToOv, ph = PHASES[inf.phase];
   // on her period the dial already shows the cycle day, so the big number says how many period days are likely left (from her usual length)
   const left = inf.isPeriod ? (inf.P || 5) - inf.cd : 0;
-  const big = inf.isPeriod ? (left > 0 ? [`${left}`, left === 1 ? 'period day to go' : 'period days to go'] : [`${inf.cd}`, left === 0 ? 'usually your last day' : 'day of your period']) : inf.anyDay ? [`${inf.cd}`, 'days so far, due any day'] : inf.late ? [`${inf.late}`, inf.late === 1 ? 'day late' : 'days late'] : inf.pillDay ? [`${inf.daysToPeriod}`, inf.daysToPeriod === 1 ? 'day to your pill-break bleed' : 'days to your pill-break bleed'] : [`${inf.daysToPeriod}`, inf.daysToPeriod === 1 ? 'day to your period' : 'days to your period'];
-  const sub = inf.isPeriod ? `Next one ${fmt(C.addDays(inf.cycleStart, inf.L), { weekday: 'short', month: 'short', day: 'numeric' })}` : inf.anyDay ? 'Still learning your cycle. Log the first day and it adjusts.': inf.late ? 'A late period is common. Stress and travel can shift it.' : `Expected ${fmt(inf.nextStart, { weekday: 'short', month: 'short', day: 'numeric' })}`;
+  const big = inf.isPeriod ? (left > 0 ? [`${left}`, left === 1 ? 'period day to go' : 'period days to go'] : [`${inf.cd}`, left === 0 ? 'usually your last day' : 'day of your period']) : inf.anyDay ? [`${inf.cd}`, 'days so far, due any day'] : inf.away ? [`${inf.cd}`, 'days since your last period started'] : inf.late ? [`${inf.late}`, inf.late === 1 ? 'day late' : 'days late'] : inf.pillDay ? [`${inf.daysToPeriod}`, inf.daysToPeriod === 1 ? 'day to your pill-break bleed' : 'days to your pill-break bleed'] : [`${inf.daysToPeriod}`, inf.daysToPeriod === 1 ? 'day to your period' : 'days to your period'];
+  const sub = inf.isPeriod ? `Next one ${fmt(C.addDays(inf.cycleStart, inf.L), { weekday: 'short', month: 'short', day: 'numeric' })}` : inf.anyDay ? 'Still learning your cycle. Log the first day and it adjusts.': inf.away ? 'Your period is taking a break. Log the day it comes and everything adjusts.' : inf.late ? 'A late period is common. Stress and travel can shift it.' : `Expected ${fmt(inf.nextStart, { weekday: 'short', month: 'short', day: 'numeric' })}`;
   const bub = (c, k, v, s) => `<div class="cb3" style="--c:${c}"><i></i><small>${k}</small><b>${v}</b><span>${s}</span></div>`;
   return `<section class="cal3">
     <div class="cal3-row"><div class="cal3-num"><span class="eyebrow">${inf.pillDay ? (inf.isPeriod ? 'Your bleed' : 'Next bleed') : inf.isPeriod ? 'Your period' : inf.late ? 'Your period' : 'Next period'}</span>
@@ -2631,9 +2635,9 @@ function viewCalendar() {
     }
     if (k === todayISO()) cls.push('today');
     if ((ui.calEdit && k === ui.calFix) || (ui.calStart && k === ui.calStart)) cls.push('fixme');
-    if (k === ui.calSelected && !ui.calEdit) cls.push('sel');
-    if (hadSex(lg) && !ui.calEdit && !ui.calStart) cls.push('sx'); // the whole day turns into a little flame with its number
-    if (ui.calEdit && d > today) cls.push('locked');
+    if (k === ui.calSelected && !ui.calEdit && !ui.calAdd) cls.push('sel');
+    if (hadSex(lg) && !ui.calEdit && !ui.calStart && !ui.calAdd) cls.push('sx'); // the whole day turns into a little flame with its number
+    if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
     cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : ''}><span>${n}</span>${lg && (lg.symptoms || lg.moods || lg.notes || lg.cn) ? '<i class="logdot"></i>' : ''}${events().some(e => e.date === k) ? '<i class="evdot"></i>' : ''}</button>`;
   }
   const sd = C.parseISO(ui.calSelected), si = C.dayInfo(sd, stats), slog = getLog(ui.calSelected);
@@ -2655,12 +2659,13 @@ function viewCalendar() {
     <div class="cal-head"><button class="icon-btn" data-action="calMove" data-d="-1" aria-label="Previous month">${icon('chevL', 20)}</button>
       <h2><button class="cal-title" data-action="calPick" translate="no">${calTitle(m)}${icon('chevD', 16)}</button>${thisMonth ? '' : '<button class="cal-today" data-action="calToday">Today</button>'}</h2>
       <button class="icon-btn" data-action="calMove" data-d="1" aria-label="Next month">${icon('chevR', 20)}</button></div>
-    <section class="card glass cal cal2 ${ui.calEdit || ui.calStart ? 'editing' : ''}">
+    <section class="card glass cal cal2 ${ui.calEdit || ui.calStart || ui.calAdd ? 'editing' : ''}">
       <div class="cal-w">${wdLetters().map(x => `<span>${x}</span>`).join('')}</div>
       ${ui.calPick ? `<div class="cal-pick"><div class="cp-y"><button class="icon-btn" data-action="calYear" data-d="-1" aria-label="Previous year">${icon('chevL', 18)}</button><b>${ui.calPick}</b><button class="icon-btn" data-action="calYear" data-d="1" aria-label="Next year">${icon('chevR', 18)}</button></div>
         <div class="cp-m">${Array.from({ length: 12 }, (_, i) => `<button class="${ui.calPick === m.getFullYear() && i === m.getMonth() ? 'on' : ''} ${ui.calPick === today.getFullYear() && i === today.getMonth() ? 'now' : ''}" data-action="calSetMonth" data-m="${i}">${fmt(new Date(2000, i, 1), { month: 'short' })}</button>`).join('')}</div></div>`
       : `<div class="cal-grid ${slide}">${cells}</div>`}
-      ${ui.calStart ? `<div class="cal-editbar"><span>Tap the day your period started. We set the rest for you.</span><button class="btn btn-light cal-done" data-action="calStartCancel">Cancel</button></div>`
+      ${ui.calAdd ? `<div class="cal-editbar"><span>Tap the day your period started. We fill in the rest.</span><button class="btn btn-light cal-done" data-action="calAddCancel">Cancel</button></div>`
+        : ui.calStart ? `<div class="cal-editbar"><span>Tap the day your period started. We set the rest for you.</span><button class="btn btn-light cal-done" data-action="calStartCancel">Cancel</button></div>`
         : ui.calEdit ? `<div class="cal-editbar"><span>Tap a day to add or remove bleeding</span><button class="btn btn-light cal-done" data-action="calEdit">Done</button></div>
           ${M.stats.periods.length ? `<button class="cal-movebtn" data-action="calMoveStart">${icon('calendar', 14)} Wrong start day? Move the whole period</button>` : ''}`
         : `<button class="cal-editbtn" data-action="calEdit">${icon('drop', 15)} Edit period days</button>
@@ -2768,7 +2773,8 @@ function calDayLine(sd, si, slog, selLine, isFuture) {
     title = title.replace(/ · expected$/, '').replace(/ · day \d+/, ''); title = `${exp ? `Expected ${title.toLowerCase()}` : title}${mode ? ` · ${mode}` : ''}`; }
   // her period was due today (or is late) and nothing is logged: one tap for "it started", one for "not started yet"
   const due = isToday && si && (si.dueToday || si.late || si.anyDay) && !PERIOD_FLOWS.includes(slog.flow) && !M.stats.pill && !M.stats.noPred;
-  const ny = due ? `<div class="cdl-ny ${slog.ny ? 'done' : ''}">${slog.ny
+  const ny = due && si.away ? `<div class="cdl-ny notranslate" translate="no"><button class="go" data-action="periodStart"><span aria-hidden="true">🩸</span> ${esc(T('It started today'))}</button><button data-action="lateForgot">${esc(T('I forgot to log it'))}</button></div>`
+    : due ? `<div class="cdl-ny ${slog.ny ? 'done' : ''}">${slog.ny
     ? `<button class="on" data-action="periodNotYet" aria-pressed="true">${icon('check', 14, 2.4)} Not started yet</button>`
     : `<button class="go" data-action="periodStart"><span aria-hidden="true">🩸</span> It started</button><button data-action="periodNotYet" aria-pressed="false">Not started yet</button><small>${si.late ? `Your period was expected ${plural(si.late, 'day')} ago.` : 'Your period was expected around today.'}</small>`}</div>` : '';
   return `<div class="cdl day-panel"><i style="background:${c}"></i><span><small>${fmt(sd, { weekday: 'short', month: 'short', day: 'numeric' })}${si && si.cd ? ` · Day <b class="dotnum">${si.cd}</b>` : ''}</small><b>${title}</b></span>
@@ -5180,6 +5186,7 @@ async function scheduleLateNative() {
     const due = C.addDays(last.start, s.avgCycle), first = s.learning ? 4 : 1, now = Date.now(), list = [];
     for (let i = 0; i < 21 && list.length < 6; i++) {
       const d = C.addDays(new Date(), i), n = C.diffDays(d, due);
+      if (n >= C.AWAY_AFTER) break; // from two weeks on the app speaks of a break, and stops reminding her that she is late
       if (n < first || (n - first) % 3) continue;
       const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 9, 15); if (at <= now) continue;
       const body = `Often it’s stress, travel or short sleep. Tap for what helps it come${ttc() ? ', when to test' : ''} and when to see a doctor.`;
@@ -5267,8 +5274,10 @@ function lateSheet() {
     ['🫚', 'Ginger or cinnamon tea', '1 to 2 cups a day, warming and gentle.'],
     ['🫧', 'Ten calm minutes', 'Slow breathing lowers cortisol, one of the most common reasons a period waits.'],
     ['🚶‍♀️', 'Move gently', 'Walks and stretching instead of hard training until it comes.']];
-  return `<div class="tyf lts"><span class="tyf-e"><span class="emo" aria-hidden="true">🩸</span></span><h2>Period late?</h2>
-    <p class="tyf-s">${M.stats.learning ? `Day ${info.cd} of your cycle` : `${plural(info.late, 'day')} later than your usual ${info.L} days`}</p>
+  const forgot = info.late >= 7 ? `<div class="tyf-c lts-forgot"><b>Did it come, and you forgot to log it?</b><p>Pick the day it started and your cycle is put right.</p><button class="btn btn-dark" data-action="lateForgot">Pick the day</button></div>` : '';
+  return `<div class="tyf lts"><span class="tyf-e"><span class="emo" aria-hidden="true">${info.away ? '🌙' : '🩸'}</span></span><h2>${info.away ? 'Your period is taking a break' : 'Period late?'}</h2>
+    <p class="tyf-s">${info.away ? `Day ${info.cd} since your last period started` : M.stats.learning ? `Day ${info.cd} of your cycle` : `${plural(info.late, 'day')} later than your usual ${info.L} days`}</p>
+    ${forgot}
     ${preg ? `<div class="tyf-c"><b>Could you be pregnant?</b><p>A test from a pharmacy is reliable from the first day your period is late. Morning pee gives the clearest result.</p></div>` : ''}
     <h5>Why it can be late</h5>
     ${picked.length ? `<p class="lts-mine">${picked.length > 1 ? 'You logged both this cycle. They are the most likely reasons.' : 'You logged this one this cycle. It is the most likely reason.'}</p>` : ''}
@@ -5285,7 +5294,8 @@ function dueReminders() {
   const r = rem(), info = M.info, today = todayISO(), out = [];
   if (r.sleep && sleepLateN() >= 2) out.push({ id: 'sleep-late', icon: 'moon', title: 'Late nights lately', body: `After midnight ${sleepLateN()} of your last 3 nights. A gentle way back, step by step.`, act: 'sleepFix' });
   if (r.period) {
-    if (info.late) out.push({ id: 'late', icon: 'drop', title: `Period ${plural(info.late, 'day')} late`, body: postpartum() ? `After a birth${state.profile.bf ? ' and while breastfeeding' : ''}, late or paused periods are common. Log your period when it arrives${ttc() ? ', and take a test if you might be pregnant' : ''}.` : `Stress, travel and sleep can shift your cycle. Log your period when it arrives${ttc() ? ', and take a test if you might be pregnant' : ''}.` });
+    if (info.away) out.push({ id: 'away', icon: 'moon', title: 'Your period is taking a break', body: 'Your guide has what helps it return. Log your period the day it comes and everything adjusts.', to: 'comeback' });
+    else if (info.late) out.push({ id: 'late', icon: 'drop', title: `Period ${plural(info.late, 'day')} late`, body: postpartum() ? `After a birth${state.profile.bf ? ' and while breastfeeding' : ''}, late or paused periods are common. Log your period when it arrives${ttc() ? ', and take a test if you might be pregnant' : ''}.` : `Stress, travel and sleep can shift your cycle. Log your period when it arrives${ttc() ? ', and take a test if you might be pregnant' : ''}.` });
     else if (info.dueToday) out.push({ id: 'due', icon: 'drop', title: 'Period expected today', body: 'Keep warm, have supplies ready and plan a softer day.' });
     else if (!info.isPeriod && info.daysToPeriod <= r.periodDays) out.push({ id: 'period', icon: 'drop', title: `Period in ${plural(info.daysToPeriod, 'day')}`, body: 'Pack supplies, stock up on iron-rich food and ginger tea, and keep your calendar light.' });
   }
@@ -7356,7 +7366,7 @@ function stageHero(info, energy, o = {}) {
   const cap = (ic, v, pct, k, to) => `<${nav ? 'button' : 'div'} class="cap" ${nav ? `data-action="nav" data-to="${to}"` : ''}><span class="cap-pill"><svg class="cap-o" viewBox="0 0 120 52" preserveAspectRatio="none" aria-hidden="true"><rect class="cap-t" x="1.5" y="1.5" width="117" height="49" rx="24.5"/><rect class="cap-p" x="1.5" y="1.5" width="117" height="49" rx="24.5" pathLength="100" stroke-dasharray="${Math.max(2, Math.round(pct))} 100"/></svg><img class="cap-ic ci-${ic}" src="images/cap/${ic}.webp" alt="" aria-hidden="true" decoding="async"><b class="${/\d/.test(v) ? '' : 'word'}">${v}</b></span><small>${k}</small></${nav ? 'button' : 'div'}>`;
   const nextP = Math.max(0, info.daysToPeriod);
   const perCap = cap('drop', nextP === 0 ? 'Today' : `${nextP}d`, nextP === 0 ? 100 : (1 - nextP / L) * 100, info.pillDay ? 'Next bleed' : 'Next period', 'calendar');
-  const perCapX = info.noPred ? cap('drop', 'Pill', 0, 'No bleed due', nav ? 'pill' : 'calendar') : perCap;
+  const perCapX = info.noPred ? cap('drop', 'Pill', 0, 'No bleed due', nav ? 'pill' : 'calendar') : info.away ? cap('drop', 'Paused', 0, 'Period', nav ? 'comeback' : 'calendar') : perCap;
   const lw = nav && lossCare() ? lossDays() : null; // in recovery after a loss: her week of healing instead of fertile yes/no
   const fertCap = lw != null ? cap('heart', `${Math.floor(lw / 7) + 1}w`, Math.min(100, lw / 42 * 100), 'Healing', 'loss') : cap('heart', info.fertile ? 'Yes' : 'No', info.fertile ? 100 : 0, 'Fertile', 'guide');
   return `<div class="opal">
@@ -13037,6 +13047,11 @@ const actions = {
   calSetMonth: d => { const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(); ui.calSlide = (ui.calPick - m.getFullYear()) * 12 + (+d.m - m.getMonth()) > 0 ? 1 : -1; ui.calMonth = C.iso(new Date(ui.calPick, +d.m, 1)); ui.calPick = null; calRefresh(['.cal-head', '.cal']); },
   calToday: () => { const t = new Date(); ui.calSlide = ui.calMonth && C.parseISO(ui.calMonth) > t ? -1 : 1; ui.calMonth = null; ui.calPick = null; ui.calSelected = todayISO(); calRefresh(['.cal-head', '.cal', '.day-panel']); },
   calSelect: (d, el) => {
+    if (ui.calAdd) { // a period she forgot to log: one tap on its first day, the usual number of days is filled in
+      if (C.parseISO(d.date) > M.today) return toast('Pick a day up to today');
+      addPeriod(d.date); ui.calAdd = false; ui.calSelected = d.date; buzz('done');
+      toast('Period added · predictions updated'); return calRefresh(null, true);
+    }
     if (ui.calStart) {
       if (C.parseISO(d.date) > M.today) return toast('Pick a day up to today');
       movePeriod(ui.calStart, d.date); ui.calStart = null; ui.calSelected = d.date;
@@ -13527,6 +13542,11 @@ const actions = {
   flagEdit: d => { ui.calSelected = d.date; const x = C.parseISO(d.date); ui.calMonth = C.iso(new Date(x.getFullYear(), x.getMonth(), 1)); ui.calEdit = false; ui.calStart = d.date; go('calendar');
     setTimeout(() => { const c = document.querySelector('.cal2'); if (c) c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }, 120); },
   calStartCancel: () => { ui.calStart = null; render(); },
+  calAddCancel: () => { ui.calAdd = false; render(); },
+  // "I forgot to log it": the calendar opens on the month her period was expected, ready for one tap on the day it started
+  lateForgot: () => { wsClose(true); const s = M.stats, last = s.periods[s.periods.length - 1], due = last ? C.addDays(last.start, s.avgCycle) : M.today, m = due > M.today ? M.today : due;
+    ui.calEdit = false; ui.calStart = null; ui.calAdd = true; ui.calPick = null; ui.calMonth = C.iso(new Date(m.getFullYear(), m.getMonth(), 1));
+    route().name === 'calendar' ? calRefresh(null) : go('calendar'); },
   lemonStart: () => { state.lemon = { start: todayISO(), done: {} }; save(); toast('Your 28 days begin'); render(); },
   lemonTick: () => { const L = state.lemon; if (!L) return; L.done = L.done || {}; const k = todayISO(); L.done[k] ? delete L.done[k] : (L.done[k] = 1); save(); render(); },
   focusTick: d => { const k = todayISO(), f = state.focusDone = state.focusDone || {}; const a = f[k] = f[k] || []; const i = +d.i; a.includes(i) ? a.splice(a.indexOf(i), 1) : a.push(i); for (const x in f) if (x !== k) delete f[x]; save(); render(); },
@@ -13825,6 +13845,15 @@ document.addEventListener('input', e => {
 function nextFrame(f) { let done = false; const go = () => { if (!done) { done = true; f(); } }; requestAnimationFrame(() => setTimeout(go, 0)); setTimeout(go, 80); }
 // Update only the parts of the calendar that changed, so taps feel instant (no full-page repaint under the glass bars).
 // parts: which blocks to swap; data = logs changed, so the cycle model must be rebuilt first.
+// a period she forgot to log, from its first day: her usual number of days up to today (days she already marked stay as they are),
+// and the "not started yet" marks after that day no longer apply
+function addPeriod(k) {
+  const s = C.parseISO(k), P = M.stats.avgPeriod || state.profile.periodLength || 5;
+  for (let i = 0; i < P; i++) { const d = C.addDays(s, i); if (d > M.today) break; const key = C.iso(d), cur = getLog(key);
+    if (!PERIOD_FLOWS.includes(cur.flow)) { const c = { ...cur, flow: i < 2 ? 'medium' : 'light' }; delete c.ny; state.logs[key] = c; } }
+  for (const key of Object.keys(state.logs)) { const l = state.logs[key]; if (key <= k || !l.ny) continue; const c = { ...l }; delete c.ny; if (c.flow === 'none') delete c.flow; if (Object.keys(c).length) state.logs[key] = c; else delete state.logs[key]; }
+  save();
+}
 function calRefresh(parts, data) {
   const v = document.getElementById('view');
   if (!v || route().name !== 'calendar') return render();
@@ -14240,7 +14269,7 @@ function widgetSync() {
     for (let i = 0; i < 14; i++) {
       const d = C.addDays(t0, i), x = C.dayInfo(d, M.stats); if (!x || !x.phase) continue;
       const w = dayWindow(x), cp = COMPASS[w] || COMPASS.rising, tea = TEA_DAY[w] || TEA_DAY.rising;
-      const sub = x.isPeriod ? `On your period · day ${x.cd}` : x.late ? `Period ${plural(x.late, 'day')} late` : x.dueToday || x.anyDay ? 'Period due any day' : x.noPred ? PHASES[x.phase].name : x.daysToPeriod === 1 ? 'Period tomorrow' : `Period in ${x.daysToPeriod} days`;
+      const sub = x.isPeriod ? `On your period · day ${x.cd}` : x.late ? lateLine(x) : x.dueToday || x.anyDay ? 'Period due any day' : x.noPred ? PHASES[x.phase].name : x.daysToPeriod === 1 ? 'Period tomorrow' : `Period in ${x.daysToPeriod} days`;
       days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(cp.mode), say: T((COMPASS_SHORT[w] || [])[0] || ''), move: T((COMPASS_SHORT[w] || [])[2] || ''), ease: T((COMPASS_SHORT[w] || [])[1] || ''), moveT: T('Move'), easeT: T('Go easy on'), tip: T(dietProse(cp.body)), work: T(cp.work),
         tea: `${tea[0]} ${T(tea[1])}`, teaN: T(tea[1]), cup: teaCup(tea[1])[1], teaWhy: T(tea[2]), sub: T(sub), day: T('Day'), dl: T(`Day ${x.cd}`), today: T('Today') });
     }
@@ -14248,7 +14277,7 @@ function widgetSync() {
     const l = state.logs[todayISO()] || {}, en = l.energy ? ['Drained', 'Low energy', 'Okay energy', 'Good energy', 'Radiant'][l.energy - 1] : '';
     const feel = [...(l.moods || []).slice(0, 2), en].filter(Boolean).map(T).join(' · ');
     const al = [];
-    if (M.info?.late) al.push(`🩸 ${T(`Period ${plural(M.info.late, 'day')} late`)}`);
+    if (M.info?.late) al.push(`${M.info.away ? '🌙' : '🩸'} ${T(lateLine(M.info))}`);
     dueReminders().filter(x => !/^(phase-|rh-|letter-|late$)/.test(x.id)).slice(0, 2).forEach(x => al.push(`${({ drop: '🩸', moon: '🌙', sun: '☀️', leaf: '🌿', heart: '💗', cup: '🍵', pill: '💊' })[x.icon] || '🔔'} ${T(x.title)}`));
     const now = { d: C.iso(t0), feel, ask: T('How do you feel today?'), check: T('Tap to check in'), feelT: T('How you feel'), teaT: T('Your tea today'), alerts: al.slice(0, 2), headsT: T('Heads-up') };
     const json = JSON.stringify({ days, now, empty: T('Open Underskin to see your day') });
@@ -14746,7 +14775,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.q
 document.addEventListener('pointermove', e => { const t = e.target.closest?.('.tk3'); if (!t || t.classList.contains('tkp')) return; const r = t.getBoundingClientRect();
   t.style.setProperty('--px', (((e.clientX - r.left) / r.width - .5) * 14).toFixed(2)); t.style.setProperty('--py', (((e.clientY - r.top) / r.height - .5) * -12).toFixed(2)); });
 document.addEventListener('pointerout', e => { const t = e.target.closest?.('.tk3'); if (t && !t.contains(e.relatedTarget)) { t.style.setProperty('--px', 0); t.style.setProperty('--py', 0); } });
-window.addEventListener('hashchange', () => { wsClose(true); if (route().name !== 'log') { ui.logDate = null; ui.logCopyFor = null; } if (route().name !== 'calendar') ui.calEdit = false; render(); });
+window.addEventListener('hashchange', () => { wsClose(true); if (route().name !== 'log') { ui.logDate = null; ui.logCopyFor = null; } if (route().name !== 'calendar') { ui.calEdit = false; ui.calAdd = false; } render(); });
 setInterval(() => { const sb = document.querySelector('.statusbar span'); if (sb) sb.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, ''); }, 30000);
 performance.mark('uts-boot'); await I18N.ready(); performance.mark('uts-i18n'); I18N.watch(document.body);
 render(); performance.mark('uts-render');
