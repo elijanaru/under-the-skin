@@ -3,7 +3,6 @@ import Capacitor
 import StoreKit
 import WidgetKit
 import HealthKit
-import LocalAuthentication
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -25,36 +24,6 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
         SceneDelegateProxy.shared.scene(scene, continue: userActivity)
     }
-
-    // Lock with Face ID (2 Dec 2026): while the lock is on, the opening picture covers the app whenever it is not in
-    // front, so the app switcher never shows her cycle. It lifts as soon as the app is active again; the page itself
-    // stays behind its own cover until Face ID says yes (js/app.js, lockAsk).
-    private var privacyCover: UIView?
-    func sceneWillResignActive(_ scene: UIScene) {
-        guard UserDefaults.standard.bool(forKey: UTSLockPlugin.key), privacyCover == nil, let window = window else { return }
-        let cover = UIStoryboard(name: "LaunchScreen", bundle: nil).instantiateInitialViewController()?.view ?? UIView()
-        if cover.backgroundColor == nil { cover.backgroundColor = UIColor(red: 0.663, green: 0.502, blue: 0.604, alpha: 1) }
-        cover.frame = window.bounds
-        cover.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-        window.addSubview(cover)
-        privacyCover = cover
-    }
-    // when the app left the screen, on the iPhone's own running clock: it keeps counting while the phone sleeps and
-    // doesn't move when someone changes the date, so "back within a minute" can't be faked
-    // The length of each absence is worked out right when the app comes back, and the longest one is kept until the
-    // page has read it (or she has passed Face ID), so opening and closing the app quickly can't shorten a long absence.
-    func sceneDidEnterBackground(_ scene: UIScene) { UTSLockPlugin.leftAt = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW) }
-    func sceneWillEnterForeground(_ scene: UIScene) {
-        let now = clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW), left = UTSLockPlugin.leftAt
-        UTSLockPlugin.leftAt = 0
-        if left > 0, now >= left { UTSLockPlugin.awayMs = max(UTSLockPlugin.awayMs, Double(now - left) / 1_000_000) }
-    }
-    func sceneDidBecomeActive(_ scene: UIScene) {
-        guard let cover = privacyCover else { return }
-        privacyCover = nil
-        // a short beat first, so the page has drawn its own cover before this one lifts
-        UIView.animate(withDuration: 0.18, delay: 0.25, options: [], animations: { cover.alpha = 0 }, completion: { _ in cover.removeFromSuperview() })
-    }
 }
 
 // The page never rubber-bands past its top or bottom edge, so the background behind the app never shows.
@@ -75,7 +44,6 @@ class UTSBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(UTSStorePlugin())
         bridge?.registerPluginInstance(UTSWidgetPlugin())
         bridge?.registerPluginInstance(UTSHealthPlugin())
-        bridge?.registerPluginInstance(UTSLockPlugin())
         bridge?.registerPluginInstance(UTSPowerPlugin())
         #if SCREEN_TIME
         bridge?.registerPluginInstance(UTSBlockPlugin())
@@ -278,66 +246,6 @@ public class UTSHealthPlugin: CAPPlugin, CAPBridgedPlugin {
             }
             self?.store.execute(q)
         }
-    }
-}
-
-// Lock with Face ID (2 Dec 2026): the iPhone checks that it is her (Face ID or Touch ID, with the iPhone's own code as
-// the fallback so she is never locked out) and only tells the app yes or no. Nothing about her face or code reaches the
-// app. "set" remembers whether the lock is on, for the cover in the app switcher (SceneDelegate above).
-@objc(UTSLockPlugin)
-public class UTSLockPlugin: CAPPlugin, CAPBridgedPlugin {
-    public let identifier = "UTSLockPlugin"
-    public let jsName = "UTSLock"
-    public let pluginMethods: [CAPPluginMethod] = [
-        CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "unlock", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "away", returnType: CAPPluginReturnPromise),
-    ]
-    static let key = "uts.lock"
-    static var leftAt: UInt64 = 0
-    static var awayMs: Double = -1
-
-    // how long the app was off the screen, in milliseconds (the longest absence since the page last asked); -1 when
-    // that is not known, and then the page asks for Face ID. Read once.
-    @objc func away(_ call: CAPPluginCall) {
-        DispatchQueue.main.async {
-            let ms = UTSLockPlugin.awayMs
-            UTSLockPlugin.awayMs = -1
-            call.resolve(["ms": ms])
-        }
-    }
-
-    @objc func available(_ call: CAPPluginCall) {
-        let ctx = LAContext()
-        guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { call.resolve(["kind": "none"]); return }
-        var kind = "code"
-        if ctx.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil) {
-            if ctx.biometryType == .faceID { kind = "face" } else if ctx.biometryType == .touchID { kind = "touch" }
-        }
-        call.resolve(["kind": kind])
-    }
-
-    @objc func unlock(_ call: CAPPluginCall) {
-        let ctx = LAContext()
-        var err: NSError?
-        guard ctx.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) else {
-            // no passcode on this iPhone at all: there is nothing to check her against
-            call.resolve(["ok": false, "none": err?.code == LAError.passcodeNotSet.rawValue])
-            return
-        }
-        let reason = call.getString("reason") ?? "Open Underskin"
-        ctx.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { ok, _ in
-            DispatchQueue.main.async {
-                if ok { UTSLockPlugin.leftAt = 0; UTSLockPlugin.awayMs = -1 }
-                call.resolve(["ok": ok])
-            }
-        }
-    }
-
-    @objc func set(_ call: CAPPluginCall) {
-        UserDefaults.standard.set(call.getBool("on") ?? false, forKey: UTSLockPlugin.key)
-        call.resolve()
     }
 }
 

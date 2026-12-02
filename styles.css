@@ -18813,18 +18813,6 @@ html .pc:active .pc-go { transform: translateY(3px) rotate(0deg) scale(.98); }
 /* ---------- Low Power Mode (2 Dec 2026): the background rests, like with Reduce Motion ---------- */
 .lowpower .bgx i { animation: none !important; }
 
-/* ---------- Lock with Face ID (2 Dec 2026): the cover while Underskin is locked ---------- */
-#lock { position: fixed; inset: 0; z-index: 9990; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px 32px calc(24px + env(safe-area-inset-bottom));
-  background: #f0cfc2 url(images/bg/mist.webp) center / 100% 100% no-repeat; color: #304023; text-align: center; transition: opacity .24s ease; }
-#lock.out { opacity: 0; pointer-events: none; }
-#lock img { width: 172px; height: auto; margin-bottom: 14px; filter: drop-shadow(0 6px 22px rgba(255,255,255,.7)); }
-#lock b { font: 300 26px/1.15 var(--font); letter-spacing: -.01em; color: #fff; text-shadow: 0 1px 3px rgba(48,64,35,.35), 0 2px 16px rgba(48,64,35,.35); }
-#lock p { margin: 0; font: 300 15px/1.4 var(--font); color: #304023; }
-#lock .lk-go { margin-top: 22px; display: inline-flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 26px; border: 0; border-radius: 99px; background: #fff; color: #304023; font: 400 15.5px var(--font);
-  box-shadow: 0 8px 26px rgba(48,64,35,.16), inset 0 0 0 1px rgba(48,64,35,.06); transition: transform .16s ease; }
-#lock .lk-go:active { transform: scale(.96); }
-@media (prefers-reduced-motion: reduce) { #lock { transition: none; } #lock .lk-go:active { transform: none; } }
-
 /* ---------- every button gives a little under her finger (2 Dec 2026) ----------
    The ones that had no press feedback yet (tab bar, round top buttons, chips, log choices, tabs, list rows). `scale` is
    its own property, so it never fights a transform a button already has. */

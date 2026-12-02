@@ -2,8 +2,6 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<key>NSFaceIDUsageDescription</key>
-	<string>Lock Underskin with Face ID, so your cycle and health notes stay private. Your face never reaches the app.</string>
 	<key>NSHealthShareUsageDescription</key>
 	<string>Underskin reads your period days from Apple Health, so it knows your cycle from day one. It never writes to Health.</string>
 	<key>NSHealthUpdateUsageDescription</key>

@@ -11404,7 +11404,6 @@ function viewProfile() {
       ${(state.partners || []).map(x => `<div class="list-btn">${ptAvatar(x, 'sm')}<span style="flex:1">${esc(x.n)}<small class="muted" style="display:block;font-size:12px">On your dashboard</small></span><button class="link muted-l" data-action="removePartner" data-id="${esc(x.id)}">Remove</button></div>`).join('')}</section>`;
   else if (tab === 'data') body = `${A.configured() || A.currentUser() ? accountCard() : ''}
     ${sectionTitle('Your data')}
-    ${lockCard()}
     <section class="card glass">
       <button class="list-btn" data-action="export"><span class="pf-ic">${icon('download', 16)}</span><span class="pf-lt">Export my data<small>A JSON file of everything you logged</small></span></button>
       ${A.currentUser() ? '' : `<button class="list-btn" data-action="demo"><span class="pf-ic">${icon('spark', 16)}</span><span class="pf-lt">Load sample cycles<small>See the app with example data</small></span></button>`}
@@ -13740,7 +13739,7 @@ document.addEventListener('touchend', e => {
 let backSwipe = null, backClear = null, backTimer = 0;
 const backBtn = () => document.querySelector('#app [data-action="back"], #app [data-action="pvBack"]');
 function backSwipeOk(t) {
-  if (!backBtn() || document.querySelector('.ws, #overlay.show, .sig-pop, .arrive, .bzx, .love-sheet, .tm-wrap, #splash, #lock')) return false;
+  if (!backBtn() || document.querySelector('.ws, #overlay.show, .sig-pop, .arrive, .bzx, .love-sheet, .tm-wrap, #splash')) return false;
   for (let n = t instanceof Element ? t : t?.parentElement; n && n !== document.body; n = n.parentElement) {
     if (n.matches('input, textarea, select, canvas, .pdk, .cal, [data-nodrag]')) return false;
     const cs = getComputedStyle(n); if (cs.touchAction === 'pan-y' || cs.touchAction === 'none') return false;
@@ -13880,8 +13879,8 @@ function dayRoll() {
   const last = dayPending(info); if (!last) return mark();
   if (dayRoll.busy) return; dayRoll.busy = true;
   const wait = () => {
-    // not while the opening picture, the lock or another page is in front of the number
-    if (document.getElementById('splash') || document.getElementById('lock') || document.querySelector('.arrive') || document.visibilityState !== 'visible') return setTimeout(wait, 150);
+    // not while the opening picture or another page is in front of the number
+    if (document.getElementById('splash') || document.querySelector('.arrive') || document.visibilityState !== 'visible') return setTimeout(wait, 150);
     setTimeout(async () => {
       if (route().name !== 'today' || !document.querySelector('.stage-day .sdy-n')) { dayRoll.busy = false; return; } // she left Today first: it rolls when she is back
       if (M?.info?.cd !== info.cd || !dayPending(info)) { dayRoll.busy = false; return dayRoll(); } // the day changed while it waited (midnight): start over with today's numbers
@@ -13972,80 +13971,6 @@ function widgetSync() {
     if (json === widgetSync.last) return;
     widgetSync.last = json; UTSW.set({ json }).catch(() => {});
   } catch {}
-}
-// ---------- Lock with Face ID (2 Dec 2026) ----------
-// A switch in Profile → Data, off until she turns it on. With it on, Underskin opens only after Face ID (or Touch ID; the
-// iPhone's own code is the fallback, so she can never be locked out), and asks again when she comes back after more than
-// a minute away. The switch lives on this phone only (uts.lock), never in her account: each phone decides for itself.
-// The iPhone does the checking; the app never sees her face or her code, only yes or no. While the app is not in front,
-// a cover hides it (drawn natively too, see UTSLockPlugin, so the app switcher shows no cycle data).
-const UTSL = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.UTSLock || (CAP.registerPlugin ? CAP.registerPlugin('UTSLock') : null)) : null;
-const lock = { on: !!UTSL && lsGet('uts.lock') === '1', kind: ['face', 'touch', 'code'].find(k => k === lsGet('uts.lockKind')) || 'face', shut: false, busy: false, gen: 0 };
-const LOCK_AWAY = 60 * 1000;
-const lockName = () => ({ face: 'Face ID', touch: 'Touch ID' }[lock.kind] || 'your passcode');
-function lockCover() {
-  // nothing behind the cover can be reached or read out (aria-hidden as well: iPhones before iOS 15.5 don't know inert)
-  const st = document.querySelector('.stage'); if (st) { st.inert = true; st.setAttribute('aria-hidden', 'true'); }
-  let el = document.getElementById('lock'); if (el) { el.classList.remove('out'); return el; }
-  el = document.createElement('div'); el.id = 'lock'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Underskin is locked');
-  el.innerHTML = `<img src="images/bg/lotus.webp" alt="" width="172" height="112"><b>Underskin is locked</b><p>Unlock to see your cycle.</p><button class="lk-go" data-action="lockOpen">${icon('lock', 16)} Unlock</button>`;
-  document.body.appendChild(el);
-  return el;
-}
-function lockLift() {
-  lock.shut = false; const el = document.getElementById('lock'), st = document.querySelector('.stage'); if (st) { st.inert = false; st.removeAttribute('aria-hidden'); } if (!el) return;
-  el.classList.add('out'); setTimeout(() => { if (el.classList.contains('out')) el.remove(); }, 260);
-}
-// the lock can't work on an iPhone without a passcode: it switches itself off instead of pretending
-function lockOff() { lock.on = false; try { localStorage.removeItem('uts.lock'); } catch {} UTSL.set({ on: false }).catch(() => {}); lockLift(); }
-async function lockAsk() {
-  if (!lock.on || lock.busy) return;
-  lock.busy = true; lock.shut = true; lockCover();
-  const gen = lock.gen; // a yes only counts for this visit: if the app left the screen meanwhile, she is asked again
-  try {
-    await I18N.ready(); I18N.tr(document.getElementById('lock')); // at a cold start the cover is drawn before the language is loaded
-    const r = await UTSL.unlock({ reason: I18N.T('Open Underskin') });
-    if (r?.none) lockOff();
-    else if (r?.ok && gen === lock.gen && document.visibilityState === 'visible') lockLift();
-  } catch {}
-  lock.busy = false;
-  // she left and came back while the question was up: ask again by itself, so she isn't left on the cover
-  if (lock.on && lock.shut && gen !== lock.gen && document.visibilityState === 'visible') lockAsk();
-}
-async function lockToggle() {
-  if (!UTSL || lock.busy) return;
-  lock.busy = true;
-  try {
-    // she proves it is her before the lock changes, in both directions
-    const r = await UTSL.unlock({ reason: I18N.T(lock.on ? 'Turn off the lock' : 'Turn on the lock') });
-    if (r?.none) { if (lock.on) lockOff(); toast('Set a passcode on your iPhone first'); }
-    else if (r?.ok) {
-      lock.on = !lock.on; try { if (lock.on) localStorage.setItem('uts.lock', '1'); else localStorage.removeItem('uts.lock'); } catch {}
-      UTSL.set({ on: lock.on }).catch(() => {}); lock.shut = false; if (!lock.on) lockLift(); buzz('done'); toast(lock.on ? 'The lock is on' : 'The lock is off');
-    }
-  } catch {}
-  lock.busy = false; render();
-}
-function lockCard() {
-  if (!UTSL) return '';
-  return `<section class="card glass"><div class="stepper-row"><span class="pf-ic">${icon('lock', 16)}</span><span>Lock with ${lockName()}<small>Asks before Underskin opens and hides it in the app switcher. Your widget and reminders still show.</small></span><button class="toggle ${lock.on ? 'on' : ''}" data-action="lockToggle" role="switch" aria-checked="${lock.on}" aria-label="Lock with ${lockName()}"><i></i></button></div></section>`;
-}
-actions.lockToggle = lockToggle; actions.lockOpen = lockAsk;
-if (UTSL) {
-  if (lock.on) lockAsk(); // before the first page is drawn, so nothing shows until she is in
-  UTSL.set({ on: lock.on }).catch(() => {});
-  UTSL.available().then(r => { if (['face', 'touch', 'code'].includes(r?.kind) && r.kind !== lock.kind) { lock.kind = r.kind; try { localStorage.setItem('uts.lockKind', r.kind); } catch {} } }).catch(() => {});
-  document.addEventListener('visibilitychange', () => {
-    if (!lock.on) return;
-    if (document.visibilityState === 'hidden') { lock.gen++; return void lockCover(); }
-    if (lock.shut) return void lockAsk();
-    // How long she was away comes from the iPhone's own running clock (UTSLock.away), which changing the date in
-    // Settings can't move. Anything but a clear "under a minute" asks for Face ID again.
-    UTSL.away().then(r => Number.isFinite(r?.ms) && r.ms >= 0 && r.ms <= LOCK_AWAY, () => false).then(quick => {
-      if (quick && !lock.shut) return document.visibilityState === 'visible' ? lockLift() : undefined;
-      lock.shut = true; if (document.visibilityState === 'visible') lockAsk();
-    });
-  });
 }
 // ---------- Low Power Mode (2 Dec 2026) ----------
 // With the iPhone's Low Power Mode on, the moving pictures rest (the pearl body, the 3D models, the looping glows), the
