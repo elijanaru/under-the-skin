@@ -9,8 +9,9 @@ private let groupID = "group.com.elijanaru.undertheskin"
 
 struct UDay: Codable {
     let d: String, n: Int, L: Int, ph: String, phn: String, mode: String, tip: String, sub: String, day: String, dl: String, today: String
+    var focT: String? = nil, teaS: String? = nil
     var say: String? = nil, work: String? = nil, teaN: String? = nil, cup: String? = nil, move: String? = nil, ease: String? = nil, moveT: String? = nil, easeT: String? = nil, tea: String? = nil, teaWhy: String? = nil
-    static let sample = UDay(d: "", n: 12, L: 28, ph: "follicular", phn: "Follicular", mode: "Build", tip: "Train more, try something new.", sub: "Period in 16 days", day: "Day", dl: "Day 12", today: "Today", say: "Start new things", work: "Start new projects, brainstorm, learn, say yes to plans.", teaN: "Green tea", cup: "greentea", tea: "🍵 Green tea", teaWhy: "Calm energy and antioxidants as estrogen rises.")
+    static let sample = UDay(d: "", n: 12, L: 28, ph: "follicular", phn: "Follicular", mode: "Build", tip: "Train more, try something new.", sub: "Period in 16 days", day: "Day", dl: "Day 12", today: "Today", focT: "Focus", teaS: "Tea", say: "Start new things", work: "Start new projects, brainstorm, learn, say yes to plans.", teaN: "Green tea", cup: "greentea", move: "Try something new", ease: "Overbooking", moveT: "Move", easeT: "Go easy on", tea: "🍵 Green tea", teaWhy: "Calm energy and antioxidants as estrogen rises.")
 }
 struct UNow: Codable {
     static let sample = UNow(d: "", feel: "Calm · Good energy", ask: "How do you feel today?", check: "Tap to check in", feelT: "How you feel", teaT: "Your tea today", alerts: ["🌙 Late nights lately"], headsT: "Heads-up")
@@ -114,7 +115,7 @@ private struct TeaCup: View {
 private func hasCup(_ d: UDay) -> Bool { if let c = d.cup { return UIImage(named: "cup-\(c)") != nil } else { return false } }
 private struct Eyebrow: View {
     let t: String
-    var body: some View { Text(t.uppercased()).font(rounded(9.5, .medium)).tracking(1.5).foregroundColor(ink.opacity(0.55)).lineLimit(1) }
+    var body: some View { Text(t.uppercased()).font(rounded(9.5, .medium)).tracking(1.5).foregroundColor(ink.opacity(0.55)).lineLimit(1).minimumScaleFactor(0.6).layoutPriority(1) } // long labels (Spanish) shrink a little to fit the width, never cut; the text under them gives way first
 }
 
 // Pixel numbers (1 Dec 2026, her ask): the day count is drawn as a dot matrix, like the pixel numbers in the app.
@@ -229,30 +230,56 @@ private struct SmallView: View {
     }
 }
 
-// medium: the arch with the lotus and day on the left, today in the middle with the two facts, her tea on the right
+// medium (3 Dec 2026, her ask: "the arch in the middle, and left and right the info I need"): her arch with the lotus, the
+// day and her phase in the middle; on the left what today is for (her mode, what to focus on, how to move); on the right
+// what to go easy on, her tea, and when her period comes.
+private struct Fact: View {
+    let label: String
+    let value: String
+    var size: CGFloat = 12.5
+    var tint: Color = ink
+    var body: some View {
+        VStack(alignment: .leading, spacing: 1) {
+            Eyebrow(t: label)
+            Text(value).font(rounded(size, .semibold)).foregroundColor(tint).lineLimit(2).minimumScaleFactor(0.72).multilineTextAlignment(.leading)
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
 private struct MediumView: View {
     let d: UDay
     var body: some View {
-        HStack(alignment: .center, spacing: 0) {
+        HStack(alignment: .top, spacing: 0) {
+            VStack(alignment: .leading, spacing: 6) {
+                Fact(label: d.today, value: d.mode, size: 16, tint: accent(d.ph))
+                Fact(label: d.focT ?? "Focus", value: d.say ?? d.tip)
+                if let m = d.move, !m.isEmpty { Fact(label: d.moveT ?? "Move", value: m) }
+            }.padding(.leading, 15).padding(.trailing, 4).padding(.top, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             ZStack(alignment: .top) {
-                ArchFrame(flat: 0.9).padding(.leading, 4).padding(.top, 5)
-                VStack(spacing: 0) { LotusOnPond(w: 80).padding(.top, 38); DayNumber(d: d, dot: 3.1).padding(.top, 5); Spacer(minLength: 0) }.padding(.leading, 4)
-            }.frame(width: 128)
-            VStack(alignment: .leading, spacing: 3) {
-                Eyebrow(t: d.today)
-                Text(d.say ?? d.sub).font(rounded(16, .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.7)
-                Text(d.tip).font(rounded(11.5)).foregroundColor(ink.opacity(0.8)).lineLimit(2).minimumScaleFactor(0.85)
-                Spacer(minLength: 3)
-                FactRows(d: d)
-            }.padding(.vertical, 13).padding(.leading, 11).frame(maxWidth: .infinity, alignment: .leading)
-            if hasCup(d) {
-                // her tea, with its name under the cup (28 Nov 2026, her ask)
-                VStack(spacing: 4) {
-                    TeaCup(cup: d.cup, size: 62)
-                    Text(d.teaN ?? "").font(rounded(11, .medium)).foregroundColor(ink).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.7)
-                }.frame(width: 76).padding(.horizontal, 7)
-            } else { Spacer().frame(width: 12) }
-        }
+                ArchFrame(flat: 0.9).padding(.top, 5)
+                VStack(spacing: 0) {
+                    LotusOnPond(w: 70).padding(.top, 33)
+                    DayNumber(d: d, dot: 2.9).padding(.top, 4)
+                    PhaseLine(d: d, size: 10.5).padding(.top, 6).padding(.horizontal, 12)
+                    Spacer(minLength: 0)
+                }
+            }.frame(width: 112)
+            VStack(alignment: .leading, spacing: 6) {
+                if let e = d.ease, !e.isEmpty { Fact(label: d.easeT ?? "Go easy on", value: e) }
+                if let t = d.teaN, !t.isEmpty {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Eyebrow(t: d.teaS ?? "Tea")
+                        HStack(spacing: 5) {
+                            if hasCup(d) { TeaCup(cup: d.cup, size: 26) }
+                            Text(t).font(rounded(11.5, .semibold)).foregroundColor(ink).lineLimit(3).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Image(systemName: "drop.fill").font(.system(size: 8)).foregroundColor(rose)
+                    Text(d.sub.replacingOccurrences(of: " · ", with: "\n")).font(rounded(10.5, .medium)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
+                }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 2)
+            }.padding(.leading, 9).padding(.trailing, 12).padding(.top, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }.padding(.vertical, 10)
     }
 }
 

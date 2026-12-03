@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <!-- Security (25 Nov 2026): code and data only from the app itself and the few services it uses; nothing can send her data anywhere else -->
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' 'sha256-uFsaUFlttBDYkcEAQ1ebnssHBofZnigOoxKOiRo4Nyc='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' blob: data: https://yscpgbmnaltfghjthbex.supabase.co wss://yscpgbmnaltfghjthbex.supabase.co https://ntfy.sh https://api.open-meteo.com https://air-quality-api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <script src="js/guard.js"></script>
@@ -124,6 +124,7 @@
     <div class="phone">
       <div class="bgx" aria-hidden="true"><i class="bgx-leaves"></i><i class="bgx-swl"></i><i class="bgx-swr"></i><i class="bgx-arch"></i></div>
       <div id="app"></div>
+      <div class="swx-edge" aria-hidden="true"></div>
       <div id="overlay"></div>
       <div id="toast"></div>
     </div>

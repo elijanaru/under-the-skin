@@ -19029,3 +19029,96 @@ html .tabbar.tb-arch .tab-main, html .tabbar.tb-arch .tab-main.active { height: 
 .lg-pstart .lg-pdrop { height: 20px; width: auto; flex: none; }
 /* the word under the lotus is "how are you?" (her pick) */
 .tb-arch .tb-log { font-size: 9.6px; letter-spacing: .01em; white-space: nowrap; }
+
+/* Calendar, the tapped day (3 Dec 2026, her ask: the box looked plain and was hard to use). The day is a little tear-off
+   calendar leaf in the colour of that day, one pill says "I bled", one opens the check-in, the notes are a taped slip. */
+.cdl.dp2 { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 14px; margin-top: 14px; padding: 16px 14px 14px; border-radius: 26px; background: linear-gradient(180deg, #fff, rgba(255,255,255,.88)); border: 1px solid rgba(48,64,35,.08); box-shadow: 0 12px 26px -20px rgba(48,64,35,.4); }
+.dp2 > * { grid-column: 1 / -1; min-width: 0; }
+.dp2 > .dp-leaf { grid-column: 1; } .dp2 > .dp-tt { grid-column: 2; }
+.dp-leaf { position: relative; width: 54px; height: 60px; display: grid; grid-template-rows: 20px 1fr; border-radius: 14px; overflow: hidden; background: #fff; box-shadow: 0 0 0 1px rgba(48,64,35,.1), 0 8px 14px -8px rgba(48,64,35,.4); transform: rotate(-4deg); animation: dpLeaf .44s cubic-bezier(.3,1.5,.5,1) both; }
+.dp-leaf small { display: grid; place-items: center; background: var(--c); color: #fff; font: 600 10.5px/1 var(--font); letter-spacing: .09em; text-transform: uppercase; text-shadow: 0 1px 2px rgba(32,48,26,.25); }
+.dp-leaf b.dotnum { display: grid; place-items: center; font-size: 27px; line-height: 1; color: #20301a; }
+.dp-leaf::before, .dp-leaf::after { content: ''; position: absolute; top: 3px; width: 5px; height: 5px; border-radius: 50%; background: rgba(255,255,255,.9); box-shadow: inset 0 1px 1px rgba(32,48,26,.3); }
+.dp-leaf::before { left: 12px; } .dp-leaf::after { right: 12px; }
+@keyframes dpLeaf { from { transform: rotate(7deg) scale(.7); opacity: 0; } to { transform: rotate(-4deg) scale(1); opacity: 1; } }
+.cdl.dp2 > .dp-tt { display: grid; gap: 6px; justify-items: start; }
+.cdl.dp2 > .dp-tt > b { font: 500 17px/1.2 var(--font); color: #20301a; letter-spacing: -.01em; }
+.cdl.dp2 > .dp-tt > small { display: inline-flex; align-items: baseline; gap: 4px; padding: 4px 10px; border-radius: 99px; background: color-mix(in srgb, var(--c) 16%, #fff); font: 500 12px/1 var(--font); color: #304023; }
+.cdl.dp2 > .dp-tt > small b.dotnum { font-size: 13px; font-weight: 400; color: #20301a; }
+.dp-act { display: flex; gap: 8px; }
+.dp-act > button { flex: 1 1 0; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 48px; padding: 0 12px; border-radius: 99px; font: 500 14.5px/1 var(--font); cursor: pointer; transition: transform .2s cubic-bezier(.3,1.4,.5,1), background .25s, color .25s, box-shadow .25s; -webkit-tap-highlight-color: transparent; }
+.dp-act > button:active { transform: scale(.96); }
+.cdl.dp2 .dp-act > .cdl-go:active { scale: 1; }
+.dp-act > button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dp-bl { border: 1px solid rgba(212,42,64,.3); background: #fff; color: #8a1a2a; }
+.dp-bl i { font-style: normal; font-size: 17px; line-height: 1; filter: drop-shadow(0 1px 1px rgba(138,10,26,.3)); }
+.dp-bl.on { border-color: transparent; background: radial-gradient(120% 140% at 30% 15%, #ea5d70, #c41b33 55%, #8a0a1a); color: #fff; box-shadow: 0 8px 16px -8px rgba(196,27,51,.7), inset 0 1px 0 rgba(255,255,255,.35); }
+.dp-bl.on i { animation: dpDrop .5s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes dpDrop { from { transform: translateY(-9px) scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+.cdl.dp2 .cdl-go { border: 0; background: #20301a; color: #fff; padding: 0 12px; font-size: 14.5px; }
+.cdl.dp2 .cdl-ny, .cdl.dp2 .cdl-ch { margin-left: 0; }
+/* the notes: a slip of paper held by a piece of blush tape */
+.cdl.dp2 .cdl-nt { position: relative; margin: 6px 0 0; padding: 16px 12px 10px; gap: 4px; border-radius: 6px 6px 18px 18px; background: #fffcf6; border: 1px solid rgba(48,64,35,.07); box-shadow: 0 8px 16px -12px rgba(48,64,35,.4); }
+.cdl.dp2 .cdl-nt::before { content: ''; position: absolute; top: -8px; left: 50%; width: 66px; height: 18px; transform: translateX(-50%) rotate(-3deg); border-radius: 2px; background: repeating-linear-gradient(90deg, rgba(255,255,255,.35) 0 4px, transparent 4px 8px), rgba(230,177,196,.82); box-shadow: 0 1px 2px rgba(48,64,35,.15); }
+.cdl.dp2 .cdl-nt > span { color: #6c823e; }
+.cdl.dp2 .cdl-nt textarea { min-height: 34px; padding: 4px 2px 6px; border: 0; border-radius: 0; background: linear-gradient(transparent calc(100% - 1px), rgba(48,64,35,.12) 0) 0 0 / 100% 23.2px local content-box; line-height: 23.2px; }
+.cdl.dp2 .cdl-nt textarea:focus { background-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .dp-leaf, .dp-bl.on i { animation: none; } .dp-act > button { transition: none; } }
+/* Edit period days and Move the period: the hint, as one soft card with its own little picture */
+.cal-editbar.ceb { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 12px; margin-top: 14px; padding: 12px; border: 1px solid rgba(48,64,35,.08); border-radius: 24px; background: linear-gradient(180deg, #fff, rgba(255,255,255,.88)); box-shadow: 0 12px 26px -20px rgba(48,64,35,.4); font: 500 14px/1.35 var(--font); color: #20301a; }
+.ceb-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #fbe9ee; font-style: normal; font-size: 21px; line-height: 1; animation: cebBob 2.6s ease-in-out infinite; }
+@keyframes cebBob { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-3px) rotate(4deg); } }
+.ceb .cal-done { display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 18px; border: 0; border-radius: 99px; background: #20301a; color: #fff; font: 500 14.5px/1 var(--font); cursor: pointer; transition: transform .2s cubic-bezier(.3,1.4,.5,1); }
+.ceb .cal-done.ghost { background: #fff; color: #20301a; box-shadow: inset 0 0 0 1px rgba(48,64,35,.18); }
+.ceb .cal-done:active, .ceb .cal-movebtn:active { transform: scale(.96); }
+.ceb .cal-movebtn { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-start; gap: 9px; width: 100%; height: 46px; margin: 0; padding: 0 14px; border: 1px dashed rgba(48,64,35,.24); border-radius: 99px; background: #fdf6f8; color: #20301a; font: 500 13.5px/1.2 var(--font); text-align: left; cursor: pointer; transition: transform .2s cubic-bezier(.3,1.4,.5,1); }
+.ceb .cal-movebtn i { font-style: normal; font-size: 16px; line-height: 1; }
+.ceb .cal-movebtn span { flex: 1; min-width: 0; }
+.ceb .cal-movebtn svg { flex: none; opacity: .5; }
+@media (prefers-reduced-motion: reduce) { .ceb-ic { animation: none; } .ceb .cal-done, .ceb .cal-movebtn { transition: none; } }
+.dp-bl.on i { display: grid; place-items: center; width: 26px; height: 26px; margin-left: -4px; border-radius: 50%; background: rgba(255,255,255,.94); font-size: 14px; filter: none; box-shadow: 0 1px 3px rgba(90,6,18,.35); }
+.ceb .cal-movebtn { height: auto; min-height: 46px; padding: 8px 14px; border-radius: 20px; }
+
+/* Swipe depth and edge glow (3 Dec 2026, her pick; the page colours stay as they are). js/app.js (swx*) only changes
+   opacity and position while she drags. */
+.swx-edge { position: absolute; inset: 0; z-index: 70; pointer-events: none; opacity: 0; border-radius: 44px; box-shadow: inset 0 0 46px 10px rgb(255 226 236 / .95), inset 0 0 12px 2px rgb(255 255 255 / .8); }
+html .bgx-leaves { inset: 0 -6px; } /* room for the leaves to drift a little while she swipes */
+
+/* ---------- 3 Dec 2026: never zooms, never slides away ---------- */
+/* two fingers and double taps only scroll: the page keeps its size (the viewport tag and the iPhone code do the rest) */
+html { touch-action: pan-x pan-y; }
+html, body { overscroll-behavior-x: none; }
+
+/* ---------- 3 Dec 2026: a little joy when she logs ---------- */
+.joy { position: absolute; z-index: 80; width: 0; height: 0; pointer-events: none; }
+.joy i { position: absolute; left: 0; top: 0; display: block; opacity: 0; will-change: transform, opacity; }
+.joy svg { display: block; width: 100%; height: 100%; filter: drop-shadow(0 2px 3px rgba(150,60,95,.3)); }
+@media (prefers-reduced-motion: reduce) { .joy { display: none; } }
+
+/* ---------- 3 Dec 2026: one step left with someone from before (instead of a love note that became a copied link) ---------- */
+html .lb2.lbw.lb-fin { cursor: default; align-items: flex-start; }
+html .lb2.lbw.lb-fin::after { right: 18px; }
+.lb-fin .lb2-t { flex: 1; display: flex; flex-direction: column; align-items: flex-start; }
+html .lb-fin .lb-fin-b { margin-top: 12px; height: 42px; padding: 0 18px; border-radius: 99px; font-size: 14px; gap: 8px; width: auto; }
+.sy-row + .lb-fin { margin-top: -6px; }
+/* once she has her people, adding someone else waits behind one quiet pill */
+.sy-more { display: flex; align-items: center; justify-content: center; gap: 8px; width: fit-content; margin: 22px auto 6px; height: 46px; padding: 0 22px; border-radius: 99px; border: 1px solid rgba(255,255,255,.8);
+  background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #304023; font: 500 14.5px/1 var(--font); cursor: pointer; box-shadow: 0 10px 24px -16px rgba(80,50,60,.5); transition: transform .2s cubic-bezier(.3,1.4,.5,1); }
+.sy-more:active { transform: scale(.96); }
+
+/* the calendar day box: the notes slip shows where she is typing */
+.cdl.dp2 .cdl-nt:focus-within { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c, #6c823e) 45%, #fff), 0 10px 22px -16px rgba(80,50,60,.5); }
+
+/* The Bleeding pill, pressed (3 Dec 2026, her ask: "the animations add them really cute when you press it"). The squish,
+   the plop, the tick and the pop of the calendar day are one-off animations in js/app.js (bleedYay), so no class stays on
+   the button. Only the soft ring around the drop and the light that passes over once hang on .yay, for one second. */
+.dp-bl { position: relative; }
+.dp-bl.on i { position: relative; }
+.dp-bl.yay i::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid rgba(255,255,255,.85); opacity: 0; animation: dpRing .7s .3s ease-out both; pointer-events: none; }
+@keyframes dpRing { 0% { transform: scale(.8); opacity: .9; } 100% { transform: scale(2.2); opacity: 0; } }
+.dp-bl.yay::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(105deg, transparent 38%, rgba(255,255,255,.38) 50%, transparent 62%) 130% 0 / 260% 100% no-repeat; animation: dpShine .8s .2s ease-out both; pointer-events: none; }
+@keyframes dpShine { 0% { background-position: 130% 0; opacity: 1; } 100% { background-position: -40% 0; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .dp-bl.yay i::after, .dp-bl.yay::after { display: none; } }
+/* review fixes, 3 Dec 2026: petals show above an open sheet; the "One step left" card is not a button, so it does not press */
+.joy { z-index: 450; }
+html .lb2.lb-fin:active, html .lb-fin:active .lsw-env { transform: none; scale: 1; }

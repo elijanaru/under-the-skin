@@ -29,17 +29,35 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 // The page never rubber-bands past its top or bottom edge, so the background behind the app never shows.
 class UTSBridgeViewController: CAPBridgeViewController {
     private var statusTap: NSObjectProtocol?
+    private var keyboardGone: NSObjectProtocol?
+    // The page never zooms and never stays pushed aside (3 Dec 2026: "it zoomed in and the arrows were gone, the app moves
+    // in a certain direction"). The iPhone zooms into small text fields and moves the page for the keyboard; when the
+    // keyboard closes it sometimes leaves the page where it was. Pinching is off and the page is put back in place.
+    private func settlePage(animated: Bool) {
+        guard let sv = webView?.scrollView else { return }
+        sv.pinchGestureRecognizer?.isEnabled = false
+        if sv.zoomScale != 1 && sv.minimumZoomScale <= 1 && sv.maximumZoomScale >= 1 { sv.setZoomScale(1, animated: animated) }
+        if sv.contentOffset != .zero && sv.contentSize.height <= sv.bounds.height + 1 { sv.setContentOffset(.zero, animated: animated) }
+        else if sv.contentOffset.x != 0 { sv.setContentOffset(CGPoint(x: 0, y: sv.contentOffset.y), animated: animated) } // sideways is never a real position
+    }
     override func viewDidLoad() {
         super.viewDidLoad()
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
+        webView?.scrollView.pinchGestureRecognizer?.isEnabled = false
+        keyboardGone = NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidHideNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.settlePage(animated: true)
+        }
         // A tap on the status bar scrolls to the top in every iPhone app. Our pages scroll inside the web page, where the
         // iPhone can't reach, so the tap is handed to the page as a "statusTap" event (2 Dec 2026).
         statusTap = NotificationCenter.default.addObserver(forName: .capacitorStatusBarTapped, object: nil, queue: .main) { [weak self] _ in
             self?.bridge?.triggerJSEvent(eventName: "statusTap", target: "window")
         }
     }
-    deinit { if let t = statusTap { NotificationCenter.default.removeObserver(t) } }
+    deinit {
+        if let t = statusTap { NotificationCenter.default.removeObserver(t) }
+        if let k = keyboardGone { NotificationCenter.default.removeObserver(k) }
+    }
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(UTSStorePlugin())
         bridge?.registerPluginInstance(UTSWidgetPlugin())
@@ -53,6 +71,7 @@ class UTSBridgeViewController: CAPBridgeViewController {
         super.viewDidAppear(animated)
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
+        settlePage(animated: false)
     }
 }
 

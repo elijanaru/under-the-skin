@@ -263,7 +263,7 @@ async function shareOut(o) {
   o = { ...o, ...(o.title ? { title: T(o.title) } : {}), ...(o.text ? { text: T(o.text) } : {}) };
   const S = NATIVE && CAP.Plugins?.Share;
   if (S) { try { await S.share(o); } catch { /* cancelled */ } return true; }
-  if (navigator.share) { try { await navigator.share(o); } catch { /* cancelled */ } return true; }
+  if (navigator.share) { try { await navigator.share(o); } catch (e) { if (e && e.name !== 'AbortError') return false; /* the browser refused (not her cancelling): the caller copies the text instead */ } return true; }
   return false;
 }
 async function saveFile(name, text, type) {
@@ -2660,10 +2660,16 @@ function mindSection(phase, noFine) {
 }
 // a flame on the calendar for the days she logged sex (19 Nov 2026, her call)
 // sex with a woman: she picked it that day, or she only sleeps with women, or her partner in the app is a woman
-const withWoman = lg => { const p = state.profile, v = ((lg && lg.intim) || []).find(x => x.startsWith('Sex,'));
-  if (v) return v === 'Sex, with a woman';
-  // "both" with a woman as her partner in the app also reads as with a woman, unless she picked protected/unprotected that day (2 Dec 2026, her call)
-  return p.sexWith === 'w' || (p.sexWith !== 'm' && p.ptRel === 'partner' && p.ptWho === 'w'); };
+// Her partner in the app is a woman: she said so when she sent her link, or she added a partner who tracks a cycle too
+// (only women track; a man only views and never appears among her people).
+const partnerWoman = () => { const p = state.profile; return (p.ptRel === 'partner' && p.ptWho === 'w') || (state.partners || []).some(x => x.ky && x.a === 'partner'); };
+// Sex only with women: the check-in never asks "protected or unprotected" (3 Dec 2026, her report: her girlfriend had
+// added a woman as her partner and was still asked). True when she picked "Women", or when her partner in the app is a
+// woman and she didn't pick "Men".
+const onlyWomen = () => { const p = state.profile; return p.sexWith === 'w' || (p.sexWith !== 'm' && partnerWoman()); };
+const withWoman = lg => { const v = ((lg && lg.intim) || []).find(x => x.startsWith('Sex,'));
+  if (v) return v === 'Sex, with a woman'; // a pick she made that day stays as she made it
+  return onlyWomen(); };
 const hadSex = lg => !!lg && lg.sex !== 'n' && (lg.sex === 'y' || (lg.intim || []).some(v => v.startsWith('Sex,')));
 // the weekday letters and month title in her language (Korean: 월 화 수…, "2026년 11월"; Spanish: L M X…, "Noviembre 2026")
 const wdLetters = () => I18N.LANG === 'en' ? ['M', 'T', 'W', 'T', 'F', 'S', 'S']
@@ -2693,8 +2699,7 @@ function viewCalendar() {
       // before she tapped Edit (3 Dec 2026: red days went pale on Edit, so it looked as if nothing had been saved)
       if (di.periodActual || periodRun(d, lg)) cls.push('period');
       else if (di.periodPredicted && !(lg && lg.flow)) cls.push('period-pred');
-      else if (di.isOvulation && di.cd <= di.L) cls.push('ovu');
-      else if (di.fertile && di.cd <= di.L) cls.push('fertile');
+      else if ((di.fertile || di.isOvulation) && di.cd <= di.L) cls.push('fertile'); // the egg release day is no longer its own colour (3 Dec 2026, her ask)
     }
     if (k === todayISO()) cls.push('today');
     if ((ui.calEdit && k === ui.calFix) || (ui.calStart && k === ui.calStart)) cls.push('fixme');
@@ -2714,7 +2719,7 @@ function viewCalendar() {
   const inf = M.info, fStart = nextOv ? C.addDays(nextOv, -5) : null;
   const short = d => fmt(d, { month: 'short', day: 'numeric' });
   const answer = inf ? calTop(inf, fStart, nextOv, short) : '';
-  const selLine = si ? (si.periodActual ? `Period · day ${si.cd}` : si.periodPredicted ? (si.predicted ? 'Period expected' : `Period · day ${si.cd}${C.diffDays(si.date, C.startOfDay(new Date())) > 0 ? ' · expected' : ''}`) : si.isOvulation ? 'Egg release (estimate)' : si.fertile ? `Fertile · ${PHASES[si.phase].name}` : `${PHASES[si.phase].name} · day ${si.cd}`) : '';
+  const selLine = si ? (si.periodActual ? `Period · day ${si.cd}` : si.periodPredicted ? (si.predicted ? 'Period expected' : `Period · day ${si.cd}${C.diffDays(si.date, C.startOfDay(new Date())) > 0 ? ' · expected' : ''}`) : si.fertile || si.isOvulation ? `Fertile · ${PHASES[si.phase].name}` : `${PHASES[si.phase].name} · day ${si.cd}`) : '';
   const mph = M.info ? M.info.phase : 'follicular';
   return `${topbar('Calendar')}
   <div class="pad">
@@ -2727,12 +2732,12 @@ function viewCalendar() {
       ${ui.calPick ? `<div class="cal-pick"><div class="cp-y"><button class="icon-btn" data-action="calYear" data-d="-1" aria-label="Previous year">${icon('chevL', 18)}</button><b>${ui.calPick}</b><button class="icon-btn" data-action="calYear" data-d="1" aria-label="Next year">${icon('chevR', 18)}</button></div>
         <div class="cp-m">${Array.from({ length: 12 }, (_, i) => `<button class="${ui.calPick === m.getFullYear() && i === m.getMonth() ? 'on' : ''} ${ui.calPick === today.getFullYear() && i === today.getMonth() ? 'now' : ''}" data-action="calSetMonth" data-m="${i}">${fmt(new Date(2000, i, 1), { month: 'short' })}</button>`).join('')}</div></div>`
       : `<div class="cal-grid ${slide}">${cells}</div>`}
-      ${ui.calAdd ? `<div class="cal-editbar"><span>Tap the day your period started. We fill in the rest.</span><button class="btn btn-light cal-done" data-action="calAddCancel">Cancel</button></div>`
-        : ui.calStart ? `<div class="cal-editbar"><span>Tap the day your period started. We set the rest for you.</span><button class="btn btn-light cal-done" data-action="calStartCancel">Cancel</button></div>`
-        : ui.calEdit ? `<div class="cal-editbar"><span>Tap a day to add or remove bleeding</span><button class="btn btn-light cal-done" data-action="calEdit">Done</button></div>
-          ${M.stats.periods.length ? `<button class="cal-movebtn" data-action="calMoveStart">${icon('calendar', 14)} Wrong start day? Move the whole period</button>` : ''}`
+      ${ui.calAdd ? `<div class="cal-editbar ceb"><i class="ceb-ic" aria-hidden="true">🗓️</i><span>Tap the day your period started. We fill in the rest.</span><button class="cal-done ghost" data-action="calAddCancel">Cancel</button></div>`
+        : ui.calStart ? `<div class="cal-editbar ceb"><i class="ceb-ic" aria-hidden="true">🗓️</i><span>Tap the day your period started. We set the rest for you.</span><button class="cal-done ghost" data-action="calStartCancel">Cancel</button></div>`
+        : ui.calEdit ? `<div class="cal-editbar ceb"><i class="ceb-ic" aria-hidden="true">🩸</i><span>Tap a day to add or remove bleeding</span><button class="cal-done" data-action="calEdit">${icon('check', 14, 2.6)} <span>Done</span></button>
+          ${M.stats.periods.length ? `<button class="cal-movebtn" data-action="calMoveStart"><i aria-hidden="true">🪄</i><span>Wrong start day? Move the whole period</span>${icon('chevR', 14)}</button>` : ''}</div>`
         : `<button class="cal-editbtn" data-action="calEdit">${icon('drop', 15)} Edit period days</button>
-      <div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-f"></i>Fertile</span><span><i class="lg-o"></i>Egg release</span>'}<span><i class="lg-n"></i>Regular day</span><span><i class="lg-l"></i>Logged</span>${Object.keys(state.logs).some(k => k.startsWith(C.iso(first).slice(0, 7)) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>
+      <div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-f"></i>Fertile</span>'}<span><i class="lg-l"></i>Logged</span>${Object.keys(state.logs).some(k => k.startsWith(C.iso(first).slice(0, 7)) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>
       ${calDayLine(sd, si, slog, selLine, isFuture)}`}
     </section>
     ${events().some(e => e.date >= todayISO()) ? upcomingEvents() : ''}
@@ -2816,7 +2821,7 @@ function moonWidget() {
 // notes save as she types; the Save button shows once she writes, so she can feel it's kept (25 Nov 2026, her ask)
 const NOTE_SAVE = `<button type="button" class="nt-sv" data-action="noteSave"><span class="nt-a">Save</span><span class="nt-b">${icon('check', 13, 2.6)} Saved</span></button>`;
 function calDayLine(sd, si, slog, selLine, isFuture) {
-  const c = si ? (si.periodActual || si.periodPredicted ? '#d42a40' : si.isOvulation ? '#d6a443' : si.fertile ? '#c9b98a' : PH_HEX[si.phase]) : '#c9c9c9';
+  const c = si ? (si.periodActual || (si.periodPredicted && !slog.flow) ? '#d42a40' : si.fertile || si.isOvulation ? '#c9a14e' : PH_HEX[si.phase]) : '#b9bfae';
   const logged = !!(slog.symptoms?.length || slog.moods?.length || (slog.flow && slog.flow !== 'none') || slog.notes || slog.energy || slog.fluid);
   // what she logged that day as small emoji chips; on a coming day, what her own pattern says usually shows up
   const chips = [];
@@ -2840,10 +2845,17 @@ function calDayLine(sd, si, slog, selLine, isFuture) {
     : due ? `<div class="cdl-ny ${slog.ny ? 'done' : ''}">${slog.ny
     ? `<button class="on" data-action="periodNotYet" aria-pressed="true">${icon('check', 14, 2.4)} Not started yet</button>`
     : `<button class="go" data-action="periodStart"><span aria-hidden="true">🩸</span> It started</button><button data-action="periodNotYet" aria-pressed="false">Not started yet</button><small>${si.late ? `Your period was expected ${plural(si.late, 'day')} ago.` : 'Your period was expected around today.'}</small>`}</div>` : '';
-  return `<div class="cdl day-panel"><i style="background:${c}"></i><span><small>${fmt(sd, { weekday: 'short', month: 'short', day: 'numeric' })}${si && si.cd ? ` · Day <b class="dotnum">${si.cd}</b>` : ''}</small><b>${title}</b></span>
-    ${isFuture ? '' : `<button class="cdl-go" data-action="logDay" data-date="${C.iso(sd)}">${icon(logged ? 'check' : 'plus', 14)} ${logged ? 'Edit' : 'Log'}</button>`}
+  // 3 Dec 2026 (her ask: the box looked plain and was hard to use): the day as a little tear-off calendar leaf, one tap
+  // for "I bled that day" right in the box (the same switch as Edit period days), one for the full check-in, and the
+  // notes as a taped slip of paper
+  const k = C.iso(sd), bled = PERIOD_FLOWS.includes(slog.flow) || periodRun(sd, slog);
+  const wd = sd.toLocaleDateString(I18N.LOC || 'en-US', { weekday: 'short' }).replace(/\.$/, '');
+  return `<div class="cdl day-panel dp2" style="--c:${bled ? '#d42a40' : c}">
+    <span class="dp-leaf" translate="no" aria-hidden="true"><small>${esc(wd)}</small><b class="dotnum">${sd.getDate()}</b></span>
+    <span class="dp-tt"><b>${title}</b>${si && si.cd ? `<small>Day <b class="dotnum">${si.cd}</b></small>` : ''}</span>
+    ${isFuture ? '' : `<div class="dp-act">${due || M.stats.pill || M.stats.noPred ? '' : `<button class="dp-bl ${bled ? 'on' : ''}" data-action="calBleed" data-date="${k}" aria-pressed="${bled}"><i aria-hidden="true">🩸</i><span>Bleeding</span>${bled ? icon('check', 13, 2.8) : ''}</button>`}<button class="cdl-go" data-action="logDay" data-date="${k}">${icon(logged ? 'check' : 'plus', 14, 2.2)} <span>${logged ? 'Edit' : 'Log'}</span></button></div>`}
     ${ny}
-    <div class="cdl-nt nt-wrap"><span>${icon('book', 13)} Notes</span><div class="nt-row"><textarea rows="${slog.cn ? 3 : 1}" maxlength="600" data-input="cal.cn" data-date="${C.iso(sd)}" aria-label="Notes" placeholder="${I18N.T(isFuture ? 'A plan or reminder…' : 'Anything to remember…')}">${esc(slog.cn || '')}</textarea>${NOTE_SAVE}</div></div>
+    <div class="cdl-nt nt-wrap"><span>${icon('book', 13)} Notes</span><div class="nt-row"><textarea rows="${slog.cn ? 3 : 1}" maxlength="600" data-input="cal.cn" data-date="${k}" aria-label="Notes" placeholder="${I18N.T(isFuture ? 'A plan or reminder…' : 'Anything to remember…')}">${esc(slog.cn || '')}</textarea>${NOTE_SAVE}</div></div>
     ${chips.length ? `<div class="cdl-ch">${ahead ? `<small>${isToday ? 'Your pattern today' : 'Your pattern on this day'}</small>` : ''}<div>${show.map(([e, t, rk]) => rk ? `<button data-action="nav" data-to="relief/${encodeURIComponent(rk)}"><i class="emo" aria-hidden="true">${e}</i>${esc(t)}${icon('chevR', 11)}</button>` : `<span><i class="emo" aria-hidden="true">${e}</i>${esc(t)}</span>`).join('')}${more ? `<span class="m">+${more}</span>` : ''}</div></div>` : ''}</div>`;
 }
 // The tapped day as a glass card: hormone and energy rings, her mode for the day, what she logged.
@@ -3164,7 +3176,7 @@ function sexAsk(l, isToday) {
   const yes = hadSex(l), no = l.sex === 'n', prot = (l.intim || []).find(v => v.startsWith('Sex,'));
   return `<section class="lg-sxq ${yes ? 'yes' : ''}"><b>${isToday ? 'Did you have sex today?' : 'Did you have sex on this day?'}</b>
     <div class="sxq-yn"><button class="${yes ? 'on' : ''}" data-action="sexYN" data-v="y" aria-pressed="${yes}"><span aria-hidden="true">🔥</span>Yes</button><button class="${no ? 'on' : ''}" data-action="sexYN" data-v="n" aria-pressed="${no}">No</button></div>
-    ${yes && state.profile.sexWith !== 'w' ? `<div class="sxq-p">${[['Sex, protected', '🛡️', 'Protected'], ['Sex, unprotected', '💞', 'Unprotected']].map(([v, e, t]) => `<button class="${prot === v ? 'on' : ''}" data-action="sexProt" data-v="${v}" aria-pressed="${prot === v}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div>` : ''}
+    ${yes && !onlyWomen() ? `<div class="sxq-p">${[['Sex, protected', '🛡️', 'Protected'], ['Sex, unprotected', '💞', 'Unprotected']].map(([v, e, t]) => `<button class="${prot === v ? 'on' : ''}" data-action="sexProt" data-v="${v}" aria-pressed="${prot === v}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div>` : ''}
     <p>${yes ? 'A 🔥 marks this day on your calendar. Only you see it.' : 'Only you see this.'}</p></section>`;
 }
 
@@ -3323,7 +3335,7 @@ function viewBrain(id) {
           <path d="M70 30 q-4 -12 6 -16 q-1 9 -6 16" fill="#6c823e" stroke="#304023" stroke-width="2" stroke-linejoin="round"/></g>
       </svg>
       <div class="br2-day"><span>${isToday ? 'Today' : fmt(C.parseISO(k), { month: 'short', day: 'numeric' })}</span>${R ? `<span>Day <b>${R.di.cd}</b></span><span class="br2-ph">${ph.name}</span>` : ''}</div>
-      ${n && isToday && ui.prevRoute === 'log' && ui.sealDay !== k ? (ui.sealDay = k, setTimeout(() => buzz('done'), 650), `<div class="br2-seal" role="status"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="sl-c" cx="22" cy="22" r="19"/><path class="sl-k" d="M13.5 22.5l6 6 11-12.5"/></svg><span>Check-in saved</span>${[0, 1, 2, 3, 4, 5].map(i => `<i class="sl-p" style="--a:${i * 60 + 15}deg;--d:${i * 40}ms"></i>`).join('')}</div>`) : ''}
+      ${n && isToday && ui.prevRoute === 'log' && ui.sealDay !== k ? (ui.sealDay = k, setTimeout(() => { buzz('done'); joyPop(document.querySelector('.br2-seal svg'), 20, 1.9); }, 650), `<div class="br2-seal" role="status"><svg viewBox="0 0 44 44" aria-hidden="true"><circle class="sl-c" cx="22" cy="22" r="19"/><path class="sl-k" d="M13.5 22.5l6 6 11-12.5"/></svg><span>Check-in saved</span>${[0, 1, 2, 3, 4, 5].map(i => `<i class="sl-p" style="--a:${i * 60 + 15}deg;--d:${i * 40}ms"></i>`).join('')}</div>`) : ''}
       <h1 class="br2-h">What your body<em>is saying</em></h1>
       ${!n && isToday ? `<p class="br2-sub">Tell me how you feel in 10 seconds and I’ll tell you what helps today.</p><button class="br2-cta" data-action="nav" data-to="log">${icon('plus', 17, 2.2)} Check in</button>` : ''}
       ${n ? `<p class="br2-n">${acts.length ? `<b>${acts.length}</b> ${acts.length === 1 ? 'tip' : 'tips'}` : ''}${acts.length && warns.length ? ' · ' : ''}${warns.length ? `<b>${warns.length}</b> to check` : ''}${!acts.length && !warns.length ? 'All looking good' : ''}</p>` : ''}
@@ -9550,6 +9562,12 @@ const isFr = p => !!p && p.a === 'friend';
 const FR_LOVE = ['friends', 'hug', 'laugh', 'think', 'flowers', 'berry', 'miss', 'strong']; // friends get the two holding hands instead of a love heart
 function loveBtn(p, big) {
   const art = loveBtnArt();
+  // Someone from before sharing was locked (29 Nov 2026) has no key yet, so nothing can reach her phone. One clear step
+  // instead of a love note that turned into a copied link (3 Dec 2026, her report): send the link once, then it stays.
+  if (!p.ky) return `<div class="lb2 lbw lb-fin ${big ? 'big' : ''}">
+    <span class="lsw-env lbw-env">${art}${ptAvatar(p, 'sm')}</span>
+    <span class="lb2-t"><small class="lsw-e">One step left ${LSW_SPK('#e7a3bb')}</small><b>Connect with <span class="lsw-n">${esc(p.n)}</span></b><small class="lbw-s">Send your link one time. After that you two stay connected, and your love lands on ${esc(p.n)}’s phone.</small>
+      <button class="btn btn-dark lb-fin-b" data-action="ptFinish" data-id="${esc(p.id)}">${icon('share', 15)} Send link</button></span></div>`;
   if (isFr(p)) return `<button class="lb2 lbw fr ${big ? 'big' : ''}" data-action="openLove" data-id="${esc(p.id)}" aria-label="Say hi to ${esc(p.n)}">
     <span class="lsw-env lbw-env">${art}${ptAvatar(p, 'sm')}</span>
     <span class="lb2-t"><small class="lsw-e">A little hello ${LSW_SPK('#a9c27a')}</small><b>Say hi to <span class="lsw-n">${esc(p.n)}</span></b><small class="lbw-s">A hug or a cheer lands on ${esc(p.n)}’s phone</small></span>
@@ -9597,7 +9615,7 @@ function partnersCard(info) {
 }
 // One line saying what is happening for her right now / next.
 function partnerStatus(pi, p) {
-  if (!p.ky) return 'Needs a fresh link'; // connected before sharing was encrypted (29 Nov 2026), or never connected
+  if (!p.ky) return 'Not connected yet'; // connected before sharing was encrypted (29 Nov 2026), or never connected
   if (pi.isPeriod) return `Period · day ${pi.cd}`;
   if (pi.late > 0) return 'Period any day now';
   if (pi.daysToPeriod <= 3) return `Period in ${plural(pi.daysToPeriod, 'day')}`;
@@ -9707,7 +9725,7 @@ async function flushOutbox() {
   if (sent) toast(`💌 ${sent === 1 ? 'Your waiting letter just flew' : `${sent} waiting letters just flew`}`);
 }
 // Their link says partner: she confirms, because a partner also sees desire and intimacy. Otherwise a friend.
-const roleFor = snap => snap.a === 'partner' && confirm(I18N.T('Add {0} as your partner? Partners also see desire and intimacy from your check-in. Cancel adds them as a friend.').replace('{0}', snap.n)) ? 'partner' : 'friend';
+const roleFor = snap => snap.a === 'partner' && confirm(I18N.T('Add {0} as your partner? Partners also see desire and intimacy from your check-in. Cancel adds them as a friend.').replace('{0}', () => snap.n)) ? 'partner' : 'friend';
 // someone new wants to connect (from a pair message or a link opened before setup): she says yes or not now
 function askPair(q) {
   const snap = inSnap(q.d), asks = state.pairAsk = state.pairAsk || []; if (!snap || !snap.ky || snap.pb !== q.pb || (state.partners || []).some(x => x.pb === q.pb)) return;
@@ -9715,7 +9733,7 @@ function askPair(q) {
   if (old) { Object.assign(old, { d: String(q.d).slice(0, 20000), t: okPic(q.t) }); return; } // the same person again: just their newest details
   if (asks.length >= 3 || (q.ml && asks.filter(x => x.ml === q.ml).length >= 2)) return; // a flood never pushes out a real request
   asks.push({ pb: q.pb, d: String(q.d).slice(0, 20000), t: okPic(q.t), ml: q.ml, at: Date.now() });
-  toast(I18N.T('{0} wants to connect. Find the request in Partners & friends').replace('{0}', snap.n));
+  toast(I18N.T('{0} wants to connect. Find the request in Partners & friends').replace('{0}', () => snap.n));
 }
 const sigRate = {};
 let sigChain = Promise.resolve();
@@ -9737,7 +9755,7 @@ async function handleSignal(m) {
   if (from) {
     d.f = from.n; from.ack = 1; // her own name for them, never the one a message claims
     const mine = myLinks().find(x => x.to === from.id);
-    if (!L.to && L.a === from.a) { L.to = from.id; if (mine && mine.id !== L.id) linkOff(mine.id, true); } // they moved to a fresh link of the same kind she sent
+    if (!L.to && L.a === from.a) { L.to = from.id; delete L.re; if (mine && mine.id !== L.id) linkOff(mine.id, true); } // they moved to a fresh link of the same kind she sent
     else if (L.to !== from.id && Date.now() - (from.sat || 0) > 3 * 36e5) syncTo(from); // they still share another link: hand them their own again
   } else {
     if (d.k !== 'pair' && L.to) return; // this link belongs to one person: nobody else can write letters on it
@@ -9962,20 +9980,14 @@ async function letterFlush(sheet) {
   let ok = false, who = 'her';
   if (pv) {
     const snap = pvSnap(); if (!snap) return; who = snap.n || 'her';
-    if (!snap.ky) return toast(`Ask ${snap.n || 'her'} for a fresh link, then this can reach her`);
+    if (!snap.ky) return toast(`This link is an older one. Ask ${snap.n || 'her'} for her new link, then this can reach her`);
     const me = himP().n || (state && state.profile && state.profile.name) || 'Your partner';
     ok = await relayTo(snap.ky, snap.pb, { k: 'letter', it, f: me, t: okPic(himP().ph) });
     if (ok) oakDo('love', true);
   } else {
     const p = (state.partners || []).find(x => x.id === ui.loveFor) || (state.partners || []).find(x => x.id === sheet?.dataset.pid); if (!p) return; who = p.n;
+    if (!p.ky) { ui.loveFor = null; render(); return toast(I18N.T('One step left: connect with {0} first').replace('{0}', () => p.n)); } // nothing can reach her yet (no letter links any more, 3 Dec 2026)
     Object.entries(it).forEach(([k, c]) => { for (let i = 0; i < c; i++) (state.loveSent = state.loveSent || []).push({ to: p.id, k, at: Date.now() }); }); state.loveSent = state.loveSent.slice(-200); save();
-    if (!p.ky) { // she hasn't connected yet: share a link to the letter
-      const snap = { f: state.profile.name || 'Someone', it }; if (state.profile.thumb) snap.t = state.profile.thumb;
-      const url = `${appBase()}#/love?d=${b64e(snap)}`, text = `💌 ${state.profile.name || 'I'} sent you a little letter`;
-      ui.loveFor = null; render(); if (await shareOut({ text, url })) return toast(`💌 Sent to ${p.n}`);
-      try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Copied: paste it in your chat 💌'); } catch { prompt('Copy and send', `${text} ${url}`); }
-      return;
-    }
     ok = await sendSignal(p, 'letter', { it });
     if (!ok) { (state.outbox = state.outbox || []).push({ to: p.id, it, at: Date.now() }); state.outbox = state.outbox.slice(-20); save(); ok = 'q'; }
   }
@@ -9994,6 +10006,30 @@ function loveSheet() {
     <div class="lsw-grid stk4 care">${CARE.map((l, i) => lswTile(l, i + 8, 'letterAdd')).join('')}</div></div></div>`;
 }
 function fmtAgo(t) { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; }
+// A little joy when she logs or ticks something off (3 Dec 2026, her ask: "a celebration or some hearts, some whimsical
+// animation when they do something"). A few blush petals and small hearts lift off the thing she touched and fade; a
+// softer, wider shower when her check-in is saved. Short and light, never over the text for long, and none of it with
+// reduced motion. It lives outside the page, so a redraw under it does not cut it off.
+const PETAL = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c5 4 7 8.500 6 13-1 4-3.500 6.500-6 7-2.500-.5-5-3-6-7-1-4.500 1-9 6-13z" fill="${c}"/></svg>`;
+const DROP = c => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500c4 5 6.500 8.500 6.500 12a6.500 6.500 0 0 1-13 0c0-3.500 2.500-7 6.500-12z" fill="${c}"/><path d="M9.200 13.200c-.5 1.800.2 3.400 1.700 4.200" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.500" stroke-linecap="round"/></svg>`;
+function joyPop(at, n, wide, kind) { try { joyPop0(at, n, wide, kind); } catch { /* a celebration never gets in the way of saving */ } }
+function joyPop0(at, n = 5, wide = 1, kind) {
+  if (!at || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = at.getBoundingClientRect ? at.getBoundingClientRect() : null, x = r ? r.left + r.width / 2 : at.x, y = r ? r.top + r.height / 2 : at.y; if (r && !r.width) return;
+  const host = document.querySelector('.phone') || document.body, hr = host.getBoundingClientRect(), wrap = document.createElement('div');
+  wrap.className = 'joy'; wrap.setAttribute('aria-hidden', 'true'); wrap.style.left = (x - hr.left) + 'px'; wrap.style.top = (y - hr.top) + 'px';
+  const cols = ['#f4a9c0', '#ee8fae', '#f7c3d2', '#b9cf8a'], rnd = (a, b) => a + Math.random() * (b - a);
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('i'), s = rnd(13, 24), a = -Math.PI / 2 + rnd(-.95, .95) * Math.min(1.5, wide), d = rnd(44, 104) * wide, dx = Math.cos(a) * d, dy = Math.sin(a) * d - 14, t0 = rnd(-50, 50), t1 = t0 + rnd(-110, 110);
+    // 'drop': the Bleeding pill (3 Dec 2026, her ask: "really cute when you press it"): small hearts and droplets in her period reds, one petal between
+    p.innerHTML = kind === 'drop' ? (i % 3 === 0 ? HEART(i % 2 ? '#e0405a' : '#f08fae') : i % 3 === 1 ? DROP(i % 2 ? '#d42a40' : '#ea5d70') : PETAL(cols[i % 3]))
+      : kind !== 'soft' && i % 3 === 1 ? HEART(i % 2 ? '#e8668f' : '#f08fae') : PETAL(cols[i % 4]); p.style.width = p.style.height = s + 'px'; wrap.appendChild(p);
+    p.animate([{ transform: 'translate(-50%,-50%) scale(.2)', opacity: 0 }, { transform: `translate(calc(-50% + ${(dx * .55).toFixed(1)}px), calc(-50% + ${(dy * .7).toFixed(1)}px)) scale(1) rotate(${t0.toFixed(0)}deg)`, opacity: 1, offset: .35 },
+      { transform: `translate(calc(-50% + ${dx.toFixed(1)}px), calc(-50% + ${(dy + 20).toFixed(1)}px)) scale(.85) rotate(${t1.toFixed(0)}deg)`, opacity: 0 }],
+      { duration: rnd(1100, 1600), delay: i * 30, easing: 'cubic-bezier(.2,.75,.3,1)', fill: 'both' });
+  }
+  host.appendChild(wrap); setTimeout(() => wrap.remove(), 2000 + n * 30);
+}
 function heartBurst(x, y) {
   const wrap = document.createElement('div'); wrap.className = 'burst'; wrap.style.left = x + 'px'; wrap.style.top = y + 'px';
   for (let i = 0; i < 18; i++) { const h = document.createElement('i'); h.innerHTML = HEART(i % 3 === 2 ? '#fff' : '#ff2d4b'); h.style.width = h.style.height = (14 + Math.random() * 18) + 'px'; h.style.setProperty('--dx', (Math.random() * 240 - 120) + 'px'); h.style.setProperty('--dy', (-120 - Math.random() * 220) + 'px'); h.style.animationDelay = (Math.random() * .15) + 's'; wrap.appendChild(h); }
@@ -10025,22 +10061,22 @@ function viewPartners(id) {
       <span class="pc-pol ptp-pol"><span class="pc-tape" aria-hidden="true"></span><img src="images/partner-sunset.jpg" alt="Two people sharing a sunset on a rocky ridge"></span>
       ${ptPair(me, first, mi ? `You · day ${mi.cd}` : 'You', first ? `${esc(first.n)} · day ${snapInfo(first, new Date()).cd}` : 'Them')}
       <h1 class="ptp-h">See each other’s <span>rhythm</span></h1>
-      <p class="ptp-sub">Send one link. They see your phase and energy every day. If she tracks too, you see each other.</p>
+      <p class="ptp-sub">${ps.some(x => x.ky) ? 'You’re connected. Everything updates on its own every day.' : 'Send one link. They see your phase and energy every day. If she tracks too, you see each other.'}</p>
       <div class="ptp-key"><span class="you"><i></i>You</span><span class="them"><i></i>Them</span></div>
     </section>
     <div class="ptp-see">${[['you', 'drop', 'Your phase'], ['you', 'bolt', 'Your energy'], ['them', 'heart', 'How to show up']].map(([c, ic, t]) => `<span class="${c}">${icon(ic, 18)}<b>${t}</b></span>`).join('')}</div>
 
-    ${state.profile.relink ? `<div class="pt-ask pt-relink"><span class="pt-b"><b>Sharing is now locked end to end</b><small>Only you and your people can read it. Links from before stopped working, so send each person one fresh link.</small></span></div>` : ''}
+    ${state.profile.relink && !ps.some(x => !x.ky) ? `<div class="pt-ask pt-relink"><span class="pt-b"><b>Sharing is now private between your phones</b><small>Only you and your people can read it. A link you sent earlier no longer opens. Send your link one time and it stays for good.</small></span></div>` : ''}
     ${(state.pairAsk || []).map(q => { const sn = inSnap(q.d); return sn ? `<div class="pt-ask">${ptAvatar({ ...sn, t: q.t || sn.t })}
       <span class="pt-b"><b>${esc(sn.n)} wants to connect</b><small>Add only people you know. They will see your phase and energy.</small></span>
       <span class="pt-ask-b"><button class="btn btn-dark" data-action="pairYes" data-pb="${esc(q.pb)}">Add</button><button class="btn btn-light" data-action="pairNo" data-pb="${esc(q.pb)}">Not now</button></span></div>` : ''; }).join('')}
     ${ps.length ? `${sectionTitle(`Your people · ${ps.length} of 4`)}
     ${ps.slice().sort((a, b) => !!b.pin - !!a.pin).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], zs = p.z ? Z.sunSign(+p.z.slice(0, 2), +p.z.slice(3)) : null;
       return `<div class="sy-row"><button class="card glass sy-card" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p, 'lg')}
-        <span class="pt-b"><b>${esc(p.n)}</b><small><span>${ph.name}</span> · <span>day ${pi.cd}</span> · <span>${partnerStatus(pi, p)}</span></small></span>${icon('chevR', 16)}</button></div>`; }).join('')}` : ''}
+        <span class="pt-b"><b>${esc(p.n)}</b><small><span>${ph.name}</span> · <span>day ${pi.cd}</span> · <span>${partnerStatus(pi, p)}</span></small></span>${icon('chevR', 16)}</button></div>${p.ky ? '' : loveBtn(p)}`; }).join('')}` : ''}
 
     ${ps.length >= 4 ? '<p class="fine center">You’re connected with 4 people, the most Underskin keeps. Remove someone to add a new person.</p>' : ''}
-    ${ps.length >= 4 ? '' : (() => { const sent = !!me.linkSent, got = ps.length > 0, rel = me.ptRel || '', who = (rel && me.ptWho) || '', done = () => `<span class="sy-n done">${icon('check', 15, 2.4)}</span>`;
+    ${ps.length >= 4 ? '' : ps.length && !ui.syAdd && !(state.profile.relink && !ps.some(x => !x.ky)) ? `<button class="sy-more" data-action="syAdd">${icon('plus', 15, 2.2)} <span>Add someone else</span></button>` : (() => { const sent = !!me.linkSent, got = ps.length > 0, rel = me.ptRel || '', who = (rel && me.ptWho) || '', done = () => `<span class="sy-n done">${icon('check', 15, 2.4)}</span>`;
       // one simple question at a time (23 Nov 2026): partner or friend first, then woman or man. Every state is already
       // on the page and a tap only shows or hides parts (syApply), so nothing redraws while she picks.
       return `<div class="sy-head"><span class="hud">${ps.length ? 'Add someone new' : 'Connect'}</span><span class="sy-prog"><i class="${sent ? 'on' : ''}"></i><i class="sy-p2 ${(who === 'm' ? sent : got) ? 'on' : ''}"></i></span></div>
@@ -11669,7 +11705,7 @@ function unpackLink(code) {
 function inviteLink() {
   const k = state.profile.idk; if (!E2E.okIdentity(k)) return '';
   const a = myAud(), w = state.profile.ptWho === 'm' ? 'm' : undefined;
-  const L = myLinks().find(x => !x.to && x.a === (a === 'friend' ? 'friend' : 'partner') && (x.w || undefined) === w && Date.now() - x.at < 10 * 60e3) || newLink(a, null, w);
+  const L = myLinks().find(x => !x.to && !x.re && x.a === (a === 'friend' ? 'friend' : 'partner') && (x.w || undefined) === w && Date.now() - x.at < 10 * 60e3) || newLink(a, null, w);
   return `${appBase()}#/i/${packLink({ ...mySnap({ short: true, a: L.a }), ky: L.ky, pb: k.pb })}`;
 }
 const INVITE_TEXT = { partner: 'Hey, here’s an invite to my cycle 💌', friend: 'Hey, here’s an invite to my cycle 🌿' };
@@ -12529,7 +12565,7 @@ function pvReadTeaser(info, him) {
 
 function viewWith(q) {
   const snap = inSnap(q.get('d'));
-  if (!snap || !snap.s || !snap.c) return `<div class="pad"><h1 class="page-h" style="margin-top:80px">Link not valid</h1><p class="muted">Ask her to send it again.</p></div>`;
+  if (!snap || !snap.s || !snap.c) return `<div class="pad"><h1 class="page-h" style="margin-top:80px">Link not valid</h1><p class="muted">Ask her for her link.</p></div>`;
   const today = C.startOfDay(new Date()), info = snapInfo(snap, today), ph = PHASES[info.phase], tcm = TCM[info.phase];
   const S = SUPPORT[info.phase], role = snap.a === 'friend' ? 'friend' : 'partner', sup = S[role];
   const name = esc(snap.n); ui.withName = snap.n; // her name becomes a placeholder, so his page lines translate with any name
@@ -12578,7 +12614,7 @@ function viewWith(q) {
       : him ? `<section class="pv2-card pv2-save"><span class="sv-ic">📲</span><p><b>Save this page to your home screen</b>so you see her day with one tap.</p></section>
          <button class="link center-link" data-action="trackMine">I want to track my own cycle</button>`
       : `<a class="btn btn-light btn-block" href="#/today">Start tracking my cycle</a>
-         <p class="fine center">Set up your own cycle and ${name} is added to your app. Then send her your link so you see each other.</p>`}
+         <p class="fine center">Set up your own cycle and ${name} is added to your app. This one link is enough: you’ll see each other.</p>`}
   </div>`}`;
 }
 
@@ -13109,10 +13145,11 @@ const actions = {
   calSetMonth: d => { const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(); ui.calSlide = (ui.calPick - m.getFullYear()) * 12 + (+d.m - m.getMonth()) > 0 ? 1 : -1; ui.calMonth = C.iso(new Date(ui.calPick, +d.m, 1)); ui.calPick = null; calRefresh(['.cal-head', '.cal']); },
   calToday: () => { const t = new Date(); ui.calSlide = ui.calMonth && C.parseISO(ui.calMonth) > t ? -1 : 1; ui.calMonth = null; ui.calPick = null; ui.calSelected = todayISO(); calRefresh(['.cal-head', '.cal', '.day-panel']); },
   calSelect: (d, el) => {
+    if (!isDay(d.date)) return;
     if (ui.calAdd) { // a period she forgot to log: one tap on its first day, the usual number of days is filled in
       if (C.parseISO(d.date) > M.today) return toast('Pick a day up to today');
       addPeriod(d.date); ui.calAdd = false; ui.calSelected = d.date; buzz('done');
-      toast('Period added · predictions updated'); return calRefresh(null, true);
+      toast('Period added · predictions updated'); calRefresh(null, true); return calAfter();
     }
     if (ui.calStart) {
       if (C.parseISO(d.date) > M.today) return toast('Pick a day up to today');
@@ -13122,22 +13159,30 @@ const actions = {
     if (ui.calEdit) {
       if (C.parseISO(d.date) > M.today) return toast('You can mark days up to today');
       // toggle what she sees: a red day goes clear, a clear day goes red. A day that is only red because her period is still running gets "no bleeding" so it really clears
-      const x = C.parseISO(d.date), inf = M.info, run = !!(inf && inf.isPeriod && x >= C.startOfDay(inf.cycleStart) && x < C.addDays(inf.cycleStart, inf.P));
-      const now = Date.now(); if (ui.calTap && ui.calTap.d === d.date && now - ui.calTap.at < 320) return; ui.calTap = { d: d.date, at: now }; // a double tap is one tap
-      const cur = getLog(d.date), on = !(PERIOD_FLOWS.includes(cur.flow) || periodRun(x, cur));
-      setLog(d.date, { flow: on ? 'medium' : run ? 'none' : null, ny: on ? null : cur.ny });
+      const on = bleedFlip(d.date); if (on == null) return;
       el?.classList.toggle('period', on); el?.classList.remove('period-pred'); buzz('firm'); // instant feedback, details next frame
-      ui.calSelected = d.date; return nextFrame(() => calRefresh(['.cal3', '.cal'], true));
+      ui.calSelected = d.date; return nextFrame(() => { calRefresh(['.cal3', '.cal'], true); calAfter(); });
     }
     if (ui.calSelected === d.date) return;
     document.querySelectorAll('.cal-d.sel').forEach(x => x.classList.remove('sel')); el?.classList.add('sel');
     ui.calSelected = d.date; ui.planOpen = null;
     nextFrame(() => calRefresh(['.day-panel']));
   },
+  // the 🩸 pill in the day box under the calendar: the same switch as a tap in Edit period days, for the day she picked
+  calBleed: d => {
+    if (!isDay(d.date) || C.parseISO(d.date) > M.today) return;
+    const on = bleedFlip(d.date); if (on == null) return;
+    ui.calSelected = d.date; buzz(on ? 'firm' : 'tick');
+    nextFrame(() => { calRefresh(['.cal3', '.cal'], true); calAfter(); const b = document.querySelector('.cdl.dp2 .dp-bl'); if (!b) return;
+      b.focus({ preventScroll: true }); bleedYay(b, document.querySelector(`.cal-d[data-date="${d.date}"]`), on);
+      if (on) joyPop(b, 8, 1.2, 'drop'); });
+  },
   calMoveStart: () => { const last = M.stats.periods[M.stats.periods.length - 1]; if (!last) return; ui.calEdit = false; ui.calFix = null; ui.calStart = C.iso(last.start); const m = new Date(last.start); ui.calMonth = C.iso(new Date(m.getFullYear(), m.getMonth(), 1)); render(); },
   calEdit: () => { ui.calEdit = !ui.calEdit; if (!ui.calEdit) ui.calFix = null; if (!ui.calEdit) toast('Saved · predictions updated'); calRefresh(null, true); },
   pinPartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (!p) return; p.pin = !p.pin; save(); toast(p.pin ? `${p.n} pinned to your home screen` : 'Unpinned'); render(); },
-  openLove: d => { sigDone(false); ui.loveFor = d.id; ui.letter = {}; render(); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); },
+  openLove: d => { sigDone(false);
+    const lp = (state.partners || []).find(x => x.id === d.id); if (lp && !lp.ky) { toast(I18N.T('One step left: connect with {0} first').replace('{0}', () => lp.n)); return go('partners'); }
+    ui.loveFor = d.id; ui.letter = {}; render(); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); },
   sigClose: () => sigDone(),
   ltOpen: (d, el) => ltOpen(el),
   ltLater: () => { ui.mailSnooze = true; sigDone(false, true); toast('💌 It waits for you. Open it any time from your people'); },
@@ -13559,6 +13604,9 @@ const actions = {
     // her period is running and she takes the flow off this day: it is kept as "no bleeding", or the calendar would paint the day red again
     if (d.field === 'flow' && v === null && PERIOD_FLOWS.includes(l.flow)) { const x = C.parseISO(k), i = M.info; if (i && x >= C.startOfDay(i.cycleStart) && x < C.addDays(i.cycleStart, i.P) && i.cycleStart < x) patch.flow = 'none'; }
     if (el && !d.multi) { el.parentElement?.querySelectorAll('[data-action="logSet"].on').forEach(x => x.classList.remove('on')); el.classList.toggle('on', v !== null); } else if (el) el.classList.toggle('on');
+    // hearts for a glad answer; a tender one (pain, a heavy feeling, low energy) only gets two or three quiet petals
+    if (el && el.classList.contains('on')) { const glad = d.field === 'moods' ? GOOD_FEELINGS.includes(d.v) : d.field === 'energy' || d.field === 'drive' ? +d.v >= 3 : d.field === 'bed' && d.v === 'early'; // everything else (symptoms, bleeding, discharge, illness, stress, medicine) is tender
+      glad ? joyPop(el, 5, .8) : joyPop(el, 3, .6, 'soft'); }
     setLog(k, patch); nextFrame(render);
   },
   logSleep: d => {
@@ -13615,35 +13663,66 @@ const actions = {
     ui.calEdit = false; ui.calStart = null; ui.calAdd = true; ui.calPick = null; ui.calMonth = C.iso(new Date(m.getFullYear(), m.getMonth(), 1));
     route().name === 'calendar' ? calRefresh(null) : go('calendar'); },
   lemonStart: () => { state.lemon = { start: todayISO(), done: {} }; save(); toast('Your 28 days begin'); render(); },
-  lemonTick: () => { const L = state.lemon; if (!L) return; L.done = L.done || {}; const k = todayISO(); L.done[k] ? delete L.done[k] : (L.done[k] = 1); save(); render(); },
-  focusTick: d => { const k = todayISO(), f = state.focusDone = state.focusDone || {}; const a = f[k] = f[k] || []; const i = +d.i; a.includes(i) ? a.splice(a.indexOf(i), 1) : a.push(i); for (const x in f) if (x !== k) delete f[x]; save(); render(); },
-  habitTick: d => { const k = todayISO(), H = state.habits = state.habits || {}; const a = H[k] = H[k] || []; a.includes(d.id) ? a.splice(a.indexOf(d.id), 1) : a.push(d.id);
+  lemonTick: (d, el) => { const L = state.lemon; if (!L) return; L.done = L.done || {}; const k = todayISO(); L.done[k] ? delete L.done[k] : (L.done[k] = 1); if (L.done[k]) { joyPop(el, 6); buzz('done'); } save(); render(); },
+  focusTick: (d, el) => { const k = todayISO(), f = state.focusDone = state.focusDone || {}; const a = f[k] = f[k] || []; const i = +d.i; a.includes(i) ? a.splice(a.indexOf(i), 1) : (a.push(i), joyPop(el, 5)); for (const x in f) if (x !== k) delete f[x]; save(); render(); },
+  habitTick: (d, el) => { const k = todayISO(), H = state.habits = state.habits || {}; const a = H[k] = H[k] || []; a.includes(d.id) ? a.splice(a.indexOf(d.id), 1) : (a.push(d.id), joyPop(el, 6));
     const cut = C.iso(C.addDays(new Date(), -60)); for (const x in H) if (x < cut) delete H[x]; save(); hhRefresh() || render(); },
   hbcOpen: d => { wsOpen(hbcSheet(d.id), 'ws-herb ws-sf ws-hb'); },
-  hbcTick: (d, el) => { actions.habitTick(d); const on = habitsDone(todayISO()).includes(d.id); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); el.innerHTML = `${icon('check', 16, 2.4)} ${on ? 'Done today' : 'Mark as done today'}`; if (on) setTimeout(() => wsClose(), 650); },
+  hbcTick: (d, el) => { actions.habitTick(d, el); const on = habitsDone(todayISO()).includes(d.id); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); el.innerHTML = `${icon('check', 16, 2.4)} ${on ? 'Done today' : 'Mark as done today'}`; if (on) setTimeout(() => wsClose(), 650); },
   hhOpen: d => { ui.hhOpen = ui.hhOpen === d.id ? null : d.id; hhRefresh() || render(); },
   addPartner: d => { const snap = inSnap(d.d); if (!snap) return; const ps = state.partners = state.partners || [];
     // the same person is the same identity key, never just the same name (security, 29 Nov 2026)
     const old = (snap.pb && ps.find(x => x.pb === snap.pb)) || ps.find(x => !x.pb && x.n === snap.n); // someone from before the keys is found by name once, to reconnect
-    if (old) { Object.assign(old, snap, { id: old.id, a: old.a, t: okPic(snap.t) || old.t, added: Date.now() }); delete old.i; delete old.k; delete old.ack; save(); syncTo(old); startSignals(); toast(`${snap.n} updated`); return linkTo('partners/' + old.id); } // their link never changes what they are to her
+    if (old) { const role = old.pb ? old.a : roleFor(snap); // an entry from before the keys had its role from their old link: she decides now
+      if (!old.pb) myLinks().filter(x => x.re === old.id).forEach(x => linkOff(x.id, true)); // a link she made for them earlier may be a partner link: it closes, they get one that fits the role she just chose
+      Object.assign(old, snap, { id: old.id, a: role, t: okPic(snap.t) || (old.pb ? old.t : ''), added: Date.now() }); delete old.i; delete old.k; delete old.ack; save(); syncTo(old); startSignals(); toast(`${snap.n} updated`); return linkTo('partners/' + old.id); } // their link never changes what they are to her
     if (ps.length >= 4) { toast('You can connect up to 4 people'); return linkTo('partners'); }
     ps.push({ ...snap, a: roleFor(snap), t: okPic(snap.t), id: Date.now().toString(36), added: Date.now() }); save(); startSignals(); syncTo(ps[ps.length - 1]).then(ok => toast(ok ? `${snap.n} added, and she now sees you too` : `${snap.n} added`)); linkTo('partners/' + ps[ps.length - 1].id); },
   openPartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (p) { const { id, ...snap } = p; location.hash = '#/with?d=' + b64e(snap); } },
   pairYes: d => {
     const q = (state.pairAsk || []).find(x => x.pb === d.pb), sn = q && inSnap(q.d); state.pairAsk = (state.pairAsk || []).filter(x => x.pb !== d.pb);
     const ps = state.partners = state.partners || [], L = q && q.ml ? myLinks().find(x => x.id === q.ml) : null;
-    if (sn && q.ml && !L) toast('That link is switched off. Send a fresh one to connect');
-    else if (sn && ps.length < 4 && !ps.some(x => x.pb === q.pb)) {
-      const p = { ...sn, t: q.t || sn.t, id: Date.now().toString(36), added: Date.now() };
-      if (L) { p.a = L.a; if (!L.to) L.to = p.id; } else p.a = roleFor(sn); // the link she sent decides partner or friend, never the message; with their link, she decides
-      ps.push(p); M = model(); syncTo(p); startSignals(); toast(`${sn.n} is connected`);
+    if (sn && q.ml && !L) toast('That link was turned off. Send a new link to connect');
+    else if (sn && !ps.some(x => x.pb === q.pb)) {
+      // Someone she already had from before sharing was locked comes back through the link she made for her (L.re): the
+      // new keys go onto that same person, who keeps her place, pin and photo. A keyless entry that only has the same
+      // name is tidied away so she is not listed twice, but nothing of it is handed on: a name anyone can type never
+      // earns the old person's photo, pin or place (security review, 3 Dec 2026).
+      const old = L && L.re && ps.find(x => x.id === L.re && !x.ky && !x.pb), same = !old && ps.find(x => !x.ky && !x.pb && x.n === sn.n);
+      if (!old && !same && ps.length >= 4) toast('You’re connected with 4 people, the most Underskin keeps');
+      else {
+        // the link she sent decides partner or friend, never the message and never the old entry's name; with their link, she decides
+        const role = L ? L.a : roleFor(sn), p = old || { id: Date.now().toString(36) }, was = old ? { id: old.id, pin: old.pin, t: old.t } : null;
+        if (old) for (const k of Object.keys(old)) delete old[k];
+        Object.assign(p, sn, { t: q.t || sn.t || (was && was.t), id: was ? was.id : p.id, a: role, added: Date.now() }); if (was && was.pin) p.pin = was.pin;
+        if (L) { if (!L.to) L.to = p.id; delete L.re; }
+        if (same) { ps.splice(ps.indexOf(same), 1, p); myLinks().filter(x => x.re === same.id).forEach(x => linkOff(x.id, true)); }
+        else if (!old) ps.push(p);
+        M = model(); syncTo(p); startSignals(); toast(`${sn.n} is connected`);
+      }
     }
-    else if (sn && ps.length >= 4) toast('You’re connected with 4 people, the most Underskin keeps');
     save(); render();
+  },
+  // One link for someone she had before sharing was locked. The link remembers who it is for, so when that person adds
+  // her and she taps Add, the keys land on the same entry. Sent once; after that the two phones keep each other updated.
+  ptFinish: async d => {
+    const p = (state.partners || []).find(x => x.id === d.id); if (!p || p.ky) return;
+    if (!M.stats.periods.length) return toast('Log a period first so there is something to share');
+    if (!E2E.okIdentity(state.profile.idk)) await myIdk();
+    const k = state.profile.idk; if (!E2E.okIdentity(k)) return toast('Couldn’t make the link. Please try again.');
+    // What this person is to her was copied from their old link, so it is asked here once, before any link exists: a
+    // partner link also carries desire and intimacy (security review, 3 Dec 2026). One link per person, reused on a second tap.
+    let L = myLinks().find(x => !x.to && x.re === p.id);
+    if (!L) { const a = confirm(I18N.T('Is {0} your partner? Partners also see desire and intimacy from your check-in. Cancel connects them as a friend.').replace('{0}', () => p.n)) ? 'partner' : 'friend';
+      p.a = a; L = newLink(a, null); L.re = p.id; save(); }
+    const url = `${appBase()}#/i/${packLink({ ...mySnap({ short: true, a: L.a }), w: undefined, ky: L.ky, pb: k.pb })}`, text = T(INVITE_TEXT[L.a]);
+    delete state.profile.relink; save(); startSignals(); publishLive();
+    if (await shareOut({ title: `${state.profile.name || 'My'}’s rhythm`, text, url })) return;
+    try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Invite copied'); } catch { prompt('Copy this invite', `${text} ${url}`); }
   },
   pairNo: d => { state.pairAsk = (state.pairAsk || []).filter(x => x.pb !== d.pb); save(); render(); },
   linkOff: d => { if (!confirm(I18N.T('Turn this link off? It stops updating for anyone who has it.'))) return; linkOff(d.id); toast('Link turned off'); render(); },
-  removePartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (!p || !confirm(`Remove ${p.n}?`)) return; state.partners = state.partners.filter(x => x.id !== d.id); myLinks().filter(x => x.to === p.id).forEach(x => linkOff(x.id, true)); save(); startSignals(); if (route().name === 'partners') go('partners'); else render(); }, // their link stops with them
+  removePartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (!p || !confirm(`Remove ${p.n}?`)) return; state.partners = state.partners.filter(x => x.id !== d.id); myLinks().filter(x => x.to === p.id || x.re === p.id).forEach(x => linkOff(x.id, true)); save(); startSignals(); if (route().name === 'partners') go('partners'); else render(); }, // their link stops with them, and so does one made for them
   seasonView: d => { ui.seasonView = d.v; render(); },
   logBleed: () => { ui.showBleed = logKey(); render(); },
   maniGuard: () => { const G = state.maniGuard = state.maniGuard || {}, t = todayISO(); G[t] = Math.min(99, (G[t] || 0) + 1); save(); render(); },
@@ -13719,7 +13798,7 @@ const actions = {
   pvDateSend: async (d, el) => { // the ticket lifts, folds into flight and flies off to her phone
     const snap = pvSnap(); if (!snap || el.classList.contains('flying')) return;
     const info = snapInfo(snap, C.startOfDay(new Date())), [emo, title, plan] = dateIdea(info);
-    if (!snap.ky) { toast(`Ask ${snap.n || 'her'} for a fresh link, then this can reach her`); return; }
+    if (!snap.ky) { toast(`This link is an older one. Ask ${snap.n || 'her'} for her new link, then this can reach her`); return; }
     const me = himP().n || (state && state.profile && state.profile.name) || 'Your partner', x = `${emo} ${plan}`;
     const send = relayTo(snap.ky, snap.pb, { k: 'date', f: me, x, t: title, ph: info.phase });
     const ok = await ticketFly(el);
@@ -13770,6 +13849,7 @@ const actions = {
   },
   trackMine: () => { try { localStorage.removeItem('uts.viewOnly'); } catch {} go('today'); },
   ptWho: d => { state.profile.ptWho = d.v; save(); syApply(); },
+  syAdd: () => { ui.syAdd = true; render(); requestAnimationFrame(() => document.querySelector('.sy-flow')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); },
   ptRel: (d, el) => { // a little press on the picked card, then the next question pops up
     state.profile.ptRel = d.v || undefined; if (d.v) ui.shareAudience = d.v; save();
     if (d.v && el && !matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.add('picked'); setTimeout(syApply, 280); } else syApply(); },
@@ -13893,7 +13973,7 @@ document.addEventListener('input', e => {
     if (key === 'name') { const g = document.querySelector('.onb-greet'); if (g) { g.classList.toggle('on', !!v.trim()); g.querySelector('b').textContent = v.trim(); } }
     if (key === 'birthday' && v && !isDate) render();
     if (key === 'last') { ui.onb.ago = null; document.querySelectorAll('[data-action="onbAgo"]').forEach(b => b.classList.remove('on')); } }
-  else if (scope === 'profile') { state.profile[key] = v; save(); if (key === 'country') render(); if (key === 'birthday' && v && !isDate && (state.partners || []).length) { toast('Saved: send your link again so your people see your sign'); render(); } }
+  else if (scope === 'profile') { state.profile[key] = v; save(); if (key === 'country') render(); }
   else if (scope === 'log' && SLIDER_WORDS[key]) {
     const n = +v; setLog(logKey(), { [key]: n });
     const w = e.target.closest('.lg-slide'); if (w) { w.classList.add('set'); w.style.setProperty('--v', (n - 1) / 4); }
@@ -13920,6 +14000,48 @@ function addPeriod(k) {
     if (!PERIOD_FLOWS.includes(cur.flow)) { const c = { ...cur, flow: i < 2 ? 'medium' : 'light' }; delete c.ny; state.logs[key] = c; } }
   for (const key of Object.keys(state.logs)) { const l = state.logs[key]; if (key <= k || !l.ny) continue; const c = { ...l }; delete c.ny; if (c.flow === 'none') delete c.flow; if (Object.keys(c).length) state.logs[key] = c; else delete state.logs[key]; }
   save();
+}
+// One day switched between "I bled" and "I didn't": a red day goes clear, a clear day goes red. A day that is only red
+// because her period is still running gets "no bleeding", so it really clears. Returns the new state, or null when the
+// tap was the second half of a double tap.
+function bleedFlip(date) {
+  if (!isDay(date) || C.parseISO(date) > M.today) return null; // only a real day, up to today
+  const x = C.parseISO(date), inf = M.info, run = !!(inf && inf.isPeriod && x >= C.startOfDay(inf.cycleStart) && x < C.addDays(inf.cycleStart, inf.P));
+  const now = Date.now(); if (ui.calTap && ui.calTap.d === date && now - ui.calTap.at < 320) return null; ui.calTap = { d: date, at: now };
+  const cur = getLog(date), on = !(PERIOD_FLOWS.includes(cur.flow) || periodRun(x, cur));
+  // a slip of the thumb never costs her what she logged: light or heavy comes back as it was when she switches the day on again
+  const was = ui.flowWas = ui.flowWas || {}; if (!on && PERIOD_FLOWS.includes(cur.flow)) was[date] = cur.flow;
+  setLog(date, { flow: on ? (PERIOD_FLOWS.includes(was[date]) ? was[date] : 'medium') : run ? 'none' : null, ny: on ? null : cur.ny });
+  return on;
+}
+// a day switched on the calendar can change her phase: the tint of the app, the bottom bar, her widget and what her
+// people see follow at once, not only when she leaves the page
+// The Bleeding pill, pressed (3 Dec 2026, her ask: "really cute when you press it"). On: the pill squishes like jelly, the
+// drop plops into its bubble, the tick draws itself and the day on the calendar pops; off: a small settle and sway. All
+// one-off animations, so nothing stays on the button afterwards; only the ring and the passing light use a class
+// (.dp-bl.yay in styles.css), taken off again after a second.
+function bleedYay(b, cell, on) {
+  if (!b || !b.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  try {
+    const i = b.querySelector('i'), tick = b.querySelector('svg.ic path');
+    if (on) {
+      b.animate([{ transform: 'scale(.9,.93)' }, { transform: 'scale(1.07,.92)', offset: .32 }, { transform: 'scale(.97,1.05)', offset: .56 }, { transform: 'scale(1.02,.99)', offset: .78 }, { transform: 'none' }], { duration: 660, easing: 'ease-out' });
+      i?.animate([{ transform: 'translateY(-24px) scale(.5) rotate(-20deg)', opacity: 0 }, { transform: 'translateY(2px) scale(1.2,.84)', opacity: 1, offset: .42 }, { transform: 'translateY(-4px) scale(.93,1.1) rotate(6deg)', opacity: 1, offset: .62 }, { transform: 'translateY(0) scale(1.04,.97)', opacity: 1, offset: .82 }, { transform: 'none', opacity: 1 }], { duration: 720, easing: 'ease-out' });
+      tick?.animate([{ strokeDasharray: '20', strokeDashoffset: 20 }, { strokeDasharray: '20', strokeDashoffset: 0 }], { duration: 380, delay: 400, easing: 'ease-out', fill: 'backwards' });
+      cell?.animate([{ transform: 'scale(.72)' }, { transform: 'scale(1.16)', offset: .55 }, { transform: 'none' }], { duration: 560, easing: 'ease-out' });
+      b.classList.add('yay'); setTimeout(() => b.classList.remove('yay'), 1200);
+    } else {
+      b.animate([{ transform: 'scale(1.05,.95)' }, { transform: 'scale(.97,1.03) rotate(-1.5deg)', offset: .35 }, { transform: 'scale(1.01,.99) rotate(1deg)', offset: .65 }, { transform: 'none' }], { duration: 500, easing: 'ease-out' });
+      i?.animate([{ transform: 'translateY(-5px) rotate(-14deg)' }, { transform: 'translateY(1px) rotate(9deg)', offset: .5 }, { transform: 'none' }], { duration: 600, easing: 'ease-out' });
+      cell?.animate([{ transform: 'scale(1.1)' }, { transform: 'none' }], { duration: 400, easing: 'ease-out' });
+    }
+  } catch { /* an older browser without these: the pill still switches */ }
+}
+let calPubT = 0;
+function calAfter() {
+  const ph = M.info?.phase || '';
+  if (!ui.phasePreview && document.documentElement.dataset.phase !== ph) return render();
+  if (UTSW) setTimeout(widgetSync, 800); if ((state?.links || []).length) { clearTimeout(calPubT); calPubT = setTimeout(publishLive, 1500); } // a moment to undo a slip before her people see it
 }
 function calRefresh(parts, data) {
   const v = document.getElementById('view');
@@ -13948,7 +14070,12 @@ document.addEventListener('touchend', e => {
 // sideways keeps its own swipe until it is back at its start, and anything that handles a sideways drag itself (charts,
 // the calendar, sliders, 3D models, sheets) is left alone. The touchmove listener has to be there before the touch starts,
 // or iOS won't let it hold the page still.
-let backSwipe = null, backClear = null, backTimer = 0, tabIn = 0, seamLive = null, seamT = 0;
+let backSwipe = null, backClear = null, backTimer = 0, backPend = null, tabIn = 0, seamLive = null, seamT = 0;
+// What a finished swipe still has to do (change the page, take the neighbour picture away) waits a moment for the slide.
+// A new touch in that moment does it at once instead of dropping it (3 Dec 2026: a quick second flick left the old page
+// under her finger and the picture of the next one lying on top of it until the app was reopened).
+const backLater = (fn, ms) => { clearTimeout(backTimer); backPend = fn; backTimer = setTimeout(() => { backPend = null; fn(); }, ms); };
+const backFlush = () => { clearTimeout(backTimer); const f = backPend; backPend = null; if (f) f(); };
 // The page beside her thumb (2 Dec 2026, her ask: a swipe showed an empty background until she let go). While she drags,
 // the page she is heading for is drawn beside the one under her finger and moves with it, like turning a page. When she
 // lets go it slides into place, the real page is drawn under it and takes over a moment later, so nothing flashes.
@@ -13979,6 +14106,32 @@ function backTarget() {
 // give a little and spring back. Rows that scroll sideways, the calendar (its swipe changes the month), charts, sliders
 // and 3D models keep their own gestures.
 const SWIPE_TABS = ['today', 'calendar', 'log', 'plan', 'insights'];
+// Swipe depth and edge glow (3 Dec 2026). She first picked "colour wash + depth + edge glow" from three recordings, then
+// said the same day: only depth and edge glow, the page colours stay as they are. Depth: the leaves drift a little the
+// other way and the page under her thumb softens as it leaves. A soft pearl glow lights the edge of the screen while she
+// drags. Only opacity and position change, so nothing is repainted. Reduced motion: none of it.
+const swx = { ok: null, edge: null, drift: [] };
+function swxEls() {
+  if (swx.ok != null) return swx.ok;
+  swx.edge = document.querySelector('.phone > .swx-edge'); swx.ok = !!swx.edge; if (!swx.ok) return false;
+  swx.drift = [...document.querySelectorAll('.bgx-leaves, .bgx-swl, .bgx-swr')];
+  return true;
+}
+// while she drags between main pages; p is how far the page has moved, in screen widths (+ towards the next page)
+function swxDrag(s, p) {
+  if (!swxEls()) return;
+  if (!s.sw) { s.sw = 1; swx.edge.style.transition = 'none'; } // nothing left over from the last swipe eases against her thumb
+  const j = s.tab + Math.sign(p), t = p && j >= 0 && j < SWIPE_TABS.length ? Math.min(1, Math.abs(p)) : 0;
+  swx.edge.style.opacity = Math.min(1, t * 2.2).toFixed(3);
+  const dx = `${(p * 6).toFixed(1)}px`; for (const n of swx.drift) { n.style.transition = 'none'; n.style.translate = dx; }
+  s.el.style.opacity = (1 - t * .45).toFixed(3); if (s.g) s.g.style.opacity = (.55 + t * .45).toFixed(3);
+}
+// she let go: the glow fades and the leaves settle
+function swxDrop() {
+  if (!swxEls()) return;
+  swx.edge.style.transition = 'opacity .5s ease-out'; swx.edge.style.opacity = '0';
+  for (const n of swx.drift) { n.style.transition = 'translate .7s cubic-bezier(.2,.8,.2,1)'; n.style.translate = ''; }
+}
 const SWIPE_BUSY = '.ws, #overlay.show, .sig-pop, .arrive, .bzx, .love-sheet, .tm-wrap, #splash, #tour';
 function tabSwipeAt(t) {
   const i = SWIPE_TABS.indexOf(document.querySelector('#app > .tabbar .tab.active')?.dataset.to);
@@ -14002,29 +14155,30 @@ function backSwipeOk(t) {
 }
 function backSwipeEnd(go) {
   const s = backSwipe; backSwipe = null; if (!s || !s.on) return;
-  const el = s.el, g = s.g, w = innerWidth, clear = () => { backClear = null; el.style.transition = ''; el.style.transform = ''; el.classList.remove('bk-drag'); };
-  clearTimeout(backTimer);
+  const el = s.el, g = s.g, w = innerWidth, clear = () => { backClear = null; el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; el.classList.remove('bk-drag'); };
+  backFlush();
+  if (s.tab >= 0 && !s.calm) swxDrop();
   if (!go) {
-    el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1)'; el.style.transform = '';
+    el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease-out'; el.style.transform = ''; el.style.opacity = '';
     if (g) { g.style.transition = el.style.transition; g.style.transform = `translate3d(${s.side * w}px,0,0)`; }
-    backTimer = setTimeout(() => { clear(); g?.remove(); }, 240); return;
+    backLater(() => { clear(); g?.remove(); }, 240); return;
   }
-  const tab = s.tab >= 0, dir = tab && s.dx < 0 ? -1 : 1, ease = 'transform .24s cubic-bezier(.25,.8,.25,1)';
-  el.style.transition = ease; if (!s.calm) el.style.transform = `translate3d(${dir * w}px,0,0)`;
-  if (g) { g.style.transition = ease; g.style.transform = 'translate3d(0,0,0)'; }
-  backTimer = setTimeout(() => {
+  const tab = s.tab >= 0, dir = tab && s.dx < 0 ? -1 : 1, ease = 'transform .24s cubic-bezier(.25,.8,.25,1), opacity .24s ease-out';
+  el.style.transition = ease; if (!s.calm) { el.style.transform = `translate3d(${dir * w}px,0,0)`; if (tab) el.style.opacity = '.55'; }
+  if (g) { g.style.transition = ease; g.style.transform = 'translate3d(0,0,0)'; g.style.opacity = '1'; }
+  backLater(() => {
     const b = tab ? document.querySelector(`#app > .tabbar [data-to="${SWIPE_TABS[s.tab - dir]}"]`) : backBtn(); if (!b) { g?.remove(); return clear(); }
     // the page she let go of stays out of sight until the next one is drawn (render calls backClear), so it never flashes back
     backClear = clear;
     if (g) seamLive = g; else if (tab && !s.calm) tabIn = -dir; // no picture of the next page: it slides in from her side instead
     b.click();
-    backTimer = setTimeout(() => { tabIn = 0; if (backClear) backClear(); seamDone(); }, 700);
+    backLater(() => { tabIn = 0; if (backClear) backClear(); seamDone(); }, 700);
   }, s.calm ? 0 : 230);
 }
 document.addEventListener('touchstart', e => {
   // a drag whose end never arrived (the touched card was redrawn under her finger) is put back before a new touch starts
   if (backSwipe?.on) { if (e.touches.length !== 1) return; backSwipeEnd(false); }
-  if (seamLive) seamDone();
+  const had = seamLive; backFlush(); if (had) seamDone(); // only a picture that was already up is cleared; one this touch just started stays until its page is drawn
   backSwipe = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, t: e.target, on: null, dx: 0, px: e.touches[0].clientX, pt: performance.now(), v: 0 } : null;
 }, { passive: true });
 document.addEventListener('touchmove', e => {
@@ -14038,7 +14192,7 @@ document.addEventListener('touchmove', e => {
     if (!s.on && side) { s.tab = tabSwipeAt(s.t); s.on = s.tab >= 0; }
     if (!s.on) return;
     s.el = document.getElementById('view'); if (!s.el) { s.on = false; return; } s.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; s.x0 = dx;
-    clearTimeout(backTimer); if (backClear) backClear();
+    backFlush(); if (backClear) backClear();
     s.el.style.transition = 'none'; s.el.classList.add('bk-drag');
   }
   if (e.cancelable) e.preventDefault();
@@ -14053,6 +14207,7 @@ document.addEventListener('touchmove', e => {
   if (d && s.side !== side) { s.g?.remove(); s.side = side; s.g = to ? seamMake(to, side, s.tab < 0 ? (ui.scrollMem || {})[to] || 0 : 0) : null; }
   s.el.style.transform = `translate3d(${s.dx}px,0,0)`;
   if (s.g) s.g.style.transform = `translate3d(${side * innerWidth + s.dx}px,0,0)`;
+  if (s.tab >= 0) swxDrag(s, -s.dx / innerWidth);
 }, { passive: false });
 document.addEventListener('touchend', () => { const s = backSwipe; if (!s) return; if (!s.on) { backSwipe = null; return; }
   if (s.tab < 0) return backSwipeEnd(s.dx > innerWidth * .33 || (s.v > .45 && s.dx > 24));
@@ -14060,6 +14215,23 @@ document.addEventListener('touchend', () => { const s = backSwipe; if (!s) retur
   backSwipeEnd(to >= 0 && to < SWIPE_TABS.length && (far > innerWidth * .3 || (Math.abs(s.v) > .45 && far > 24 && s.v * s.dx > 0)));
 });
 document.addEventListener('touchcancel', () => { if (backSwipe?.on) backSwipeEnd(false); else backSwipe = null; });
+// The app never zooms and never slides away (3 Dec 2026, her report: "it sometimes zoomed in and the arrows were gone,
+// the app moves in a certain direction"). The iPhone zooms into any field with small text and lets two fingers or a
+// double tap zoom the whole page; once zoomed, the page can be pushed sideways and the top bar is off screen. The page
+// now has a fixed scale (index.html), pinching is ignored, and when the keyboard closes the page is put back in place.
+for (const ev of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(ev, e => e.preventDefault(), { passive: false });
+function pageHome() {
+  if (document.activeElement?.matches?.('input, textarea, select, [contenteditable]')) return;
+  const d = document.scrollingElement || document.documentElement;
+  // sideways the page never scrolls; up and down only where the page itself is longer than the screen (setup pages)
+  const tall = d.scrollHeight > innerHeight + 2, x = 0, y = tall ? window.scrollY : 0;
+  const vv = window.visualViewport, off = vv && (vv.offsetLeft > 1 || (!tall && vv.offsetTop > 1)); // iOS can leave the picture shifted while the page itself reads 0
+  if (window.scrollX !== x || window.scrollY !== y || off) window.scrollTo(x, y);
+  if (document.body.scrollLeft) document.body.scrollLeft = 0;
+  if (!tall && document.body.scrollTop) document.body.scrollTop = 0;
+}
+document.addEventListener('focusout', () => setTimeout(pageHome, 120));
+window.visualViewport?.addEventListener('resize', () => setTimeout(pageHome, 60));
 // A tap on the status bar (the clock at the very top) brings her back to the top of the page, as on every iPhone app.
 // The iPhone only does this by itself for the outer page, and our pages scroll inside, so the app passes the tap on.
 window.addEventListener('statusTap', () => {
@@ -14337,7 +14509,7 @@ function widgetSync() {
       const d = C.addDays(t0, i), x = C.dayInfo(d, M.stats); if (!x || !x.phase) continue;
       const w = dayWindow(x), cp = COMPASS[w] || COMPASS.rising, tea = TEA_DAY[w] || TEA_DAY.rising;
       const sub = x.isPeriod ? `On your period · day ${x.cd}` : x.late ? lateLine(x) : x.dueToday || x.anyDay ? 'Period due any day' : x.noPred ? PHASES[x.phase].name : x.daysToPeriod === 1 ? 'Period tomorrow' : `Period in ${x.daysToPeriod} days`;
-      days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(cp.mode), say: T((COMPASS_SHORT[w] || [])[0] || ''), move: T((COMPASS_SHORT[w] || [])[2] || ''), ease: T((COMPASS_SHORT[w] || [])[1] || ''), moveT: T('Move'), easeT: T('Go easy on'), tip: T(dietProse(cp.body)), work: T(cp.work),
+      days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(cp.mode), say: T((COMPASS_SHORT[w] || [])[0] || ''), move: T((COMPASS_SHORT[w] || [])[2] || ''), ease: T((COMPASS_SHORT[w] || [])[1] || ''), moveT: T('Move'), easeT: T('Go easy on'), focT: T('Focus'), teaS: T('Tea'), tip: T(dietProse(cp.body)), work: T(cp.work),
         tea: `${tea[0]} ${T(tea[1])}`, teaN: T(tea[1]), cup: teaCup(tea[1])[1], teaWhy: T(tea[2]), sub: T(sub), day: T('Day'), dl: T(`Day ${x.cd}`), today: T('Today') });
     }
     // today only (28 Nov 2026, her ask): how she feels from today's check-in, and her heads-ups, for the big widget
