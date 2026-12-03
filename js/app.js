@@ -57,7 +57,48 @@ try {
 } catch {}
 
 function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { return null; } }
+// Every day she changes gets its own time stamp (state.logAt), so two devices on one account are merged day by day:
+// the later change to a day wins, and a day logged on one phone is never wiped by an older copy from another (3 Dec 2026).
+// The stamps come from comparing with the last saved copy, so every way of writing a day is covered.
+// a real calendar day (2026-11-31 is not one): the only keys a link or a synced copy may address
+const isDay = k => typeof k === 'string' && /^\d{4}-\d\d-\d\d$/.test(k) && C.iso(C.parseISO(k)) === k;
+// a day that arrives from her account is only taken in the shape the app itself writes (lists of short words, plain values)
+const DAY_LISTS = ['symptoms', 'moods', 'down', 'intim', 'disrupt'];
+function dayOK(v) {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
+  const ks = Object.keys(v); if (ks.length > 40) return false;
+  return ks.every(k => { const x = v[k];
+    if (DAY_LISTS.includes(k)) return Array.isArray(x) && x.length <= 60 && x.every(y => typeof y === 'string' && y.length <= 80);
+    if (k === 'flow') return x === 'none' || FLOWS.some(f => f.id === x);
+    if (k === 'energy' || k === 'drive') return Number.isInteger(x) && x >= 1 && x <= 5;
+    return x === null || typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x)) || (typeof x === 'string' && x.length <= 6000); });
+}
+let logSeen = null;
+const logSnap = () => { logSeen = new Map(); if (state?.logs) for (const k in state.logs) logSeen.set(k, JSON.stringify(state.logs[k])); };
+function logStamp() {
+  if (!state?.logs) return; if (!logSeen) return logSnap();
+  const now = Date.now(), at = state.logAt && typeof state.logAt === 'object' && !Array.isArray(state.logAt) ? state.logAt : {}; let hit = false;
+  for (const k in state.logs) { const j = JSON.stringify(state.logs[k]); if (logSeen.get(k) !== j) { at[k] = now; hit = true; logSeen.set(k, j); } }
+  for (const k of [...logSeen.keys()]) if (!(k in state.logs)) { at[k] = now; hit = true; logSeen.delete(k); } // a cleared day is a change too
+  for (const k in at) { if (!(at[k] <= now + 864e5)) { at[k] = now; hit = true; } // a stamp from far in the future (a wrong clock, once) is brought back to now
+    else if (!(k in state.logs) && at[k] < now - 200 * 864e5) { delete at[k]; hit = true; } } // the note that a day was cleared is kept for about half a year, long enough for any other device to hear of it
+  if (hit) state.logAt = at;
+}
+function mergeDays(win, lose) {
+  const obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+  const wa = obj(win.logAt), la = obj(lose.logAt), logs = { ...(win.logs || {}) }, at = { ...wa }; let diff = false, stamped = false;
+  const cap = Date.now() + 864e5; // a phone with a wrong clock can't lock a day for good
+  for (const k of Object.keys(la)) { const t = Math.min(+la[k] || 0, cap); if (!isDay(k) || t <= Math.min(+wa[k] || 0, cap)) continue;
+    const v = lose.logs?.[k]; if (v !== undefined && v !== null && !dayOK(v)) continue; // an odd-shaped day is left alone
+    at[k] = t; stamped = true;
+    if (JSON.stringify(v ?? null) === JSON.stringify(logs[k] ?? null)) continue; // the same day on both: only the time is noted, nothing to send
+    if (v) logs[k] = v; else delete logs[k];
+    diff = true; }
+  return { logs, at, diff, stamped };
+}
+logSnap();
 function save(quiet) {
+  logStamp();
   if (state && !quiet) state.updatedAt = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ }
   if (!quiet) { cloudSoon(); calSoon(); clearTimeout(save.lt); save.lt = setTimeout(() => { scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); }, 2500); } // letters for the next days follow a newly logged period
@@ -69,19 +110,21 @@ function save(quiet) {
 const byId = (a = [], b = []) => { const m = new Map(); for (const x of [...a, ...b]) m.set(x.id ?? JSON.stringify(x), x); return [...m.values()]; };
 function mergeStates(a, b) {
   const [old, neu] = (a.updatedAt || 0) > (b.updatedAt || 0) ? [b, a] : [a, b];
-  return { ...old, ...neu, logs: { ...old.logs, ...neu.logs }, aura: { ...old.aura, ...neu.aura }, events: byId(old.events, neu.events), partners: byId(old.partners, neu.partners), links: byId(old.links, neu.links).filter(x => ![...(old.linkOff || []), ...(neu.linkOff || [])].includes(x.id)), favorites: [...new Set([...(old.favorites || []), ...(neu.favorites || [])])] };
+  const at = { ...(old.logAt || {}) }; for (const k in neu.logAt || {}) at[k] = Math.max(+at[k] || 0, +neu.logAt[k] || 0);
+  return { ...old, ...neu, logs: { ...old.logs, ...neu.logs }, logAt: at, aura: { ...old.aura, ...neu.aura }, events: byId(old.events, neu.events), partners: byId(old.partners, neu.partners), links: byId(old.links, neu.links).filter(x => ![...(old.linkOff || []), ...(neu.linkOff || [])].includes(x.id)), favorites: [...new Set([...(old.favorites || []), ...(neu.favorites || [])])] };
 }
 const sync = { busy: false, at: 0, err: '' };
 function cloudSoon() { if (!A.currentUser() || !state?.onboarded) return; clearTimeout(cloudSoon.t); cloudSoon.t = setTimeout(cloudSync, 1500); }
 async function cloudSync() {
-  const u = A.currentUser(); if (!u || sync.busy) return;
+  const u = A.currentUser(); if (!u) return;
+  if (sync.busy) { sync.again = true; return; } // a change made while a sync is on its way goes up right after it
   sync.busy = true;
   const wasOn = !!state?.onboarded;
   let changed = false; // declared out here: the lines after the try read it (inside the try it was out of reach and every sync ended in an error)
   try {
     const remote = await A.pull(), r = remote?.data; ui.cloudRead = u.id;
     const linked = state?.account === u.id, other = state?.account && !linked; // other = this phone belonged to another login
-    let take = false, mine = null, pushBack = false;
+    let take = false, mine = null, pushBack = false; const local = state;
     // a brand-new account on a phone that holds someone else's data: keep a backup, start clean
     if (other && !r?.onboarded) { try { localStorage.setItem(KEY + '.backup', JSON.stringify(state)); } catch {} state = null; ui.onbStep = 0; changed = true; }
     if (r?.onboarded) {
@@ -96,10 +139,16 @@ async function cloudSync() {
           const seed = mine.fresh && typeof mine.fresh === 'object' && !Array.isArray(mine.fresh) ? mine.fresh : {}, m = mergeStates(mine, r);
           const days = Object.fromEntries(Object.entries(mine.logs || {}).filter(([d, v]) => v && JSON.stringify(v) !== JSON.stringify(seed[d])));
           state.logs = { ...state.logs, ...days }; for (const k of ['aura', 'events', 'partners', 'links', 'favorites']) state[k] = m[k];
+          { const at = { ...(state.logAt && typeof state.logAt === 'object' ? state.logAt : {}) }, now = Date.now(); for (const d of Object.keys(days)) at[d] = now; state.logAt = at; }
           if (off.length) state.links = (state.links || []).filter(x => !off.includes(x.id));
           state.updatedAt = Date.now(); pushBack = true; }
         changed = true; } // a link switched off here stays off
+      // two devices on her account: whichever copy won, the days the other one changed later are kept
+      if (linked && local?.onboarded && state?.onboarded) { const md = mergeDays(state, take ? local : r);
+        if (md.diff) { state.logs = md.logs; state.logAt = md.at; state.updatedAt = Date.now(); changed = true; pushBack = true; }
+        else if (md.stamped) state.logAt = md.at; }
     }
+    if (changed) logSnap(); // days that arrived from her account are not changes she made here
     if (state?.onboarded) {
       const firstLink = !linked && !take;
       state.account = u.id; delete state.fresh; state.consentAt = state.consentAt || +lsGet('uts.consentAt') || Date.now();
@@ -110,6 +159,7 @@ async function cloudSync() {
     sync.at = Date.now(); sync.err = '';
   } catch (e) { sync.err = e.message || 'Could not sync'; }
   sync.busy = false;
+  if (sync.again) { sync.again = false; cloudSoon(); }
   if (changed) checkOwned(); // a cloud copy never unlocks the App Store app on its own
   M = state?.onboarded ? model() : M;
   if (!wasOn && state?.onboarded && changed) { ui.arrive = true; go('today'); } // only when this sync itself brought her cycle (not when she finished setup while it was still reading)
@@ -233,6 +283,9 @@ const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
 const todayISO = () => C.iso(new Date());
 function greeting() { const h = new Date().getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 function getLog(k) { return state.logs[k] || {}; }
+// The day the check-in is open for lives in the address (#/log/2026-12-02), so leaving the page and coming back by a
+// swipe, the back button or Continue always returns to the same day (3 Dec 2026: an edit of yesterday landed on today)
+const logKey = () => { const r = route(), t = todayISO(); return r.name === 'log' && isDay(r.id) && r.id <= t ? r.id : t; };
 function setLog(k, patch) {
   const cur = { ...getLog(k), ...patch };
   for (const f in cur) { const v = cur[f]; if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) delete cur[f]; }
@@ -2494,7 +2547,7 @@ function hbcSheet(id) {
 }
 function logChips(l) {
   const out = [], e = x => `${icon((Object.hasOwn(LOG_IC, x) && LOG_IC[x]) || 'spark', 13)} ${esc(x)}`; // stored values are shown as text, never as markup
-  if (l.flow) out.push(`${icon('drop', 13)} ${FLOWS.find(f => f.id === l.flow)?.label}`);
+  if (l.flow && l.flow !== 'none') out.push(`${icon('drop', 13)} ${FLOWS.find(f => f.id === l.flow)?.label}`);
   if (l.fluid) out.push(e(l.fluid));
   if (l.bcol) out.push(`${icon('drop', 13)} ${esc(l.bcol)}`);
   [...(l.down || []), ...(l.symptoms || []), ...(l.moods || []), ...(l.disrupt || [])].forEach(s => out.push(e(s)));
@@ -2620,6 +2673,8 @@ function calTitle(m) {
   const mn = new Intl.DateTimeFormat(I18N.LOC, { month: 'long' }).format(m), cap = mn.charAt(0).toUpperCase() + mn.slice(1);
   return I18N.LANG === 'ko' ? `<span>${m.getFullYear()}년</span> ${mn}` : `${cap} <span>${m.getFullYear()}</span>`;
 }
+// Her period is running: a day from its first day to its expected end counts as a period day until she says otherwise
+const periodRun = (d, lg) => { const i = M.info; return !!(i && i.isPeriod && !(lg && lg.flow) && d >= C.startOfDay(i.cycleStart) && d < C.addDays(i.cycleStart, i.P)); };
 function viewCalendar() {
   const { stats, today } = M;
   const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(today.getFullYear(), today.getMonth(), 1);
@@ -2634,10 +2689,10 @@ function viewCalendar() {
     if (di) {
       cls.push(`ph-${di.phase}`);
       // her period is running: every day from its first day to its expected end is red, unless she logged that day as dry
-      const ongoing = M.info && M.info.isPeriod && d >= C.startOfDay(M.info.cycleStart) && d < C.addDays(M.info.cycleStart, M.info.P) && !(lg && lg.flow === 'none');
-      const dry = !!lg && lg.flow === 'none';
-      if (di.periodActual || (ongoing && !ui.calEdit)) cls.push('period');
-      else if ((di.periodPredicted || ongoing) && !dry) cls.push('period-pred');
+      // a day she said something about (spotting, no bleeding) shows exactly that. The same days are red while she edits as
+      // before she tapped Edit (3 Dec 2026: red days went pale on Edit, so it looked as if nothing had been saved)
+      if (di.periodActual || periodRun(d, lg)) cls.push('period');
+      else if (di.periodPredicted && !(lg && lg.flow)) cls.push('period-pred');
       else if (di.isOvulation && di.cd <= di.L) cls.push('ovu');
       else if (di.fertile && di.cd <= di.L) cls.push('fertile');
     }
@@ -2762,7 +2817,7 @@ function moonWidget() {
 const NOTE_SAVE = `<button type="button" class="nt-sv" data-action="noteSave"><span class="nt-a">Save</span><span class="nt-b">${icon('check', 13, 2.6)} Saved</span></button>`;
 function calDayLine(sd, si, slog, selLine, isFuture) {
   const c = si ? (si.periodActual || si.periodPredicted ? '#d42a40' : si.isOvulation ? '#d6a443' : si.fertile ? '#c9b98a' : PH_HEX[si.phase]) : '#c9c9c9';
-  const logged = !!(slog.symptoms?.length || slog.moods?.length || slog.flow || slog.notes);
+  const logged = !!(slog.symptoms?.length || slog.moods?.length || (slog.flow && slog.flow !== 'none') || slog.notes || slog.energy || slog.fluid);
   // what she logged that day as small emoji chips; on a coming day, what her own pattern says usually shows up
   const chips = [];
   if (!isFuture) {
@@ -2806,7 +2861,7 @@ function calDayCard(sd, si, slog, selLine, isFuture, hasFlow) {
   return `<div class="cal2-sel cd day-panel">${head}
     <div class="cd-rings">${rings}</div>
     <div class="cd-mode"><span class="cd-m">${c.mode}</span><p>${c.why}</p></div>
-    ${logged.length ? `<div class="cd-log">${logged.map(x => `<span>${icon(LOG_IC[x] || 'spark', 13)} ${x}</span>`).join('')}</div>` : ''}
+    ${logged.length ? `<div class="cd-log">${logged.map(x => `<span>${icon((Object.hasOwn(LOG_IC, x) && LOG_IC[x]) || 'spark', 13)} ${esc(x)}</span>`).join('')}</div>` : ''}
     ${dayEv.map(evCard).join('')}
     <div class="cd-cta">${isFuture ? '' : `<button class="pill-cta" data-action="logDay" data-date="${C.iso(sd)}">${icon('plus', 14)} ${logged.length ? 'Edit log' : 'Log this day'}</button>`}
       <button class="cd-link" data-action="nav" data-to="hormones">Your hormones ${icon('chevR', 14)}</button></div>
@@ -3033,11 +3088,11 @@ function logIntroSheet() {
 }
 function viewLog() {
   if (state.onboarded && !state.profile.logIntro) { state.profile.logIntro = 1; save(); setTimeout(() => { if (route().name === 'log') wsOpen(logIntroSheet(), 'ws-ty'); }, 450); }
-  const k = ui.logDate || todayISO(), d = C.parseISO(k), l = getLog(k);
+  const k = logKey(), d = C.parseISO(k), l = getLog(k);
   const isToday = k === todayISO(), di = M.stats ? C.dayInfo(d, M.stats) : null;
   const open = ui.logOpen = ui.logOpen || { flow: 1, body: 1 };
   // Bleeding is only asked for around her period; otherwise one quiet button opens it.
-  const bleeding = !!l.flow || !!l.bcol || (di && di.isPeriod && !l.fluid);
+  const dryDay = l.flow === 'none', bleeding = (!!l.flow && !dryDay) || !!l.bcol || (di && di.isPeriod && !l.fluid && !dryDay);
   const bleedOn = !di || di.phase === 'menstrual' || di.isPeriod || di.late || (di.daysToPeriod <= 2) || !!l.flow || ui.showBleed === k;
   const chips = (field, list, multi = true) => `<div class="lg-chips">${list.map(([v, e, lab]) => {
     const on = multi ? (l[field] || []).includes(v) : String(l[field]) === v;
@@ -3045,7 +3100,7 @@ function viewLog() {
   }).join('')}</div>`;
   const has = f => (l[f] || []).length;
   const count = {
-    flow: (l.flow ? 1 : 0) + (l.fluid ? 1 : 0) + (l.bcol ? 1 : 0) + has('down'),
+    flow: (l.flow && !dryDay ? 1 : 0) + (l.fluid ? 1 : 0) + (l.bcol ? 1 : 0) + has('down'),
     body: has('symptoms'), mind: has('moods'), rest: (l.energy ? 1 : 0) + (l.bed ? 1 : 0),
     desire: (l.drive ? 1 : 0) + (l.intim || []).filter(v => !v.startsWith('Sex,')).length, disrupt: has('disrupt'), note: l.notes ? 1 : 0, sex: l.sex || hadSex(l) ? 1 : 0,
   };
@@ -10926,8 +10981,8 @@ function viewInsights() {
       <span class="bph-h"><i></i>${PHASES[p].name}${p === info.phase ? '<em>Now</em>' : ''}</span>
       <span class="bph-e">${e ? `<b class="dotnum">${avg.toFixed(1)}</b><small>/5 energy</small>` : '<small class="bph-none">No energy logs yet</small>'}</span>
       <span class="bph-m" aria-hidden="true">${[1, 2, 3, 4, 5].map(n => `<i class="${e && avg >= n - .5 ? 'on' : ''}"></i>`).join('')}</span>
-      <span class="bph-r">${icon('heart', 13)}${md ? `${md[0]} <small>${plural(md[1], 'day')}</small>` : '<small>No moods yet</small>'}</span>
-      <span class="bph-r">${icon('drop', 13)}${sy ? `${sy[0]} <small>${sy[1]}×</small>` : '<small>No symptoms</small>'}</span></div>`;
+      <span class="bph-r">${icon('heart', 13)}${md ? `${esc(md[0])} <small>${plural(md[1], 'day')}</small>` : '<small>No moods yet</small>'}</span>
+      <span class="bph-r">${icon('drop', 13)}${sy ? `${esc(sy[0])} <small>${sy[1]}×</small>` : '<small>No symptoms</small>'}</span></div>`;
   }).join('');
 
   const tab = ui.insTab || 'cycle'; const read = state.read || {};
@@ -13068,8 +13123,8 @@ const actions = {
       if (C.parseISO(d.date) > M.today) return toast('You can mark days up to today');
       // toggle what she sees: a red day goes clear, a clear day goes red. A day that is only red because her period is still running gets "no bleeding" so it really clears
       const x = C.parseISO(d.date), inf = M.info, run = !!(inf && inf.isPeriod && x >= C.startOfDay(inf.cycleStart) && x < C.addDays(inf.cycleStart, inf.P));
-      const now = Date.now(); if (ui.calTap && ui.calTap.d === d.date && now - ui.calTap.at < 600) return; ui.calTap = { d: d.date, at: now }; // a double tap is one tap
-      const cur = getLog(d.date), on = !PERIOD_FLOWS.includes(cur.flow);
+      const now = Date.now(); if (ui.calTap && ui.calTap.d === d.date && now - ui.calTap.at < 320) return; ui.calTap = { d: d.date, at: now }; // a double tap is one tap
+      const cur = getLog(d.date), on = !(PERIOD_FLOWS.includes(cur.flow) || periodRun(x, cur));
       setLog(d.date, { flow: on ? 'medium' : run ? 'none' : null, ny: on ? null : cur.ny });
       el?.classList.toggle('period', on); el?.classList.remove('period-pred'); buzz('firm'); // instant feedback, details next frame
       ui.calSelected = d.date; return nextFrame(() => calRefresh(['.cal3', '.cal'], true));
@@ -13458,27 +13513,30 @@ const actions = {
     setLog(k, { flow: PERIOD_FLOWS.includes(l.flow) ? null : 'medium' });
     toast(PERIOD_FLOWS.includes(getLog(k).flow) ? 'Period day added' : 'Period day removed'); calRefresh(null, true);
   },
-  logDay: d => { ui.logDate = d.date; go('log'); },
+  logDay: d => go(d.date && d.date < todayISO() ? 'log/' + d.date : 'log'),
   logMove: d => {
-    const n = C.addDays(C.parseISO(ui.logDate || todayISO()), +d.d);
+    const n = C.addDays(C.parseISO(logKey()), +d.d);
     if (n > new Date()) return;
-    ui.logDate = C.iso(n); render();
+    // the same page for another day: the address follows without adding a step to "back"
+    const k = C.iso(n), key = k === todayISO() ? 'log' : 'log/' + k, st = ui.navStack || [];
+    if (st.length > 1 && st[st.length - 2] === key) return history.back(); // that page is already one step back: go there instead of doubling it
+    history.replaceState(null, '', '#/' + key); if (st.length) st[st.length - 1] = key; ui.lastRoute = key; ui.logCopyFor = null; render();
   },
   logSec: d => { const o = ui.logOpen = ui.logOpen || {}; o[d.s] = !o[d.s]; render(); },
   // another journal prompt: swap only the question (and keep what she wrote), no re-render
   jpNext: () => {
     ui.jpShift = (ui.jpShift || 0) + 1;
-    const k = ui.logDate || todayISO(), d = C.parseISO(k), di = M.stats ? C.dayInfo(d, M.stats) : null, q = journalPrompt(d, di ? di.phase : 'follicular', ui.jpShift);
+    const k = logKey(), d = C.parseISO(k), di = M.stats ? C.dayInfo(d, M.stats) : null, q = journalPrompt(d, di ? di.phase : 'follicular', ui.jpShift);
     const el = document.getElementById('jr-q'), ta = document.querySelector('.jr-ta');
     if (el) { el.classList.remove('in'); void el.offsetWidth; el.textContent = q; el.classList.add('in'); }
     if (ta) { ta.dataset.jp = q; if (ta.value.trim()) setLog(k, { jp: q }); }
   },
   logCopy: () => {
-    const k = ui.logDate || todayISO(), y = { ...(state.logs[C.iso(C.addDays(C.parseISO(k), -1))] || {}) }; delete y.notes; delete y.jp; delete y.sex; delete y.cn; if (y.ny) { delete y.ny; if (y.flow === 'none') delete y.flow; } if (y.intim) y.intim = y.intim.filter(v => !v.startsWith('Sex,'));
+    const k = logKey(), y = { ...(state.logs[C.iso(C.addDays(C.parseISO(k), -1))] || {}) }; delete y.notes; delete y.jp; delete y.sex; delete y.cn; if (y.ny) { delete y.ny; if (y.flow === 'none') delete y.flow; } if (y.intim) y.intim = y.intim.filter(v => !v.startsWith('Sex,'));
     setLog(k, y); ui.logOpen = { flow: 1, body: 1, mind: 1 }; render();
   },
   sexYN: d => {
-    const k = ui.logDate || todayISO(), l = getLog(k), was = d.v === 'y' ? hadSex(l) : l.sex === 'n';
+    const k = logKey(), l = getLog(k), was = d.v === 'y' ? hadSex(l) : l.sex === 'n';
     const keep = (l.intim || []).filter(v => !v.startsWith('Sex,'));
     setLog(k, was ? { sex: null, intim: keep } : d.v === 'y' ? { sex: 'y' } : { sex: 'n', intim: keep }); buzz('tick'); render();
   },
@@ -13488,21 +13546,23 @@ const actions = {
     if (d.s === 'onb') { ui.onb.sexWith = ui.onb.sexWith === v ? undefined : v; ui.onbStill = true; render(); }
     else { state.profile.sexWith = state.profile.sexWith === v ? undefined : v; save(); buzz('tick'); softProfile(); } },
   sexProt: d => {
-    const k = ui.logDate || todayISO(), l = getLog(k), on = (l.intim || []).includes(d.v);
+    const k = logKey(), l = getLog(k), on = (l.intim || []).includes(d.v);
     setLog(k, { sex: 'y', intim: [...(l.intim || []).filter(v => !v.startsWith('Sex,')), ...(on ? [] : [d.v])] }); render();
   },
   logSet: (d, el) => {
-    const k = ui.logDate || todayISO(), l = getLog(k);
-    const now = Date.now(), tapKey = `${k}|${d.field}|${d.v}`; if (ui.logTap && ui.logTap.k === tapKey && now - ui.logTap.at < 650) return; ui.logTap = { k: tapKey, at: now };
+    const k = logKey(), l = getLog(k);
+    const now = Date.now(), tapKey = `${k}|${d.field}|${d.v}`; if (ui.logTap && ui.logTap.k === tapKey && now - ui.logTap.at < 320) return; ui.logTap = { k: tapKey, at: now };
     let v = d.field === 'energy' || d.field === 'drive' ? +d.v : d.v;
     if (d.multi) { const a = [...(l[d.field] || [])]; const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); v = a; }
     else if (l[d.field] === v) v = null;
     const patch = { [d.field]: v }; if (d.field === 'flow' && PERIOD_FLOWS.includes(v) && l.ny) patch.ny = null;
+    // her period is running and she takes the flow off this day: it is kept as "no bleeding", or the calendar would paint the day red again
+    if (d.field === 'flow' && v === null && PERIOD_FLOWS.includes(l.flow)) { const x = C.parseISO(k), i = M.info; if (i && x >= C.startOfDay(i.cycleStart) && x < C.addDays(i.cycleStart, i.P) && i.cycleStart < x) patch.flow = 'none'; }
     if (el && !d.multi) { el.parentElement?.querySelectorAll('[data-action="logSet"].on').forEach(x => x.classList.remove('on')); el.classList.toggle('on', v !== null); } else if (el) el.classList.toggle('on');
     setLog(k, patch); nextFrame(render);
   },
   logSleep: d => {
-    const k = ui.logDate || todayISO(), cur = getLog(k).sleep ?? 7.5;
+    const k = logKey(), cur = getLog(k).sleep ?? 7.5;
     setLog(k, { sleep: Math.max(0, Math.min(14, (getLog(k).sleep == null ? 7.5 : cur + +d.d))) }); render();
   },
   planTab: d => go(d.v && d.v !== 'nourish' ? `plan/${d.v}` : 'plan'),
@@ -13585,7 +13645,7 @@ const actions = {
   linkOff: d => { if (!confirm(I18N.T('Turn this link off? It stops updating for anyone who has it.'))) return; linkOff(d.id); toast('Link turned off'); render(); },
   removePartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (!p || !confirm(`Remove ${p.n}?`)) return; state.partners = state.partners.filter(x => x.id !== d.id); myLinks().filter(x => x.to === p.id).forEach(x => linkOff(x.id, true)); save(); startSignals(); if (route().name === 'partners') go('partners'); else render(); }, // their link stops with them
   seasonView: d => { ui.seasonView = d.v; render(); },
-  logBleed: () => { ui.showBleed = ui.logDate || todayISO(); render(); },
+  logBleed: () => { ui.showBleed = logKey(); render(); },
   maniGuard: () => { const G = state.maniGuard = state.maniGuard || {}, t = todayISO(); G[t] = Math.min(99, (G[t] || 0) + 1); save(); render(); },
   maniFeel: d => { const F = state.maniFeel = state.maniFeel || {}, t = todayISO(), v = +d.v; if (F[t] === v) delete F[t]; else F[t] = v; save(); render(); },
   wxOpen: d => { ui.wxOpen = ui.wxOpen === d.v ? null : d.v; render(); },
@@ -13732,7 +13792,7 @@ const actions = {
     saveFile(`underskin-${todayISO()}.json`, JSON.stringify({ ...rest, profile, partners: (state.partners || []).map(({ ky, pb, ...x }) => x) }, null, 2), 'application/json');
   },
   demo: () => { if (confirm('Replace your logs with sample cycles?')) { state = demoState(state.profile.name); save(); toast('Sample cycles loaded'); go('today'); render(); } },
-  reset: () => { if (confirm('Delete all your Underskin data from this device?')) { localStorage.removeItem(KEY); try { localStorage.removeItem(KEY + '.backup'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.daySeen'); } catch {} state = null; ui.onbStep = 0; go('today'); render(); } },
+  reset: () => { if (confirm('Delete all your Underskin data from this device?')) { localStorage.removeItem(KEY); try { localStorage.removeItem(KEY + '.backup'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.daySeen'); } catch {} state = null; logSnap(); ui.onbStep = 0; go('today'); render(); } },
 };
 
 // A web photo that fails (offline, blocked host) gets a flag so its slot can show a tinted tile instead of a blank hole.
@@ -13835,7 +13895,7 @@ document.addEventListener('input', e => {
     if (key === 'last') { ui.onb.ago = null; document.querySelectorAll('[data-action="onbAgo"]').forEach(b => b.classList.remove('on')); } }
   else if (scope === 'profile') { state.profile[key] = v; save(); if (key === 'country') render(); if (key === 'birthday' && v && !isDate && (state.partners || []).length) { toast('Saved: send your link again so your people see your sign'); render(); } }
   else if (scope === 'log' && SLIDER_WORDS[key]) {
-    const n = +v; setLog(ui.logDate || todayISO(), { [key]: n });
+    const n = +v; setLog(logKey(), { [key]: n });
     const w = e.target.closest('.lg-slide'); if (w) { w.classList.add('set'); w.style.setProperty('--v', (n - 1) / 4); }
     const lb = document.getElementById('lv-' + key); if (lb) lb.textContent = SLIDER_WORDS[key][n - 1];
     const go = document.querySelector('.lg-go .btn'); if (go && go.disabled) { go.disabled = false; go.innerHTML = `${icon('spark', 18)} See what this means`; }
@@ -13843,8 +13903,8 @@ document.addEventListener('input', e => {
   else if (scope === 'cal' && key === 'cn') { const k = e.target.dataset.date; if (!/^\d{4}-\d\d-\d\d$/.test(k || '')) return; noteDirty(e.target);
     setLog(k, { cn: v.trim() ? v.slice(0, 600) : null }); e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; const lg = state.logs[k], cell = document.querySelector(`.cal-d[data-date="${k}"]`);
     if (cell) { const dot = cell.querySelector('.logdot'), want = !!(lg && (lg.symptoms || lg.moods || lg.notes || lg.cn)); if (want && !dot) cell.querySelector('span').insertAdjacentHTML('afterend', '<i class="logdot"></i>'); else if (!want && dot) dot.remove(); } }
-  else if (scope === 'log' && key === 'notes') { noteDirty(e.target); setLog(ui.logDate || todayISO(), { notes: v, jp: v.trim() ? e.target.dataset.jp || null : null }); }
-  else if (scope === 'log') { const n = key === 'temp' ? (v === '' ? null : Math.round(parseFloat(v) * 100) / 100) : v; setLog(ui.logDate || todayISO(), { [key]: Number.isNaN(n) ? null : n }); }
+  else if (scope === 'log' && key === 'notes') { noteDirty(e.target); setLog(logKey(), { notes: v, jp: v.trim() ? e.target.dataset.jp || null : null }); }
+  else if (scope === 'log') { const n = key === 'temp' ? (v === '' ? null : Math.round(parseFloat(v) * 100) / 100) : v; setLog(logKey(), { [key]: Number.isNaN(n) ? null : n }); }
 });
 
 // The calendar updates in place: no full re-render, no entry animation, scroll stays put.
@@ -14676,7 +14736,6 @@ function render() {
     const st = ui.navStack = ui.navStack || [];
     if (st.length > 1 && st[st.length - 2] === r.key) { st.pop(); keep = (ui.scrollMem || {})[r.key] || 0; } else st.push(r.key);
   }
-  if (r.name !== 'log' && fresh) ui.logDate = r.name === 'log' ? ui.logDate : ui.logDate;
   if (fresh) ui.prevRoute = ui.lastRoute;
   const seenR = ui.seenR = ui.seenR || new Set(), again = fresh && seenR.has(r.key); seenR.add(r.key);
   ui.lastRoute = r.key; ui.plAnim = fresh; if (r.key !== 'calendar') ui.calStart = null;
@@ -14765,7 +14824,7 @@ function render() {
 lateTapInit();
 setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(foodWarm, { timeout: 6000 }) : foodWarm()), 4000);
 setTimeout(() => { startSignals(); scheduleSunNative(); scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); geoAuto(); }, 800);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { startSignals(); calSoon(); } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { startSignals(); calSoon(); if (A.currentUser() && state?.onboarded && Date.now() - sync.at > 60000) cloudSync(); } }); // back in the app: what another device logged meanwhile arrives
 if ('serviceWorker' in navigator) {
   // pick up new versions right away: check on open and whenever the app comes back to the foreground,
   // then reload once when the new version takes over
@@ -14782,7 +14841,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.q
 document.addEventListener('pointermove', e => { const t = e.target.closest?.('.tk3'); if (!t || t.classList.contains('tkp')) return; const r = t.getBoundingClientRect();
   t.style.setProperty('--px', (((e.clientX - r.left) / r.width - .5) * 14).toFixed(2)); t.style.setProperty('--py', (((e.clientY - r.top) / r.height - .5) * -12).toFixed(2)); });
 document.addEventListener('pointerout', e => { const t = e.target.closest?.('.tk3'); if (t && !t.contains(e.relatedTarget)) { t.style.setProperty('--px', 0); t.style.setProperty('--py', 0); } });
-window.addEventListener('hashchange', () => { wsClose(true); if (route().name !== 'log') { ui.logDate = null; ui.logCopyFor = null; } if (route().name !== 'calendar') { ui.calEdit = false; ui.calAdd = false; } render(); });
+window.addEventListener('hashchange', () => { wsClose(true); if (route().name !== 'log') ui.logCopyFor = null; if (route().name !== 'calendar') { ui.calEdit = false; ui.calAdd = false; } render(); });
 setInterval(() => { const sb = document.querySelector('.statusbar span'); if (sb) sb.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, ''); }, 30000);
 performance.mark('uts-boot'); await I18N.ready(); performance.mark('uts-i18n'); I18N.watch(document.body);
 render(); performance.mark('uts-render');
