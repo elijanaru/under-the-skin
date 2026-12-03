@@ -18236,7 +18236,7 @@ html .grq-village .sy-rel-e { background: #e9f0d8; }
 .lt-send:disabled { background: #fff; color: rgba(43,38,34,.6); border-color: rgba(43,38,34,.35); box-shadow: 0 3px 0 rgba(43,38,34,.2); cursor: default; }
 .lt-send:disabled img { opacity: .55; }
 .lt-clear { border: 0; background: none; font: 400 13.5px var(--font); color: #5d6653; text-decoration: underline; text-underline-offset: 3px; padding: 8px 2px; cursor: pointer; }
-.stk-fly { position: fixed; z-index: 999; pointer-events: none; object-fit: contain; }
+.stk-fly { position: fixed; z-index: 999; pointer-events: none; object-fit: contain; transform-origin: 16% 84%; will-change: transform, filter; } /* the corner that lets go last */
 .sig-log .sl .sl-stk { width: 30px; height: 30px; object-fit: contain; }
 .mail-wait { display: flex; align-items: center; gap: 12px; width: 100%; margin: 12px 0; padding: 10px 16px; border-radius: 20px; border: 2px dashed rgba(224,122,152,.55); background: #fff; font: 500 15px var(--font); color: #304023; cursor: pointer; }
 .mail-wait img { width: 46px; height: 34px; object-fit: contain; animation: ltpWiggle 3.2s ease-in-out infinite; }
@@ -18708,12 +18708,6 @@ html .grq2-ph, html .grq2 .grq2-ph { aspect-ratio: 3 / 2; border-radius: 22px; }
 html .grq2-b.picked .grq2-ph img { transform: none; }
 
 /* ---------- Check-in intro (28 Nov 2026): why logging matters, shown once ---------- */
-.lgi-g { display: block; width: 100%; height: auto; margin: 6px 0 14px; padding: 12px 8px 6px; border-radius: 22px; background: linear-gradient(180deg, #fbf6f2, #f1f2e6); }
-.lgi-g .lgi-t { font: 400 10.5px var(--font); fill: #6b7558; }
-.lgi-g .lgi-b { font-size: 15px; }
-@media (prefers-reduced-motion: no-preference) { .lgi-p { transform-box: fill-box; transform-origin: center; animation: lgiPulse 2.4s ease-in-out infinite; }
-  @keyframes lgiPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: .7; } } }
-html .lgi .slp-i .emo { display: inline; margin: 0; font-size: 17px; }
 
 /* ---------- Onboarding age check (28 Nov 2026): Underskin is for 16 and up ---------- */
 .onb-age { display: flex; width: max-content; align-items: center; gap: 10px; margin: 18px auto 0; padding: 10px 18px 10px 10px; border-radius: 999px; border: 1px solid rgba(48,64,35,.18); background: rgba(255,255,255,.72); font: 400 15px var(--font); color: #304023; cursor: pointer; transition: background .2s ease, border-color .2s ease, transform .16s cubic-bezier(.2,.8,.2,1); }
@@ -19012,6 +19006,7 @@ html .tabbar.tb-arch .tab-main, html .tabbar.tb-arch .tab-main.active { width: 7
 @media (prefers-reduced-motion: reduce) { .tb-arch .tb-lotus { animation: none; } }
 .lowpower .tb-arch .tb-lotus { animation: none; }
 #app > .view { padding-bottom: 142px; }
+#app > .view.onb-view { padding-bottom: 0; } /* 3 Dec 2026: no bottom bar in the welcome and setup pages, so no gap under them (the page background showed through) */
 .lts-ok { margin: 14px 4px 2px; text-align: center; font-size: 15.5px; font-weight: 400; line-height: 1.45; color: #a8386a; }
 .lts-ok i { font-style: normal; }
 
@@ -19122,3 +19117,99 @@ html .lb-fin .lb-fin-b { margin-top: 12px; height: 42px; padding: 0 18px; border
 /* review fixes, 3 Dec 2026: petals show above an open sheet; the "One step left" card is not a button, so it does not press */
 .joy { z-index: 450; }
 html .lb2.lb-fin:active, html .lb-fin:active .lsw-env { transform: none; scale: 1; }
+
+/* ---------- The receipt (3 Dec 2026): prints out of a pearl slot when Underskin becomes hers ---------- */
+.rcpt { position: absolute; inset: 0; z-index: 470; display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top, 0px) + 58px) 24px calc(env(safe-area-inset-bottom, 0px) + 22px); overflow: hidden auto;
+  background: radial-gradient(120% 70% at 50% 0%, rgba(255,251,252,.97), rgba(246,238,240,.93) 60%, rgba(238,240,226,.93)); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: rcptIn .35s ease-out both; }
+.rcpt.out { opacity: 0; transition: opacity .3s ease; pointer-events: none; }
+@keyframes rcptIn { from { opacity: 0; } }
+.rcpt-slot { position: relative; z-index: 2; flex: none; width: min(100%, 304px); height: 22px; border-radius: 999px; background: linear-gradient(#fff, #f3e6ea); box-shadow: 0 10px 20px -10px rgba(120,70,90,.45), inset 0 1px 0 #fff, inset 0 0 0 1px rgba(48,64,35,.07); transition: opacity .5s ease .2s, transform .5s ease .2s; }
+.rcpt-slot::after { content: ''; position: absolute; left: 7%; right: 7%; bottom: 5px; height: 5px; border-radius: 5px; background: linear-gradient(#26331c, #4a5a3a); box-shadow: 0 1px 0 rgba(255,255,255,.9); }
+.rcpt.torn .rcpt-slot { opacity: 0; transform: translateY(-10px); }
+.rcpt-clip { flex: none; width: min(100%, 304px); margin-top: -9px; padding: 0 22px 44px; overflow: hidden; }
+.rcpt.torn .rcpt-clip { overflow: visible; }
+.rcpt-paper { filter: drop-shadow(0 16px 18px rgba(120,70,90,.2)) drop-shadow(0 1px 1px rgba(48,64,35,.12)); transform-origin: 50% 0; will-change: transform; }
+.rcpt.torn .rcpt-paper { transform: translateY(24px) rotate(-1.6deg); }
+.rcpt-in { --z: 6px; display: flex; flex-direction: column; align-items: center; padding: 26px 20px 28px; background: #fffdfb; color: #304023; text-align: center;
+  -webkit-mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--z) * 2) 51% repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--z) * 2) 51% repeat-x;
+  mask: conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / calc(var(--z) * 2) 51% repeat-x, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / calc(var(--z) * 2) 51% repeat-x; }
+.rcpt-logo { width: 84px; height: 84px; object-fit: contain; margin-bottom: 4px; }
+.rcpt-brand { font: 500 15px/1.2 var(--font, 'Outfit', sans-serif); letter-spacing: .34em; text-transform: uppercase; padding-left: .34em; }
+.rcpt-tag { margin-top: 5px; font-size: 11.5px; font-weight: 300; color: #7d8a5c; letter-spacing: .02em; }
+.rcpt-rule { display: block; align-self: stretch; height: 0; margin: 14px 0 12px; border-top: 1.5px dashed rgba(48,64,35,.32); }
+.rcpt-row { display: flex; align-items: baseline; align-self: stretch; gap: 6px; margin: 0; padding: 3.5px 0; font-size: 13.5px; font-weight: 300; line-height: 1.3; text-align: left; }
+.rcpt-row > i { flex: 1; min-width: 14px; border-bottom: 1.5px dotted rgba(48,64,35,.3); transform: translateY(-3px); }
+.rcpt-row > b { font-weight: 500; text-align: right; }
+.rcpt-total > span { font-weight: 500; letter-spacing: .12em; text-transform: uppercase; font-size: 12px; }
+.rcpt-total > b { color: #6c823e; }
+.rcpt-meta { display: flex; justify-content: space-between; align-self: stretch; gap: 10px; margin: 0 0 8px; font-size: 12.5px; }
+.rcpt-meta span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rcpt-bar { display: block; align-self: stretch; width: 100%; height: 34px; fill: #304023; }
+.rcpt-thx { margin: 14px 0 0; font-size: 13px; font-weight: 300; }
+.rcpt-thx::after { content: ' ♡'; color: #e2779c; }
+.rcpt-btns { display: flex; flex-direction: column; gap: 10px; width: min(100%, 304px); margin-top: auto; padding-top: 30px; opacity: 0; transform: translateY(12px); pointer-events: none; transition: opacity .45s ease, transform .55s cubic-bezier(.2,.8,.3,1); }
+.rcpt.done .rcpt-btns { opacity: 1; transform: none; pointer-events: auto; }
+.rcpt-btns button { display: flex; align-items: center; justify-content: center; height: 52px; border-radius: 999px; font: 500 16px/1 var(--font, 'Outfit', sans-serif); text-align: center; transition: transform .18s ease; }
+.rcpt:focus { outline: none; }
+.rcpt-btns button:active { transform: scale(.97); }
+.rcpt-go { background: #304023; color: #fff; border: 0; box-shadow: 0 12px 22px -12px rgba(48,64,35,.6); }
+.rcpt-save { background: rgba(255,255,255,.8); color: #304023; border: 1px solid rgba(48,64,35,.14); }
+.rcpt.still { animation: none; }
+/* ---------- Cycle complete (3 Dec 2026): the closed cycle draws itself once around ---------- */
+.cyc { position: absolute; inset: 0; z-index: 440; display: grid; place-items: center; padding: 24px; background: rgba(252,246,248,.74); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); animation: rcptIn .3s ease-out both; }
+.cyc.out { opacity: 0; transition: opacity .34s ease; pointer-events: none; }
+.cyc-card { width: min(100%, 268px); padding: 26px 24px 22px; border-radius: 32px; background: #fffdfb; color: #304023; text-align: center; box-shadow: 0 26px 50px -22px rgba(120,70,90,.45), 0 0 0 1px rgba(48,64,35,.06); animation: cycRise .5s cubic-bezier(.2,.85,.3,1) both; }
+@keyframes cycRise { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+.cyc-stage { position: relative; width: 190px; height: 190px; margin: 0 auto 14px; }
+.cyc-ring { display: block; width: 100%; height: 100%; overflow: visible; }
+.cyc-track { fill: none; stroke: rgba(48,64,35,.08); stroke-width: 3; }
+.cyc-ring path { fill: none; stroke-width: 9; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0;
+  animation: cycDraw calc(var(--b) * 1.5s) linear calc(.3s + var(--a) * 1.5s) forwards, cycOn 1ms linear calc(.3s + var(--a) * 1.5s) forwards; }
+@keyframes cycDraw { to { stroke-dashoffset: 0; } }
+@keyframes cycOn { to { opacity: 1; } }
+.cyc-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.cyc-n { font-size: 58px; line-height: 1; color: #304023; }
+.cyc-mid small { font-size: 11px; font-weight: 500; letter-spacing: .24em; text-transform: uppercase; color: #7d8a5c; padding-left: .24em; }
+.cyc-card h3 { margin: 0; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
+.cyc-card p { margin: 6px 0 0; font-size: 13.5px; font-weight: 300; line-height: 1.4; color: #5c6a48; }
+.cyc.full .cyc-stage { animation: cycBeat .7s ease-out; }
+@keyframes cycBeat { 35% { transform: scale(1.045); } }
+.cyc.still, .cyc.still .cyc-card { animation: none; }
+.cyc.still .cyc-ring path { animation: none; stroke-dashoffset: 0; opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .rcpt, .cyc, .cyc-card, .cyc.full .cyc-stage { animation: none; } .cyc-ring path { animation: none; stroke-dashoffset: 0; opacity: 1; } .rcpt-btns, .rcpt-slot { transition: none; } }
+.phone:has(> .rcpt) #toast { z-index: 480; } /* its own messages (picture saved) stay readable over the receipt */
+/* ---------- "Why check in?" sheet, cute pass (3 Dec 2026): Taeri, a week of heart stamps, taped notes ---------- */
+.lgi2-stage { position: relative; width: 190px; height: 150px; margin: 2px auto 8px; }
+.lgi2-glow { position: absolute; left: 50%; bottom: 4px; width: 146px; height: 146px; margin-left: -73px; border-radius: 50%; background: radial-gradient(circle at 50% 38%, #fff 0, #fde6ed 56%, #f8d2de 100%); box-shadow: 0 16px 26px -18px rgba(176,79,108,.55), inset 0 0 0 1px rgba(255,255,255,.8); }
+.lgi2-cat { position: absolute; left: 50%; bottom: -2px; width: 132px; height: auto; margin-left: -66px; image-rendering: pixelated; animation: lgiBob 3.6s ease-in-out infinite; }
+.lgi2-bub { position: absolute; left: -58px; top: 12px; padding: 7px 11px; border-radius: 14px 14px 4px 14px; background: #fff; font: 500 12px/1.2 var(--font); color: #b04f6c; white-space: nowrap; rotate: -5deg; box-shadow: 0 8px 16px -10px rgba(120,50,70,.5), 0 0 0 1px rgba(176,79,108,.1); animation: lgiUp .5s cubic-bezier(.3,1.5,.5,1) .5s both; }
+.lgi2-st { position: absolute; line-height: 1; }
+.lgi2-st.a { right: 0; bottom: 14px; font-size: 26px; rotate: 14deg; animation: lgiBob 3s ease-in-out -1s infinite; }
+.lgi2-st.b { right: 12px; top: 20px; font-size: 18px; rotate: 10deg; animation: lgiBob 4.2s ease-in-out -2s infinite; }
+.lgi2-st.c { left: 6px; bottom: 30px; } .lgi2-st.d { right: -14px; top: 66px; }
+.lgi2-st .lsw-spk { position: static; display: block; width: 14px; height: 14px; animation: lgiTw 2.4s ease-in-out infinite; } .lgi2-st.d .lsw-spk { width: 10px; height: 10px; animation-delay: -1.2s; }
+@keyframes lgiBob { 50% { translate: 0 -4px; } }
+@keyframes lgiTw { 50% { scale: .6; opacity: .5; } }
+@keyframes lgiUp { from { opacity: 0; translate: 0 12px; } }
+.lgi2-week { display: grid; justify-items: center; gap: 9px; margin: 4px 0 18px; padding: 15px 12px 15px; border-radius: 26px; background: #fff; box-shadow: 0 14px 26px -20px rgba(120,70,90,.5), 0 0 0 1px rgba(48,64,35,.05); }
+.lgi2-week small { font: 500 10.5px/1 var(--font); letter-spacing: .16em; text-transform: uppercase; color: #7d8a5c; }
+.lgi2-dots { display: flex; gap: 7px; }
+.lgi2-dots i { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; border: 1.6px dashed #e9bccb; }
+.lgi2-dots i.on { border: 0; background: linear-gradient(160deg, #f8c1d2, #e98fae); box-shadow: 0 6px 10px -6px rgba(200,90,130,.8), inset 0 1px 0 rgba(255,255,255,.55); animation: lgiPop .5s cubic-bezier(.3,1.7,.5,1) calc(.35s + var(--i) * .1s) both; }
+.lgi2-dots svg { display: block; width: 14px; height: 14px; }
+@keyframes lgiPop { from { opacity: 0; scale: .3; } }
+.lgi2-arrow { width: 24px; height: 26px; fill: none; stroke: #d9a9ba; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.lgi2-bell { display: inline-flex; align-items: center; gap: 7px; padding: 8px 15px 8px 11px; border-radius: 999px; background: #fdeef3; color: #a8386a; animation: lgiUp .5s ease-out 1.05s both; }
+.lgi2-bell b { font: 500 13.5px/1.2 var(--font); }
+.lgi2-bell .emo { display: inline-block; font-size: 17px; transform-origin: 50% 8%; animation: lgiRing 2.8s ease-in-out 1.6s infinite; }
+@keyframes lgiRing { 0%, 30%, 100% { rotate: 0deg; } 6% { rotate: 16deg; } 12% { rotate: -13deg; } 18% { rotate: 9deg; } 24% { rotate: -5deg; } }
+.lgi2-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin: 0 0 4px; }
+.lgi2-c { position: relative; display: grid; justify-items: center; align-content: start; gap: 5px; padding: 19px 7px 13px; border-radius: 16px; background: #fffdf8; rotate: var(--r); box-shadow: 0 12px 18px -13px rgba(120,70,90,.5), 0 0 0 1px rgba(48,64,35,.06); animation: lgiUp .5s cubic-bezier(.2,.85,.3,1) calc(.75s + var(--i) * .1s) both; }
+.lgi2-c::before { content: ''; position: absolute; top: -7px; left: 50%; width: 40px; height: 14px; margin-left: -20px; border-radius: 2px; background: rgba(246,198,212,.82); rotate: -4deg; }
+.lgi2-c:nth-child(2)::before { background: rgba(207,218,176,.86); rotate: 3deg; } .lgi2-c:nth-child(3)::before { background: rgba(243,223,166,.86); rotate: -2deg; }
+.lgi2-c .emo { font-size: 27px; line-height: 1.1; }
+.lgi2-c b { font: 500 13.5px/1.15 var(--font); color: #20301a; }
+.lgi2-c small { font: 400 11.5px/1.35 var(--font); color: #5c6a48; }
+.lgi2 .lts-btns { margin-top: 20px; }
+@media (prefers-reduced-motion: reduce) { .lgi2-cat, .lgi2-st, .lgi2-st .lsw-spk, .lgi2-bub, .lgi2-dots i.on, .lgi2-bell, .lgi2-bell .emo, .lgi2-c { animation: none; } }
+@media (max-height: 700px) { .rcpt { padding-top: calc(env(safe-area-inset-top, 0px) + 30px); } .rcpt-logo { width: 58px; height: 58px; } .rcpt-in { padding: 18px 20px 22px; } .rcpt-rule { margin: 9px 0 7px; } .rcpt-row { padding: 2px 0; } .rcpt-bar { height: 26px; } .rcpt-btns { padding-top: 14px; } .rcpt-btns button { height: 48px; } }

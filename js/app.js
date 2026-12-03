@@ -289,8 +289,10 @@ const logKey = () => { const r = route(), t = todayISO(); return r.name === 'log
 function setLog(k, patch) {
   const cur = { ...getLog(k), ...patch };
   for (const f in cur) { const v = cur[f]; if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) delete cur[f]; }
+  const was = PERIOD_FLOWS.includes(getLog(k).flow);
   if (Object.keys(cur).length) state.logs[k] = cur; else delete state.logs[k];
   save();
+  if (!was && PERIOD_FLOWS.includes(cur.flow)) cycleSoon(k); // a first bleeding day may close a cycle: see cycleYay
 }
 function route() {
   if (route.o) return route.o;
@@ -2284,7 +2286,7 @@ function viewOnboarding() {
         <p class="gxp-name">${esc(o.name.trim() || 'You')}</p>
         <label class="gxp-btn">${o.photo && !o.photo.startsWith('images/pets/') ? 'Choose another photo' : 'Choose a photo'}<input type="file" accept="image/*" data-photo="onb" hidden></label>
         ${petRow('onb', o.photo)}
-        ${o.photo ? '' : '<button class="gx-skip" data-action="onbNext">Skip for now</button>'}`,
+        `,
     3: `<h2 class="onb-title">How do <span>you eat?</span></h2>
         <p class="muted">Your recipes, food guide and supplements follow this. Change it anytime in Profile.</p>
         <div class="dt-grid">${DIETS.map((x, i) => `<button class="dt-c ${(o.diet || 'all') === x.k ? 'on' : ''}" data-action="onbDiet" data-v="${x.k}" style="--i:${i}" aria-pressed="${(o.diet || 'all') === x.k}"><img src="${x.k === 'all' ? 'images/diet-all.webp' : DIET_PIC[x.k]()}" alt="" loading="eager"><span class="dt-shade"></span><span class="dt-ok">${icon('check', 14, 2.6)}</span><span class="dt-tx"><b>${x.t}</b><small>${x.s}</small></span></button>`).join('')}</div>
@@ -2326,11 +2328,11 @@ function viewOnboarding() {
   const sk = s + (ui.onbWhere ? 'w' : '') + (ui.onbPreg ? 'p' : '') + (ui.onbLoss ? 'l' : '') + (ui.onbTry ? 't' : ''), still = (ui.onbStill || (!anim && ui.onbLast === sk)) ? 'still' : ''; ui.onbStill = false; ui.onbLast = sk;
   return `<div class="onb no-fig step-${s} ${s === 1 && ui.onbWhere ? 'where' : ''} ${anim} ${still}">${flash}
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}${sndBtn()}</div>
-    <div class="onb-body">${s >= 1 && s <= 8 ? onbPuzzle() : ''}${body}</div>
+    <div class="onb-body">${s >= 1 && s <= 8 && !(s === 1 && !ui.onbWhere) ? onbPuzzle() : ''}${body}</div>
     <div class="onb-foot">
       <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start free until my period' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : ''}
-      ${s < 10 ? '<button class="onb-skip" data-action="onbSkip">Skip setup</button>' : ''}
+      ${s < 10 ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : ''}
       ${s === 1 && !ui.onbWhere && gateNext() ? '<button class="onb-skip onb-have" data-action="nav" data-to="account">I already have an account</button>' : ''}
     </div>
   </div>`;
@@ -3079,23 +3081,22 @@ function logTeas(l, di) {
     ${list.map(x => `<button class="lt-t" data-action="nav" data-to="${x.r.to}"><img src="${teaPhoto(x.n, 200, 200)}" alt="" loading="lazy"><span><small>For your ${and(x.f)}</small><b>${x.n}</b><em>${x.r.why}</em></span>${icon('chevR', 16)}</button>`).join('')}</section>`;
 }
 // The first time she opens the check-in (28 Nov 2026, her ask): why logging matters, once, before she starts
+// "Why check in?" (redrawn 3 Dec 2026, her ask: "ugly, make it whimsical and cute"): Taeri with a little speech bubble,
+// a week of heart stamps that pop in one by one and lead to a ringing bell, and three taped paper notes. Same three
+// reasons as before, in fewer words.
 function logIntroSheet() {
-  const pts = [[16, 70], [40, 58], [64, 44], [88, 40], [112, 52], [136, 70], [160, 80]], ahead = [[184, 70], [208, 54], [232, 42], [256, 40], [280, 52], [304, 68]];
-  const line = a => a.map(([x, y], i) => `${i ? 'L' : 'M'}${x} ${y}`).join(' ');
-  const g = `<svg class="lgi-g" viewBox="0 0 320 112" role="img" aria-label="Your check-ins draw your own rhythm, so the pattern ahead can be seen before it comes">
-    <path d="${line(pts)}" fill="none" stroke="#8c9768" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
-    <path d="M160 80 ${line(ahead).replace('M', 'L')}" fill="none" stroke="#e6b1c4" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
-    ${pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="#fff" stroke="#6c823e" stroke-width="1.6"/>`).join('')}
-    ${ahead.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i === 3 ? 8 : 3.5}" fill="${i === 3 ? '#e6b1c4' : '#fff'}" stroke="#e6b1c4" stroke-width="1.4"${i === 3 ? ' class="lgi-p"' : ''}/>`).join('')}
-    <text x="88" y="104" text-anchor="middle" class="lgi-t">Your check-ins</text><text x="244" y="104" text-anchor="middle" class="lgi-t">Your pattern ahead</text>
-    <text x="256" y="24" text-anchor="middle" class="lgi-b" aria-hidden="true">🔔</text></svg>`;
-  const rows = [['🧘‍♀️', 'Stay present', 'A minute a day of noticing how you feel keeps you aware of your body. That awareness is where hormone balance starts.'],
-    ['🌿', 'Underskin learns you', 'Every check-in teaches the app your own rhythm, not an average one, so its help fits you.'],
-    ['🔮', 'Ready before it comes', 'Once it knows your patterns, it tells you before cramps, low days or cravings come back, so you can prepare.']];
-  return `<div class="tyf lgi"><span class="tyf-e"><span class="emo" aria-hidden="true">📝</span></span><h2>Why check in?</h2>
+  const week = [1, 1, 1, 1, 1, 0, 0].map((on, i) => `<i class="${on ? 'on' : ''}" style="--i:${i}">${on ? HEART('#fff') : ''}</i>`).join('');
+  const cards = [['🧘‍♀️', 'Stay present', 'Feel how you are today.'], ['🌿', 'It learns you', 'Your rhythm, not an average.'], ['🔮', 'Ready early', 'A heads-up before low days.']];
+  return `<div class="tyf lgi lgi2">
+    <div class="lgi2-stage" aria-hidden="true"><i class="lgi2-glow"></i><img class="lgi2-cat" src="images/taeri/taeri-open.webp" alt="" width="118" height="138" draggable="false">
+      <span class="lgi2-bub">one minute, just for you</span><span class="lgi2-st a emo">✏️</span><span class="lgi2-st b emo">💗</span><span class="lgi2-st c">${LSW_SPK('#f1b27c')}</span><span class="lgi2-st d">${LSW_SPK('#e7a3bb')}</span></div>
+    <h2>Why check in?</h2>
     <p class="tyf-s">A minute a day, the first step of hormone balance</p>
-    ${g}
-    <div class="lts-l">${rows.map(([e, t, p]) => `<div class="np-s slp-s"><span class="slp-i"><span class="emo" aria-hidden="true">${e}</span></span><span><b>${t}</b><small>${p}</small></span></div>`).join('')}</div>
+    <div class="lgi2-week" role="img" aria-label="Your check-ins draw your own rhythm, so the pattern ahead can be seen before it comes">
+      <small>Your check-ins</small><div class="lgi2-dots">${week}</div>
+      <svg class="lgi2-arrow" viewBox="0 0 28 30" aria-hidden="true"><path d="M14 2c-5 6 6 9 0 16M8 16l6 9 7-8"/></svg>
+      <span class="lgi2-bell"><span class="emo" aria-hidden="true">🔔</span><b>A heads-up before it comes</b></span></div>
+    <div class="lgi2-cards">${cards.map(([e, t, p], i) => `<div class="lgi2-c" style="--r:${[-2.5, 1.5, -1.5][i]}deg;--i:${i}"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><small>${p}</small></div>`).join('')}</div>
     <div class="lts-btns"><button class="btn btn-dark" data-action="wsClose">Start my check-in</button></div></div>`;
 }
 function viewLog() {
@@ -6217,7 +6218,7 @@ function viewRelief(id) {
 // Flags cycles outside the usual 21–35 day range (or a too-short gap that is probably a mis-tap).
 // Fix from the calendar: she taps one day and the flagged period moves there (her usual length, never past today)
 function movePeriod(fromKey, toKey) {
-  const p = M.stats.periods.find(x => C.iso(x.start) === fromKey), P = M.stats.avgPeriod || 5, today = todayISO();
+  const p = M.stats.periods.find(x => C.iso(x.start) === fromKey), P = M.stats.avgPeriod || 5, today = todayISO(); cycleSoon.off = true; setTimeout(() => { cycleSoon.off = false; }, 0); // moving a period is a correction, not a new cycle
   if (p) for (let x = new Date(p.start); x <= p.end; x = C.addDays(x, 1)) { const k = C.iso(x); if (PERIOD_FLOWS.includes(getLog(k).flow)) setLog(k, { flow: null }); }
   for (let i = 0; i < P; i++) { const k = C.iso(C.addDays(C.parseISO(toKey), i)); if (k > today) break; setLog(k, { flow: 'medium' }); }
 }
@@ -9965,12 +9966,23 @@ function lswTile(l, i, action) {
   return `<button class="lsw-s stk ${n ? 'has' : ''}" data-action="${action}" data-k="${l.k}" aria-label="${l.t}" style="--r:${LSW_R[i % LSW_R.length]}deg;--i:${i}"><img src="${stk(l)}" alt="" draggable="false" decoding="async"><b class="lsw-x" aria-hidden="true">${n ? `×${n}` : ''}</b></button>`;
 }
 let LT_T = null;
-// the tapped sticker lifts off and floats away
+// the tapped sticker peels off its sheet, one corner first, and flies into the envelope (3 Dec 2026, from her "app
+// animations" reel). The tile dims for a moment as if the sticker were gone, then a fresh one is there.
 function stkFly(el) {
-  const img = el.querySelector('img'); if (!img || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const img = el.querySelector('img'); if (!img || !img.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const r = img.getBoundingClientRect(), c = img.cloneNode(); c.className = 'stk-fly'; c.setAttribute('aria-hidden', 'true');
   Object.assign(c.style, { left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px' }); document.body.appendChild(c);
-  c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${(Math.random() * 60 - 30).toFixed(0)}px, ${-(r.top + 90).toFixed(0)}px) scale(.55) rotate(14deg)`, opacity: 0 }], { duration: 760, easing: 'cubic-bezier(.45,0,.7,.35)' }).onfinish = () => c.remove();
+  const env = el.closest('.ls-card')?.querySelector('.lsw-env'), e = env?.getBoundingClientRect();
+  const tx = e ? e.left + e.width / 2 - (r.left + r.width / 2) + r.width * .25 : Math.random() * 60 - 30, ty = e ? e.top + e.height / 2 - (r.top + r.height / 2) - r.height * .25 : -(r.top + 90);
+  const P = 'perspective(460px)', sh = (x, y, b, a) => `drop-shadow(${x}px ${y}px ${b}px rgba(90,50,70,${a}))`;
+  img.animate([{ opacity: .22, transform: 'scale(.92)' }, { opacity: .22, transform: 'scale(.92)', offset: .45 }, { opacity: 1, transform: 'none' }], { duration: 760, easing: 'ease-out' });
+  c.animate([
+    { transform: `${P} rotate3d(1,1,0,0deg)`, filter: sh(0, 1, 1, .18), opacity: 1 },
+    { transform: `${P} rotate3d(1,1,0,-38deg) scale(1.05)`, filter: sh(-7, 10, 8, .32), opacity: 1, offset: .24 },
+    { transform: `${P} translate(4px,-16px) rotate3d(1,1,0,-12deg) rotate(-8deg) scale(1.18)`, filter: sh(-5, 18, 12, .28), opacity: 1, offset: .44 },
+    { transform: `${P} translate(${(tx * .5).toFixed(0)}px, ${(ty * .5 - 30).toFixed(0)}px) rotate(7deg) scale(.86)`, filter: sh(0, 14, 10, .22), opacity: 1, offset: .74 },
+    { transform: `${P} translate(${tx.toFixed(0)}px, ${ty.toFixed(0)}px) rotate(-5deg) scale(.26)`, filter: sh(0, 2, 2, .2), opacity: e ? .85 : 0 }],
+    { duration: 900, easing: 'cubic-bezier(.4,0,.3,1)' }).onfinish = () => { c.remove(); if (env && env.isConnected) env.animate([{ scale: 1 }, { scale: 1.13 }, { scale: .97 }, { scale: 1 }], { duration: 380, easing: 'ease-out' }); };
 }
 // sends what was tapped; the sheet stays open so she can keep sending
 async function letterFlush(sheet) {
@@ -13030,7 +13042,7 @@ const actions = {
     if (ui.onbStep === 1 && !ui.onbWhere && !ui.onb.age16) { toast('Tick “I’m 16 or older” to go on'); shake(document.querySelector('.onb-age')); return; }
     if (ui.onbStep === 1 && !ui.onbWhere) { ui.onbWhere = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // name → where she lives
     if (ui.onbStep === 1) { ui.onb.country = ui.onb.country || myCountry(); ui.onbWhere = false; }
-    if (ui.onbStep === 6 && !ui.onb.bc) { toast('Pick one, so we can tailor your plan'); shake(document.querySelector('#view .onb-opts, #view .gx-opts, #view .onb-title')); return; }
+    if (ui.onbStep === 6 && !ui.onb.bc && !ui.onbPreg && !ui.onbLoss) { toast('Pick one, so we can tailor your plan'); shake(document.querySelector('#view .onb-opts, #view .gx-opts, #view .onb-title')); return; }
     if (ui.onbStep === 6 && !ui.onbPreg) { ui.onbPreg = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // birth control → pregnancy history
     if (ui.onbStep === 6 && !ui.onbLoss && ui.onb.preg === 'loss' && lossRecent(ui.onb)) { ui.onbLoss = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // a recent loss → what would help
     if (ui.onbStep === 6) { ui.onbPreg = false; ui.onbLoss = false; }
@@ -13042,10 +13054,15 @@ const actions = {
     onbFinish();
   },
   gateSkip: () => { if (!termsTick()) return; onbFinish(); },
-  // Skip setup (23 Nov 2026, her ask): straight into the app. Anything she didn't answer keeps its gentle default,
-  // and a cycle length she never set is marked "not sure", so the app starts at 28 days and learns from her next period.
-  onbSkip: () => { const o = ui.onb; if (ui.onbStep < 5 && !o.noPeriod) o.unsure = true; if (!o_ok()) o.last = C.iso(C.addDays(new Date(), -10));
-    ui.onbWhere = ui.onbPreg = ui.onbLoss = ui.onbTry = false; ui.onbStep = 11; actions.onbNext(); },
+  // Skip step (3 Dec 2026, her ask; it was "Skip setup", straight into the app, since 23 Nov): only this question is
+  // passed over. What she didn't answer keeps its gentle default: no period date becomes "about 10 days ago", a cycle
+  // length she never set is marked "not sure" (28 days, then the app learns from her next period). The age tick stays.
+  onbSkip: () => { const o = ui.onb, s = ui.onbStep, go = () => { ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); };
+    if (s === 1 && !ui.onbWhere) { if (!o.age16) { toast('Tick “I’m 16 or older” to go on'); shake(document.querySelector('.onb-age')); return; } ui.onbWhere = true; return go(); }
+    if (s === 1) { o.country = o.country || myCountry(); ui.onbWhere = false; }
+    if (s === 4 && !o.noPeriod && !o_ok()) o.last = C.iso(C.addDays(new Date(), -10));
+    if (s === 5 && !o.noPeriod && !o.cycleSet) o.unsure = true;
+    ui.onbPreg = ui.onbLoss = ui.onbTry = false; ui.onbStep = Math.min(11, s + (s === 4 && o.noPeriod ? 2 : 1)); go(); },
   termsAgree: () => { const at = Date.now(); state.termsAt = at; try { localStorage.setItem('uts.termsAt', String(at)); } catch {} save(); render(); },
   onbBack: () => { if (ui.onbStep === 1 && ui.onbWhere) { ui.onbWhere = false; ui.onbAnim = 'back'; render(); return; }
     if (ui.onbStep === 2) { ui.onbStep = 1; ui.onbWhere = true; ui.onbAnim = 'back'; render(); return; }
@@ -13149,7 +13166,7 @@ const actions = {
     if (ui.calAdd) { // a period she forgot to log: one tap on its first day, the usual number of days is filled in
       if (C.parseISO(d.date) > M.today) return toast('Pick a day up to today');
       addPeriod(d.date); ui.calAdd = false; ui.calSelected = d.date; buzz('done');
-      toast('Period added · predictions updated'); calRefresh(null, true); return calAfter();
+      toast('Period added · predictions updated'); calRefresh(null, true); cycleSoon(d.date); return calAfter();
     }
     if (ui.calStart) {
       if (C.parseISO(d.date) > M.today) return toast('Pick a day up to today');
@@ -13195,6 +13212,7 @@ const actions = {
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); buzz?.('tick'); stkFly(el);
     const sheet = el.closest('.love-sheet'); clearTimeout(LT_T); LT_T = setTimeout(() => letterFlush(sheet), 900);
   },
+  receiptClose, receiptSave: () => { receiptSave(); }, cycleClose,
   loveClose: () => { if (LT_T) { clearTimeout(LT_T); letterFlush(document.querySelector('.love-sheet:not(.pv)')); } ui.loveFor = null; render(); },
   noop: () => {},
   hubTip: d => {
@@ -14132,7 +14150,7 @@ function swxDrop() {
   swx.edge.style.transition = 'opacity .5s ease-out'; swx.edge.style.opacity = '0';
   for (const n of swx.drift) { n.style.transition = 'translate .7s cubic-bezier(.2,.8,.2,1)'; n.style.translate = ''; }
 }
-const SWIPE_BUSY = '.ws, #overlay.show, .sig-pop, .arrive, .bzx, .love-sheet, .tm-wrap, #splash, #tour';
+const SWIPE_BUSY = '.ws, #overlay.show, .sig-pop, .arrive, .bzx, .love-sheet, .tm-wrap, #splash, #tour, .rcpt, .cyc';
 function tabSwipeAt(t) {
   const i = SWIPE_TABS.indexOf(document.querySelector('#app > .tabbar .tab.active')?.dataset.to);
   if (i < 0 || backBtn() || document.querySelector(SWIPE_BUSY)) return -1;
@@ -14323,7 +14341,7 @@ function tourMaybe() {
   if (!ui.tourDue || tour.on || tour.wait) return; tour.wait = true;
   const wait = () => {
     if (!ui.tourDue || route().name !== 'today' || !state?.onboarded) { tour.wait = false; return; } // she left Today: it starts when she is back
-    if (document.getElementById('splash') || document.querySelector('.arrive, .ws, .tm-wrap, .sig-pop, .love-sheet, #overlay.show') || document.visibilityState !== 'visible') return setTimeout(wait, 300);
+    if (document.getElementById('splash') || document.querySelector('.arrive, .ws, .tm-wrap, .sig-pop, .love-sheet, #overlay.show, .rcpt, .cyc') || document.visibilityState !== 'visible') return setTimeout(wait, 300);
     tour.wait = false; ui.tourDue = false; tourOpen();
   };
   setTimeout(wait, 900);
@@ -14551,17 +14569,17 @@ async function healthImport() {
   ui.healthBusy = true; render();
   try {
     const r = await UTSH.periods({ days: 730 }), list = (r && r.days) || [], today = todayISO();
-    const before = C.cycleStats(state).periods.length; let n = 0;
+    const before = C.cycleStats(state).periods.length; let n = 0; cycleSoon.off = true; // imported days are history, never a "Cycle complete"
     for (const x of list) {
       if (!x.d || x.d > today) continue;
       const l = getLog(x.d); if (l.flow) continue; // never overwrite what she logged herself
       setLog(x.d, { flow: ['light', 'medium', 'heavy'].includes(x.flow) ? x.flow : 'medium' }); n++;
     }
-    state.profile.health = { at: Date.now(), n }; save();
+    cycleSoon.off = false; state.profile.health = { at: Date.now(), n }; save();
     const added = C.cycleStats(state).periods.length - before;
     toast(!list.length ? 'No period days found in Apple Health' : n ? (added > 0 ? `${plural(added, 'period')} added from Apple Health` : `${plural(n, 'period day')} added from Apple Health`) : 'You’re up to date with Apple Health');
   } catch { toast('Apple Health is not available right now'); }
-  ui.healthBusy = false; render();
+  cycleSoon.off = false; ui.healthBusy = false; render();
 }
 if (UTSS) {
   const tf = UTSS.isTestFlight().then(r => { TEST_BUILD = !!r?.value; }).catch(() => {});
@@ -14627,7 +14645,7 @@ function testCode() {
   if (CREATOR_CODES.includes(v)) { ui.codeOpen = false; return unlocked('creator-' + v); }
   toast('That code doesn’t work. Check the spelling?');
 }
-function unlocked(ref) { state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80) }; ui.paying = false; save(true); toast('Unlocked. It’s yours for good'); location.hash = '#/today'; render(); buzz('done'); petalFall(); }
+function unlocked(ref) { state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80) }; ui.paying = false; save(true); location.hash = '#/today'; render(); try { receiptShow(); } catch { toast('Unlocked. It’s yours for good'); } } // the receipt is a treat: it can never make a finished payment look failed
 // The one big celebration (2 Dec 2026): when Underskin becomes hers for good, lotus petals in the app's own colours drift
 // down once. Nothing else in the app does this, so it stays special. Rests with Reduce Motion and Low Power Mode.
 function petalFall() {
@@ -14640,6 +14658,117 @@ function petalFall() {
     st.setProperty('--d', (2.2 + Math.random() * 1.6).toFixed(2) + 's'); st.setProperty('--w', (Math.random() * .9).toFixed(2) + 's'); wrap.appendChild(p); }
   document.body.appendChild(wrap); setTimeout(() => wrap.remove(), 5200);
 }
+// The receipt (3 Dec 2026, from her "app animations" reel): the moment Underskin becomes hers, a small paper receipt prints
+// out of a pearl slot line by line, tears off with a soft buzz and can be kept as a picture. It shows no price: Apple
+// sets the price in her currency and a creator code pays nothing. Reduce Motion and Low Power Mode get it already printed.
+const RCPT_ROWS = [['Full version', '1'], ['Subscription', 'never'], ['Ads', 'none'], ['Every update', 'included']];
+const rcptDate = () => fmt(state.paid?.at ? C.parseISO(state.paid.at) : new Date(), { day: 'numeric', month: 'short', year: 'numeric' });
+const rcptName = () => Array.from(String(state.profile?.name || '').trim()).slice(0, 24).join('');
+function receiptShow() {
+  const host = document.querySelector('.phone') || document.body; if (host.querySelector('.rcpt')) return;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
+  let x = 0; const bars = [...TK3_BARS, ...TK3_BARS].map((w, k) => { const r = k % 2 ? '' : `<rect x="${x}" y="0" width="${w}" height="30"/>`; x += w + 1; return r; }).join('');
+  const nm = esc(rcptName()), el = document.createElement('div'); el.className = `rcpt${still ? ' still' : ''}`;
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', T('Your receipt')); el.tabIndex = -1;
+  el.innerHTML = `<div class="rcpt-slot" aria-hidden="true"></div>
+    <div class="rcpt-clip"><div class="rcpt-paper"><div class="rcpt-in">
+      <img class="rcpt-logo" src="images/pay/lotus-pink.webp" alt="" width="84" height="84" draggable="false">
+      <b class="rcpt-brand notranslate" translate="no">Underskin</b><small class="rcpt-tag">a ticket back to yourself</small>
+      <i class="rcpt-rule"></i>
+      ${RCPT_ROWS.map(([a, b]) => `<p class="rcpt-row"><span>${a}</span><i></i><b>${b}</b></p>`).join('')}
+      <i class="rcpt-rule"></i>
+      <p class="rcpt-row rcpt-total"><span>Total</span><i></i><b>yours for good</b></p>
+      <i class="rcpt-rule"></i>
+      <p class="rcpt-meta"><span class="dotnum">${rcptDate()}</span><span class="dotnum notranslate" translate="no">${nm || 'No. 001'}</span></p>
+      <svg class="rcpt-bar" viewBox="0 0 ${x} 30" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>
+      <p class="rcpt-thx">Thank you</p>
+    </div></div></div>
+    <div class="rcpt-btns"><button class="rcpt-go" data-action="receiptClose">Step inside</button><button class="rcpt-save" data-action="receiptSave">Save as a picture</button></div>`;
+  host.appendChild(el);
+  const paper = el.querySelector('.rcpt-paper'), done = () => { el.classList.add('done'); el.focus({ preventScroll: true }); };
+  if (still || !paper.animate) { el.classList.add('torn'); buzz('done'); return done(); }
+  const LINES = 15, MS = 2500; let n = 0;
+  setTimeout(() => { if (el.isConnected && !el.classList.contains('done')) { el.classList.add('torn'); done(); } }, MS + 2600); // whatever happens to the animation, the buttons always come
+  let tick = 0; setTimeout(() => { tick = setInterval(() => { if (++n > LINES || !el.isConnected) return clearInterval(tick); buzz('tick'); }, MS / LINES); }, 420); // in step with the paper
+  paper.animate([{ transform: 'translateY(-101%)' }, { transform: 'none' }], { duration: MS, delay: 420, easing: `steps(${LINES}, end)`, fill: 'backwards' }).onfinish = () => {
+    clearInterval(tick); if (!el.isConnected) return;
+    setTimeout(() => { if (!el.isConnected) return; el.classList.add('torn'); buzz('done'); petalFall(); // the tear: a short pull down, then it hangs a little crooked
+      paper.animate([{ transform: 'none' }, { transform: 'translateY(9px) rotate(.6deg)', offset: .28 }, { transform: 'translateY(30px) rotate(-2.6deg)', offset: .7 }, { transform: 'translateY(24px) rotate(-1.6deg)' }], { duration: 520, easing: 'cubic-bezier(.3,.9,.4,1)' }).onfinish = done; }, 260);
+  };
+}
+function receiptClose() { const el = document.querySelector('.rcpt'); if (!el) return; el.classList.add('out'); setTimeout(() => el.remove(), 320); }
+// the same receipt, drawn as a picture she can keep or share (nothing is sent anywhere: it goes to her own share sheet or downloads)
+async function receiptSave() {
+  if (!state?.paid || receiptSave.busy) return; receiptSave.busy = true; setTimeout(() => { receiptSave.busy = false; }, 1500);
+  try {
+    const W = 1080, H = 1560, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+    const img = new Image(); img.src = 'images/pay/lotus-pink.webp';
+    await Promise.all([img.decode(), document.fonts?.load('500 40px Outfit'), document.fonts?.load('800 40px Doto')]).catch(() => {});
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#fbf3f5'); bg.addColorStop(.6, '#f6eef0'); bg.addColorStop(1, '#eef0e2'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    const px = 180, pw = 720, py = 120, ph = H - 240, z = 18, INK = '#304023', MOSS = '#6c823e';
+    g.save(); g.shadowColor = 'rgba(120,70,90,.26)'; g.shadowBlur = 60; g.shadowOffsetY = 28; g.fillStyle = '#fffdfb'; g.beginPath(); g.moveTo(px, py + z);
+    for (let i = 0; i < pw / (z * 2); i++) { g.lineTo(px + i * z * 2 + z, py); g.lineTo(px + (i + 1) * z * 2, py + z); }
+    g.lineTo(px + pw, py + ph - z);
+    for (let i = pw / (z * 2); i > 0; i--) { g.lineTo(px + i * z * 2 - z, py + ph); g.lineTo(px + (i - 1) * z * 2, py + ph - z); }
+    g.closePath(); g.fill(); g.restore();
+    const cx = W / 2, L = px + 70, R = px + pw - 70; let y = py + 90;
+    const sp = (t, n) => { try { g.letterSpacing = n + 'px'; } catch {} return t; };
+    if (img.naturalWidth) g.drawImage(img, cx - 120, y, 240, 240); y += 300;
+    g.textAlign = 'center'; g.fillStyle = INK; g.font = '500 46px Outfit, sans-serif'; g.fillText(sp('UNDERSKIN', 16), cx + 8, y); y += 52;
+    g.fillStyle = '#7d8a5c'; g.font = '300 30px Outfit, sans-serif'; g.fillText(sp(T('a ticket back to yourself'), 1), cx, y); y += 62;
+    const rule = () => { g.save(); g.strokeStyle = 'rgba(48,64,35,.34)'; g.lineWidth = 3; g.setLineDash([12, 10]); g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); g.restore(); y += 70; };
+    const row = (a, b, bold) => { g.font = `${bold ? 500 : 300} 36px Outfit, sans-serif`; g.fillStyle = INK; sp('', 0); g.textAlign = 'left'; g.fillText(a, L, y); const wa = g.measureText(a).width;
+      g.font = `500 36px Outfit, sans-serif`; g.fillStyle = bold ? MOSS : INK; g.textAlign = 'right'; g.fillText(b, R, y); const wb = g.measureText(b).width;
+      g.save(); g.strokeStyle = 'rgba(48,64,35,.28)'; g.lineWidth = 3; g.setLineDash([3, 11]); g.lineCap = 'round'; g.beginPath(); g.moveTo(L + wa + 18, y - 4); g.lineTo(R - wb - 18, y - 4); g.stroke(); g.restore(); y += 66; };
+    rule(); RCPT_ROWS.forEach(([a, b]) => row(T(a), T(b))); y -= 16; rule(); row(T('Total').toUpperCase(), T('yours for good'), true); y -= 16; rule();
+    g.font = '800 34px Doto, Outfit, monospace'; g.fillStyle = INK; g.textAlign = 'left'; g.fillText(T(rcptDate()), L, y); g.textAlign = 'right'; g.fillText(rcptName() || 'No. 001', R, y, 290); y += 44;
+    let bx = L; const unit = (R - L) / ([...TK3_BARS, ...TK3_BARS].reduce((a, w) => a + w + 1, 0)); g.fillStyle = INK;
+    [...TK3_BARS, ...TK3_BARS].forEach((w, k) => { if (!(k % 2)) g.fillRect(bx, y, w * unit, 96); bx += (w + 1) * unit; }); y += 160;
+    g.textAlign = 'center'; g.font = '300 34px Outfit, sans-serif'; g.fillStyle = INK; const ty = T('Thank you'), tw = g.measureText(ty).width; g.fillText(ty, cx - 22, y); g.fillStyle = '#e2779c'; g.fillText('♡', cx + tw / 2 + 4, y);
+    const name = 'underskin-receipt.png', F = NATIVE && CAP.Plugins?.Filesystem, S = NATIVE && CAP.Plugins?.Share;
+    if (F && S) { const { uri } = await F.writeFile({ path: name, data: cv.toDataURL('image/png').split(',')[1], directory: 'CACHE' }); try { await S.share({ files: [uri] }); } catch { /* cancelled */ } return; }
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Saved to your downloads');
+  } catch { toast('Couldn’t save the picture. Please try again.'); }
+}
+// "Cycle complete" (3 Dec 2026, same reel): when she logs the first day of a new period, the cycle that just closed draws
+// itself once around as a ring in its four phase colours, with its length in days. Quiet petals only, no hearts.
+// It stays away when a period is no celebration or no real cycle: trying to conceive, loss care or a recent loss, no
+// period right now, the pill or other hormonal birth control (no egg release), a cycle outside 21 to 35 days. Never for
+// an older period she adds, moves or imports (the day she logged must belong to her newest period), never while she is
+// in her check-in or editing the calendar (it waits), and once per period even if she corrects its first day.
+function cycleSoon(k) { if (cycleSoon.off) return; if (k && k > (cycleSoon.k || '')) cycleSoon.k = k; clearTimeout(cycleSoon.t); cycleSoon.t = setTimeout(cycleYay, 750); }
+function cycleYay() {
+  try {
+    clearTimeout(cycleSoon.t); if (!state?.onboarded) { cycleSoon.k = ''; cycleSoon.held = false; return; } if (!cycleSoon.k) return;
+    const inLog = route().name === 'log';
+    if (inLog || ui.calEdit || ui.calStart || ui.calAdd || document.querySelector(SWIPE_BUSY)) { cycleSoon.held = cycleSoon.held || inLog; cycleSoon.t = setTimeout(cycleYay, 1000); return; } // not over what she is doing
+    if (cycleSoon.held) { cycleSoon.held = false; cycleSoon.t = setTimeout(cycleYay, 2400); return; } // after the petals of her saved check-in
+    const k0 = cycleSoon.k, p = state.profile, st = M?.stats; cycleSoon.k = '';
+    if (purpose() !== 'know' || lossCare() || lossRecent(p) || p.noPeriod || st?.pill || st?.noOv) return;
+    const ps = C.periodsFromLogs(state.logs); if (ps.length < 2) return;
+    const last = ps[ps.length - 1], prev = ps[ps.length - 2], k = C.iso(last.start), L = C.diffDays(last.start, prev.start), ago = C.diffDays(new Date(), last.start);
+    const seen = /^\d{4}-\d\d-\d\d$/.test(state.cycYay || '') ? Math.abs(C.diffDays(last.start, C.parseISO(state.cycYay))) : 99;
+    if (k0 < k || seen < 21 || !(ago >= 0 && ago <= 2) || !(L >= 21 && L <= 35)) return;
+    state.cycYay = k; save(); cycleShow(L, Math.max(2, Math.min(prev.length || 5, 8)));
+  } catch { /* a celebration never gets in the way of logging */ }
+}
+function cycleShow(L, P) {
+  const host = document.querySelector('.phone') || document.body, still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
+  const S = 220, c = S / 2, R = 92, ang = d => -90 + (d - 1) / L * 360, DRAW = 1500;
+  const arcs = C.phaseRanges(L, P).map(r => `<path d="${arcPath(c, c, R, ang(r.from) + 2.4, ang(r.to + 1) - 2.4)}" stroke="${PHASE_COLOR.dark[r.key]}" pathLength="1" style="--a:${((r.from - 1) / L).toFixed(3)};--b:${((r.to - r.from + 1) / L).toFixed(3)}"/>`).join('');
+  const el = document.createElement('div'); el.className = `cyc${still ? ' still' : ''}`; el.setAttribute('role', 'status'); el.dataset.action = 'cycleClose';
+  el.innerHTML = `<div class="cyc-card"><div class="cyc-stage"><svg class="cyc-ring" viewBox="0 0 ${S} ${S}" aria-hidden="true"><circle class="cyc-track" cx="${c}" cy="${c}" r="${R}"/>${arcs}</svg>
+    <div class="cyc-mid"><b class="dotnum cyc-n notranslate" translate="no">${still ? L : 1}</b><small>days</small></div></div>
+    <h3>Cycle complete</h3><p>A new one has begun. Go gently.</p></div>`;
+  host.appendChild(el);
+  const num = el.querySelector('.cyc-n'), end = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('full'); buzz('done'); joyPop(el.querySelector('.cyc-ring'), 7, 1.5, 'soft'); };
+  if (still) { el.classList.add('full'); buzz('done'); }
+  else { const t0 = performance.now() + 300, step = now => { if (!el.isConnected) return; const p = Math.max(0, Math.min(1, (now - t0) / DRAW)); num.textContent = Math.max(1, Math.round(p * L)); p < 1 ? requestAnimationFrame(step) : end(); }; requestAnimationFrame(step); }
+  cycleShow.t = setTimeout(cycleClose, still ? 5200 : 5600);
+}
+function cycleClose() { clearTimeout(cycleShow.t); const el = document.querySelector('.cyc'); if (!el || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 360); }
 const UNLOCK_KEEP = [['🗓️', 'Your cycle & predictions', 'Learns your rhythm with every period'], ['🧬', 'Hormones made simple', 'What they do, day by day'], ['🥗', 'Food & recipes for each phase', 'Warm, raw-first, real food'], ['🌿', 'Breathe, ground & move', 'Matched to how you feel'], ['💌', 'Letters from your body', 'Gentle check-ins every day'], ['💞', 'Partner view', 'They learn your cycle too']];
 // The price as a ticket, made like his date ticket: barcode stub, punched edges, serif and script title, typewriter lines,
 // the lotus collage and a round price stamp. It turns over from its "With love" back as the page opens.
