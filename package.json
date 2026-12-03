@@ -26,5 +26,8 @@
     "android": "node scripts/build-www.mjs && npx cap sync android && npx cap open android",
     "sync": "node scripts/build-www.mjs && npx cap sync",
     "testflight": "zsh scripts/ios-release.sh"
+  },
+  "overrides": {
+    "tar": "^8.1.0"
   }
 }
