@@ -2314,7 +2314,7 @@ function viewOnboarding() {
     // underskin, the wavy slogan and the candy button below it. The orbit welcome below stays for a quick switch back.
     if (WELCOME_VIDEO) return `<div class="onb wl6"><video class="w6-vid" src="images/welcome-bloom.mp4" poster="images/welcome-bloom.jpg" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video><i class="w6-glow" aria-hidden="true"></i>
       <div class="w5-ui w6-ui">
-        <h1 class="wl-slogan w6-slogan" aria-label="${esc(T('your cycle'))} ${esc(T('finally on your side'))}"><img class="w6-art" src="images/welcome-slogan.webp" alt=""><span class="w6-txt" aria-hidden="true"><span>your cycle</span> <span>finally on your side</span></span><img class="w6-line" src="images/welcome-line.webp" alt=""></h1>
+        <h1 class="wl-slogan w6-slogan" aria-label="${esc(T('your cycle'))} ${esc(T('finally on your side'))}"><img class="w6-art" src="images/welcome-slogan.webp" alt=""><span class="w6-txt" aria-hidden="true"><span>your cycle</span> <span>finally on your side</span></span></h1>
         <button class="w6-enter" data-action="onbEnter" aria-label="${esc(T('Enter'))}"><svg class="pix-word" data-word="${esc(T('Enter'))}" aria-hidden="true"></svg></button>
       </div>
     </div>`;

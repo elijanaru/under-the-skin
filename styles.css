@@ -19726,16 +19726,23 @@ html .dk2 .dk-more img { width: 70px; height: 70px; filter: drop-shadow(0 8px 8p
 }
 .lowpower .wl6 .w6-enter::after { animation: none; }
 
-/* Welcome slogan = her own artwork (4 Dec 2026, "this is not the original text… i like the line"): her lettering and
-   its light line exactly as she made them; Spanish and Korean get the words in a thin italic serif over her line. */
-.wl6 .w6-slogan { margin: 0 -22px 14px; }
-.wl6 .w6-art { display: block; width: 100%; height: auto; }
-.wl6 .w6-txt, .wl6 .w6-line { display: none; }
+/* Welcome slogan = her own lettering (4 Dec 2026): her artwork's words only (no line, her later ask), bigger, each line
+   lit by a soft glow in its own colour so it pops on the black; the haze behind breathes slowly. */
+.wl6 .w6-slogan { position: relative; margin: 0 0 30px; }
+.wl6 .w6-slogan::before { content: ''; position: absolute; left: -6%; right: -6%; top: -30%; bottom: -30%; z-index: -1; pointer-events: none;
+  background: radial-gradient(60% 46% at 50% 34%, rgba(237,177,255,.26), transparent 70%), radial-gradient(70% 46% at 50% 70%, rgba(224,230,164,.2), transparent 72%); }
+.wl6 .w6-art { display: block; width: 92%; max-width: 372px; height: auto; margin: 0 auto;
+  filter: drop-shadow(0 0 1px rgba(255,255,255,.35)) drop-shadow(0 0 10px rgba(237,177,255,.5)) drop-shadow(0 0 22px rgba(224,230,164,.28)); }
+.wl6 .w6-txt { display: none; }
 :is(:lang(es), :lang(ko)) .wl6 .w6-art { display: none; }
-:is(:lang(es), :lang(ko)) .wl6 .w6-txt { display: block; font: italic 400 44px/1 'Cormorant Garamond', serif; letter-spacing: -.02em; }
-:is(:lang(es), :lang(ko)) .wl6 .w6-line { display: block; width: 100%; height: auto; margin-top: 2px; }
+:is(:lang(es), :lang(ko)) .wl6 .w6-txt { display: block; font: italic 400 50px/1 'Cormorant Garamond', serif; letter-spacing: -.02em; }
 .wl6 .w6-txt > span { display: block; }
-.wl6 .w6-txt > span:first-child { color: #edb1ff; }
-.wl6 .w6-txt > span + span { color: #e0e6a4; }
-:lang(ko) .wl6 .w6-txt { font: 400 32px/1.25 'Gowun Dodum', serif; letter-spacing: -.02em; }
+.wl6 .w6-txt > span:first-child { color: #edb1ff; text-shadow: 0 0 12px rgba(237,177,255,.55); }
+.wl6 .w6-txt > span + span { color: #e0e6a4; text-shadow: 0 0 12px rgba(224,230,164,.45); }
+:lang(ko) .wl6 .w6-txt { font: 400 36px/1.25 'Gowun Dodum', serif; letter-spacing: -.02em; }
+@media (prefers-reduced-motion: no-preference) {
+  .wl6 .w6-slogan::before { animation: w6Haze 5s ease-in-out infinite; }
+  @keyframes w6Haze { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+}
+@media (max-height: 720px) { .wl6 .w6-art { width: 80%; } .wl6 .w6-slogan { margin-bottom: 22px; } }
 .wl6 .w6-vid { -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent); }
