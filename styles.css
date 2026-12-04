@@ -20190,3 +20190,65 @@ html .pc .pc-go.pc-enter .pix-word { fill: #fff; filter: drop-shadow(0 1px 0 rgb
 .sy-send:has(.shk) { flex-wrap: wrap; }
 .sy-send .shk { flex: 1 0 100%; width: 100%; box-sizing: border-box; }
 .sy-send .shk { grid-column: 1 / -1; }
+/* Date ticket extras (5 Dec 2026): a voice note and a doodle ride along with his ticket */
+.vt-att { margin: -4px 4px 22px; }
+.vt-att-h { margin: 0 6px 8px; font: 500 12px/1.2 var(--font); letter-spacing: .06em; text-transform: uppercase; color: #a0708c; }
+.vt-att-r { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vt-btn, .vt-chip { position: relative; display: flex; align-items: center; gap: 9px; min-height: 58px; padding: 8px 10px; border-radius: 20px; text-align: left; cursor: pointer;
+  background: linear-gradient(165deg, #fff, #fdf0f5); border: 1px solid #fff; box-shadow: 0 10px 22px -16px rgba(150,70,110,.55), inset 0 1px 0 #fff; transition: transform .35s cubic-bezier(.34,1.56,.64,1); }
+.vt-btn:active { transform: scale(.96); }
+.vt-mic { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; flex: none; font-size: 18px; background: #fde4ee; box-shadow: 0 0 0 calc(var(--lv, 0) * 9px) rgba(242,143,179,.3); transition: box-shadow .08s; }
+.vt-draw .vt-mic { background: #e3edfb; }
+.vt-btn b, .vt-chip b { display: block; font: 500 13.5px/1.15 var(--font); color: #23335a; } .vt-btn small { display: block; margin-top: 2px; font: 400 11.5px/1.25 var(--font); color: #66708c; }
+.vt-rec.on { background: linear-gradient(165deg, #fff3f7, #fbd9e6); } .vt-rec.on .vt-mic { color: #fff; font-size: 13px; background: #e2537f; animation: vtPulse 1.2s ease-in-out infinite; }
+@keyframes vtPulse { 50% { scale: 1.08; } }
+.vt-play { display: grid; place-items: center; width: 34px; height: 34px; flex: none; border: 0; border-radius: 50%; color: #fff; font-size: 12px; background: linear-gradient(140deg, #f28fb3, #f6b39c); cursor: pointer; }
+.vt-wave { display: flex; align-items: center; gap: 2px; height: 22px; flex: 1; }
+.vt-wave i { width: 3px; border-radius: 2px; background: #f2a5c0; height: 40%; }
+.vt-wave i:nth-child(3n) { height: 80%; } .vt-wave i:nth-child(4n+1) { height: 55%; } .vt-wave i:nth-child(5n+2) { height: 100%; }
+.vt-chip.playing .vt-wave i, .tk-voice.playing .tk-voice-w i { animation: vtBar .6s ease-in-out infinite alternate; }
+.vt-wave i:nth-child(2n), .tk-voice-w i:nth-child(2n) { animation-delay: .2s !important; }
+@keyframes vtBar { from { scale: 1 .4; } }
+.vt-x { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border: 0; border-radius: 50%; font-size: 10px; color: #8a6f8a; background: #fff; box-shadow: 0 3px 8px rgba(80,50,90,.2); cursor: pointer; }
+.vt-thumb { width: 72px; height: 48px; border-radius: 10px; background: #fffdf9; box-shadow: inset 0 0 0 1px rgba(35,51,90,.08); }
+.vt-edit { border: 0; background: none; font: 500 13px var(--font); color: #c25a84; cursor: pointer; }
+/* the notepad sheet */
+.vtd-h b { display: block; font: 400 24px/1.1 var(--font); color: #23335a; } .vtd-h small { display: block; margin: 6px 0 14px; font: 400 13.5px/1.4 var(--font); color: #66708c; }
+.vtd-paper { position: relative; border-radius: 22px; overflow: hidden; rotate: -.6deg;
+  background: repeating-linear-gradient(#fffdf9 0 27px, #f3dfe7 27px 28px), #fffdf9; box-shadow: 0 16px 30px -18px rgba(80,50,90,.5), 0 0 0 1px rgba(35,51,90,.06); }
+.vtd-cv { display: block; width: 100%; aspect-ratio: 3 / 2; cursor: crosshair; }
+.vtd-full { position: absolute; left: 50%; bottom: 10px; translate: -50% 0; padding: 4px 10px; border-radius: 99px; font: 500 11.5px var(--font); color: #c25a84; background: #fde8f0; white-space: nowrap; }
+.vtd-inks { display: flex; align-items: center; gap: 10px; margin: 14px 2px 16px; }
+.vtd-ink { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 3px #fff, 0 3px 8px rgba(60,40,80,.25); cursor: pointer; transition: scale .3s cubic-bezier(.34,1.56,.64,1); }
+.vtd-ink.on { scale: 1.2; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink), 0 3px 8px rgba(60,40,80,.25); }
+.vtd-tool { margin-left: auto; width: 36px; height: 36px; border: 0; border-radius: 50%; font-size: 15px; color: #23335a; background: #fff; box-shadow: 0 3px 10px rgba(60,40,80,.15); cursor: pointer; }
+.vtd-tool + .vtd-tool { margin-left: 0; }
+.vtd-go { width: 100%; }
+/* on her side: the doodle pinned under the ticket, and a voice bubble */
+.tk-att { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 10px 0 4px; flex-wrap: wrap; }
+.tk-att-wait { margin: 0; font: 400 13px var(--font); color: rgba(255,255,255,.9); }
+.tk-draw { position: relative; margin: 0; padding: 8px 8px 6px; border-radius: 6px; background: #fffdf9; rotate: 3deg; box-shadow: 0 14px 26px -14px rgba(40,20,40,.55); animation: tkDrawIn .7s 1.2s cubic-bezier(.34,1.4,.64,1) backwards; }
+.tk-draw canvas { display: block; width: 150px; height: 100px; }
+.tk-draw figcaption { margin-top: 4px; text-align: center; font: 400 11px var(--font); color: #a0708c; }
+.tk-draw-tape { position: absolute; top: -8px; left: 50%; width: 52px; height: 16px; translate: -50% 0; rotate: -4deg; background: repeating-linear-gradient(90deg, rgba(246,186,208,.9) 0 6px, rgba(255,226,236,.9) 6px 12px); }
+@keyframes tkDrawIn { from { opacity: 0; translate: 0 18px; rotate: -6deg; } }
+.tk-voice { display: flex; align-items: center; gap: 10px; padding: 8px 16px 8px 8px; border: 1px solid #fff; border-radius: 99px; cursor: pointer;
+  background: linear-gradient(160deg, #fff, #fdeef4); box-shadow: 0 12px 24px -12px rgba(40,20,40,.5); animation: tkDrawIn .7s 1.5s cubic-bezier(.34,1.4,.64,1) backwards; }
+.tk-voice-p { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; color: #fff; font-size: 13px; background: linear-gradient(140deg, #f28fb3, #f6b39c); }
+.tk-voice-w { display: flex; align-items: center; gap: 2px; height: 22px; }
+.tk-voice-w i { width: 3px; height: 45%; border-radius: 2px; background: #f2a5c0; } .tk-voice-w i:nth-child(3n) { height: 90%; } .tk-voice-w i:nth-child(4n+1) { height: 65%; }
+.tk-voice b { font: 500 14px var(--font); color: #23335a; }
+@media (prefers-reduced-motion: reduce) { .tk-draw, .tk-voice { animation: none; } .vt-rec.on .vt-mic { animation: none; } }
+/* Send love, a little redesign (5 Dec 2026): pearl-blush letter paper with grain, dusk ink, the envelope tipped like it's
+   about to be posted, and a wax seal for the button (rose for love, sky blue for a friend's hello) */
+html body .lb2.lbw { position: relative; isolation: isolate; overflow: hidden; border: 1px solid #fff; border-radius: 30px;
+  background: linear-gradient(160deg, #ffffff 0%, #fdf0f5 55%, #f3f0fc 100%); box-shadow: 0 16px 32px -20px rgba(150,70,110,.5), inset 0 1px 0 #fff; }
+html body .lb2.lbw::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background: var(--grain); opacity: .16; mix-blend-mode: multiply; pointer-events: none; }
+html body .lbw .lb2-t b { color: #23335a; } html body .lbw .lsw-n { color: #d4567f; }
+html body .lbw .lbw-s { color: #66708c; }
+html body .lbw .lbw-env { rotate: -7deg; filter: drop-shadow(0 8px 10px rgba(150,70,110,.22)); }
+html body .lbw .lbw-go { position: relative; width: 52px; height: 52px; border-radius: 50%; color: #fff;
+  background: radial-gradient(circle at 35% 30%, #f7a3bf, #e0577f 55%, #b83561); box-shadow: 0 0 0 3px rgba(224,87,127,.22), 0 8px 16px -6px rgba(184,53,97,.6), inset 0 -3px 6px rgba(120,20,50,.35), inset 0 2px 3px rgba(255,255,255,.45); }
+html body .lbw .lbw-go::after { content: ""; position: absolute; inset: 5px; border-radius: 50%; border: 1.5px dashed rgba(255,255,255,.45); pointer-events: none; }
+html body .lbw .lbw-go.fr { background: radial-gradient(circle at 35% 30%, #c9dcf6, #7fa6e0 55%, #4f78b8); box-shadow: 0 0 0 3px rgba(127,166,224,.25), 0 8px 16px -6px rgba(79,120,184,.6), inset 0 -3px 6px rgba(30,50,100,.35), inset 0 2px 3px rgba(255,255,255,.5); }
+html body .lb2.lbw:active .lbw-go { scale: .92; }

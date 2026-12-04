@@ -59,6 +59,8 @@
 	<string>Underskin adds your cycle phases and plans to a “My cycle” calendar and keeps it up to date.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Underskin adds your cycle phases and plans to a “My cycle” calendar.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>To record a short voice note for a date invite. Nothing is recorded unless you tap the mic.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Take a profile photo. It stays on your phone unless you sync it to your account.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
