@@ -9658,7 +9658,7 @@ function partnersCard(info) {
   if (ps.length > 1) return `${sectionTitle('Your people', ['All', 'partners'])}
     <div class="pt-split n${Math.min(4, ps.length)}">${ps.slice(0, 4).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P) * 100);
       return `<button class="card glass pt-tile" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p)}<b>${esc(p.n)}</b><small>${ph.name} · day ${pi.cd}</small>${fertPill(pi, p)}
-        <span class="pt-meter"><b style="width:${en}%"></b></span><small class="pt-st">${partnerStatus(pi, p)}</small></button>`; }).join('')}</div>`;
+        <span class="pt-meter"><b style="width:${en}%"></b></span><small class="pt-st">${partnerStatus(pi, p)}</small></button>`; }).join('')}</div>${ptAddBtn(ps)}`;
   return `${sectionTitle('Your partner', ['All', 'partners'])}
     ${ps.slice(0, 1).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P) * 100);
       return `<button class="card glass partner" data-action="nav" data-to="partners/${p.id}">
@@ -9667,8 +9667,10 @@ function partnersCard(info) {
           <span class="pt-meter"><b style="width:${en}%"></b></span>
           <small>${partnerStatus(pi, p)} · ${en}% energy</small>
           <small class="pt-sync">${icon('heart', 12)} ${syncNote(info.phase, pi.phase)}</small></span>${icon('chevR', 16)}</button>
-        ${loveBtn(p)}`; }).join('')}`;
+        ${loveBtn(p)}`; }).join('')}${ptAddBtn(ps)}`;
 }
+// a clear way to add one more person once she already has people (5 Dec 2026, her ask), up to 4
+const ptAddBtn = ps => ps.length >= 4 ? '' : `<button class="pt-add" data-action="ptAddNew"><span class="pt-add-p" aria-hidden="true">${icon('plus', 18, 2.4)}</span><span><b>Add someone</b><small>A partner or a friend</small></span></button>`;
 // fertile or not, on every person's card who shares it (4 Dec 2026, her ask: "show if fertile or not on everybody")
 const fertPill = (pi, p) => p.f ? `<i class="pt-fert ${pi.fertile || pi.isOvulation ? 'on' : ''}">${pi.fertile || pi.isOvulation ? 'Fertile' : 'Not fertile'}</i>` : '';
 // One line saying what is happening for her right now / next.
@@ -10181,7 +10183,7 @@ function viewPartners(id) {
         <span class="pt-b"><b>${esc(p.n)}</b><small><span>${ph.name}</span> · <span>day ${pi.cd}</span> · <span>${partnerStatus(pi, p)}</span></small>${fertPill(pi, p)}</span>${icon('chevR', 16)}</button></div>${p.ky ? '' : loveBtn(p)}`; }).join('')}` : ''}
 
     ${ps.length >= 4 ? '<p class="fine center">You’re connected with 4 people, the most Underskin keeps. Remove someone to add a new person.</p>' : ''}
-    ${ps.length >= 4 ? '' : ps.length && !ui.syAdd ? `<button class="sy-more" data-action="syAdd">${icon('plus', 15, 2.2)} <span>Add someone else</span></button>` : (() => { const sent = !!me.linkSent, got = ps.length > 0, rel = me.ptRel || '', who = (rel && me.ptWho) || '', done = () => `<span class="sy-n done">${icon('check', 15, 2.4)}</span>`;
+    ${ps.length >= 4 ? '' : ps.length && !ui.syAdd ? ptAddBtn(ps).replace('data-action="ptAddNew"', 'data-action="syAdd"') : (() => { const sent = !!me.linkSent, got = ps.length > 0, rel = me.ptRel || '', who = (rel && me.ptWho) || '', done = () => `<span class="sy-n done">${icon('check', 15, 2.4)}</span>`;
       // one simple question at a time (23 Nov 2026): partner or friend first, then woman or man. Every state is already
       // on the page and a tap only shows or hides parts (syApply), so nothing redraws while she picks.
       return `<div class="sy-head"><span class="hud">${ps.length ? 'Add someone new' : 'Connect'}</span><span class="sy-prog"><i class="${sent ? 'on' : ''}"></i><i class="sy-p2 ${(who === 'm' ? sent : got) ? 'on' : ''}"></i></span></div>
@@ -10192,7 +10194,7 @@ function viewPartners(id) {
         <div class="sy-who-q sy-q2" ${rel ? '' : 'hidden'}><button class="sy-rel-chip" data-action="ptRel" data-v=""><span class="sy-if-fr">🌿 A friend</span><span class="sy-if-pt">💞 My partner</span> <u>Change</u></button>
           <b><span class="sy-if-fr">Is your friend a woman or a man?</span><span class="sy-if-pt">Is your partner a woman or a man?</span></b>
           <div class="sy-pick">${[['w', 'A woman', '🌸'], ['m', 'A man', '🍃']].map(([k, t, e]) => `<button class="sy-opt sy-rel sy-gen sy-gen-${k} ${who === k ? 'on' : ''}" data-action="ptWho" data-v="${k}" aria-pressed="${who === k}" aria-label="${t}"><span class="sy-pol"><span class="sy-tape" aria-hidden="true"></span><span class="sy-ph sy-ph-cat">${catFace(k)}</span><span class="sy-rel-e" aria-hidden="true">${e}</span></span><b class="sy-rel-n">${t}</b></button>`).join('')}</div></div>
-        <div class="sy-send" ${who ? '' : 'hidden'}><button class="btn btn-dark" data-action="shareSend">${icon('share', 16)} Send link</button><button class="btn btn-light" data-action="shareEmail">${icon('mail', 16)} Email it</button></div></div></li>
+        <div class="sy-send" ${who ? '' : 'hidden'}>${M.info ? shareKit() : ''}<button class="btn btn-dark" data-action="shareSend">${icon('share', 16)} Send link</button><button class="btn btn-light" data-action="shareEmail">${icon('mail', 16)} Email it</button></div></div></li>
     </ol>`; })()}
     <button class="link center-link" data-action="nav" data-to="share">Sharing settings & preview</button>
   </div>`;
@@ -11959,19 +11961,7 @@ function viewShare() {
     <h1 class="page-h">Share your <span>rhythm</span></h1>
     <p class="muted">One private link that updates itself every day: your phase, how you might feel and how to show up for you.</p>
     <div class="seg">${[['partner', 'Partner'], ['friend', 'Friends']].map(([k, l]) => `<button class="${aud === k ? 'on' : ''}" data-action="shareAud" data-v="${k}">${l}</button>`).join('')}</div>
-    <section class="card card-light">
-      <div class="eyebrow dark">They will see today</div>
-      <h3 class="dark-h"><span>${esc(state.profile.name || 'You')}</span> · <span>${PHASES[M.info.phase].name}</span></h3>
-      <p class="dp-text">${SUPPORT[M.info.phase].feel}</p>
-      <div class="chips mt">${sup.do.slice(0, 3).map(x => `<span class="chip static">${esc(x)}</span>`).join('')}</div>
-    </section>
-    <section class="card glass sh-hold"><div class="sh-k">What the link holds</div>
-      <div class="stepper-row"><span>Your name${state.profile.thumb ? ' and photo' : ''}<small>So they know it's you</small></span><span class="sh-tag">${icon('check', 13, 2.4)}Always</span></div>
-      <div class="stepper-row"><span>Share period dates<small>Next period countdown</small></span><span class="sh-tag">${icon('check', 13, 2.4)}Always</span></div>
-      <div class="stepper-row"><span>Share fertile window<small>Egg release and fertile days</small></span><button class="toggle ${state.profile.noFertile ? '' : 'on'}" data-action="shareFertile" role="switch" aria-checked="${!state.profile.noFertile}" aria-label="Share fertile window"><i></i></button></div>
-      <div class="stepper-row"><span>Share today's check-in<small>Body, mood and energy, plus desire for partners. Never your notes.</small></span><button class="toggle ${state.profile.noMood ? '' : 'on'}" data-action="shareMood" role="switch" aria-checked="${!state.profile.noMood}" aria-label="Share today's mood"><i></i></button></div>
-      <div class="stepper-row"><span>Notes & journal<small>Never shared</small></span><span class="sh-tag pv">${icon('lock', 13, 2.2)}Private</span></div>
-    </section>
+    ${shareKit()}
     ${(() => { const open = (state.links || []).filter(x => !x.to); return open.length ? `<section class="card glass sh-hold"><div class="sh-k">Links you’ve sent</div>
       ${open.map(L => `<div class="stepper-row"><span>${L.a === 'friend' ? 'Friend link' : 'Partner link'}<small><span>Still open</span> · <span>${fmt(new Date(L.at), { day: 'numeric', month: 'short' })}</span></small></span><button class="sh-off" data-action="linkOff" data-id="${esc(L.id)}">Turn off</button></div>`).join('')}
       <p class="fine">Turn a link off and it stops updating for anyone who has it. People you connected with stay until you remove them.</p></section>` : ''; })()}
@@ -11980,6 +11970,36 @@ function viewShare() {
     <p class="sh-both">${icon('users', 16)}<span>${aud === 'partner' ? 'Your partner uses Underskin too? They add you in one tap and you both see each other’s cycle.' : 'Friends on Underskin add you in one tap and you both see each other’s cycle.'}</span></p>
     <p class="fine center">Anyone with the link can view it, so share it with people you trust.</p>
   </div>`;
+}
+// "What they'll see" (5 Dec 2026, her ask: whimsical, right above Send link, with a live preview that matches the link).
+// The toggles flip in place (shkTog) and the little preview card redraws, so nothing jumps.
+function shkPreview() {
+  const i = M.info; if (!i) return '';
+  const pr = state.profile, aud = myAud(), noOv = !!M.stats?.noOv, showF = !pr.noFertile && !noOv, l = getLog(todayISO());
+  const ci = pr.noMood ? null : [...(l.moods || []).slice(0, 2), l.energy ? `energy ${l.energy}/5` : ''].filter(Boolean).join(' · ');
+  const sup = SUPPORT[i.phase][aud] || SUPPORT[i.phase].partner, ph = PHASES[i.phase];
+  const line = (e, t, off) => `<li class="${off ? 'off' : ''}"><span class="shk-pe" aria-hidden="true">${e}</span><span>${t}</span></li>`;
+  return `<div class="shk-card"><span class="shk-tape" aria-hidden="true"></span>
+    <div class="shk-ch"><span class="shk-av">${pr.thumb ? `<img src="${esc(pr.thumb)}" alt="">` : esc((pr.name || 'Y')[0])}</span><span><b>${esc(pr.name || 'You')}</b><small>${ph.name} · day ${i.cd}</small></span><span class="shk-stamp" aria-hidden="true">💌</span></div>
+    <ul class="shk-pl">${line('🩸', i.isPeriod ? `Period · day ${i.cd}` : `Period in ${plural(i.daysToPeriod, 'day')}`)}
+      ${noOv ? '' : line('🥚', showF ? (i.fertile || i.isOvulation ? 'Fertile today' : 'Not fertile today') : 'Fertile window hidden', !showF)}
+      ${line('🌡️', pr.noMood ? 'Check-in hidden' : ci ? `Today: ${esc(ci)}` : 'Your check-in shows once you log it', !!pr.noMood)}
+      ${line('🤍', esc(sup.do[0] || ''))}
+      ${line('🔒', 'Notes & journal stay private', true)}</ul></div>`;
+}
+function shareKit() {
+  const pr = state.profile, noOv = !!M.stats?.noOv;
+  const tog = (k, on, e, t, sm) => `<div class="shk-row"><span class="shk-ic" aria-hidden="true">${e}</span><span class="shk-tx"><b>${t}</b><small>${sm}</small></span>
+    <button class="shk-tg ${on ? 'on' : ''}" data-action="shkTog" data-k="${k}" role="switch" aria-checked="${on}" aria-label="${t}"><i class="shk-knob">${on ? '♥' : '✿'}</i><span class="shk-sp" aria-hidden="true"></span></button></div>`;
+  return `<section class="shk" aria-label="What they will see">
+    <div class="shk-h"><span class="shk-h-e" aria-hidden="true">🎀</span><span><b>What they’ll see</b><small>Your link, your rules. Change it any time.</small></span></div>
+    <div class="shk-rows">
+      <div class="shk-row"><span class="shk-ic" aria-hidden="true">🌸</span><span class="shk-tx"><b>Your name & period dates</b><small>So they know it’s you and when it comes</small></span><span class="shk-al">always</span></div>
+      ${noOv ? '' : tog('fertile', !pr.noFertile, '🥚', 'Fertile window', 'Egg release and fertile days')}
+      ${tog('mood', !pr.noMood, '🌡️', 'Today’s check-in', 'Body, mood and energy. Never your notes.')}
+    </div>
+    <div class="shk-pv"><span class="shk-pv-l"><span aria-hidden="true">👀</span> Their screen, right now</span><div class="shk-pvc">${shkPreview()}</div></div>
+  </section>`;
 }
 // Little drawings for gift ideas, picked by what the gift is.
 const GIFT_ART = [
@@ -13946,6 +13966,10 @@ const actions = {
   nourishPhase: d => { ui.nourishPhase = d.v; ui.openNeed = 0; render(); },
   openNeed: d => { ui.openNeed = ui.openNeed === +d.i ? -1 : +d.i; render(); },
   shareAud: d => { ui.shareAudience = d.v; state.profile.ptRel = d.v; save(); render(); },
+  shkTog: (d, el) => { const pr = state.profile; if (d.k === 'fertile') { pr.noFertile = !pr.noFertile; pr.liveAt = 0; } else if (d.k === 'mood') pr.noMood = !pr.noMood; else return;
+    save(); publishLive(); const on = d.k === 'fertile' ? !pr.noFertile : !pr.noMood;
+    document.querySelectorAll(`.shk-tg[data-k="${d.k}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.querySelector('.shk-knob').textContent = on ? '♥' : '✿'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
+    document.querySelectorAll('.shk-pvc').forEach(c => { c.innerHTML = shkPreview(); }); },
   shareMood: () => { state.profile.noMood = !state.profile.noMood; save(); publishLive(); render(); },
   shareFertile: () => { state.profile.noFertile = !state.profile.noFertile; state.profile.liveAt = 0; save(); publishLive(); render(); },
   shareSend: async () => {
@@ -14017,6 +14041,8 @@ const actions = {
   },
   trackMine: () => { try { localStorage.removeItem('uts.viewOnly'); } catch {} go('today'); },
   ptWho: d => { state.profile.ptWho = d.v; save(); syApply(); },
+  ptAddNew: () => { ui.syAdd = true; if (route().name === 'partners' && !route().id) return actions.syAdd(); location.hash = '#/partners';
+    setTimeout(() => document.querySelector('.sy-flow')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 450); },
   syAdd: () => { ui.syAdd = true; render(); requestAnimationFrame(() => document.querySelector('.sy-flow')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); },
   ptRel: (d, el) => { // a little press on the picked card, then the next question pops up
     state.profile.ptRel = d.v || undefined; if (d.v) ui.shareAudience = d.v; save();
