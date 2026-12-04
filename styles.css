@@ -20033,3 +20033,39 @@ html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-
 .pt-stage .stage-scene canvas.pond3d { -webkit-mask-image: none; mask-image: none; }
 .pt-stage .stage-scene:has(canvas.pond3d) { overflow: hidden; border-radius: inherit; }
 .pt-stage .stage-scene:has(canvas.pond3d) .cap small { color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 10px rgba(20,35,45,.55); }
+/* 4 Dec 2026, her ask: "Connect with somebody" = the intro's Enter button (pastel glass pill, grain, soft breathing glow, pixel letters) */
+html .pc .pc-go.pc-enter { position: relative; display: grid; place-items: center; justify-self: stretch; width: 100%; max-width: 280px; height: 58px; min-height: 0; margin: 14px 0 4px; padding: 0; border-radius: 999px; isolation: isolate; overflow: visible; animation: none;
+  border: 1px solid rgba(255,255,255,.7); color: #fff;
+  background: linear-gradient(105deg, #f0a3c4, #c3a8ee 52%, #98cdb9);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85), inset 0 -12px 24px rgba(255,255,255,.16), 0 16px 34px -16px rgba(220,140,180,.75);
+  transition: transform .18s cubic-bezier(.2,.8,.2,1); }
+html .pc .pc-go.pc-enter::before { content: ''; display: block; position: absolute; inset: 0; border-radius: inherit; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 140px; opacity: .5; mix-blend-mode: overlay; pointer-events: none; }
+html .pc .pc-go.pc-enter::after { content: ''; display: block; position: absolute; top: -18px; bottom: -18px; left: -22px; right: -22px; width: auto; border-radius: inherit; z-index: -1; pointer-events: none; transform: none;
+  background: radial-gradient(closest-side, rgba(244,170,202,.55), rgba(198,172,244,.3) 58%, rgba(160,214,194,0)); opacity: .9; }
+html .pc .pc-go.pc-enter .pix-word { position: relative; height: 18px; width: auto; fill: #fff; shape-rendering: crispEdges; filter: drop-shadow(0 1px 0 rgba(110,50,90,.45)) drop-shadow(0 0 6px rgba(255,255,255,.5)); }
+html .pc:active .pc-go.pc-enter { transform: scale(.96); }
+@media (prefers-reduced-motion: no-preference) { html .pc .pc-go.pc-enter::after { animation: w6Glow 4.5s ease-in-out infinite; } }
+.lowpower html .pc .pc-go.pc-enter::after, html.lowpower .pc .pc-go.pc-enter::after { animation: none; }
+html .pc .pc-go.pc-enter { background: linear-gradient(105deg, #e27fac, #a78ae0 52%, #6fb39e); box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -12px 24px rgba(255,255,255,.12), 0 16px 30px -14px rgba(190,110,160,.75); }
+html .pc .pc-go.pc-enter::before { opacity: .3; }
+html .pc .pc-go.pc-enter .pix-word { filter: drop-shadow(0 1px 0 rgba(90,35,80,.55)) drop-shadow(0 0 5px rgba(255,255,255,.35)); }
+/* 4 Dec 2026, her ask: "I'm 16 or older" wears the intro's Enter look: pastel candy glass, scratchy grain, white letters,
+   a soft breathing glow once it is ticked; the tick is a white candy dot that pops in */
+.onb .onb-age { position: relative; isolation: isolate; overflow: visible; min-height: 56px; padding: 0 24px 0 12px; gap: 12px;
+  border: 1px solid rgba(255,255,255,.6); color: #fff; font-weight: 500; font-size: 16px; letter-spacing: .01em;
+  text-shadow: 0 1px 2px rgba(90,40,90,.5), 0 0 10px rgba(90,40,110,.22);
+  background: linear-gradient(105deg, rgba(244,170,202,.62), rgba(198,172,244,.56) 52%, rgba(160,214,194,.6));
+  -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.75), inset 0 -12px 24px rgba(255,255,255,.12), 0 16px 34px -18px rgba(240,170,200,.6); }
+.onb .onb-age::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .5; mix-blend-mode: overlay; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 140px; }
+.onb .onb-age::after { content: ''; position: absolute; inset: -18px -22px; border-radius: inherit; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .4s;
+  background: radial-gradient(closest-side, rgba(244,170,202,.6), rgba(198,172,244,.32) 58%, rgba(160,214,194,0)); }
+.onb .onb-age.on { border-color: rgba(255,255,255,.8); background: linear-gradient(105deg, rgba(244,170,202,.78), rgba(198,172,244,.7) 52%, rgba(160,214,194,.74)); }
+.onb .onb-age.on::after { opacity: .9; }
+.onb .onb-age i { width: 32px; height: 32px; border: 2px dashed rgba(255,255,255,.8); background: rgba(255,255,255,.14); color: #fff; }
+.onb .onb-age.on i { border: 0; background: linear-gradient(140deg, #f29bbe, #b49aee); box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 0 0 2px #fff, 0 4px 12px -2px rgba(150,80,140,.5); transform: none; }
+.onb .onb-age.on i svg { filter: drop-shadow(0 1px 0 rgba(110,50,90,.4)); }
+@media (prefers-reduced-motion: no-preference) {
+  .onb .onb-age.on::after { animation: w6Glow 4.5s ease-in-out infinite; }
+  .onb:not(.still) .onb-age.on i svg { animation: ageEmo .5s cubic-bezier(.34,1.8,.5,1) both; } }
+html.lowpower .onb .onb-age.on::after { animation: none; }

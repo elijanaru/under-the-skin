@@ -2401,7 +2401,7 @@ function viewOnboarding() {
     1: `<h2 class="onb-title tw-title">What should we <span>call you?</span></h2>
         <input class="field big-in" data-input="onb.name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
         <p class="onb-greet ${o.name.trim() ? 'on' : ''}">Nice to meet you, <b>${esc(o.name.trim())}</b> ✦</p>
-        ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}"><i aria-hidden="true">${o.age16 ? '<span class="emo">✅</span>' : ''}</i>I’m 16 or older</button>
+        ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}"><i aria-hidden="true">${o.age16 ? icon('check', 15, 3) : ''}</i>I’m 16 or older</button>
         <button class="link onb-young" data-action="onbYoung">I’m younger than 16</button>`) : ''}`,
     2: `<h2 class="onb-title">How do <span>you eat?</span></h2>
         <p class="muted">Your recipes, food guide and supplements follow this. Change it anytime in Profile.</p>
@@ -9731,7 +9731,7 @@ function partnersCard(info) {
       <span class="pc-b"><small class="pc-e">Friends, family, partners</small><b class="pc-t">Partner cycle sharing</b>
         <span class="pc-s">Swap links and you’ll both see each other’s cycle and energy here.</span>
         <span class="pc-tags"><i class="you">Your phase</i><i class="them">Their energy</i><i class="both">Best days together</i></span>
-        <span class="pc-go"><i class="pc-go-h" aria-hidden="true">${icon('heart', 14, 2)}</i>Connect with somebody ${icon('chevR', 14)}</span></span></button></div>`;
+        <span class="pc-go pc-enter" aria-label="${esc(T('Connect with somebody'))}"><svg class="pix-word" data-word="${esc(T('Connect'))}" aria-hidden="true"></svg></span></span></button></div>`; /* 4 Dec 2026, her ask: the same pastel glass pill with pixel letters as the intro's Enter button */
   if (ps.length > 1) return `${sectionTitle('Your people', ['All', 'partners'])}
     <div class="pt-split n${Math.min(4, ps.length)}">${ps.slice(0, 4).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P) * 100);
       return `<button class="card glass pt-tile" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p)}<b>${esc(p.n)}</b><small>${ph.name} · day ${pi.cd}</small>
