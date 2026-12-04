@@ -2245,114 +2245,6 @@ function onbCycleRing(L, P) {
         <circle class="ocr-head" cx="${R}" cy="0" r="6.5"/></g></g>
     </svg></div>`;
 }
-// ---------- Setup as a puzzle (2 Dec 2026, her pick of three sketches) ----------
-// Her app comes together piece by piece while she answers: six jigsaw pieces at the top of the question pages, and
-// every answer fills one edge to edge with her own picture (her name, her home, her plate, her lotus with the day she
-// is on, her rhythm, her plan). A piece that is new drops in with a little bounce, sparkles and a soft buzz; one that
-// changes gives a small wiggle. Nothing is asked twice and no page is added: the puzzle is the page's picture.
-// one jigsaw piece: edges [top, right, bottom, left], 1 = knob out, -1 = socket in, 0 = straight
-function pzPath(x, y, w, h, [t, r, b, l], k = 13) {
-  const rr = +(k * .62).toFixed(2), arc = (ex, ey, out) => `A${rr} ${rr} 0 1 ${out > 0 ? 1 : 0} ${ex} ${ey}`; let d = `M${x} ${y}`;
-  d += t ? `H${x + w / 2 - k / 2}${arc(x + w / 2 + k / 2, y, t)}H${x + w}` : `H${x + w}`;
-  d += r ? `V${y + h / 2 - k / 2}${arc(x + w, y + h / 2 + k / 2, r)}V${y + h}` : `V${y + h}`;
-  d += b ? `H${x + w / 2 + k / 2}${arc(x + w / 2 - k / 2, y + h, b)}H${x}` : `H${x}`;
-  d += l ? `V${y + h / 2 + k / 2}${arc(x, y + h / 2 - k / 2, l)}V${y}` : `V${y}`;
-  return d + 'Z';
-}
-const PZ_W = 100, PZ_H = 78, PZ_X = 12, PZ_Y = 12, PZ_HE = [[1, -1], [-1, 1]], PZ_VE = [1, -1, 1];
-const PZ_PUR = { know: 'My body', conceive: 'Fertility', after: 'After birth', menopause: 'Menopause' };
-// the puzzle is big where its piece is the star of the page (her name, her period, her cycle) and small above the others
-const pzBig = (s = ui.onbStep) => s === 4 || s === 5;
-// rough width of a word in ems, so every label is sized to fit inside its piece (long names, Spanish, Korean)
-const pzEm = t => [...String(t)].reduce((n, ch) => n + (/[ᄀ-ￜ]/.test(ch) ? 1 : /[A-ZMWmw]/.test(ch) ? .7 : /[iljtf.,’'! ]/.test(ch) ? .3 : .55), 0);
-function pzT(x, y, t, cls, { a = 'start', max = 80, size = 13, min = 7.5, raw = false } = {}) {
-  if (t == null || t === '') return ''; let str = raw ? String(t) : T(String(t)), fs = Math.min(size, max / Math.max(.6, pzEm(str)));
-  if (fs < min) { fs = min; str = [...str].slice(0, Math.max(2, Math.floor(max / min / .58) - 1)).join('') + '…'; }
-  return `<text x="${x}" y="${y}" class="${cls}" text-anchor="${a}" style="font-size:${fs.toFixed(1)}px">${esc(str)}</text>`;
-}
-// what each piece shows right now, from her answers so far
-function pzState(o = ui.onb, s = ui.onbStep) {
-  const name = (o.name || '').trim(), L = o.unsure || o.noPeriod ? 28 : o.cycleLength || 28, P = o.periodLength || 5;
-  const cd = !o.noPeriod && o.last ? Math.max(1, C.diffDays(new Date(), C.parseISO(o.last)) + 1) : 0, ph = cd ? C.phaseFor(Math.min(cd, L), L, P) : 'menstrual';
-  const ctry = o.country || myCountry(), diet = DIETS.find(x => x.k === (o.diet || 'all')) || DIETS[0], pur = PURPOSES.find(x => x.k === (o.purpose || 'know')) || PURPOSES[0], nf = (o.focus || []).length;
-  const pieces = [
-    { k: 'name', hint: 'You', on: !!name || s > 1, key: name, quiet: true, bg: ['#fde6ee', '#f4c6d8'], name },
-    // 4 Dec 2026: where she lives moved to the end of setup, so the second piece is her picture (step 3) instead of her sky
-    { k: 'face', hint: 'Your face', on: !!o.photo || s > 3, key: o.photo ? o.photo.length + o.photo.slice(-24) : '-', img: o.photo || petSrc('hehe'), bg: ['#fde6ee', '#f6d3df'], a: 'Looking', b: 'lovely' },
-    // her food as one emoji on a little white plate, no words (4 Dec 2026, her ask: meat for everything, a plant for vegetarian)
-    { k: 'plate', hint: 'Your plate', on: !!o.diet || s > 2, key: diet.k, emo: PZ_PLATE[diet.k] || '🥩', bg: ['#f6ecd9', '#e9dcc0'] },
-    { k: 'lotus', hint: 'Your lotus', on: o.ago != null || !!o.noPeriod || !!o.lastSet || s > 4, key: o.noPeriod ? 'none' : `${cd}|${ph}`, calm: !!o.noPeriod, bg: ['#fff0f4', '#f7c8d8'],
-      lotus: `images/lotus-${o.noPeriod ? 'menstrual' : ph}.webp`, num: o.noPeriod ? '' : String(cd), b: o.noPeriod ? 'Your lotus is resting' : PHASES[ph].name },
-    { k: 'ring', hint: 'Your rhythm', on: !!o.unsure || !!o.cycleSet || s > 5, key: `${L}|${o.unsure ? 1 : 0}`, bg: ['#f0eafb', '#d9cdf0'], ring: P / L, num: String(L), b: o.unsure ? 'still learning' : 'your rhythm' },
-    { k: 'plan', hint: 'Your plan', on: !!o.purpose || nf > 0 || s > 7, key: pur.k, quiet: true, img: pur.img || hormonePhoto(pur.photo, 600), bg: ['#e4ecd6', '#cddbb8'], a: 'Your plan', b: nf ? `${nf} ${nf === 1 ? 'goal' : 'goals'}` : PZ_PUR[pur.k] || pur.t },
-  ];
-  // while she is typing her name the keyboard covers the puzzle, so her name piece waits and lands when the keyboard closes
-  const typing = document.activeElement?.dataset?.input === 'onb.name';
-  return { pieces, typing, n: pieces.filter(x => x.on).length, cd: o.noPeriod ? 0 : cd, ph, key: pieces.map(x => (x.on ? x.key : '-')).join('~') + (typing ? '~t' : '') };
-}
-function onbPuzzle(commit = true) {
-  const o = ui.onb, s = ui.onbStep, st = pzState(o, s), seen = ui.pzSeen = ui.pzSeen || {};
-  const mini = !pzBig(s), W = PZ_W, H = PZ_H; let fx = '';
-  const sp = (x, y, sz, op = .9) => `<text x="${x}" y="${y}" class="pz-d" style="font-size:${sz}px;opacity:${op}">✦</text>`;
-  const cells = st.pieces.map((q, i) => {
-    const c = i % 3, r = Math.floor(i / 3), x = PZ_X + c * W, y = PZ_Y + r * H, mx = x + W / 2;
-    const e = [r ? -PZ_VE[c] : 0, c < 2 ? PZ_HE[r][c] : 0, r ? 0 : PZ_VE[c], c ? -PZ_HE[r][c - 1] : 0], d = pzPath(x, y, W, H, e);
-    if (!q.on) return `<g class="pz-p off"><path d="${d}" class="pz-e"/>${pzT(mx, y + H / 2 + 4, q.hint, 'pz-h', { a: 'middle', max: 74, size: 11.5 })}</g>`;
-    let state = seen[q.k] === undefined ? 'new' : seen[q.k] !== q.key && !q.quiet ? 'upd' : '';
-    if (q.calm && state) state = 'soft'; // a tender answer gets no sparkles, the piece just settles in
-    const hold = q.k === 'name' && st.typing && state === 'new'; if (hold) state = '';
-    if (commit && !hold) { if (state === 'new') fx = 'new'; else if (state === 'upd' && !fx) fx = 'upd'; seen[q.k] = q.key; }
-    const full = `x="${x - 14}" y="${y - 14}" width="${W + 28}" height="${H + 28}"`;
-    let art = `<rect ${full} fill="url(#pzg${i})"/>`, words = '';
-    if (q.img && q.img.startsWith('images/pets/')) { // her little friend: the piece takes the colour of its picture, so the face sits in it seamlessly, whole, no words (4 Dec 2026, her ask)
-      const pb = PET_BG[q.img.replace(/^.*\/|\..*$/g, '')] || '#f6d3df';
-      art = `<rect ${full} fill="${pb}"/><image href="${esc(q.img)}" x="${mx - 41}" y="${y - 2}" width="82" height="82" preserveAspectRatio="xMidYMid meet"/>`;
-    } else if (q.img && q.k === 'face') { // her photo is the whole piece, seamless: no shade, no words (4 Dec 2026, her ask)
-      art += `<image href="${esc(q.img)}" ${full} preserveAspectRatio="xMidYMid slice"/>`;
-    } else if (q.emo) { // her food on a little white plate
-      art += `<ellipse cx="${mx}" cy="${y + 40}" rx="37" ry="31" fill="#fff" stroke="#efe6ea" stroke-width="1"/><ellipse cx="${mx}" cy="${y + 40}" rx="27" ry="22" fill="none" stroke="#f1e8ec" stroke-width="2"/><text x="${mx}" y="${y + 53}" text-anchor="middle" class="pz-emo">${q.emo}</text>`;
-    } else if (q.img && q.k === 'plan') { // her plan's picture fills the piece, no words
-      art += `<image href="${esc(q.img)}" ${full} preserveAspectRatio="xMidYMid slice"/>`;
-    } else if (q.img) { // her photo, her plate or her plan fills the whole piece; the words sit on a soft shade at the bottom
-      art += `<image href="${esc(q.img)}" ${full} preserveAspectRatio="xMidYMid slice"/><rect ${full} fill="url(#pzsh)"/>`;
-      words = q.k === 'name' ? pzT(x + 10, y + H - 21, 'Hi,', 'pz-a lt', { size: 10.5 }) + pzT(x + 10, y + H - 7, q.name || 'you', 'pz-b lt', { raw: !!q.name })
-        : pzT(x + 10, y + H - 21, q.a, 'pz-a lt', { size: 10.5 }) + pzT(x + 10, y + H - 7, q.b, 'pz-b lt');
-    } else if (q.k === 'name') { // her name, as big as the piece allows
-      art += sp(x + 74, y + 22, 12) + sp(x + 12, y + 68, 9, .8) + `<text x="${x + 82}" y="${y + 66}" class="pz-d ht">♡</text>`;
-      words = q.name ? pzT(x + 12, y + 24, 'Hi,', 'pz-a', { size: 12 }) + pzT(mx, y + 55, q.name, 'pz-big', { a: 'middle', max: 80, size: 30, min: 12, raw: true })
-        : pzT(mx, y + 48, 'Hello!', 'pz-big', { a: 'middle', max: 76, size: 24 });
-    } else if (q.flag) { // a little sky over her country
-      art += `<circle cx="${x + 80}" cy="${y + 17}" r="13" fill="#fff3c4" opacity=".55"/><circle cx="${x + 80}" cy="${y + 17}" r="8" fill="#ffd45e"/><ellipse cx="${x + 22}" cy="${y + 18}" rx="11" ry="4.5" fill="#fff" opacity=".85"/><ellipse cx="${x + 30}" cy="${y + 14}" rx="7" ry="4" fill="#fff" opacity=".85"/>`;
-      words = `<text x="${mx}" y="${y + 41}" class="pz-flag" text-anchor="middle">${q.flag}</text>` + pzT(mx, y + 53, 'Your sun', 'pz-a', { a: 'middle', max: 66, size: 10.5 }) + pzT(mx, y + 65, 'rises here', 'pz-b', { a: 'middle', max: 66, size: 12.5 });
-    } else if (q.lotus) { // her lotus as it looks on the day she is on
-      const lx = q.num ? x + 1 : x + 20, ls = q.num ? 58 : 60;
-      art += `<circle cx="${lx + ls / 2}" cy="${y + 4 + ls / 2}" r="${ls / 2 + 2}" fill="#fff" opacity=".55"/><image href="${q.lotus}" x="${lx}" y="${y + 4}" width="${ls}" height="${ls}"/>` + (q.num ? sp(x + 88, y + 16, 9, .9) : '');
-      words = q.num ? pzT(x + 60, y + 25, 'Day', 'pz-a', { max: 26, size: 11 }) + pzT(x + 59, y + 47, q.num, 'pz-n', { max: 27, size: 22, min: 10, raw: true }) : '';
-    } else if (q.ring != null) { // her cycle as a ring, the period days in rose
-      const R = 21, cx = x + 30, cy = y + 33, C2 = 2 * Math.PI * R;
-      art += `<circle cx="${cx}" cy="${cy}" r="${R + 5}" fill="#fff" opacity=".5"/><circle cx="${cx}" cy="${cy}" r="${R}" class="pz-r0"/><circle cx="${cx}" cy="${cy}" r="${R}" class="pz-r1" stroke-dasharray="${(C2 * q.ring).toFixed(1)} ${C2.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>` + sp(x + 82, y + 20, 11) + sp(x + 70, y + 50, 7, .8);
-      words = pzT(cx, cy + 6, q.num, 'pz-n', { a: 'middle', max: 30, size: 17, raw: true }) + pzT(x + 60, y + 38, 'days', 'pz-b', { max: 34, size: 13 });
-    }
-    return `<g class="pz-p on ${state ? 'pz-' + state : ''}" data-k="${q.k}"><defs><clipPath id="pzc${i}"><path d="${d}"/></clipPath><linearGradient id="pzg${i}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${q.bg[0]}"/><stop offset="1" stop-color="${q.bg[1]}"/></linearGradient></defs>
-      <g clip-path="url(#pzc${i})">${art}${words}</g><path d="${d}" class="pz-e"/>${state === 'new' ? `<text x="${x + 6}" y="${y + 4}" class="pz-sp a">✦</text><text x="${x + W - 4}" y="${y + 16}" class="pz-sp b">✦</text><text x="${mx}" y="${y + H + 8}" class="pz-sp c">✦</text>` : ''}</g>`;
-  }).join('');
-  if (commit) ui.pzFx = fx;
-  // under the big puzzle: the day she is on as soon as she has said when her period came, else how far her app is
-  const cap = ''; // 4 Dec 2026, her ask: no caption or phase pill under the puzzle, the pieces say it
-  return `<div class="pz notranslate ${mini ? 'mini' : ''} ${st.n >= 6 ? 'done' : ''}" translate="no" data-key="${esc(st.key)}|${s}|${mini ? 1 : 0}" role="img" aria-label="${esc(T('Your app, piece by piece'))}">
-    <svg viewBox="0 0 ${PZ_X * 2 + W * 3} ${PZ_Y * 2 + H * 2}" aria-hidden="true"><defs><linearGradient id="pzsh" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="rgba(20,14,18,0)"/><stop offset="1" stop-color="rgba(20,14,18,.66)"/></linearGradient></defs>${cells}</svg>${cap}</div>`;
-}
-// the little reward when a piece lands: a buzz, and a soft bell when her sound is on
-function pzFx() { const fx = ui.pzFx; ui.pzFx = ''; if (!fx) return; buzz(fx === 'new' ? 'done' : 'tick'); if (fx === 'new') import('./sfx.js').then(S => S.soft && S.soft()).catch(() => {}); }
-// answers that only touch the page in place (a tick moves, a number changes) still reach the puzzle
-function pzSync() {
-  const el = document.querySelector('#view .onb .pz'); if (!el || (state && state.onboarded)) return;
-  const st = pzState(), s = ui.onbStep;
-  if (el.dataset.key === `${st.key}|${s}|${pzBig(s) ? 0 : 1}`) return;
-  el.outerHTML = onbPuzzle(); pzFx();
-}
-for (const ev of ['click', 'input', 'change', 'focusout']) document.addEventListener(ev, () => { if (!(state && state.onboarded) && ui.onbStep >= 1 && ui.onbStep <= 8) setTimeout(pzSync, 0); });
-
 function viewOnboarding() {
   if (ui.onbStep === 12 && !ui.onbLink && !gateNext()) ui.onbStep = 11; // already signed in and nothing to wait for: the last question page opens her app
   const s = ui.onbStep, o = ui.onb;
@@ -2455,7 +2347,7 @@ function viewOnboarding() {
   const sk = s + (ui.onbWhere ? 'w' : '') + (ui.onbPreg ? 'p' : '') + (ui.onbLoss ? 'l' : '') + (ui.onbTry ? 't' : ''), still = (ui.onbStill || (!anim && ui.onbLast === sk)) ? 'still' : ''; ui.onbStill = false; ui.onbLast = sk;
   return `<div class="onb no-fig step-${s} ${s === 11 && ui.onbWhere ? 'where' : ''} ${anim} ${still}">${flash}
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}<span class="snd-sp" aria-hidden="true"></span></div>
-    <div class="onb-body">${s >= 2 && s <= 8 ? onbPuzzle() : ''}${body}</div>
+    <div class="onb-body">${body}</div>
     <div class="onb-foot">
       <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : (s < 10 && s !== 9) || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : '<span class="onb-skip onb-skip-sp" aria-hidden="true"></span>'}
@@ -11689,7 +11581,6 @@ function viewArticle(id) {
 // Little friends she can pick in place of a photo (hand-drawn, images/pets/)
 // 21 Nov 2026: her own four drawings (bunny, frog, smiley, panda). The older .svg friends stay on disk so a pick made before still shows.
 const PETS = [['bunny', 'Bunny'], ['frog', 'Frog'], ['hehe', 'Smiley'], ['panda', 'Panda'], ['chick', 'Chick']];
-const PZ_PLATE = { all: '🥩', animal: '🍖', pesc: '🐟', veg: '🥦', vegan: '🌱' };
 const PET_BG = { bunny: '#f4c7c4', frog: '#d9efca', hehe: '#f6d048', panda: '#beddac', chick: '#fbe6a2' }; // each picture's own flat background
 const petSrc = k => `images/pets/${k}.webp`;
 function petRow(scope, cur) {
@@ -15440,7 +15331,6 @@ function render() {
     document.documentElement.dataset.phase = '';
     const still = ui.onbStill, wy = window.scrollY; // a pick on the same step keeps her place instead of jumping to the top
     $app.innerHTML = `${statusbar()}<div class="view onb-view ${fresh ? 'enter' : ''}" id="view">${viewOnboarding()}</div>`;
-    pzFx();
     if (still && !fresh) { if (keep) document.getElementById('view').scrollTop = keep; if (wy) window.scrollTo(0, wy); }
     mountFigures();
     // the hormone panel: drag along the chart too, it moves the day slider

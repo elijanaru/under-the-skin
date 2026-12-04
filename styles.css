@@ -18890,49 +18890,9 @@ html .ph-auth[data-mail="1"] button.link.ph-mail-go { display: none; }
 /* the account page: the one switch sits on the white card like on the setup page */
 .ac-one .gx-auth .gate-checks { border-radius: 20px; background: rgba(48,64,35,.05); margin-bottom: 14px; }
 
-/* ---------- Setup as a puzzle (2 Dec 2026, her pick): six jigsaw pieces, each filled edge to edge with her own picture ----------
-   A new piece drops in with a bounce and three sparkles; a piece that changes wiggles. Reduce Motion keeps them still. */
-.pz { width: min(100%, 336px); margin: 0 auto 10px; text-align: center; }
-.pz svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 12px 20px rgba(70,30,50,.26)); }
-.pz.mini { width: 204px; margin-bottom: 6px; }
-.pz.mini svg { filter: drop-shadow(0 6px 12px rgba(70,30,50,.22)); }
-.pz-p { transform-box: fill-box; transform-origin: 50% 50%; }
-.pz-p .pz-e { fill: none; stroke: rgba(255,255,255,.96); stroke-width: 1.6; stroke-linejoin: round; }
-.pz-p.off .pz-e { fill: rgba(255,255,255,.13); stroke: rgba(255,255,255,.7); stroke-dasharray: 5 4; }
-.pz-h { font: 300 11.5px Outfit, sans-serif; fill: rgba(255,255,255,.88); letter-spacing: .02em; }
-.pz-a { font: 400 10.5px Outfit, sans-serif; fill: #55604a; }
-.pz-b { font: 500 13px Outfit, sans-serif; fill: #20301a; }
-.pz-a.lt { fill: rgba(255,255,255,.9); } .pz-b.lt { fill: #fff; }
-.pz-b.gr { fill: #55702a; font-size: 12px; }
-.pz-n { font: 700 22px Doto, monospace; fill: #20301a; } .pz-n.sm { font-size: 17px; }
-.pz-flag { font-size: 26px; }
-.pz-big { font: 500 30px Outfit, sans-serif; fill: #a8386a; letter-spacing: -.01em; }
-.pz-d { font-family: Outfit, sans-serif; fill: #fff; } .pz-d.ht { font-size: 12px; fill: #e58fb0; opacity: .9; }
-.pz-p.pz-soft { animation: pzSoft .7s ease both; }
-@keyframes pzSoft { from { opacity: 0; } to { opacity: 1; } }
-/* the food page is the tallest: its puzzle is smaller and the note under the title steps aside, so Continue stays in reach */
-.onb.step-2 .pz.mini { width: 156px; margin-bottom: 2px; }
+/* the food page is the tallest: the note under the title steps aside, so Continue stays in reach */
 .onb.step-2 .onb-body > .muted { display: none; }
-.pz-r0 { fill: none; stroke: rgba(48,64,35,.14); stroke-width: 4; } .pz-r1 { fill: none; stroke: #c2577a; stroke-width: 4; stroke-linecap: round; }
-.pz-sp { font: 400 13px Outfit, sans-serif; fill: #fff; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; filter: drop-shadow(0 0 4px rgba(255,220,235,1)); }
-.pz-p.pz-new { animation: pzSnap .72s cubic-bezier(.3,1.45,.4,1) both; }
-.pz-p.pz-new .pz-e { stroke: #fff; filter: drop-shadow(0 0 7px rgba(255,225,238,1)); animation: pzGlow 1.6s ease-out .5s both; }
-.pz-p.pz-new .pz-sp { animation: pzSpk 1s ease-out .42s both; } .pz-p.pz-new .pz-sp.b { animation-delay: .52s; } .pz-p.pz-new .pz-sp.c { animation-delay: .62s; }
-.pz-p.pz-upd { animation: pzWig .42s cubic-bezier(.3,1.4,.4,1) both; }
-@keyframes pzSnap { 0% { opacity: 0; transform: translateY(-34px) rotate(-11deg) scale(1.22); } 55% { opacity: 1; transform: translateY(2px) rotate(2deg) scale(.97); } 78% { transform: translateY(-1px) rotate(-1deg) scale(1.02); } 100% { opacity: 1; transform: none; } }
-@keyframes pzGlow { from { filter: drop-shadow(0 0 9px rgba(255,225,238,1)); } to { filter: none; } }
-@keyframes pzSpk { 0% { opacity: 0; transform: scale(.3) rotate(0); } 35% { opacity: 1; transform: scale(1.5) rotate(30deg); } 100% { opacity: 0; transform: scale(.6) translateY(-12px) rotate(70deg); } }
-@keyframes pzWig { 0% { transform: none; } 35% { transform: scale(1.07) rotate(-2.5deg); } 70% { transform: scale(.98) rotate(1.5deg); } 100% { transform: none; } }
-.pz.done svg { filter: drop-shadow(0 0 16px rgba(255,232,242,.85)) drop-shadow(0 12px 20px rgba(70,30,50,.26)); }
-.pz-cap { margin: 8px 0 0; font: 300 13.5px/1.3 Outfit, sans-serif; color: #fff; text-shadow: 0 1px 8px rgba(60,20,40,.5); }
-.pz-day { display: inline-flex; align-items: baseline; gap: 7px; margin: 8px auto 0; padding: 8px 17px; border-radius: 99px; background: rgba(255,255,255,.95); box-shadow: 0 8px 22px rgba(80,40,60,.2); color: #20301a; font: 400 14.5px/1 Outfit, sans-serif; animation: pzDay .5s cubic-bezier(.3,1.4,.4,1) .35s both; }
-.pz-day b { font-size: 23px; line-height: 1; } .pz-day i { font-style: normal; color: #6c823e; font-weight: 500; }
-@keyframes pzDay { from { opacity: 0; transform: translateY(8px) scale(.94); } to { opacity: 1; transform: none; } }
-.onb .pz + .onb-title { margin-top: 6px; }
-@media (prefers-reduced-motion: reduce) { .pz-p.pz-new, .pz-p.pz-upd, .pz-p.pz-soft, .pz-p.pz-new .pz-e, .pz-p.pz-new .pz-sp, .pz-day { animation: none; } }
 .onb.step-2 .dt-grid .dt-c:first-child:nth-last-child(5) ~ .dt-c { aspect-ratio: 1 / .95; }
-.onb.step-3 .pz.mini { width: 156px; margin-bottom: 2px; }
-.pz-day > span { display: inline-flex; align-items: baseline; gap: 6px; }
 
 /* ---------- Calendar and check-in fixes (2 Dec 2026) ---------- */
 .cal2-legend .lg-n { background: #f4f1ea; box-shadow: inset 0 0 0 1px rgba(48,64,35,.16); border-radius: 5px; }
@@ -19793,14 +19753,6 @@ html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-
 @keyframes twBlink { 50% { opacity: 0; } }
 .onb.no-fig .onb-title.tw-title span { display: block !important; }
 .tw-title.typing .tw-c { opacity: 0; } .tw-title.typing .tw-c.on { opacity: 1; }
-/* setup puzzle (4 Dec 2026, her ask "more static, they don't really fit"): one flat board, no jumps, wiggles or sparkles;
-   empty pieces are frosted glass with the same thin solid seam as the filled ones, so the six read as one puzzle */
-.pz-p.pz-new, .pz-p.pz-upd, .pz-p.pz-soft, .pz-p.pz-new .pz-e { animation: none !important; filter: none !important; }
-.pz-sp { display: none; }
-.pz-p .pz-e, .pz-p.off .pz-e { stroke: rgba(255,255,255,.85); stroke-width: 1.1; stroke-dasharray: none; }
-.pz-p.off .pz-e { fill: rgba(255,255,255,.2); }
-.pz svg, .pz.mini svg { filter: drop-shadow(0 6px 14px rgba(40,30,50,.18)); }
-.pz.done svg { filter: drop-shadow(0 6px 14px rgba(40,30,50,.18)); }
 /* "I'm 16 or older" (4 Dec 2026, her ask "more whimsical, the actual emoji"): pastel candy glass pill, a real ✅ pops in */
 .onb .onb-age { border: 1.5px solid rgba(255,255,255,.85); background: linear-gradient(110deg, rgba(252,214,230,.9), rgba(226,214,250,.88) 55%, rgba(208,238,226,.9)); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 6px 18px -6px rgba(90,50,90,.35); color: #3a2a44; font-weight: 500; padding: 9px 18px 9px 9px; }
 .onb .onb-age i { width: 28px; height: 28px; border: 2px dashed rgba(150,110,160,.55); background: rgba(255,255,255,.7); }
@@ -19812,13 +19764,11 @@ html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-
 /* "I already have an account" lives only on the welcome page now, just under Enter (4 Dec 2026, her ask) */
 .wl6 .w6-have { display: block; margin: 14px auto 0; padding: 6px 12px; border: 0; background: none; font: 400 13.5px/1.2 Outfit, sans-serif; color: rgba(255,248,252,.9); text-decoration: underline; text-decoration-color: rgba(255,248,252,.45); text-underline-offset: 3px; text-shadow: 0 1px 8px rgba(10,24,30,.55); cursor: pointer; }
 @media (max-height: 720px) { .wl6 .w6-have { margin-top: 8px; } }
-.pz-emo { font-size: 34px; }
 /* the day her period started: red, and only that day (4 Dec 2026, her ask) */
 .oc .oc-d.on { background: #d9465f !important; color: #fff !important; box-shadow: 0 4px 12px -3px rgba(190,40,70,.55) !important; }
 .oc .oc-d.on b { color: #fff !important; }
-/* breathing room in setup (4 Dec 2026, her ask "make sure everywhere is buffer"): the puzzle clears the bar and its counter,
+/* breathing room in setup (4 Dec 2026, her ask "make sure everywhere is buffer"): the first content clears the bar and its counter,
    and the last text on every page clears the buttons */
-.onb.no-fig .onb-body > .pz:first-child { margin-top: 22px; }
 .onb.no-fig .onb-foot { padding-top: 26px; }
 .onb.no-fig .onb-body { padding-bottom: 6px; }
 /* the hormone panel in setup: she drags the YOU point on the curve itself; the range stays for keyboards and screen readers only (4 Dec 2026) */
@@ -20074,3 +20024,5 @@ html.lowpower .onb .onb-age.on::after { animation: none; }
 .onb.no-fig::before { background: linear-gradient(180deg, rgba(14,24,40,.42) 0%, rgba(14,24,40,.12) 26%, rgba(14,24,40,.06) 55%, rgba(8,16,28,.45) 100%), url(images/pond-dusk.webp) 50% 30% / cover !important; filter: none !important; inset: 0 !important; transform: none !important; }
 .onb.no-fig::after { background: linear-gradient(180deg, rgba(10,20,40,0) 60%, rgba(10,20,40,.25) 100%) !important; }
 .onb.no-fig::before { filter: saturate(1.25) contrast(1.12) brightness(.94) !important; background: linear-gradient(180deg, rgba(14,24,48,.4) 0%, rgba(14,24,48,.16) 24%, rgba(20,34,64,.14) 55%, rgba(8,16,30,.42) 100%), url(images/pond-dusk.webp) 58% 50% / cover !important; }
+/* 4 Dec 2026 (late), her ask: the setup puzzle is gone; the title takes its place with room under the bar and its counter */
+.onb.no-fig .onb-body > :first-child { margin-top: 26px; }
