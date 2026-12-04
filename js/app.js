@@ -1788,6 +1788,33 @@ function dotWord(svg) {
     svg.setAttribute('viewBox', `${x0 - 6} ${y0 - 6} ${x1 - x0 + 12} ${y1 - y0 + 12}`); svg.innerHTML = dots.join(''); svg.classList.add('fit'); };
   (document.fonts?.load ? document.fonts.load("200px 'Yellowtail'") : Promise.resolve()).then(go, go);
 }
+// Draws a word in square pixels (4 Dec 2026, her "make the font pixel" for the welcome Enter button): the word is written
+// small on a canvas in the app's own font and every inked cell becomes one square, so any language works with no extra font.
+// a classic 5×7 pixel alphabet (rows top to bottom, 5 columns each) for Latin words
+const PIX5 = { A: '01110100011000111111100011000110001', B: '11110100011000111110100011000111110', C: '01110100011000010000100001000101110', D: '11110100011000110001100011000111110',
+  E: '11111100001000011110100001000011111', F: '11111100001000011110100001000010000', G: '01110100011000010111100011000101111', H: '10001100011000111111100011000110001',
+  I: '01110001000010000100001000010001110', J: '00111000100001000010000101001001100', K: '10001100101010011000101001001010001', L: '10000100001000010000100001000011111',
+  M: '10001110111010110101100011000110001', N: '10001100011100110101100111000110001', O: '01110100011000110001100011000101110', P: '11110100011000111110100001000010000',
+  Q: '01110100011000110001101011001001101', R: '11110100011000111110101001001010001', S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100',
+  U: '10001100011000110001100011000101110', V: '10001100011000110001100010101000100', W: '10001100011000110101101011010101010', X: '10001100010101000100010101000110001',
+  Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111' };
+function pixWord(svg) {
+  const go = () => { if (!svg.isConnected || svg.childElementCount) return;
+    const w = (svg.dataset.word || '').trim(), up = w.toUpperCase(), sq = [];
+    if ([...up].every(ch => ch === ' ' || PIX5[ch])) { // crisp hand-made letters
+      let cx = 0; for (const ch of up) { if (ch === ' ') { cx += 3; continue; }
+        [...PIX5[ch]].forEach((b, k) => { if (b === '1') sq.push(`<rect x="${cx + k % 5}" y="${(k / 5) | 0}" width=".86" height=".86"/>`); }); cx += 6; }
+      svg.setAttribute('viewBox', `-.5 -.5 ${cx}.36 7.86`); svg.innerHTML = sq.join(''); return; }
+    // any other script (Korean): written small in the app's font, every inked cell becomes one square
+    const ko = /[\u3131-\uD79D]/.test(w), FS = ko ? 25 : 15, FONT = ko ? `400 ${FS}px 'Jua'` : `600 ${FS}px Outfit`;
+    const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); x.font = FONT;
+    const W = Math.ceil(x.measureText(w).width) + 4, H = Math.ceil(FS * 1.5); c.width = W; c.height = H; x.font = FONT; x.fillText(w, 2, Math.round(FS * 1.1));
+    const px = x.getImageData(0, 0, W, H).data; let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (px[(j * W + i) * 4 + 3] > 112) {
+      sq.push(`<rect x="${i}" y="${j}" width=".84" height=".84"/>`); x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
+    svg.setAttribute('viewBox', `${x0 - .5} ${y0 - .5} ${x1 - x0 + 1.84} ${y1 - y0 + 1.84}`); svg.innerHTML = sq.join(''); svg.classList.add('fine'); };
+  (document.fonts?.load ? Promise.all([document.fonts.load("600 15px Outfit"), document.fonts.load("25px 'Jua'")]) : Promise.resolve()).then(go, go);
+}
 function fitHand(svg) {
   const go = () => { if (!svg.isConnected) return; const g = svg.querySelector('.h-g');
     if (g.dataset.word && !g.childElementCount) pearlWord(g, g.dataset.word);
@@ -2289,7 +2316,7 @@ function viewOnboarding() {
       <div class="w5-ui w6-ui">
         <h1 class="wl-brand bw-dots" aria-label="Underskin"><svg class="dot-word" data-word="underskin" aria-hidden="true"></svg></h1>
         <p class="wl-slogan w5-wavy"><span>Your cycle,</span> <span>finally on your side.</span></p>
-        <button class="w5-btn" data-action="onbEnter"><span>Let’s bloom</span><i aria-hidden="true">✿</i></button>
+        <button class="w6-enter" data-action="onbEnter" aria-label="${esc(T('Enter'))}"><svg class="pix-word" data-word="${esc(T('Enter'))}" aria-hidden="true"></svg></button>
       </div>
     </div>`;
     const f = (k, inner) => `<div class="w5f f-${k}" aria-hidden="true"><div class="w5c">${inner}</div></div>`;
@@ -14455,6 +14482,7 @@ function mountFigures() {
   });
   document.querySelectorAll('svg.uts-hand').forEach(fitHand);
   document.querySelectorAll('svg.dot-word').forEach(dotWord);
+  document.querySelectorAll('svg.pix-word').forEach(pixWord);
   document.querySelectorAll('canvas.welcome3d').forEach(c => {
     const wrap = c.closest('.onb-welcome');
     const fail = () => { if (!c.isConnected) return; const f = document.createElement('img'); f.className = 'welcome-still'; f.src = 'images/welcome-forest-bare.jpg'; f.alt = ''; c.replaceWith(f); wrap?.classList.add('arrived', 'no3d'); }; // no WebGL: the misty forest still, never a dark screen
@@ -15079,7 +15107,7 @@ softWith.keep = () => { const pg = document.querySelector('#view .pv-page'); sof
 // A tap on the same page updates only what changed instead of rebuilding it, so pictures don't reload and
 // cards don't replay their rise-in (19 Nov 2026, her call). Pieces that JS wires up after drawing (charts,
 // canvases, the breath lotus, the day sky...) are swapped whole so they get wired fresh, never twice.
-const MORPH_FRESH = '.cchart,.guide[data-l],.sky,#rh-orb,canvas,.bz,svg.uts-hand,svg.dot-word,.tkp';
+const MORPH_FRESH = '.cchart,.guide[data-l],.sky,#rh-orb,canvas,.bz,svg.uts-hand,svg.dot-word,svg.pix-word,.tkp';
 function morphNode(o, n) {
   if (o.nodeType !== n.nodeType || o.nodeName !== n.nodeName) return o.replaceWith(n);
   if (o.nodeType !== 1) { if (o.nodeValue !== n.nodeValue) o.nodeValue = n.nodeValue; return; }
