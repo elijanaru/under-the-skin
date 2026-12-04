@@ -530,6 +530,8 @@ const saveBtn = (id, cls = '') => `<button class="sv-btn ${cls} ${isSaved(id) ? 
 const doSteps = d => `<span class="dos"><span class="dos-w">${icon('clock', 12)} ${d[3]}</span><b>${d[0]}</b><ol><li>${d[1]}</li><li>${d[2]}</li></ol></span>`;
 // 'Your tip today' on Today is parked for Underskin v2 (her call, 21 Nov 2026): flip to true to bring it back
 const V2_TIP_TODAY = false;
+// The Read sections (Today's 'Read' deck and Insights' 'Read now') are parked for later (her call, 4 Dec 2026): flip to true
+const V2_READS = false;
 // The locked "Coming soon" purpose cards (After birth, Menopause) are parked too (2 Dec 2026): App Review rejects apps
 // that show unfinished or "coming soon" parts. They come back when those two paths are built.
 const V2_SOON_CARDS = false;
@@ -2516,7 +2518,7 @@ function viewToday() {
     ${sectionTitle('Explore')}
     ${exploreGrid(info)}
 
-    ${readsCard(info)}
+    ${V2_READS ? readsCard(info) : ''}
     <p class="fine center">Predictions are estimates based on your logs, not medical advice or contraception.</p>
   </div>`;
 }
@@ -11122,7 +11124,7 @@ function viewInsights() {
     <span id="ins-hx"></span>${hormoneGrids(info)}
     ${sectionTitle('Guides')}
     <div class="lg-grid lg2">${[['relief', 'images/forest-calm.jpg', 'Balance hormones', 'Step by step, fundamentals first'], ['breathe', 'images/tile-meditate.webp', 'Breathe', 'Calm in minutes'], ['tea', 'images/tea-ginger.webp', 'Tea guide', 'For every need'], ['move', 'images/tile-lift.webp', 'Move with your cycle', 'Lift, sprint or rest']].map(([to, img, t, sub], i) => `<button class="lg2-t" style="--i:${i}" data-action="nav" data-to="${to}"><img src="${img}" alt="" loading="lazy" decoding="async"><span><b>${t}</b><small>${sub}</small></span></button>`).join('')}</div>
-    ${[info.phase].map(p => { const list = ARTICLES.filter(a => a.phase === p && forAnimal(a.title + ' ' + a.lead)); return list.length ? `${sectionTitle(`Read now · ${PHASES[p].name}`)}
+    ${(V2_READS ? [info.phase] : []).map(p => { const list = ARTICLES.filter(a => a.phase === p && forAnimal(a.title + ' ' + a.lead)); return list.length ? `${sectionTitle(`Read now · ${PHASES[p].name}`)}
       <section class="rd2" style="--pc:${PH_HEX[p]}">${list.map(a => `<button class="rd2-r" data-action="nav" data-to="article/${a.id}"><span class="rd2-p"><img src="${(ARTICLE_PIC[a.id] || RD2_PIC[a.id] || ['images/read-seasons.webp'])[0]}" alt="" loading="lazy" decoding="async">${read[a.id] ? `<i>${icon('check', 11, 2.4)}</i>` : ''}</span>
         <span class="rd2-t"><b>${a.title}</b><small>${a.lead}</small><em>${icon('clock', 11)} ${a.mins} min read${read[a.id] ? ' · read' : ''}</em></span>${icon('chevR', 16)}</button>`).join('')}</section>` : ''; }).join('')}`;
   return `${topbar('Insights')}

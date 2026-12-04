@@ -19156,8 +19156,8 @@ html .lb2.lb-fin:active, html .lb-fin:active .lsw-env { transform: none; scale: 
 .rcpt-save { background: rgba(255,255,255,.8); color: #304023; border: 1px solid rgba(48,64,35,.14); }
 .rcpt.still { animation: none; }
 /* ---------- Cycle complete (3 Dec 2026): the closed cycle draws itself once around ---------- */
-.cyc { position: absolute; inset: 0; z-index: 440; display: grid; place-items: center; padding: 24px; background: rgba(252,246,248,.74); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); animation: rcptIn .3s ease-out both; }
-.cyc.out { opacity: 0; transition: opacity .34s ease; pointer-events: none; }
+div.cyc { position: absolute; inset: 0; z-index: 440; display: grid; place-items: center; padding: 24px; background: rgba(252,246,248,.74); -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px); animation: rcptIn .3s ease-out both; }
+div.cyc.out { opacity: 0; transition: opacity .34s ease; pointer-events: none; }
 .cyc-card { width: min(100%, 268px); padding: 26px 24px 22px; border-radius: 32px; background: #fffdfb; color: #304023; text-align: center; box-shadow: 0 26px 50px -22px rgba(120,70,90,.45), 0 0 0 1px rgba(48,64,35,.06); animation: cycRise .5s cubic-bezier(.2,.85,.3,1) both; }
 @keyframes cycRise { from { opacity: 0; transform: translateY(16px) scale(.96); } }
 .cyc-stage { position: relative; width: 190px; height: 190px; margin: 0 auto 14px; }
@@ -19174,9 +19174,9 @@ html .lb2.lb-fin:active, html .lb-fin:active .lsw-env { transform: none; scale: 
 .cyc-card p { margin: 6px 0 0; font-size: 13.5px; font-weight: 300; line-height: 1.4; color: #5c6a48; }
 .cyc.full .cyc-stage { animation: cycBeat .7s ease-out; }
 @keyframes cycBeat { 35% { transform: scale(1.045); } }
-.cyc.still, .cyc.still .cyc-card { animation: none; }
+div.cyc.still, div.cyc.still .cyc-card { animation: none; }
 .cyc.still .cyc-ring path { animation: none; stroke-dashoffset: 0; opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .rcpt, .cyc, .cyc-card, .cyc.full .cyc-stage { animation: none; } .cyc-ring path { animation: none; stroke-dashoffset: 0; opacity: 1; } .rcpt-btns, .rcpt-slot { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .rcpt, div.cyc, .cyc-card, .cyc.full .cyc-stage { animation: none; } .cyc-ring path { animation: none; stroke-dashoffset: 0; opacity: 1; } .rcpt-btns, .rcpt-slot { transition: none; } }
 .phone:has(> .rcpt) #toast { z-index: 480; } /* its own messages (picture saved) stay readable over the receipt */
 /* ---------- "Why check in?" sheet, cute pass (3 Dec 2026): Taeri, a week of heart stamps, taped notes ---------- */
 @keyframes lgiBob { 50% { translate: 0 -4px; } }
