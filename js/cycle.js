@@ -43,6 +43,7 @@ export function cycleStats(state) {
     const l = diffDays(periods[i].start, periods[i - 1].start);
     // under 21 days is usually spotting or a one-off, not a cycle: keep it out of the average so one early bleed doesn't halve every prediction
     // a cycle where she tapped "Not started yet" really was that long (no period went unlogged), so it always counts
+    if (logs[iso(periods[i - 1].start)]?.guess || logs[iso(periods[i].start)]?.guess) continue; // a period she never gave us ("I don't know" in setup) only anchors today, it is never a real cycle
     if (l >= 21 && l <= 60) { const a = iso(periods[i - 1].start), b = iso(periods[i].start); lengths.push(l); sure.push(Object.keys(logs).some(k => logs[k].ny && k > a && k < b)); }
   }
   // a cycle about twice her usual length almost always means one period went unlogged, so with at least two

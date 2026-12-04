@@ -11,8 +11,8 @@ struct UDay: Codable {
     let d: String, n: Int, L: Int, ph: String, phn: String, mode: String, tip: String, sub: String, day: String, dl: String, today: String
     var focT: String? = nil, teaS: String? = nil
     var bleed: Int? = nil
-    var say: String? = nil, work: String? = nil, teaN: String? = nil, cup: String? = nil, move: String? = nil, ease: String? = nil, moveT: String? = nil, easeT: String? = nil, tea: String? = nil, teaWhy: String? = nil
-    static let sample = UDay(d: "", n: 12, L: 28, ph: "follicular", phn: "Follicular", mode: "Build", tip: "Train more, try something new.", sub: "Period in 16 days", day: "Day", dl: "Day 12", today: "Today", focT: "Focus", teaS: "Tea", say: "Start new things", work: "Start new projects, brainstorm, learn, say yes to plans.", teaN: "Green tea", cup: "greentea", move: "Try something new", ease: "Overbooking", moveT: "Move", easeT: "Go easy on", tea: "🍵 Green tea", teaWhy: "Calm energy and antioxidants as estrogen rises.")
+    var say: String? = nil, work: String? = nil, teaN: String? = nil, cup: String? = nil, move: String? = nil, ease: String? = nil, moveT: String? = nil, easeT: String? = nil, tea: String? = nil, teaWhy: String? = nil, teaFor: String? = nil
+    static let sample = UDay(d: "", n: 12, L: 28, ph: "follicular", phn: "Follicular", mode: "Build", tip: "Train more, try something new.", sub: "Period in 16 days", day: "Day", dl: "Day 12", today: "Today", focT: "Focus", teaS: "Tea", say: "Start new things", work: "Start new projects, brainstorm, learn, say yes to plans.", teaN: "Green tea", cup: "greentea", move: "Try something new", ease: "Overbooking", moveT: "Move", easeT: "Go easy on", tea: "🍵 Green tea", teaWhy: "Calm energy and antioxidants as estrogen rises.", teaFor: "Calm energy")
 }
 struct UNow: Codable {
     static let sample = UNow(d: "", feel: "Calm · Good energy", ask: "How do you feel today?", check: "Tap to check in", feelT: "How you feel", teaT: "Your tea today", alerts: ["🌙 Late nights lately"], headsT: "Heads-up")
@@ -274,22 +274,29 @@ private struct MediumView: View {
                 Fact(label: d.focT ?? "Focus", value: d.say ?? d.tip)
                 if let e = d.ease, !e.isEmpty { Fact(label: d.easeT ?? "Go easy on", value: e) }
             }.padding(.leading, 14).padding(.trailing, 2).padding(.top, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            ZStack(alignment: .top) {
-                ArchFrame(flat: 0.8).padding(.top, 4)
-                VStack(spacing: 0) {
-                    LotusOnPond(w: 84).padding(.top, 34)
-                    DayBadge(d: d, dot: 2.3).padding(.top, 4)
-                    PhaseLine(d: d, size: 10.5).padding(.top, 5).padding(.horizontal, 14)
-                    Spacer(minLength: 0)
-                }
-            }.frame(width: 136)
-            VStack(spacing: 1) {
-                Eyebrow(t: d.teaS ?? "Tea")
-                if hasCup(d) { TeaCup(cup: d.cup, size: 72).padding(.top, 2) }
-                if let t = d.teaN, !t.isEmpty {
-                    Text(t).font(rounded(12, .semibold)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
-                }
-            }.padding(.leading, 2).padding(.trailing, 12).padding(.top, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            // 4 Dec 2026, her ask: the tea sits in the middle of the arch with its name and a very short line on what it is for;
+            // the lotus, her day and her phase move to the right
+            Link(destination: URL(string: "underskin://open#/do/tea")!) {
+                ZStack(alignment: .top) {
+                    ArchFrame(flat: 0.8).padding(.top, 4)
+                    VStack(spacing: 0) {
+                        Eyebrow(t: d.teaS ?? "Tea").padding(.top, 30)
+                        if hasCup(d) { TeaCup(cup: d.cup, size: 62).padding(.top, 2) }
+                        else { Text(String((d.tea ?? "🍵").prefix(2))).font(.system(size: 40)).padding(.top, 4) }
+                        Text(d.teaN ?? "").font(rounded(12, .semibold)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center).padding(.top, 1).padding(.horizontal, 16)
+                        if let f = d.teaFor, !f.isEmpty {
+                            Text(f).font(rounded(10.5, .medium)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1).padding(.horizontal, 16)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                }.frame(width: 136)
+            }
+            // her day and phase on the right (the arch lotus outside its arch showed its own frame lines, so it stays in small and large)
+            VStack(spacing: 8) {
+                DayBadge(d: d, dot: 2.6)
+                PhaseLine(d: d, size: 11.5)
+                if d.bleed != 1 { PeriodLine(d: d, size: 10.5).padding(.horizontal, 2) }
+            }.padding(.leading, 4).padding(.trailing, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }.padding(.vertical, 10)
     }
 }

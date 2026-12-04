@@ -288,6 +288,7 @@ function getLog(k) { return state.logs[k] || {}; }
 const logKey = () => { const r = route(), t = todayISO(); return r.name === 'log' && isDay(r.id) && r.id <= t ? r.id : t; };
 function setLog(k, patch) {
   const cur = { ...getLog(k), ...patch };
+  if ('flow' in patch) delete cur.guess; // any bleeding edit she makes is her own data, never the setup guess
   for (const f in cur) { const v = cur[f]; if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) delete cur[f]; }
   const was = PERIOD_FLOWS.includes(getLog(k).flow);
   if (Object.keys(cur).length) state.logs[k] = cur; else delete state.logs[k];
@@ -2062,16 +2063,51 @@ function o3Hero() {
 }
 // Last onboarding step (17 Nov 2026, her ask): the two permissions, asked in context with a cute, honest why.
 // Each yes opens the real system prompt right here; what she allows is carried into her profile when she starts.
+// her last period on a real calendar (4 Dec 2026, her ask: easier to see the big picture than "2 weeks ago"):
+// tap the first day, her usual bleed days glow after it, future days rest; "I don't know" and "no period" stay one tap away
+function onbCal(o) {
+  const t0 = C.startOfDay(new Date()), pk = o.lastSet && /^\d{4}-\d\d-\d\d$/.test(o.last || '') && !o.lastUnknown && !o.noPeriod ? C.parseISO(o.last) : null;
+  // opens on the month of the day she picked (coming back to this page), otherwise this month
+  const off = ui.onbCalM ?? (pk ? Math.max(-12, (pk.getFullYear() - t0.getFullYear()) * 12 + pk.getMonth() - t0.getMonth()) : 0), m0 = new Date(t0.getFullYear(), t0.getMonth() + off, 1);
+  const dim = new Date(m0.getFullYear(), m0.getMonth() + 1, 0).getDate(), lead = (m0.getDay() + 6) % 7, P = o.periodLength || 5;
+  const sel = o.lastSet && !o.noPeriod && !o.lastUnknown && /^\d{4}-\d\d-\d\d$/.test(o.last || '') ? C.parseISO(o.last) : null;
+  const lg = document.documentElement.lang || 'en', wk = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(lg, { weekday: 'narrow' })); // her language, straight from the phone
+  const cells = [];
+  for (let i = 0; i < lead; i++) cells.push('<i class="oc-e"></i>');
+  for (let d = 1; d <= dim; d++) {
+    const day = new Date(m0.getFullYear(), m0.getMonth(), d), iso = C.iso(day), fut = day > t0, k = sel ? C.diffDays(day, sel) : -1;
+    const cls = [fut ? 'fut' : '', sel && k === 0 ? 'on' : '', sel && k > 0 && k < P ? 'bl' : '', iso === C.iso(t0) ? 'today' : ''].join(' ');
+    cells.push(fut ? `<span class="oc-d ${cls}"><b class="dotnum">${d}</b></span>` : `<button class="oc-d ${cls}" data-action="onbCalDay" data-v="${iso}" aria-pressed="${sel && k === 0 ? 'true' : 'false'}" aria-label="${fmt(day, { month: 'long', day: 'numeric' })}"><b class="dotnum">${d}</b>${sel && k === 0 ? '<i class="oc-petal" aria-hidden="true">🌸</i>' : ''}</button>`);
+  }
+  return `<div class="oc ${o.noPeriod || o.lastUnknown ? 'dim' : ''}">
+      <div class="oc-h"><button class="oc-nav" data-action="onbCalNav" data-v="-1" ${off <= -12 ? 'disabled' : ''} aria-label="Earlier month">${icon('back', 16)}</button>
+        <b translate="no">${esc((t => t.charAt(0).toLocaleUpperCase(lg) + t.slice(1))(m0.toLocaleDateString(lg, { month: 'long', year: 'numeric' })))}</b>
+        <button class="oc-nav nx" data-action="onbCalNav" data-v="1" ${off >= 0 ? 'disabled' : ''} aria-label="Later month">${icon('back', 16)}</button></div>
+      <div class="oc-w" translate="no">${wk.map(w => `<span>${esc(w)}</span>`).join('')}</div>
+      <div class="oc-g">${cells.join('')}</div>
+      ${sel ? `<p class="oc-k"><i></i><span>Your period, about <b class="dotnum">${P}</b> days</span></p>` : '<p class="oc-k soft">Tap the day it started</p>'}
+    </div>
+    <div class="oc-alt">
+      <button class="chip ${o.lastUnknown ? 'on' : ''}" data-action="onbAgo" data-v="unknown">I don’t know</button>
+      <button class="chip ago-none ${o.noPeriod ? 'on' : ''}" data-action="onbAgo" data-v="none">I don’t have a period right now</button>
+    </div>`;
+}
 function onbAsk(o) {
   // blocked: she said no on an earlier install, so iOS won't ask again; the button opens Underskin in the Settings app instead
-  const card = (k, e, t, d, yes, done, off, blocked) => `<div class="pa-c ${done ? 'on' : ''} ${off ? 'off' : ''}"><span class="pa-e">${e}</span><div><b>${t}</b><p>${d}</p>
+  const card = (k, e, t, d, yes, done, off, blocked) => `<div class="pa-c pa-c2 pa-${k} ${done ? 'on' : ''} ${off ? 'off' : ''}"><span class="pa-art" aria-hidden="true">${e}</span><div><b>${t}</b><p>${d}</p>
     ${blocked ? `<button class="pa-b" data-action="onbAsk" data-v="${k}s">Turn on in Settings</button><small class="pa-hint">Your iPhone remembers an earlier no. Switch it on there, then come back.</small>`
       : `<button class="pa-b" data-action="onbAsk" data-v="${k}" ${done || off ? 'disabled' : ''}>${done ? `${icon('check', 14, 2.6)} ${done}` : off ? 'Maybe later, in Profile' : yes}</button>`}</div></div>`;
-  return `<div class="op op2 op3 pa">
+  // cute stickers instead of icons (4 Dec 2026, her ask: "make it more cute so they accept"): her hand-drawn envelope and a sleepy little sun
+  const sun = `<svg viewBox="0 0 84 84"><g stroke="#f2b544" stroke-width="3.4" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map(r => `<line x1="42" y1="9" x2="42" y2="16" transform="rotate(${r} 42 40)"/>`).join('')}</g>
+    <circle cx="42" cy="40" r="21" fill="#ffd866" stroke="#e7a33a" stroke-width="2.2"/><path d="M33 38 q3 3 6 0 M45 38 q3 3 6 0" stroke="#6a5560" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="31" cy="45" rx="4" ry="2.6" fill="#f3a9c2"/><ellipse cx="53" cy="45" rx="4" ry="2.6" fill="#f3a9c2"/><path d="M38.5 47 q3.5 3.5 7 0" stroke="#6a5560" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M50 70 q-1-9 8-9 q3-7 11-4 q8 0 8 8 q5 1 4 6 q0 4-5 4 h-23 q-4 0-3-5z" fill="#fff" stroke="#c9b8c2" stroke-width="1.8"/></svg>`;
+  return `<div class="op op2 op3 pa pa2">
+    <div class="pa-cat" aria-hidden="true"><img src="images/taeri/taeri-open.webp" alt="" width="104" height="121" draggable="false"><span class="pa-bub">pretty please?</span></div>
     <section class="o3-note pa-note"><h2><span>Two tiny</span> <em>favours<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 40 9, 70 17, 104 11 S 170 8, 196 12"/></svg></em></h2>
       <p class="o3-sub">So your app can feel made just for you.</p>
-      ${card('n', '💌', 'Letters from your body', 'A little note now and then: when to rest, when to shine, when your period is on its way. Never spammy, pinky promise.', 'Yes, send me letters', o.askN === 'granted' && 'Letters on', o.askN === 'denied', o.askN === 'blocked')}
-      ${card('g', '☀️', 'Your patch of sky', 'Roughly where you are, so we can show your UV, sunrise and sunset. Only your area, never your street.', 'Yes, use my area', o.askG === 'granted' && 'Sunshine on', o.askG === 'denied', o.askG === 'blocked')}
+      ${card('n', '<img src="images/stk/envelope.webp" alt="">', 'Letters from your body', 'A little note when to rest, when to shine, and when your period is near. Never spammy, pinky promise.', 'Yes, send me letters', o.askN === 'granted' && 'Letters on', o.askN === 'denied', o.askN === 'blocked')}
+      ${card('g', sun, 'Your patch of sky', 'Your sunrise, sunset and UV. Only your area, never your street.', 'Yes, use my area', o.askG === 'granted' && 'Sunshine on', o.askG === 'denied', o.askG === 'blocked')}
       <p class="pa-promise">We don’t sell your data. We sweaaar 🤞<br>We just want to make it personal.</p>
       <p class="o3-sign">with love, from our little team <i>♡</i></p></section>
   </div>`;
@@ -2148,7 +2184,7 @@ function pzPath(x, y, w, h, [t, r, b, l], k = 13) {
 const PZ_W = 100, PZ_H = 78, PZ_X = 12, PZ_Y = 12, PZ_HE = [[1, -1], [-1, 1]], PZ_VE = [1, -1, 1];
 const PZ_PUR = { know: 'My body', conceive: 'Fertility', after: 'After birth', menopause: 'Menopause' };
 // the puzzle is big where its piece is the star of the page (her name, her period, her cycle) and small above the others
-const pzBig = (s = ui.onbStep) => (s === 1 && !ui.onbWhere) || s === 4 || s === 5;
+const pzBig = (s = ui.onbStep) => s === 4 || s === 5;
 // rough width of a word in ems, so every label is sized to fit inside its piece (long names, Spanish, Korean)
 const pzEm = t => [...String(t)].reduce((n, ch) => n + (/[ᄀ-ￜ]/.test(ch) ? 1 : /[A-ZMWmw]/.test(ch) ? .7 : /[iljtf.,’'! ]/.test(ch) ? .3 : .55), 0);
 function pzT(x, y, t, cls, { a = 'start', max = 80, size = 13, min = 7.5, raw = false } = {}) {
@@ -2162,9 +2198,10 @@ function pzState(o = ui.onb, s = ui.onbStep) {
   const cd = !o.noPeriod && o.last ? Math.max(1, C.diffDays(new Date(), C.parseISO(o.last)) + 1) : 0, ph = cd ? C.phaseFor(Math.min(cd, L), L, P) : 'menstrual';
   const ctry = o.country || myCountry(), diet = DIETS.find(x => x.k === (o.diet || 'all')) || DIETS[0], pur = PURPOSES.find(x => x.k === (o.purpose || 'know')) || PURPOSES[0], nf = (o.focus || []).length;
   const pieces = [
-    { k: 'name', hint: 'You', on: !!name || !!o.photo || s > 1 || ui.onbWhere, key: `${name}|${o.photo ? o.photo.length : 0}`, quiet: true, img: o.photo || '', bg: ['#fde6ee', '#f4c6d8'], name },
-    { k: 'place', hint: 'Your sun', on: !!o.country || s > 1, key: ctry, bg: ['#bfe1f6', '#fde6c8'], flag: flagOf(ctry) },
-    { k: 'plate', hint: 'Your plate', on: !!o.diet || s > 3, key: diet.k, img: diet.k === 'all' ? 'images/diet-all.webp' : DIET_PIC[diet.k](), bg: ['#f6ecd9', '#e9dcc0'], a: 'Your plate', b: diet.t },
+    { k: 'name', hint: 'You', on: !!name || s > 1, key: name, quiet: true, bg: ['#fde6ee', '#f4c6d8'], name },
+    // 4 Dec 2026: where she lives moved to the end of setup, so the second piece is her picture (step 3) instead of her sky
+    { k: 'face', hint: 'Your face', on: !!o.photo || s > 3, key: o.photo ? o.photo.length + o.photo.slice(-24) : '-', img: o.photo || petSrc('hehe'), bg: ['#fde6ee', '#f6d3df'], a: 'Looking', b: 'lovely' },
+    { k: 'plate', hint: 'Your plate', on: !!o.diet || s > 2, key: diet.k, img: diet.k === 'all' ? 'images/diet-all.webp' : DIET_PIC[diet.k](), bg: ['#f6ecd9', '#e9dcc0'], a: 'Your plate', b: diet.t },
     { k: 'lotus', hint: 'Your lotus', on: o.ago != null || !!o.noPeriod || !!o.lastSet || s > 4, key: o.noPeriod ? 'none' : `${cd}|${ph}`, calm: !!o.noPeriod, bg: ['#fff0f4', '#f7c8d8'],
       lotus: `images/lotus-${o.noPeriod ? 'menstrual' : ph}.webp`, num: o.noPeriod ? '' : String(cd), b: o.noPeriod ? 'Your lotus is resting' : PHASES[ph].name },
     { k: 'ring', hint: 'Your rhythm', on: !!o.unsure || !!o.cycleSet || s > 5, key: `${L}|${o.unsure ? 1 : 0}`, bg: ['#f0eafb', '#d9cdf0'], ring: P / L, num: String(L), b: o.unsure ? 'still learning' : 'your rhythm' },
@@ -2188,7 +2225,10 @@ function onbPuzzle(commit = true) {
     if (commit && !hold) { if (state === 'new') fx = 'new'; else if (state === 'upd' && !fx) fx = 'upd'; seen[q.k] = q.key; }
     const full = `x="${x - 14}" y="${y - 14}" width="${W + 28}" height="${H + 28}"`;
     let art = `<rect ${full} fill="url(#pzg${i})"/>`, words = '';
-    if (q.img) { // her photo, her plate or her plan fills the whole piece; the words sit on a soft shade at the bottom
+    if (q.img && q.img.startsWith('images/pets/')) { // a little friend sits in the middle of her piece, whole, never cropped
+      art += `<image href="${esc(q.img)}" x="${mx - 25}" y="${y + 4}" width="50" height="50" preserveAspectRatio="xMidYMid meet"/>`;
+      words = pzT(mx, y + 66, 'that’s you', 'pz-b', { a: 'middle', max: 80, size: 12.5 });
+    } else if (q.img) { // her photo, her plate or her plan fills the whole piece; the words sit on a soft shade at the bottom
       art += `<image href="${esc(q.img)}" ${full} preserveAspectRatio="xMidYMid slice"/><rect ${full} fill="url(#pzsh)"/>`;
       words = q.k === 'name' ? pzT(x + 10, y + H - 21, 'Hi,', 'pz-a lt', { size: 10.5 }) + pzT(x + 10, y + H - 7, q.name || 'you', 'pz-b lt', { raw: !!q.name })
         : pzT(x + 10, y + H - 21, q.a, 'pz-a lt', { size: 10.5 }) + pzT(x + 10, y + H - 7, q.b, 'pz-b lt');
@@ -2236,43 +2276,46 @@ function viewOnboarding() {
   const s = ui.onbStep, o = ui.onb;
   const dots = s === 12 ? '' : onbBar(s);
   if (s === 0) {
-    // welcome (4 Dec 2026, her ask): a cute but powerful slogan, her lotus in the middle, little pieces of the app floating around it, Enter stays
+    // welcome (4 Dec 2026, her asks): a cute but powerful slogan, her pink lotus in the middle, and little PICTURES of the app floating
+    // around it instead of text boxes (partner and friends, superfoods, tea guide, the hormone pyramid, a letter, the curves, a molecule)
     const wv = (cls, inner) => `<div class="wl-w ${cls}" aria-hidden="true">${inner}</div>`;
-    return `<div class="onb wl2">
+    const pill = (e, t) => `<span class="wl-pill"><i>${e}</i>${t}</span>`;
+    return `<div class="onb wl2 wl3">
       <img class="wl-bg" src="images/welcome-forest-bare.jpg" alt="" aria-hidden="true">
       <img class="wl-leaves" src="images/welcome-leaves.webp" alt="" aria-hidden="true">
       <div class="wl-mist" aria-hidden="true"></div>${sndBtn('float')}
       <div class="wl-stage">
-        <div class="wl-ring" aria-hidden="true"><i>🌸</i><i>🫖</i><i>✨</i></div>
-        ${wv('w1 wl-day', `<b class="dotnum">14</b><span><small>Day</small>Glow days</span>`)}
-        ${wv('w2', `<small>Hormones</small><svg viewBox="0 0 92 30"><path d="M2 25 C16 24 22 4 38 5 S64 21 90 23" fill="none" stroke="#e98fae" stroke-width="2.2" stroke-linecap="round"/><path d="M2 27 C30 27 42 25 54 12 S78 21 90 27" fill="none" stroke="#8c9768" stroke-width="2.2" stroke-linecap="round"/><circle cx="38" cy="5" r="3.6" fill="#fff" stroke="#e98fae" stroke-width="2"/></svg><span>Oestrogen is peaking</span>`)}
-        ${wv('w3 wl-row', `<i>🥑</i><span><small>Eat today</small>Fresh, light, green</span>`)}
-        ${wv('w4 wl-row', `<i>⚡</i><span><small>Energy</small>Say yes to the big plan</span>`)}
-        ${wv('w5 wl-row', `<i>💌</i><span><small>Each morning</small>A letter from your body</span>`)}
-        ${wv('w6 wl-row', `<i>🌙</i><span><small>In 9 days</small>Slow down, rest early</span>`)}
-        <div class="wl-lotus" aria-hidden="true"><img src="images/lotus-luteal.webp" alt=""></div>
+        <div class="wl-ring" aria-hidden="true"><i>🌸</i><i>✨</i></div>
+        ${wv('p1 wl-love', `<img src="images/stk/hug.webp" alt=""><span class="wl-pills">${pill('💞', 'Partner')}${pill('👯‍♀️', 'Friends')}</span>`)}
+        ${wv('p2 wl-curve', `<svg viewBox="0 0 92 34"><path d="M2 28 C16 27 22 5 38 6 S64 24 90 26" fill="none" stroke="#e98fae" stroke-width="2.6" stroke-linecap="round"/><path d="M2 31 C30 31 42 28 54 14 S78 24 90 31" fill="none" stroke="#9db56a" stroke-width="2.6" stroke-linecap="round"/><circle cx="38" cy="6" r="3.8" fill="#fff" stroke="#e98fae" stroke-width="2.2"/></svg><small>Your hormones</small>`)}
+        ${wv('p3 wl-pic', `<img src="images/cup3d/chamomile.webp" alt=""><small>Tea guide</small>`)}
+        ${wv('p4 wl-pic wl-sf', `<span class="wl-bowls"><img src="images/sf/goji.webp" alt=""><img src="images/sf/cacao.webp" alt=""></span><small>Superfoods</small>`)}
+        ${wv('p5 wl-pyr', `<svg viewBox="0 0 70 58"><path d="M35 3 L48 21 H22 Z" fill="#f6b9cc"/><path d="M21 23 H49 L58 37 H12 Z" fill="#fbe0c8"/><path d="M11 39 H59 L68 55 H2 Z" fill="#c9dcaa"/><circle cx="35" cy="15" r="2.6" fill="#fff"/><circle cx="29" cy="31" r="2.4" fill="#fff"/><circle cx="41" cy="31" r="2.4" fill="#fff"/><circle cx="22" cy="48" r="2.4" fill="#fff"/><circle cx="35" cy="48" r="2.4" fill="#fff"/><circle cx="48" cy="48" r="2.4" fill="#fff"/></svg><small>Balance</small>`)}
+        ${wv('p6 wl-pic wl-mail', `<img src="images/stk/envelope.webp" alt=""><small>Letters from your body</small>`)}
+        ${wv('p7 wl-mol', `<img src="images/cortisol-mol.webp" alt="">`)}
+        <div class="wl-lotus" aria-hidden="true"><img src="images/pay/lotus-pink.webp" alt=""></div>
       </div>
       <div class="wl-ui">
         <h1 class="wl-brand bw-dots" aria-label="Underskin"><svg class="dot-word" data-word="underskin" aria-hidden="true"></svg></h1>
         <p class="wl-slogan"><span>Your hormones,</span> <span>finally on your side.</span></p>
-        <p class="wl-sub">Food, energy, work and love, planned around your cycle. Bloom on your high days, rest on your low ones.</p>
         <button class="pearl-btn" data-action="onbEnter"><span>Enter</span></button>
-        <button class="link wl-priv" data-action="nav" data-to="privacy">Private by design: we don’t track you or sell your data</button>
+        <button class="link wl-priv" data-action="nav" data-to="privacy">Private by design 🤍</button>
       </div>
     </div>`;
   }
   if (s === 12) return viewGate(); // the sign-up screen is the last page (only when accounts are switched on and she isn't signed in yet)
   const bd = o.birthday ? (() => { const [y, m, d] = o.birthday.split('-').map(Number); const sign = Z.sunSign(m, d), moon = Z.moonPhase(new Date(y, m - 1, d, 12)), cz = Z.chineseZodiac(y, m, d); return { sign, moon, cz }; })() : null;
   const body = {
-    1: ui.onbWhere ? `<h2 class="onb-title">Where do <span>you live?</span></h2>
-        <p class="gx-sub">So your food, daylight and sun fit your place.</p>
-        <div class="gxw-why">${[['leaf', 't2', 'Season foods'], ['sun', 't4', 'Sunrise & sunset'], ['spark', 't1', 'UV for vitamin D']].map(([ic, t, l]) => `<span><i class="gx-fi ${t}">${icon(ic, 18, 1.8)}</i>${l}</span>`).join('')}</div>
-        ${countryPicker('onb', o.country || myCountry(), 'cp-onb')}` : `<h2 class="onb-title">What should we <span>call you?</span></h2>
+    1: `<h2 class="onb-title">What should we <span>call you?</span></h2>
         <input class="field big-in" data-input="onb.name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name (optional)" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
         <p class="onb-greet ${o.name.trim() ? 'on' : ''}">Nice to meet you, <b>${esc(o.name.trim())}</b> ✦</p>
         ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}"><i aria-hidden="true">${o.age16 ? icon('check', 14, 2.8) : ''}</i>I’m 16 or older</button>
         <button class="link onb-young" data-action="onbYoung">I’m younger than 16</button>`) : ''}`,
-    2: `<h2 class="onb-title">Add a <span>profile picture</span></h2>
+    2: `<h2 class="onb-title">How do <span>you eat?</span></h2>
+        <p class="muted">Your recipes, food guide and supplements follow this. Change it anytime in Profile.</p>
+        <div class="dt-grid">${DIETS.map((x, i) => `<button class="dt-c ${(o.diet || 'all') === x.k ? 'on' : ''}" data-action="onbDiet" data-v="${x.k}" style="--i:${i}" aria-pressed="${(o.diet || 'all') === x.k}"><img src="${x.k === 'all' ? 'images/diet-all.webp' : DIET_PIC[x.k]()}" alt="" loading="eager"><span class="dt-shade"></span><span class="dt-ok">${icon('check', 14, 2.6)}</span><span class="dt-tx"><b>${x.t}</b><small>${x.s}</small></span></button>`).join('')}</div>
+        <div class="dt-peek" aria-live="polite">${dvPeek(o.diet || 'all')}</div>`,
+    3: `<h2 class="onb-title">Add a <span>profile picture</span></h2>
         <p class="gx-sub">It greets you on your home screen. Optional.</p>
         <label class="gxp ${o.photo ? 'has' : ''}"><span class="gxp-ring"><span class="gxp-img">${o.photo ? `<img src="${esc(o.photo)}" alt="Your photo">` : AVATAR_SVG}</span></span>
           <span class="gxp-cam">${o.photo ? icon('check', 18, 2.6) : GX_IC.cam}</span><input type="file" accept="image/*" data-photo="onb" hidden></label>
@@ -2280,16 +2323,11 @@ function viewOnboarding() {
         <label class="gxp-btn">${o.photo && !o.photo.startsWith('images/pets/') ? 'Choose another photo' : 'Choose a photo'}<input type="file" accept="image/*" data-photo="onb" hidden></label>
         ${petRow('onb', o.photo)}
         `,
-    3: `<h2 class="onb-title">How do <span>you eat?</span></h2>
-        <p class="muted">Your recipes, food guide and supplements follow this. Change it anytime in Profile.</p>
-        <div class="dt-grid">${DIETS.map((x, i) => `<button class="dt-c ${(o.diet || 'all') === x.k ? 'on' : ''}" data-action="onbDiet" data-v="${x.k}" style="--i:${i}" aria-pressed="${(o.diet || 'all') === x.k}"><img src="${x.k === 'all' ? 'images/diet-all.webp' : DIET_PIC[x.k]()}" alt="" loading="eager"><span class="dt-shade"></span><span class="dt-ok">${icon('check', 14, 2.6)}</span><span class="dt-tx"><b>${x.t}</b><small>${x.s}</small></span></button>`).join('')}</div>
-        <div class="dt-peek" aria-live="polite">${dvPeek(o.diet || 'all')}</div>`,
     4: `<h2 class="onb-title">When did your last <span>period start?</span></h2>
-        <div class="ago">${[[7, 'About 1 week ago'], [14, '2 weeks ago'], [21, '3 weeks ago'], [30, 'About 1 month ago'], ['none', 'I don’t have a period right now']].map(([v, t]) =>
-          `<button class="chip ${(v === 'none' ? o.noPeriod : !o.noPeriod && o.ago === v) ? 'on' : ''} ${v === 'none' ? 'ago-none' : ''}" data-action="onbAgo" data-v="${v}">${t}</button>`).join('')}</div>
+        ${onbCal(o)}
         ${o.noPeriod ? `<p class="muted sm">That’s okay. We’ll help you get it back, and the app maps your cycle as soon as you log your next bleed.</p>
           <p class="muted sm np-q">Do you know why? Pick any</p>${npWhyChips(o.npWhy || [], 'onb')}`
-          : `<label class="ago-exact"><span>Or pick the exact day</span><input class="field" type="date" data-input="onb.last" value="${o.last}" max="${todayISO()}"></label>
+          : `${o.lastUnknown ? '<p class="muted sm">No problem. We start with a gentle guess and learn your real days as soon as you log your next period.</p>' : ''}
         <div class="stepper-row"><span>How many days does it usually last?</span>${stepper('periodLength', o.periodLength, 'onb')}</div>`}`,
     5: `<h2 class="onb-title">How long is your <span>cycle, usually?</span></h2>
         <p class="muted">First day of one period to the first day of the next.</p>
@@ -2313,27 +2351,32 @@ function viewOnboarding() {
         ${focusTiles(o.focus || [], 'onbFocus')}`,
     9: onbPlanHTML(planKeys(o), o.name.trim()),
     10: onbPromise(),
-    11: onbAsk(o),
+    11: ui.onbWhere ? `<h2 class="onb-title">Where do <span>you live?</span></h2>
+        <p class="gx-sub">So your food, daylight and sun fit your place.</p>
+        <div class="gxw-why gxw-stk">${[['<img src="images/stk/strawberries.webp" alt="">', 'Season foods'], [`<svg viewBox="0 0 64 64"><g stroke="#f2b544" stroke-width="3" stroke-linecap="round"><line x1="32" y1="8" x2="32" y2="14"/><line x1="14" y1="16" x2="18" y2="20"/><line x1="50" y1="16" x2="46" y2="20"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="58" y1="32" x2="52" y2="32"/></g><circle cx="32" cy="38" r="16" fill="#ffd866" stroke="#e7a33a" stroke-width="2"/><path d="M26 35 q2.5 2.5 5 0 M33 35 q2.5 2.5 5 0" stroke="#6a5560" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="23.5" cy="40" rx="3" ry="2" fill="#f3a9c2"/><ellipse cx="40.5" cy="40" rx="3" ry="2" fill="#f3a9c2"/><path d="M2 46 q15-7 30-2 q15 5 30-2 v20 h-60z" fill="#b9cf95" stroke="#8c9768" stroke-width="1.8"/></svg>`, 'Sunrise & sunset'], ['<img src="images/stk/walk.webp" alt="">', 'UV for vitamin D']].map(([art, l]) => `<span><i class="gxs-art" aria-hidden="true">${art}</i>${l}</span>`).join('')}</div>
+        ${countryPicker('onb', o.country || myCountry(), 'cp-onb')}` : onbAsk(o),
   }[s];
 
   const flash = ui.flashOut ? '<div class="flash-out"></div>' : ''; ui.flashOut = false;
   const anim = ui.onbAnim || ''; ui.onbAnim = '';
   const sk = s + (ui.onbWhere ? 'w' : '') + (ui.onbPreg ? 'p' : '') + (ui.onbLoss ? 'l' : '') + (ui.onbTry ? 't' : ''), still = (ui.onbStill || (!anim && ui.onbLast === sk)) ? 'still' : ''; ui.onbStill = false; ui.onbLast = sk;
-  return `<div class="onb no-fig step-${s} ${s === 1 && ui.onbWhere ? 'where' : ''} ${anim} ${still}">${flash}
+  return `<div class="onb no-fig step-${s} ${s === 11 && ui.onbWhere ? 'where' : ''} ${anim} ${still}">${flash}
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}${sndBtn()}</div>
-    <div class="onb-body">${s >= 1 && s <= 8 && !(s === 1 && !ui.onbWhere) ? onbPuzzle() : ''}${body}</div>
+    <div class="onb-body">${s >= 2 && s <= 8 ? onbPuzzle() : ''}${body}</div>
     <div class="onb-foot">
-      <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
+      <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : ''}
-      ${s === 11 && !gateNext() ? '<p class="ob-next"><span class="emo" aria-hidden="true">🌱</span> Up next: your first cycle with us, <b>already started</b></p>' : ''}
-      ${s < 10 ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : ''}
-      ${s === 1 && !ui.onbWhere && gateNext() ? '<button class="onb-skip onb-have" data-action="nav" data-to="account">I already have an account</button>' : ''}
+      ${s === 11 && !ui.onbWhere && !gateNext() ? '<p class="ob-next"><span class="emo" aria-hidden="true">🌱</span> Up next: your first cycle with us, <b>already started</b></p>' : ''}
+      ${s < 10 || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : ''}
+      ${s === 1 && gateNext() ? '<button class="onb-skip onb-have" data-action="nav" data-to="account">I already have an account</button>' : ''}
     </div>
   </div>`;
 }
 // onboarding progress bar (4 Dec 2026, her reel): never starts at zero, big early jumps, the finish (a lotus) always in sight, counts what is left
 function onbBar(s) {
-  const tot = gateNext() || s === 12 ? 12 : 11, p = st => Math.min(1, .18 + .82 * (1 - Math.pow(Math.max(0, 1 - st / tot), 1.35)));
+  // where-you-live and the favours share step 11: the favours count as one more, so the bar moves between them
+  const tot = (gateNext() || s === 12 ? 12 : 11) + 1, p = st => Math.min(1, .18 + .82 * (1 - Math.pow(Math.max(0, 1 - st / tot), 1.35)));
+  s += s === 12 || (s === 11 && !ui.onbWhere) ? 1 : 0;
   const now = s >= tot ? .96 : p(s), was = ui.obP == null ? Math.max(.18, now - .1) : ui.obP; ui.obP = now;
   const left = tot - s + 1, bud = now < .5 ? '🌱' : now < .8 ? '🌿' : '🌷';
   return `<div class="onb-bar ${was < now - .001 ? 'grow' : ''} ${now > .85 ? 'near' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(now * 100)}" aria-label="Setup">
@@ -3799,15 +3842,19 @@ function viewDrink(id) {
   const rows = [['When', sp[2]], ['How much', sp[3]], ['Caffeine', sp[4]], ['Serve', serve]].filter(r => r[1]);
   const st = sp[5], care = [sp[6], /raw milk/i.test(n) ? 'Warm raw milk gently, only until it feels warm on your lip. Never boil it.' : ''].filter(Boolean);
   const others = drinkList(phase).map((x, i) => [x, i]).filter(([x]) => x !== n);
-  return `${topbar('Drinks', { back: true })}<div class="pad dk">
+  // whimsical redesign (4 Dec 2026, her ask: the cup covered the phase pill, the title was black, "all whimsical and cute"):
+  // pill above the cup, the cup on a glowing pastel stage with little sparkles, white title, the facts as four cute tiles
+  const tileE = (k, v) => k === 'When' ? '🕰️' : k === 'How much' ? (/water|juice/i.test(n) ? '🥛' : '🫖') : k === 'Caffeine' ? (/^none/i.test(v) ? '🍃' : '⚡') : /hot|warm/i.test(v) ? '♨️' : /^iced/i.test(v) ? '🧊' : '🌷';
+  return `${topbar('Drinks', { back: true })}<div class="pad dk dk2">
     <section class="dk-hero">
-      <span class="cup3d-w dk-cup"><img src="${teaCupImg(n)}" alt="" decoding="async">${teaCupAttr(n) ? `<canvas class="teacup3d"${teaCupAttr(n)} data-fit="${/iced/i.test(n) ? 0.72 : 1.3}" data-steam="${/iced|water|juice/i.test(n) ? 0 : 1}" aria-label="${esc(n)}, turning slowly"></canvas>` : ''}</span>
       <small class="dk-eb"><i style="background:${PH_HEX[phase]}"></i>For your ${PHASES[phase].name.toLowerCase()} phase</small>
+      <div class="dk-stage"><span class="dk-halo" aria-hidden="true"></span><span class="dk-sp a" aria-hidden="true">✦</span><span class="dk-sp b" aria-hidden="true">✧</span><span class="dk-sp c" aria-hidden="true">♡</span><span class="dk-saucer" aria-hidden="true"></span>
+      <span class="cup3d-w dk-cup"><img src="${teaCupImg(n)}" alt="" decoding="async">${teaCupAttr(n) ? `<canvas class="teacup3d"${teaCupAttr(n)} data-fit="${/iced/i.test(n) ? 0.72 : 1.3}" data-steam="${/iced|water|juice/i.test(n) ? 0 : 1}" aria-label="${esc(n)}, turning slowly"></canvas>` : ''}</span></div>
       <h1>${n}</h1>
       ${why ? `<p>${why}</p>` : does ? `<p>${does}.</p>` : ''}
     </section>
-    ${rows.length ? `<section class="card dk-spec"><dl>${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl></section>` : ''}
-    ${st ? `${sectionTitle('What studies found')}<section class="card tea-study2"><div class="sgt-st"><b class="dotnum">${st[1]}</b><span><em>${st[0]}</em>${st[2]}</span></div></section>` : ''}
+    ${rows.length ? `<section class="dk-tiles">${rows.map(([k, v], i) => `<div class="dk-t t${i}" style="--i:${i}"><span class="dk-te" aria-hidden="true">${tileE(k, v)}</span><small>${k}</small><b>${v}</b></div>`).join('')}</section>` : ''}
+    ${st ? `${sectionTitle('What studies found')}<section class="card tea-study2 dk-note"><div class="sgt-st"><b class="dotnum">${st[1]}</b><span><em>${st[0]}</em>${st[2]}</span></div></section>` : ''}
     ${care.length ? `<section class="ck-first"><span class="ck-i">!</span><div><small>Before you try it</small>${care.map(c => `<p>${c}</p>`).join('')}</div></section>` : ''}
     ${others.length ? `${sectionTitle('More for your phase')}<div class="dk-more">${others.map(([x, i]) => `<button data-action="nav" data-to="drink/${phase}-${i}"><img src="${teaCupImg(x)}" alt="" loading="lazy" decoding="async"><b>${x}</b></button>`).join('')}</div>` : ''}
   </div>`;
@@ -6239,6 +6286,7 @@ function cycleFlag() {
   const ps = M.stats.periods; if (ps.length < 2) return '';
   const a = ps[ps.length - 2], b = ps[ps.length - 1], gap = C.diffDays(b.start, a.start);
   const key = C.iso(b.start);
+  if (state.logs[C.iso(a.start)]?.guess || state.logs[key]?.guess) return ''; // a gap to the setup guess is made up, never a health flag
   if ((state.flagDismissed || '') === key) return '';
   const avg = Math.round(M.stats.avgCycle);
   const [head, sub] = gap < 15 ? ['Two periods close together', `${gap} days apart. Spotting or a mis-tap?`]
@@ -7120,14 +7168,14 @@ const MEAL_ALT = {
 };
 // Best tea for each part of the cycle: [emoji, tea, short benefit for the cycle, how, evidence, guide key].
 const TEA_DAY = {
-  'flow-start': ['🫚', 'Cinnamon ginger lemon', 'Eases cramps, warms your belly, and the lemon helps you take up iron.', '4 slices ginger + 1 cinnamon stick + ½ lemon, simmer 10 min. 2–3 cups a day.', 'some', 'cramps'],
-  'flow-end': ['🌱', 'Nettle leaf', 'Refills iron and minerals after bleeding.', '2 tsp dried leaf, 10 min, between meals.', 'emerging', 'heavy'],
-  rising: ['🍵', 'Green tea', 'Calm energy and antioxidants as estrogen rises.', '80 °C water, 2–3 min, before noon.', 'some', 'energy'],
-  building: ['🍵', 'Matcha', 'Steady focus and energy for strong days.', '1 tsp whisked in warm water or milk.', 'some', 'energy'],
-  peak: ['🌺', 'Hibiscus', 'Cooling and full of antioxidants when you run hot.', '1 tbsp, 5 min. Warm or iced.', 'some', 'skin'],
-  settle: ['🍋', 'Lemon balm', 'Keeps you calm as progesterone rises.', '1 tbsp, covered, 10 min, afternoon.', 'emerging', 'pms'],
-  focus: ['🌱', 'Spearmint', 'Helps keep pre-period skin clear.', '1 tbsp leaves, 5–7 min, twice a day.', 'emerging', 'skin'],
-  premenstrual: ['🌼', 'Chamomile & ginger', 'Calms PMS, eases cramps before they start. Warm only.', '1 tbsp chamomile + 3 slices ginger, 10 min.', 'emerging', 'cramps'],
+  'flow-start': ['🫚', 'Cinnamon ginger lemon', 'Eases cramps, warms your belly, and the lemon helps you take up iron.', '4 slices ginger + 1 cinnamon stick + ½ lemon, simmer 10 min. 2–3 cups a day.', 'some', 'cramps', 'Eases cramps'],
+  'flow-end': ['🌱', 'Nettle leaf', 'Refills iron and minerals after bleeding.', '2 tsp dried leaf, 10 min, between meals.', 'emerging', 'heavy', 'Refills your iron'],
+  rising: ['🍵', 'Green tea', 'Calm energy and antioxidants as estrogen rises.', '80 °C water, 2–3 min, before noon.', 'some', 'energy', 'Calm energy'],
+  building: ['🍵', 'Matcha', 'Steady focus and energy for strong days.', '1 tsp whisked in warm water or milk.', 'some', 'energy', 'Steady focus'],
+  peak: ['🌺', 'Hibiscus', 'Cooling and full of antioxidants when you run hot.', '1 tbsp, 5 min. Warm or iced.', 'some', 'skin', 'Cools you down'],
+  settle: ['🍋', 'Lemon balm', 'Keeps you calm as progesterone rises.', '1 tbsp, covered, 10 min, afternoon.', 'emerging', 'pms', 'Keeps you calm'],
+  focus: ['🌱', 'Spearmint', 'Helps keep pre-period skin clear.', '1 tbsp leaves, 5–7 min, twice a day.', 'emerging', 'skin', 'Clearer skin'],
+  premenstrual: ['🌼', 'Chamomile & ginger', 'Calms PMS, eases cramps before they start. Warm only.', '1 tbsp chamomile + 3 slices ginger, 10 min.', 'emerging', 'cramps', 'Calms PMS'],
 };
 // Stress, coherent per part of the cycle: why it hits and the best ways to lower it, most effective first.
 const STRESS_PLAN = {
@@ -9733,9 +9781,13 @@ const itCount = it => Object.values(it || {}).reduce((a, b) => a + b, 0);
 // letters that couldn't fly (no internet) wait here and go out as soon as she's back online
 async function flushOutbox() {
   const box = state?.outbox; if (!box || !box.length || !navigator.onLine) return;
-  const left = [];
-  for (const o of box) { const p = (state.partners || []).find(x => x.id === o.to); if (!p) continue; if (!(await sendSignal(p, 'letter', { it: o.it }))) left.push(o); }
-  const sent = box.length - left.length; state.outbox = left; save();
+  // different people at the same time; one person's letters still go in order
+  let sent = 0; const snap = [...box], by = new Map(); for (const o of snap) { if ((state.partners || []).some(x => x.id === o.to)) by.set(o.to, [...(by.get(o.to) || []), o]); }
+  const left = (await Promise.all([...by].map(async ([to, os]) => { const keep = [];
+    for (const o of os) { const p = (state.partners || []).find(x => x.id === to); if (!p) break; // removed meanwhile: her other letters to them are dropped
+      if (await sendSignal(p, 'letter', { it: o.it })) sent++; else keep.push(o); } return keep; }))).flat();
+  // a letter queued while this flush was running stays in the box
+  state.outbox = [...left, ...(state.outbox || []).filter(o => !snap.includes(o))]; save();
   if (sent) toast(`💌 ${sent === 1 ? 'Your waiting letter just flew' : `${sent} waiting letters just flew`}`);
 }
 // Their link says partner: she confirms, because a partner also sees desire and intimacy. Otherwise a friend.
@@ -11820,7 +11872,9 @@ const logSig = o => JSON.stringify(LOG_KEYS.map(k => o[k] ?? null));
 const fresher = (old, nw) => nw && (nw.s !== old.s || +!!nw.f !== +!!old.f || logSig(nw) !== logSig(old) || +nw.c !== +old.c || nw.nx !== old.nx || +nw.p !== +old.p || nw.z !== old.z || nw.n !== old.n || +!!nw.l !== +!!old.l || (!!nw.t && nw.t !== old.t));
 async function refreshPartners() {
   let changed = false;
-  for (const p of (state.partners || []).filter(x => x.ky)) { const nw = await pullLive(p.ky, p.pb); if (nw && nw.ts < (p.lts || 0)) continue; if (fresher(p, nw)) { p.lts = nw.ts; Object.assign(p, { n: nw.n, s: nw.s, nx: nw.nx, c: nw.c, p: nw.p, z: nw.z, f: nw.f, l: nw.l }, Object.fromEntries(LOG_KEYS.map(k => [k, nw[k]]))); if (nw.t) p.t = nw.t; changed = true; } }
+  // every person is fetched at the same time, so ten people load as fast as one (4 Dec 2026, from her "vibe coded app at scale" reel)
+  const ps = (state.partners || []).filter(x => x.ky), got = await Promise.all(ps.map(p => pullLive(p.ky, p.pb)));
+  for (const [i, p] of ps.entries()) { const nw = got[i]; if (nw && nw.ts < (p.lts || 0)) continue; if (fresher(p, nw)) { p.lts = nw.ts; Object.assign(p, { n: nw.n, s: nw.s, nx: nw.nx, c: nw.c, p: nw.p, z: nw.z, f: nw.f, l: nw.l }, Object.fromEntries(LOG_KEYS.map(k => [k, nw[k]]))); if (nw.t) p.t = nw.t; changed = true; } }
   if (changed) { save(); if (['partners', 'today'].includes(route().name)) render(); }
 }
 // a link that is opened (or his saved view): swap in her latest rhythm if she has logged a new period since
@@ -12898,11 +12952,13 @@ function onbFinish() {
   // every way in ends here, so the age tick is checked here too (skip setup, or signing in from the account page, never asked it)
   if (!ui.onb.age16) { ui.onbStep = 1; ui.onbWhere = false; ui.onbAnim = 'back'; render(); window.scrollTo(0, 0); toast('Tick “I’m 16 or older” to go on'); setTimeout(() => shake(document.querySelector('.onb-age')), 350); return; }
   try { sessionStorage.removeItem('uts.onbDraft'); } catch {}
-  const o = ui.onb, logs = {}, s = C.parseISO(o.last);
-  if (!o.noPeriod) for (let i = 0; i < o.periodLength; i++) { const d = C.addDays(s, i); if (d <= new Date()) logs[C.iso(d)] = { flow: i === 0 || i === 1 ? 'medium' : 'light' }; }
+  const o = ui.onb, logs = {};
+  if (!o.noPeriod && (!/^\d{4}-\d\d-\d\d$/.test(o.last || '') || C.parseISO(o.last) > new Date())) o.last = C.iso(C.addDays(new Date(), -10)); // never a broken or future day
+  const s = C.parseISO(o.last);
+  if (!o.noPeriod) for (let i = 0; i < o.periodLength; i++) { const d = C.addDays(s, i); if (d <= new Date()) logs[C.iso(d)] = { flow: i === 0 || i === 1 ? 'medium' : 'light', ...(o.lastUnknown ? { guess: 1 } : {}) }; }
   ui.arrive = true; ui.tourDue = true; // the welcome plays, then Taeri shows her around
   let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
-  state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim() || A.givenName(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
+  state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim() || A.givenName(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod || o.lastUnknown), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
   if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: she confirms first
   if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
   const me = A.currentUser(); if (me && ui.cloudRead !== me.id) state.fresh = { ...logs }; // signed in, but her account hasn't been read yet (see cloudSync): these are the days setup itself filled in
@@ -13053,12 +13109,12 @@ const actions = {
     <div class="np-s slp-s"><span class="slp-i"><span class="emo" aria-hidden="true">🎂</span></span><span><b>See you soon</b><small>Come back on your 16th birthday. We will be here.</small></span></div></div>
     <div class="lts-btns"><button class="btn btn-dark" data-action="wsClose">Okay</button></div></div>`, 'ws-ty'),
   onbNext: () => {
-    if (ui.onbStep === 1 && !ui.onbWhere && !ui.onb.age16) { toast('Tick “I’m 16 or older” to go on'); shake(document.querySelector('.onb-age')); return; }
-    if (ui.onbStep === 1 && !ui.onbWhere) { ui.onbWhere = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // name → where she lives
-    if (ui.onbStep === 1) { ui.onb.country = ui.onb.country || myCountry(); ui.onbWhere = false; }
+    if (ui.onbStep === 1 && !ui.onb.age16) { toast('Tick “I’m 16 or older” to go on'); shake(document.querySelector('.onb-age')); return; }
+    if (ui.onbStep === 11 && ui.onbWhere) { ui.onb.country = ui.onb.country || myCountry(); ui.onbWhere = false; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // where she lives → the two favours
+    if (ui.onbStep === 10) { ui.onbStep = 11; ui.onbWhere = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // personal questions last (4 Dec 2026, her order)
+    if (ui.onbStep === 4 && !ui.onb.lastSet && !ui.onb.noPeriod && !ui.onb.lastUnknown) { toast('Tap the day it started, or “I don’t know”'); shake(document.querySelector('#view .oc')); return; } // the calendar needs a tap (Skip still guesses)
     if (ui.onbStep === 6 && !ui.onb.bc && !ui.onbPreg && !ui.onbLoss) { toast('Pick one, so we can tailor your plan'); shake(document.querySelector('#view .onb-opts, #view .gx-opts, #view .onb-title')); return; }
     if (ui.onbStep === 6 && !ui.onbPreg) { ui.onbPreg = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // birth control → pregnancy history
-    if (ui.onbStep === 6 && !ui.onbLoss && ui.onb.preg === 'loss' && lossRecent(ui.onb)) { ui.onbLoss = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // a recent loss → what would help
     if (ui.onbStep === 6) { ui.onbPreg = false; ui.onbLoss = false; }
     if (ui.onbStep === 7 && ui.onb.purpose === 'conceive' && !ui.onbTry) { ui.onbTry = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // trying → for how long
     if (ui.onbStep === 7) ui.onbTry = false;
@@ -13072,19 +13128,20 @@ const actions = {
   // passed over. What she didn't answer keeps its gentle default: no period date becomes "about 10 days ago", a cycle
   // length she never set is marked "not sure" (28 days, then the app learns from her next period). The age tick stays.
   onbSkip: () => { const o = ui.onb, s = ui.onbStep, go = () => { ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); };
-    if (s === 1 && !ui.onbWhere) { if (!o.age16) { toast('Tick “I’m 16 or older” to go on'); shake(document.querySelector('.onb-age')); return; } ui.onbWhere = true; return go(); }
-    if (s === 1) { o.country = o.country || myCountry(); ui.onbWhere = false; }
-    if (s === 4 && !o.noPeriod && !o_ok()) o.last = C.iso(C.addDays(new Date(), -10));
+    if (s === 1 && !o.age16) { toast('Tick “I’m 16 or older” to go on'); shake(document.querySelector('.onb-age')); return; }
+    if (s === 11 && ui.onbWhere) { o.country = o.country || myCountry(); ui.onbWhere = false; return go(); }
+    if (s === 10) { ui.onbStep = 11; ui.onbWhere = true; return go(); }
+    if (s === 4 && !o.noPeriod && !o.lastSet) { o.last = C.iso(C.addDays(new Date(), -10)); o.lastSet = true; o.lastUnknown = true; } // skipped = a guess, same as "I don't know"
     if (s === 5 && !o.noPeriod && !o.cycleSet) o.unsure = true;
     ui.onbPreg = ui.onbLoss = ui.onbTry = false; ui.onbStep = Math.min(11, s + (s === 4 && o.noPeriod ? 2 : 1)); go(); },
   termsAgree: () => { const at = Date.now(); state.termsAt = at; try { localStorage.setItem('uts.termsAt', String(at)); } catch {} save(); render(); },
-  onbBack: () => { if (ui.onbStep === 1 && ui.onbWhere) { ui.onbWhere = false; ui.onbAnim = 'back'; render(); return; }
-    if (ui.onbStep === 2) { ui.onbStep = 1; ui.onbWhere = true; ui.onbAnim = 'back'; render(); return; }
+  onbBack: () => { if (ui.onbStep === 11 && ui.onbWhere) { ui.onbStep = 10; ui.onbWhere = false; ui.onbAnim = 'back'; render(); return; }
+    if (ui.onbStep === 11) { ui.onbWhere = true; ui.onbAnim = 'back'; render(); return; }
     if (ui.onbStep === 6 && ui.onbLoss) { ui.onbLoss = false; ui.onbAnim = 'back'; render(); return; }
     if (ui.onbStep === 6 && ui.onbPreg) { ui.onbPreg = false; ui.onbAnim = 'back'; render(); return; }
     if (ui.onbStep === 7 && ui.onbTry) { ui.onbTry = false; ui.onbAnim = 'back'; render(); return; }
     if (ui.onbStep === 8 && ui.onb.purpose === 'conceive') { ui.onbStep = 7; ui.onbTry = true; ui.onbAnim = 'back'; render(); return; }
-    if (ui.onbStep === 7) { ui.onbStep = 6; ui.onbPreg = true; ui.onbLoss = ui.onb.preg === 'loss' && lossRecent(ui.onb); ui.onbAnim = 'back'; render(); return; }
+    if (ui.onbStep === 7) { ui.onbStep = 6; ui.onbPreg = true; ui.onbLoss = false; ui.onbAnim = 'back'; render(); return; }
     if (ui.onbStep === 12) { ui.onbStep = 11; ui.acStep = null; ui.onbAnim = 'back'; render(); return; }
     ui.onbStep = Math.max(0, ui.onbStep - (ui.onbStep === 6 && ui.onb.noPeriod ? 2 : 1)); ui.onbAnim = 'back'; render(); },
   onbDiet: d => { ui.onb.diet = d.v; document.querySelectorAll('.dt-c').forEach(b => { b.classList.toggle('on', b.dataset.v === d.v); b.setAttribute('aria-pressed', b.dataset.v === d.v); }); const pk = document.querySelector('.dt-peek'); if (pk) pk.innerHTML = dvPeek(d.v); },
@@ -13103,7 +13160,12 @@ const actions = {
     ui.onbStill = true; render();
   },
   setDiet: d => { state.profile.diet = d.v; save(); toast(`${DIETS.find(x => x.k === d.v).t}: your recipes and food guide changed`); render(); },
-  onbAgo: d => { const o = ui.onb, was = !!o.noPeriod; if (d.v === 'none') { o.noPeriod = !o.noPeriod; o.ago = null; } else { o.noPeriod = false; o.ago = +d.v; o.last = C.iso(C.addDays(new Date(), -d.v)); }
+  onbCalDay: d => { const o = ui.onb; if (!/^\d{4}-\d\d-\d\d$/.test(d.v || '') || C.parseISO(d.v) > new Date()) return; o.noPeriod = false; o.lastUnknown = false; o.last = d.v; o.lastSet = true; o.ago = Math.max(0, C.diffDays(new Date(), C.parseISO(d.v))); ui.onbStill = true; render(); },
+  onbCalNav: d => { const o = ui.onb, t0 = new Date(), pk = o.lastSet && o.last && !o.lastUnknown && !o.noPeriod ? C.parseISO(o.last) : null;
+    const cur = ui.onbCalM ?? (pk ? (pk.getFullYear() - t0.getFullYear()) * 12 + pk.getMonth() - t0.getMonth() : 0); ui.onbCalM = Math.max(-12, Math.min(0, cur + (+d.v))); ui.onbStill = true; render(); },
+  onbAgo: d => { const o = ui.onb, was = !!o.noPeriod;
+    if (d.v === 'unknown') { o.lastUnknown = !o.lastUnknown; o.noPeriod = false; o.ago = null; if (o.lastUnknown) { o.last = C.iso(C.addDays(new Date(), -10)); o.lastSet = true; } else { o.last = ''; o.lastSet = false; } ui.onbStill = true; return render(); }
+    if (d.v === 'none') { if (o.lastUnknown) { o.last = ''; o.lastSet = false; } o.noPeriod = !o.noPeriod; o.lastUnknown = false; o.ago = null; } else { o.noPeriod = false; o.ago = +d.v; o.last = C.iso(C.addDays(new Date(), -d.v)); }
     // same layout: just move the tick and the date, so the picture above doesn't replay its entrance
     if (was === !!o.noPeriod && d.v !== 'none') { document.querySelectorAll('[data-action="onbAgo"]').forEach(b => b.classList.toggle('on', b.dataset.v === String(d.v))); const di = document.querySelector('[data-input="onb.last"]'); if (di) di.value = o.last; return; }
     ui.onbStill = true; render(); },
@@ -13649,7 +13711,15 @@ const actions = {
   toggleHormone: d => { ui.hidden[d.h] = !ui.hidden[d.h]; render(); },
   enWhy: () => { ui.enWhy = !ui.enWhy; render(); },
   mvLi: d => { ui.mvLi = ui.mvLi === d.k ? null : d.k; render(); },
-  enPart: d => { ui.enPart = ui.enPart === d.k ? null : d.k; render(); },
+  // only the body card changes (4 Dec 2026, her bug: tapping a pill reloaded the food cards and everything below)
+  enPart: d => {
+    ui.enPart = ui.enPart === d.k ? null : d.k;
+    const sec = document.querySelector('.en.en2'); if (!sec || !M.info) return render();
+    const tmp = document.createElement('div'); tmp.innerHTML = energyCard(M.info); const nsec = tmp.firstElementChild, nb = nsec.querySelectorAll('.em-l');
+    sec.querySelectorAll('.em-l').forEach((b, i) => { if (!nb[i]) return; b.classList.toggle('on', nb[i].classList.contains('on')); b.setAttribute('aria-expanded', nb[i].getAttribute('aria-expanded')); });
+    const sv = sec.querySelector('.em-svg'), nsv = nsec.querySelector('.em-svg'); if (sv && nsv) sv.innerHTML = nsv.innerHTML;
+    sec.querySelector('.em-open')?.remove(); const no = nsec.querySelector('.em-open'); if (no) sec.appendChild(no);
+  },
   tsOpen: d => { ui.tsOpen = ui.tsOpen === d.k ? null : d.k; render(); },
   grStudy: d => { ui.grStudy = ui.grStudy === +d.i ? null : +d.i; render(); },
   saveTip: d => {
@@ -14029,7 +14099,7 @@ function nextFrame(f) { let done = false; const go = () => { if (!done) { done =
 function addPeriod(k) {
   const s = C.parseISO(k), P = M.stats.avgPeriod || state.profile.periodLength || 5;
   for (let i = 0; i < P; i++) { const d = C.addDays(s, i); if (d > M.today) break; const key = C.iso(d), cur = getLog(key);
-    if (!PERIOD_FLOWS.includes(cur.flow)) { const c = { ...cur, flow: i < 2 ? 'medium' : 'light' }; delete c.ny; state.logs[key] = c; } }
+    if (!PERIOD_FLOWS.includes(cur.flow)) { const c = { ...cur, flow: i < 2 ? 'medium' : 'light' }; delete c.ny; delete c.guess; state.logs[key] = c; } }
   for (const key of Object.keys(state.logs)) { const l = state.logs[key]; if (key <= k || !l.ny) continue; const c = { ...l }; delete c.ny; if (c.flow === 'none') delete c.flow; if (Object.keys(c).length) state.logs[key] = c; else delete state.logs[key]; }
   save();
 }
@@ -14542,7 +14612,7 @@ function widgetSync() {
       const w = dayWindow(x), cp = COMPASS[w] || COMPASS.rising, tea = TEA_DAY[w] || TEA_DAY.rising;
       const sub = x.isPeriod ? `On your period · day ${x.cd}` : x.late ? lateLine(x) : x.dueToday || x.anyDay ? 'Period due any day' : x.noPred ? PHASES[x.phase].name : x.daysToPeriod === 1 ? 'Period tomorrow' : `Period in ${x.daysToPeriod} days`;
       days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(cp.mode), say: T((COMPASS_SHORT[w] || [])[0] || ''), move: T((COMPASS_SHORT[w] || [])[2] || ''), ease: T((COMPASS_SHORT[w] || [])[1] || ''), bleed: x.isPeriod ? 1 : 0, moveT: T('Move'), easeT: T('Go easy on'), focT: T('Focus'), teaS: T('Tea'), tip: T(dietProse(cp.body)), work: T(cp.work),
-        tea: `${tea[0]} ${T(tea[1])}`, teaN: T(tea[1]), cup: teaCup(tea[1])[1], teaWhy: T(tea[2]), sub: T(sub), day: T('Day'), dl: T(`Day ${x.cd}`), today: T('Today') });
+        tea: `${tea[0]} ${T(tea[1])}`, teaN: T(tea[1]), cup: teaCup(tea[1])[1], teaWhy: T(tea[2]), teaFor: T(tea[6] || ''), sub: T(sub), day: T('Day'), dl: T(`Day ${x.cd}`), today: T('Today') });
     }
     // today only (28 Nov 2026, her ask): how she feels from today's check-in, and her heads-ups, for the big widget
     const l = state.logs[todayISO()] || {}, en = l.energy ? ['Drained', 'Low energy', 'Okay energy', 'Good energy', 'Radiant'][l.energy - 1] : '';
@@ -14586,9 +14656,11 @@ async function healthImport() {
     const before = C.cycleStats(state).periods.length; let n = 0; cycleSoon.off = true; // imported days are history, never a "Cycle complete"
     for (const x of list) {
       if (!x.d || x.d > today) continue;
-      const l = getLog(x.d); if (l.flow) continue; // never overwrite what she logged herself
+      const l = getLog(x.d); if (l.flow && !l.guess) continue; // never overwrite what she logged herself (the setup guess isn't hers)
       setLog(x.d, { flow: ['light', 'medium', 'heavy'].includes(x.flow) ? x.flow : 'medium' }); n++;
     }
+    // real recent periods from Health replace the setup guess, so the made-up days stop anchoring her predictions
+    if (list.some(x => x.d && x.d <= today && C.diffDays(new Date(), C.parseISO(x.d)) <= 60)) for (const k of Object.keys(state.logs)) if (state.logs[k].guess) setLog(k, { flow: null });
     cycleSoon.off = false; state.profile.health = { at: Date.now(), n }; save();
     const added = C.cycleStats(state).periods.length - before;
     toast(!list.length ? 'No period days found in Apple Health' : n ? (added > 0 ? `${plural(added, 'period')} added from Apple Health` : `${plural(n, 'period day')} added from Apple Health`) : 'You’re up to date with Apple Health');
@@ -14763,6 +14835,7 @@ function cycleYay() {
     if (purpose() !== 'know' || lossCare() || lossRecent(p) || p.noPeriod || st?.pill || st?.noOv) return;
     const ps = C.periodsFromLogs(state.logs); if (ps.length < 2) return;
     const last = ps[ps.length - 1], prev = ps[ps.length - 2], k = C.iso(last.start), L = C.diffDays(last.start, prev.start), ago = C.diffDays(new Date(), last.start);
+    if (state.logs[C.iso(prev.start)]?.guess || state.logs[k]?.guess) return; // no cycle is complete when one end is the setup guess
     const seen = /^\d{4}-\d\d-\d\d$/.test(state.cycYay || '') ? Math.abs(C.diffDays(last.start, C.parseISO(state.cycYay))) : 99;
     if (k0 < k || seen < 21 || !(ago >= 0 && ago <= 2) || !(L >= 21 && L <= 35)) return;
     state.cycYay = k; save(); cycleShow(L, Math.max(2, Math.min(prev.length || 5, 8)));
