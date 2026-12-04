@@ -2168,7 +2168,26 @@ function ocRefresh() {
   const old = document.querySelector('#view .onb .oc'); if (!old) return false;
   const t = document.createElement('template'); t.innerHTML = onbCal(ui.onb); I18N.tr(t.content);
   const nc = t.content.querySelector('.oc'), na = t.content.querySelector('.oc-alt'), oa = document.querySelector('#view .onb .oc-alt');
-  if (!nc) return false; old.replaceWith(nc); if (oa && na) oa.replaceWith(na); return true;
+  if (!nc) return false;
+  // same month: only the changed days flip their state, so nothing on the page blinks or replays (4 Dec 2026, her ask)
+  const ob = [...old.querySelectorAll('.oc-g > *')], nb = [...nc.querySelectorAll('.oc-g > *')];
+  if (old.querySelector('.oc-h b')?.textContent === nc.querySelector('.oc-h b')?.textContent && ob.length === nb.length) {
+    old.className = nc.className;
+    ob.forEach((b, i) => { const n = nb[i]; if (b.className === n.className && b.innerHTML === n.innerHTML) return;
+      b.className = n.className; if (n.hasAttribute('aria-pressed')) b.setAttribute('aria-pressed', n.getAttribute('aria-pressed')); b.innerHTML = n.innerHTML; });
+    const ok = old.querySelector('.oc-k'), nk = nc.querySelector('.oc-k'); if (ok && !nk) ok.remove(); else if (!ok && nk) old.append(nk);
+    if (oa && na) [...oa.children].forEach((c, i) => { if (na.children[i]) c.className = na.children[i].className; });
+    return true;
+  }
+  old.replaceWith(nc); if (oa && na) oa.replaceWith(na); return true;
+}
+// the cycle ring follows the stepper in place: the arcs glide to the new length (4 Dec 2026)
+function ringSync(L, P) {
+  const ring = document.querySelector('#view .onb .onb-ring'); if (!ring) return;
+  const t = document.createElement('template'); t.innerHTML = onbCycleRing(L, P);
+  const na = t.content.querySelectorAll('.ocr-a'), oa = ring.querySelectorAll('.ocr-a');
+  oa.forEach((c, i) => { if (!na[i]) return; c.setAttribute('stroke-dasharray', na[i].getAttribute('stroke-dasharray')); c.setAttribute('stroke-dashoffset', na[i].getAttribute('stroke-dashoffset')); });
+  ring.setAttribute('aria-label', t.content.firstElementChild.getAttribute('aria-label'));
 }
 function onbAsk(o) {
   // blocked: she said no on an earlier install, so iOS won't ask again; the button opens Underskin in the Settings app instead
@@ -2313,7 +2332,7 @@ function viewOnboarding() {
           <p class="muted sm np-q">Do you know why? Pick any</p>${npWhyChips(o.npWhy || [], 'onb')}`
           : `${o.lastUnknown ? '<p class="muted sm">No problem. We start with a gentle guess and learn your real days as soon as you log your next period.</p>' : ''}
         <div class="stepper-row"><span>How many days does it usually last?</span>${stepper('periodLength', o.periodLength, 'onb')}</div>`}`,
-    5: `<h2 class="onb-title">How long is your <span>cycle, usually?</span></h2>
+    5: `${onbCycleRing(o.unsure ? 28 : o.cycleLength || 28, o.periodLength || 5)}<h2 class="onb-title">How long is your <span>cycle, usually?</span></h2>
         <p class="muted">First day of one period to the first day of the next.</p>
         <div class="big-stepper ${o.unsure ? 'dim' : ''}">${stepper('cycleLength', o.cycleLength, 'onb', true)}<span>days</span></div>
         <button class="chip unsure ${o.unsure ? 'on' : ''}" data-action="onbUnsure">${o.unsure ? icon('check', 14, 2.4) : ''} I’m not sure</button>
@@ -13248,7 +13267,7 @@ const actions = {
     if (d.scope === 'onb') { // in place (4 Dec 2026: tapping it sent her back to the top)
       const sp = el?.closest('.stepper'), num = sp?.querySelector('.num'), big = el?.closest('.big-stepper');
       if (num && !(d.field === 'cycleLength' && document.querySelector('.chip.unsure.on'))) {
-        num.textContent = tgt[d.field]; num.classList.remove('roll-up', 'roll-dn'); void num.offsetWidth; if (ui.stepRoll) num.classList.add(ui.stepRoll.d > 0 ? 'roll-up' : 'roll-dn'); big?.classList.remove('dim'); return; }
+        num.textContent = tgt[d.field]; num.classList.remove('roll-up', 'roll-dn'); void num.offsetWidth; if (ui.stepRoll) num.classList.add(ui.stepRoll.d > 0 ? 'roll-up' : 'roll-dn'); big?.classList.remove('dim'); if (d.field === 'cycleLength') ringSync(tgt.cycleLength, tgt.periodLength || 5); return; }
       ui.onbStill = true;
     }
     render();
@@ -13707,7 +13726,10 @@ const actions = {
   noteSave: (d, el) => { const w = el.closest('.nt-wrap'); w?.querySelector('textarea')?.blur(); if (!w) return; w.classList.remove('dirty'); w.classList.add('saved'); buzz('tick');
     clearTimeout(w._t); w._t = setTimeout(() => w.classList.remove('saved'), 1800); },
   sexWith: d => { const v = SEX_WITH.some(x => x[0] === d.v) ? d.v : undefined;
-    if (d.s === 'onb') { ui.onb.sexWith = ui.onb.sexWith === v ? undefined : v; ui.onbStill = true; render(); }
+    if (d.s === 'onb') { ui.onb.sexWith = ui.onb.sexWith === v ? undefined : v; // in place: only the buttons change (4 Dec 2026: the page used to redraw)
+      const row = document.querySelector('#view .onb .sxw-c');
+      if (row) { row.querySelectorAll('button').forEach(b => { const on = b.dataset.v === ui.onb.sexWith; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); return; }
+      ui.onbStill = true; render(); }
     else { state.profile.sexWith = state.profile.sexWith === v ? undefined : v; save(); buzz('tick'); softProfile(); } },
   sexProt: d => {
     const k = logKey(), l = getLog(k), on = (l.intim || []).includes(d.v);

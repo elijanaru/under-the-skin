@@ -20026,3 +20026,10 @@ html.lowpower .onb .onb-age.on::after { animation: none; }
 .onb.no-fig::before { filter: saturate(1.25) contrast(1.12) brightness(.94) !important; background: linear-gradient(180deg, rgba(14,24,48,.4) 0%, rgba(14,24,48,.16) 24%, rgba(20,34,64,.14) 55%, rgba(8,16,30,.42) 100%), url(images/pond-dusk.webp) 58% 50% / cover !important; }
 /* 4 Dec 2026 (late), her ask: the setup puzzle is gone; the title takes its place with room under the bar and its counter */
 .onb.no-fig .onb-body > :first-child { margin-top: 26px; }
+
+/* setup on the pond (4 Dec 2026, her ask): white clock and icons, never dark green */
+#app:has(> .view.onb-view) > .statusbar { color: #fff !important; text-shadow: 0 1px 6px rgba(10,20,40,.35); }
+#app:has(> .view.onb-view) > .statusbar svg { color: #fff !important; fill: currentColor; filter: drop-shadow(0 1px 3px rgba(10,20,40,.35)); }
+/* Women / Men / Both on setup: the picked one wears the intro's candy glass, not a dark green fill */
+.onb .sxw-c button { transition: background .3s, color .3s, border-color .3s, box-shadow .3s, transform .25s; }
+.onb .sxw-c button.on { background: linear-gradient(135deg, #e27fac, #a78ae0 52%, #6fb39e); border-color: rgba(255,255,255,.9); color: #fff; text-shadow: 0 1px 3px rgba(60,30,60,.35); box-shadow: 0 0 0 2px rgba(255,255,255,.55), 0 6px 18px rgba(198,140,220,.45); }
