@@ -7602,7 +7602,7 @@ const moodCap = m => !m ? '' : `<div class="cap cap-mood"><span class="cap-pill"
 function periodPill(info) {
   const flow = getLog(todayISO()).flow;
   // on her period: a logged flow day, or a predicted day inside a period whose start she logged
-  if (info.periodActual || PERIOD_FLOWS.includes(flow) || (info.periodPredicted && !info.predicted)) return `<button class="fh-period pxb" data-action="nav" data-to="log" aria-label="Log today's flow, period day ${info.cd}">${PX_DROP}${pxLbl(PERIOD_FLOWS.includes(flow) ? `Flow logged · day ${info.cd}` : `How’s your flow today?`)}</button>`;
+  if (info.periodActual || PERIOD_FLOWS.includes(flow) || (info.periodPredicted && !info.predicted)) return `<button class="fh-period pxb" data-action="nav" data-to="log" aria-label="Log today's flow, period day ${info.cd}">${PX_DROP}${pxLbl(PERIOD_FLOWS.includes(flow) ? `Day ${info.cd} · logged` : `Log my flow`)}</button>`;
   // always there when she is not bleeding, so an early period can be logged any day
   return `<button class="fh-period pxb" data-action="periodStart" aria-label="Period started? Log today as day 1">${PX_DROP}${pxLbl('Period started?')}</button>`;
 }
