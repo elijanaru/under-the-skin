@@ -15363,6 +15363,12 @@ function welcomeFx() {
   if (sl && !sl.dataset.on) { sl.dataset.on = '1'; I18N.tr(sl); let n = 0; sl.querySelectorAll(':scope > span').forEach(sp => { const t = sp.textContent; sp.setAttribute('aria-label', t);
     sp.innerHTML = [...t].map(ch => ch === ' ' ? ' ' : `<i aria-hidden="true" style="--k:${n++}">${esc(ch)}</i>`).join(''); }); }
   const vid = document.querySelector('.wl6 video'); if (vid) vid.play?.().catch(() => {}); // iOS sometimes waits for a nudge
+  // 4 Dec 2026, her ask: the lily never stops. iOS pauses it now and then (Low Power Mode, coming back to the app, a stall),
+  // so it is nudged again on every pause, on return and on her first touch; the loop itself has no dark frames at the end.
+  if (vid && !vid.dataset.keep) { vid.dataset.keep = '1';
+    const nudge = () => { if (vid.isConnected && vid.paused && document.visibilityState === 'visible') vid.play?.().catch(() => {}); };
+    vid.addEventListener('pause', () => setTimeout(nudge, 120)); vid.addEventListener('stalled', nudge); vid.addEventListener('ended', () => { vid.currentTime = 0; nudge(); });
+    document.addEventListener('visibilitychange', nudge); document.addEventListener('pointerdown', nudge, { once: true, capture: true }); }
   const fl = document.querySelector('.wl6 .w6-fl'); if (fl && vid && !fl.dataset.on) { fl.dataset.on = '1'; w6Flower(fl, vid); }
   const ring = document.querySelector('.wl5 .w5-ring'); if (!ring || ring.dataset.on) return; ring.dataset.on = '1';
   const cards = [...ring.querySelectorAll('.w5f')], N = cards.length, still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
