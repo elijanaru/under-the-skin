@@ -1069,7 +1069,7 @@ function viewPill() {
   return `${topbar('Your pill', { back: true })}
   <div class="pad af pl">
     <h1 class="page-h">How your <span>pill works</span></h1>
-    <p class="hs-sub">What it does, what’s normal, and the signs to act on.</p>
+    <p class="hs-sub">What it does and what’s normal.</p>
     <section class="card card-light af-now pl-now"><div class="eyebrow dark">${day ? `Pill day ${day} of 28` : p.pillKind === 'cont' ? 'No break' : 'Your pack'}</div>
       <h3>${day ? (info.isPeriod ? 'Your break bleed' : `Next bleed around ${fmt(info.nextStart, { month: 'short', day: 'numeric' })}`) : p.pillKind === 'cont' ? 'No regular bleed to expect' : 'Add your pack'}</h3>
       <p>${day ? (info.isPeriod ? 'Bleeding in your break is normal. Start your next pack on time, even if it hasn’t stopped.' : `In ${plural(info.daysToPeriod, 'day')}, in your pill break.`) : p.pillKind === 'cont' ? 'Spotting can happen, especially in the first months. Log it and it shows on your calendar.' : 'Tell us which pill and the day you started this pack.'}</p>
@@ -1083,9 +1083,6 @@ function viewPill() {
       ${open === x.k ? `<div class="af-more">${x.more.map(m => dietProse(m)).filter(Boolean).map(m => `<p>${m}</p>`).join('')}
         ${x.study ? `<div class="af-study"><span class="dotnum">${x.study[1]}</span><div><b>${x.study[0]}</b><small>${x.study[2]}</small><p>${x.study[3]}</p></div></div>` : ''}</div>` : `<button class="af-read" data-action="plOpen" data-v="${x.k}">Read more</button>`}
     </section>`).join('')}
-    <section class="card ls-warn"><div class="eyebrow">Get help straight away if</div>
-      ${PILL_WARN.map(([a, b]) => `<div class="tr-r"><span>${b}</span><b>${a}</b></div>`).join('')}
-      <p>Clots are rare: about 2 in 10,000 women a year without the pill, about 5 to 12 in 10,000 on the combined pill, depending on the type. Smoking over 35, migraine with aura or a past clot mean the combined pill isn’t for you.</p></section>
     <section class="card af-help"><b>${icon('heart', 15)} Every pill is a little different</b>
       <p>The leaflet in your pack has the exact rules for yours. Your pharmacist can answer most questions in a minute.</p></section>
   </div>`;
@@ -1603,7 +1600,7 @@ function onbHormones() {
       <p class="o9-sub">${o.noPeriod ? 'How a natural cycle moves. Your plan follows it as soon as your period is back.' : `Your ${L}-day cycle. You’re on day ${cd}, in your ${PHASES[ph].name.toLowerCase()} phase.`}</p>
       ${cycleChart({ L, P, cd, phase: ph }, { id: 'onb9', compact: true })}
       <div class="o9-sl"><input type="range" class="o9-day" min="1" max="${L}" value="${cd}" data-l="${L}" data-p="${P}" data-you="${cd}" style="--p:${((cd - 1) / (L - 1) * 100).toFixed(1)}%" aria-label="Slide through your cycle, day by day">
-        <div class="o9-sl-ends"><span>Day 1</span><span>Slide through your cycle</span><span>Day ${L}</span></div></div>
+        <div class="o9-sl-ends"><span>Day 1</span><span>Drag YOU through your cycle</span><span>Day ${L}</span></div></div>
       <div class="o9-live" aria-live="polite">${o9Live(cd, L, P, cd)}</div>
     </section>`;
 }
@@ -1622,8 +1619,9 @@ function onbPlanHTML(keys, name) {
     <section class="o9-hero">
       <h2>${name ? `${esc(name)}, your plan` : 'Your plan'}<br>is <em>ready</em></h2>
       <p>Built around your goals and your own cycle.</p>
-      <figure class="o9-lily"><img src="images/read-lilies.webp" alt="A lily opening from bud to full bloom" loading="lazy">
-        <ol>${[['Day 1', 'Start'], ['Day 30', 'Reset'], ['Day 60', 'Rebuild'], ['Day 90', 'Glow']].map(([d, t]) => `<li><b>${d}</b><small>${t}</small></li>`).join('')}</ol></figure>
+      <figure class="o9-lily o9-grow"><div class="o9-gv"><video src="images/lotus-grow.mp4" poster="images/lotus-grow.jpg" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
+          <span class="o9-gcap">${esc(T('You, 90 days from now'))}</span></div>
+        <ol aria-label="Your 90 days">${[['Day 1', 'Start'], ['Day 30', 'Reset'], ['Day 60', 'Rebuild'], ['Day 90', 'Glow']].map(([d, t], i) => `<li style="--i:${i}"><b>${d}</b><small>${t}</small></li>`).join('')}</ol></figure>
       <ul class="o9-goals">${[...new Set([...keys.map(k => ROADMAP[k].o), ...O9_ALWAYS])].map(t => `<li><span>${icon('check', 13, 2.6)}</span>${t}</li>`).join('')}</ul>
     </section>
 
@@ -1797,7 +1795,8 @@ const PIX5 = { A: '01110100011000111111100011000110001', B: '1111010001100011111
   M: '10001110111010110101100011000110001', N: '10001100011100110101100111000110001', O: '01110100011000110001100011000101110', P: '11110100011000111110100001000010000',
   Q: '01110100011000110001101011001001101', R: '11110100011000111110101001001010001', S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100',
   U: '10001100011000110001100011000101110', V: '10001100011000110001100010101000100', W: '10001100011000110101101011010101010', X: '10001100010101000100010101000110001',
-  Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111' };
+  Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111',
+  '?': '01110100010000100010001000000000100', '¿': '00100000000010001000100001000101110' };
 function pixWord(svg) {
   const go = () => { if (!svg.isConnected || svg.childElementCount) return;
     const w = (svg.dataset.word || '').trim(), up = w.toUpperCase(), sq = [];
@@ -2107,7 +2106,7 @@ function onbCal(o) {
   for (let i = 0; i < lead; i++) cells.push('<i class="oc-e"></i>');
   for (let d = 1; d <= dim; d++) {
     const day = new Date(m0.getFullYear(), m0.getMonth(), d), iso = C.iso(day), fut = day > t0, k = sel ? C.diffDays(day, sel) : -1;
-    const cls = [fut ? 'fut' : '', sel && k === 0 ? 'on' : '', sel && k > 0 && k < P ? 'bl' : '', iso === C.iso(t0) ? 'today' : ''].join(' ');
+    const cls = [fut ? 'fut' : '', sel && k === 0 ? 'on' : '', iso === C.iso(t0) ? 'today' : ''].join(' '); // only the day it started (4 Dec 2026: we don't know how long yet)
     cells.push(fut ? `<span class="oc-d ${cls}"><b class="dotnum">${d}</b></span>` : `<button class="oc-d ${cls}" data-action="onbCalDay" data-v="${iso}" aria-pressed="${sel && k === 0 ? 'true' : 'false'}" aria-label="${fmt(day, { month: 'long', day: 'numeric' })}"><b class="dotnum">${d}</b>${sel && k === 0 ? '<i class="oc-petal" aria-hidden="true">🌸</i>' : ''}</button>`);
   }
   return `<div class="oc ${o.noPeriod || o.lastUnknown ? 'dim' : ''}">
@@ -2116,12 +2115,19 @@ function onbCal(o) {
         <button class="oc-nav nx" data-action="onbCalNav" data-v="1" ${off >= 0 ? 'disabled' : ''} aria-label="Later month">${icon('back', 16)}</button></div>
       <div class="oc-w" translate="no">${wk.map(w => `<span>${esc(w)}</span>`).join('')}</div>
       <div class="oc-g">${cells.join('')}</div>
-      ${sel ? `<p class="oc-k"><i></i><span>Your period, about <b class="dotnum">${P}</b> days</span></p>` : '<p class="oc-k soft">Tap the day it started</p>'}
+      ${sel ? '' : '<p class="oc-k soft">Tap the day it started</p>'}
     </div>
     <div class="oc-alt">
       <button class="chip ${o.lastUnknown ? 'on' : ''}" data-action="onbAgo" data-v="unknown">I don’t know</button>
       <button class="chip ago-none ${o.noPeriod ? 'on' : ''}" data-action="onbAgo" data-v="none">I don’t have a period right now</button>
     </div>`;
+}
+// the period calendar redraws in place: no page rebuild, no lag, she keeps her place (4 Dec 2026)
+function ocRefresh() {
+  const old = document.querySelector('#view .onb .oc'); if (!old) return false;
+  const t = document.createElement('template'); t.innerHTML = onbCal(ui.onb); I18N.tr(t.content);
+  const nc = t.content.querySelector('.oc'), na = t.content.querySelector('.oc-alt'), oa = document.querySelector('#view .onb .oc-alt');
+  if (!nc) return false; old.replaceWith(nc); if (oa && na) oa.replaceWith(na); return true;
 }
 function onbAsk(o) {
   // blocked: she said no on an earlier install, so iOS won't ask again; the button opens Underskin in the Settings app instead
@@ -2232,11 +2238,12 @@ function pzState(o = ui.onb, s = ui.onbStep) {
     { k: 'name', hint: 'You', on: !!name || s > 1, key: name, quiet: true, bg: ['#fde6ee', '#f4c6d8'], name },
     // 4 Dec 2026: where she lives moved to the end of setup, so the second piece is her picture (step 3) instead of her sky
     { k: 'face', hint: 'Your face', on: !!o.photo || s > 3, key: o.photo ? o.photo.length + o.photo.slice(-24) : '-', img: o.photo || petSrc('hehe'), bg: ['#fde6ee', '#f6d3df'], a: 'Looking', b: 'lovely' },
-    { k: 'plate', hint: 'Your plate', on: !!o.diet || s > 2, key: diet.k, img: diet.k === 'all' ? 'images/diet-all.webp' : DIET_PIC[diet.k](), bg: ['#f6ecd9', '#e9dcc0'], a: 'Your plate', b: diet.t },
+    // her food as one emoji on a little white plate, no words (4 Dec 2026, her ask: meat for everything, a plant for vegetarian)
+    { k: 'plate', hint: 'Your plate', on: !!o.diet || s > 2, key: diet.k, emo: PZ_PLATE[diet.k] || '🥩', bg: ['#f6ecd9', '#e9dcc0'] },
     { k: 'lotus', hint: 'Your lotus', on: o.ago != null || !!o.noPeriod || !!o.lastSet || s > 4, key: o.noPeriod ? 'none' : `${cd}|${ph}`, calm: !!o.noPeriod, bg: ['#fff0f4', '#f7c8d8'],
       lotus: `images/lotus-${o.noPeriod ? 'menstrual' : ph}.webp`, num: o.noPeriod ? '' : String(cd), b: o.noPeriod ? 'Your lotus is resting' : PHASES[ph].name },
     { k: 'ring', hint: 'Your rhythm', on: !!o.unsure || !!o.cycleSet || s > 5, key: `${L}|${o.unsure ? 1 : 0}`, bg: ['#f0eafb', '#d9cdf0'], ring: P / L, num: String(L), b: o.unsure ? 'still learning' : 'your rhythm' },
-    { k: 'plan', hint: 'Your plan', on: !!o.purpose || nf > 0 || s > 7, key: `${pur.k}|${nf}`, img: pur.img || hormonePhoto(pur.photo, 600), bg: ['#e4ecd6', '#cddbb8'], a: 'Your plan', b: nf ? `${nf} ${nf === 1 ? 'goal' : 'goals'}` : PZ_PUR[pur.k] || pur.t },
+    { k: 'plan', hint: 'Your plan', on: !!o.purpose || nf > 0 || s > 7, key: pur.k, quiet: true, img: pur.img || hormonePhoto(pur.photo, 600), bg: ['#e4ecd6', '#cddbb8'], a: 'Your plan', b: nf ? `${nf} ${nf === 1 ? 'goal' : 'goals'}` : PZ_PUR[pur.k] || pur.t },
   ];
   // while she is typing her name the keyboard covers the puzzle, so her name piece waits and lands when the keyboard closes
   const typing = document.activeElement?.dataset?.input === 'onb.name';
@@ -2256,9 +2263,15 @@ function onbPuzzle(commit = true) {
     if (commit && !hold) { if (state === 'new') fx = 'new'; else if (state === 'upd' && !fx) fx = 'upd'; seen[q.k] = q.key; }
     const full = `x="${x - 14}" y="${y - 14}" width="${W + 28}" height="${H + 28}"`;
     let art = `<rect ${full} fill="url(#pzg${i})"/>`, words = '';
-    if (q.img && q.img.startsWith('images/pets/')) { // a little friend sits in the middle of her piece, whole, never cropped
-      art += `<image href="${esc(q.img)}" x="${mx - 25}" y="${y + 4}" width="50" height="50" preserveAspectRatio="xMidYMid meet"/>`;
-      words = pzT(mx, y + 66, 'that’s you', 'pz-b', { a: 'middle', max: 80, size: 12.5 });
+    if (q.img && q.img.startsWith('images/pets/')) { // her little friend: the piece takes the colour of its picture, so the face sits in it seamlessly, whole, no words (4 Dec 2026, her ask)
+      const pb = PET_BG[q.img.replace(/^.*\/|\..*$/g, '')] || '#f6d3df';
+      art = `<rect ${full} fill="${pb}"/><image href="${esc(q.img)}" x="${mx - 41}" y="${y - 2}" width="82" height="82" preserveAspectRatio="xMidYMid meet"/>`;
+    } else if (q.img && q.k === 'face') { // her photo is the whole piece, seamless: no shade, no words (4 Dec 2026, her ask)
+      art += `<image href="${esc(q.img)}" ${full} preserveAspectRatio="xMidYMid slice"/>`;
+    } else if (q.emo) { // her food on a little white plate
+      art += `<ellipse cx="${mx}" cy="${y + 40}" rx="37" ry="31" fill="#fff" stroke="#efe6ea" stroke-width="1"/><ellipse cx="${mx}" cy="${y + 40}" rx="27" ry="22" fill="none" stroke="#f1e8ec" stroke-width="2"/><text x="${mx}" y="${y + 53}" text-anchor="middle" class="pz-emo">${q.emo}</text>`;
+    } else if (q.img && q.k === 'plan') { // her plan's picture fills the piece, no words
+      art += `<image href="${esc(q.img)}" ${full} preserveAspectRatio="xMidYMid slice"/>`;
     } else if (q.img) { // her photo, her plate or her plan fills the whole piece; the words sit on a soft shade at the bottom
       art += `<image href="${esc(q.img)}" ${full} preserveAspectRatio="xMidYMid slice"/><rect ${full} fill="url(#pzsh)"/>`;
       words = q.k === 'name' ? pzT(x + 10, y + H - 21, 'Hi,', 'pz-a lt', { size: 10.5 }) + pzT(x + 10, y + H - 7, q.name || 'you', 'pz-b lt', { raw: !!q.name })
@@ -2273,21 +2286,18 @@ function onbPuzzle(commit = true) {
     } else if (q.lotus) { // her lotus as it looks on the day she is on
       const lx = q.num ? x + 1 : x + 20, ls = q.num ? 58 : 60;
       art += `<circle cx="${lx + ls / 2}" cy="${y + 4 + ls / 2}" r="${ls / 2 + 2}" fill="#fff" opacity=".55"/><image href="${q.lotus}" x="${lx}" y="${y + 4}" width="${ls}" height="${ls}"/>` + (q.num ? sp(x + 88, y + 16, 9, .9) : '');
-      words = q.num ? pzT(x + 60, y + 25, 'Day', 'pz-a', { max: 26, size: 11 }) + pzT(x + 59, y + 47, q.num, 'pz-n', { max: 27, size: 22, min: 10, raw: true }) + pzT(mx, y + H - 6, q.b, 'pz-b gr', { a: 'middle', max: 84, size: 12 })
-        : pzT(mx, y + H - 6, q.b, 'pz-b gr', { a: 'middle', max: 86, size: 11.5 });
+      words = q.num ? pzT(x + 60, y + 25, 'Day', 'pz-a', { max: 26, size: 11 }) + pzT(x + 59, y + 47, q.num, 'pz-n', { max: 27, size: 22, min: 10, raw: true }) : '';
     } else if (q.ring != null) { // her cycle as a ring, the period days in rose
       const R = 21, cx = x + 30, cy = y + 33, C2 = 2 * Math.PI * R;
       art += `<circle cx="${cx}" cy="${cy}" r="${R + 5}" fill="#fff" opacity=".5"/><circle cx="${cx}" cy="${cy}" r="${R}" class="pz-r0"/><circle cx="${cx}" cy="${cy}" r="${R}" class="pz-r1" stroke-dasharray="${(C2 * q.ring).toFixed(1)} ${C2.toFixed(1)}" transform="rotate(-90 ${cx} ${cy})"/>` + sp(x + 82, y + 20, 11) + sp(x + 70, y + 50, 7, .8);
-      words = pzT(cx, cy + 6, q.num, 'pz-n', { a: 'middle', max: 30, size: 17, raw: true }) + pzT(x + 60, y + 38, 'days', 'pz-b', { max: 34, size: 13 }) + pzT(mx, y + H - 6, q.b, 'pz-b gr', { a: 'middle', max: 84, size: 12 });
+      words = pzT(cx, cy + 6, q.num, 'pz-n', { a: 'middle', max: 30, size: 17, raw: true }) + pzT(x + 60, y + 38, 'days', 'pz-b', { max: 34, size: 13 });
     }
     return `<g class="pz-p on ${state ? 'pz-' + state : ''}" data-k="${q.k}"><defs><clipPath id="pzc${i}"><path d="${d}"/></clipPath><linearGradient id="pzg${i}" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="${q.bg[0]}"/><stop offset="1" stop-color="${q.bg[1]}"/></linearGradient></defs>
       <g clip-path="url(#pzc${i})">${art}${words}</g><path d="${d}" class="pz-e"/>${state === 'new' ? `<text x="${x + 6}" y="${y + 4}" class="pz-sp a">✦</text><text x="${x + W - 4}" y="${y + 16}" class="pz-sp b">✦</text><text x="${mx}" y="${y + H + 8}" class="pz-sp c">✦</text>` : ''}</g>`;
   }).join('');
   if (commit) ui.pzFx = fx;
   // under the big puzzle: the day she is on as soon as she has said when her period came, else how far her app is
-  const lotusOn = st.pieces[3].on && st.cd > 0;
-  const cap = mini ? '' : s === 4 && lotusOn ? `<p class="pz-day"><span>${esc(T(`You’re on day ${st.cd}`)).replace(String(st.cd), `<b class="dotnum">${st.cd}</b>`)}</span> <i>${esc(T(PHASES[st.ph].name))}</i></p>`
-    : `<p class="pz-cap">${esc(T(st.n >= 6 ? 'All 6 pieces are in. Your app is ready.' : st.n ? `${st.n} of 6 pieces. Your app is coming together.` : 'Every answer adds a piece of your app.'))}</p>`;
+  const cap = ''; // 4 Dec 2026, her ask: no caption or phase pill under the puzzle, the pieces say it
   return `<div class="pz notranslate ${mini ? 'mini' : ''} ${st.n >= 6 ? 'done' : ''}" translate="no" data-key="${esc(st.key)}|${s}|${mini ? 1 : 0}" role="img" aria-label="${esc(T('Your app, piece by piece'))}">
     <svg viewBox="0 0 ${PZ_X * 2 + W * 3} ${PZ_Y * 2 + H * 2}" aria-hidden="true"><defs><linearGradient id="pzsh" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="rgba(20,14,18,0)"/><stop offset="1" stop-color="rgba(20,14,18,.66)"/></linearGradient></defs>${cells}</svg>${cap}</div>`;
 }
@@ -2312,11 +2322,18 @@ function viewOnboarding() {
     // moment of the app with its own little animation. Under the flower: underskin, the slogan in a cute wavy font, a candy button.
     // 4 Dec 2026 (her ask, her own CapCut video): the first page is her lily opening and closing on black, looping, with
     // underskin, the wavy slogan and the candy button below it. The orbit welcome below stays for a quick switch back.
-    if (WELCOME_VIDEO) return `<div class="onb wl6"><video class="w6-vid" src="images/welcome-bloom.mp4" poster="images/welcome-bloom.jpg" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video><i class="w6-glow" aria-hidden="true"></i>
+    // 4 Dec 2026 (her ask): when the petals sink low they pass IN FRONT of the lotus and slogan. The pond is a still picture,
+    // her lily (original video on black) is keyed out live on a WebGL layer above the text (welcomeFx → w6Flower).
+    // Phones without WebGL keep the baked pond video, where the flower sits behind the text.
+    if (WELCOME_VIDEO) return `<div class="onb wl6">${w6gl()
+      ? `<video class="w6-src" src="images/welcome-bloom.mp4" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video><img class="w6-vid w6-bg" src="images/welcome-pond-bg.jpg" alt="" aria-hidden="true">`
+      : `<video class="w6-vid" src="images/welcome-pond.mp4" poster="images/welcome-pond.jpg" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>`}<i class="w6-glow" aria-hidden="true"></i>
       <div class="w5-ui w6-ui">
+        <p class="w6-mark" aria-label="Underskin"><img src="images/lotus-logo.webp" alt=""></p>
         <h1 class="wl-slogan w6-slogan" aria-label="${esc(T('your cycle'))} ${esc(T('finally on your side'))}"><img class="w6-art" src="images/welcome-slogan.webp" alt=""><span class="w6-txt" aria-hidden="true"><span>your cycle</span> <span>finally on your side</span></span></h1>
         <button class="w6-enter" data-action="onbEnter" aria-label="${esc(T('Enter'))}"><svg class="pix-word" data-word="${esc(T('Enter'))}" aria-hidden="true"></svg></button>
-      </div>
+        ${gateNext() ? '<button class="w6-have" data-action="nav" data-to="account">I already have an account</button>' : ''}
+      </div>${w6gl() ? '<canvas class="w6-fl" aria-hidden="true"></canvas>' : ''}
     </div>`;
     const f = (k, inner) => `<div class="w5f f-${k}" aria-hidden="true"><div class="w5c">${inner}</div></div>`;
     return `<div class="onb wl4 wl5"><i class="w4-sky" aria-hidden="true"></i><i class="w4-leaves" aria-hidden="true"></i><svg class="w4-arch" viewBox="0 0 336 800" preserveAspectRatio="none" aria-hidden="true"><path d="M6 800V120 Q6 92 30 84 Q40 40 84 44 Q100 6 140 14 Q168 -6 196 14 Q236 6 252 44 Q296 40 306 84 Q330 92 330 120V800"/><path class="in" d="M18 800V124 Q18 102 38 96 Q48 56 88 58 Q104 22 142 28 Q168 10 194 28 Q232 22 248 58 Q288 56 298 96 Q318 102 318 124V800"/></svg>
@@ -2340,10 +2357,10 @@ function viewOnboarding() {
   if (s === 12) return viewGate(); // the sign-up screen is the last page (only when accounts are switched on and she isn't signed in yet)
   const bd = o.birthday ? (() => { const [y, m, d] = o.birthday.split('-').map(Number); const sign = Z.sunSign(m, d), moon = Z.moonPhase(new Date(y, m - 1, d, 12)), cz = Z.chineseZodiac(y, m, d); return { sign, moon, cz }; })() : null;
   const body = {
-    1: `<h2 class="onb-title">What should we <span>call you?</span></h2>
-        <input class="field big-in" data-input="onb.name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name (optional)" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
+    1: `<h2 class="onb-title tw-title">What should we <span>call you?</span></h2>
+        <input class="field big-in" data-input="onb.name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
         <p class="onb-greet ${o.name.trim() ? 'on' : ''}">Nice to meet you, <b>${esc(o.name.trim())}</b> ✦</p>
-        ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}"><i aria-hidden="true">${o.age16 ? icon('check', 14, 2.8) : ''}</i>I’m 16 or older</button>
+        ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}"><i aria-hidden="true">${o.age16 ? '<span class="emo">✅</span>' : ''}</i>I’m 16 or older</button>
         <button class="link onb-young" data-action="onbYoung">I’m younger than 16</button>`) : ''}`,
     2: `<h2 class="onb-title">How do <span>you eat?</span></h2>
         <p class="muted">Your recipes, food guide and supplements follow this. Change it anytime in Profile.</p>
@@ -2385,8 +2402,9 @@ function viewOnboarding() {
         ${focusTiles(o.focus || [], 'onbFocus')}`,
     9: onbPlanHTML(planKeys(o), o.name.trim()),
     10: onbPromise(),
-    11: ui.onbWhere ? `<h2 class="onb-title">Where do <span>you live?</span></h2>
-        <p class="gx-sub">So your food, daylight and sun fit your place.</p>
+    11: ui.onbWhere ? `<div class="gxw-cat" aria-hidden="true"><span class="gxw-bub">${esc(T('that’s it, promise'))}</span><img src="images/taeri/taeri-open.webp" alt="" width="104" height="121" draggable="false"></div>
+        <h2 class="onb-title">Where do <span>you live?</span></h2>
+        <p class="gx-sub">We only ask so we can suggest seasonal food, remind you of sunrise and sunset, and tell you when the sun is strong enough for vitamin D. That’s it.</p>
         <div class="gxw-why gxw-stk">${[['<img src="images/stk/strawberries.webp" alt="">', 'Season foods'], [`<svg viewBox="0 0 64 64"><g stroke="#f2b544" stroke-width="3" stroke-linecap="round"><line x1="32" y1="8" x2="32" y2="14"/><line x1="14" y1="16" x2="18" y2="20"/><line x1="50" y1="16" x2="46" y2="20"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="58" y1="32" x2="52" y2="32"/></g><circle cx="32" cy="38" r="16" fill="#ffd866" stroke="#e7a33a" stroke-width="2"/><path d="M26 35 q2.5 2.5 5 0 M33 35 q2.5 2.5 5 0" stroke="#6a5560" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="23.5" cy="40" rx="3" ry="2" fill="#f3a9c2"/><ellipse cx="40.5" cy="40" rx="3" ry="2" fill="#f3a9c2"/><path d="M2 46 q15-7 30-2 q15 5 30-2 v20 h-60z" fill="#b9cf95" stroke="#8c9768" stroke-width="1.8"/></svg>`, 'Sunrise & sunset'], ['<img src="images/stk/walk.webp" alt="">', 'UV for vitamin D']].map(([art, l]) => `<span><i class="gxs-art" aria-hidden="true">${art}</i>${l}</span>`).join('')}</div>
         ${countryPicker('onb', o.country || myCountry(), 'cp-onb')}` : onbAsk(o),
   }[s];
@@ -2400,9 +2418,7 @@ function viewOnboarding() {
     <div class="onb-foot">
       <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : ''}
-      ${s === 11 && !ui.onbWhere && !gateNext() ? '<p class="ob-next"><span class="emo" aria-hidden="true">🌱</span> Up next: your first cycle with us, <b>already started</b></p>' : ''}
-      ${s < 10 || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : ''}
-      ${s === 1 && gateNext() ? '<button class="onb-skip onb-have" data-action="nav" data-to="account">I already have an account</button>' : ''}
+      ${(s < 10 && s !== 9) || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : ''}
     </div>
   </div>`;
 }
@@ -2416,7 +2432,7 @@ function onbBar(s) {
   return `<div class="onb-bar ${was < now - .001 ? 'grow' : ''} ${now > .85 ? 'near' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(now * 100)}" aria-label="Setup">
     <div class="ob-track"><i class="ob-fill" style="--p:${now.toFixed(3)};--p0:${Math.min(was, now).toFixed(3)}"><span class="ob-bud emo" aria-hidden="true">${bud}</span></i></div>
     <img class="ob-goal" src="images/lotus-logo.webp" alt="" aria-hidden="true">
-    <span class="ob-left">${left <= 1 ? 'Last one' : left > 8 ? 'Quick ones first' : `${left} to go`}</span></div>`;
+    ${left > 8 ? '' : `<span class="ob-left">${left <= 1 ? 'Last one' : `${left} to go`}</span>`}</div>`;
 }
 // the sign-up screen follows the last question, unless accounts are off or she is already signed in
 const gateNext = () => A.configured() && !A.currentUser();
@@ -3166,20 +3182,17 @@ function logTeas(l, di) {
 // a week of heart stamps that pop in one by one and lead to a ringing bell, and three taped paper notes. Same three
 // reasons as before, in fewer words.
 function logIntroSheet() {
-  // 4 Dec 2026, her ask: short and clear (awareness, it learns you, heads-up, your planner first), whimsical, Taeri with a matcha in the corner pointing at it
-  const why = [['awareness', '👀', 'It grows your awareness', 'You notice what your body is saying.'], ['learn', '🌿', 'It helps us learn you', 'Your rhythm, not an average.'],
-    ['heads', '🔔', 'A heads-up before your days', 'Know the low days before they come.'], ['plan', '🗓️', 'Your planner, you first', 'Your week planned around you.']];
-  return `<div class="tyf lgi lgi3">
-    <p class="lgi3-k"><span class="emo" aria-hidden="true">🍵</span> one minute a day</p>
-    <h2>Why check in?</h2>
-    <div class="lgi3-note">
-      <ol class="lgi3-list">${why.map(([k, e, t, p], i) => `<li class="lgi3-r" style="--i:${i}"><span class="lgi3-n emo" aria-hidden="true">${e}</span><span class="lgi3-t"><b>${t}</b><small>${p}</small></span></li>`).join('')}</ol>
-      <div class="lgi3-cat" aria-hidden="true"><span class="lgi3-bub">sip, tap, done</span><img src="images/taeri/taeri-matcha.webp" alt="" width="112" height="131" draggable="false"><i class="lgi3-steam"></i></div>
-    </div>
-    <div class="lts-btns"><button class="btn btn-dark" data-action="wsClose">Start my check-in</button></div></div>`;
+  // 4 Dec 2026, her ask: a short sheet (30 to 40% of the screen), three quick reasons that help her more than us,
+  // no speech bubble, and the grainy candy button from the welcome screen
+  const why = [['👀', 'Keeps you present', 'One quiet minute to notice how you really feel.'], ['🔔', 'No more surprise days', 'You see your low days coming.'],
+    ['🌿', 'Your days fit you', 'Plans shaped by your rhythm, not an average.']];
+  return `<div class="tyf lgi lgi4">
+    <div class="lgi4-head"><h2>Why check in?</h2><img class="lgi4-cat" src="images/taeri/taeri-matcha.webp" alt="" width="112" height="131" draggable="false" aria-hidden="true"></div>
+    <ul class="lgi4-list">${why.map(([e, t, p], i) => `<li style="--i:${i}"><span class="lgi4-e emo" aria-hidden="true">${e}</span><span><b>${t}</b><small>${p}</small></span></li>`).join('')}</ul>
+    <button class="candy lgi4-go" data-action="wsClose">Start my check-in</button></div>`;
 }
 function viewLog() {
-  if (state.onboarded && !state.profile.logIntro) { state.profile.logIntro = 1; save(); setTimeout(() => { if (route().name === 'log') wsOpen(logIntroSheet(), 'ws-ty'); }, 450); }
+  if (state.onboarded && !state.profile.logIntro) { state.profile.logIntro = 1; save(); setTimeout(() => { if (route().name === 'log') wsOpen(logIntroSheet(), 'ws-ty ws-short'); }, 450); }
   const k = logKey(), d = C.parseISO(k), l = getLog(k);
   const isToday = k === todayISO(), di = M.stats ? C.dayInfo(d, M.stats) : null;
   const open = ui.logOpen = ui.logOpen || { flow: 1, body: 1 };
@@ -9933,24 +9946,6 @@ document.addEventListener('error', e => { const t = e.target; if (t && t.tagName
 try { navigator.getBattery?.().then(b => { const f = () => document.documentElement.classList.toggle('saver', b.level < .2 && !b.charging); f(); b.addEventListener('levelchange', f); b.addEventListener('chargingchange', f); }).catch(() => {}); } catch {}
 // His date ticket lands on her phone: it drops in from the top with a little spin, settles, a light glints across it and hearts burst.
 // run something once the opening splash has lifted, so an arrival animation is seen and not played under it
-function afterSplash(fn) {
-  const sp = document.getElementById('splash');
-  if (!sp || sp.classList.contains('out') || getComputedStyle(sp).display === 'none') return fn();
-  let done = false; const go = () => { if (done) return; done = true; mo.disconnect(); setTimeout(fn, 650); };
-  const mo = new MutationObserver(() => { if (sp.classList.contains('out') || !sp.isConnected) go(); });
-  mo.observe(sp, { attributes: true, attributeFilter: ['class'] }); mo.observe(document.body, { childList: true }); setTimeout(go, 9000);
-}
-function showTicket(name, from, x, meta) { afterSplash(() => showTicket0(name, from, x, meta)); }
-function showTicket0(name, from, x, meta) {
-  meta = meta || {};
-  const m = String(x).match(/^(\S+)\s+(.*)$/) || [0, '💝', x], emo = m[1], plan = m[2];
-  const el = document.createElement('div'); el.className = 'sig-pop tk-pop';
-  const hearts = Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 41) % 100}%;animation-delay:${1 + (i * .23) % 3}s;animation-duration:${5 + (i % 4)}s;width:${12 + (i * 7) % 16}px;height:${12 + (i * 7) % 16}px">${HEART(i % 3 === 1 ? '#fff' : '#e6809c')}</i>`).join('');
-  el.innerHTML = `<div class="lv-hearts">${hearts}</div><div class="tk-in">
-    <p class="tk-from">${esc(name)} sent you</p>
-    <div class="tk-vt">${vtTicket({ to: (state && state.profile && state.profile.name) || 'You', from: name, plan: plan.slice(0, 90), when: fmt(new Date(), { weekday: 'long' }), title: meta.t, ph: Object.hasOwn(PHASES, meta.ph) ? meta.ph : null })}<span class="tk-glint"></span></div>
-    ${from ? `<button class="tkb tkb-yes" data-action="openLove" data-id="${esc(from.id)}"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#fff')}<span class="tkb-t">${HEART('#fff')} Say yes with love</span></button>` : ''}
-    <button class="tkb tkb-close" data-action="sigClose"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#e6809c', 1)}<span class="tkb-t">Close</span></button></div>`;
 // bgZoom: the fixed background (mist + willow strokes) drifts a tiny bit closer as she scrolls a page, eased each frame
 // so it follows her finger and settles softly; back to normal on a new page. Off with reduced motion.
 (() => {
@@ -9978,6 +9973,24 @@ function butterflyDue() {
   } catch { return false; }
 }
 function butterflySeen() { try { localStorage.setItem(BFLY_KEY, bflyMonth()); } catch {} }
+function afterSplash(fn) {
+  const sp = document.getElementById('splash');
+  if (!sp || sp.classList.contains('out') || getComputedStyle(sp).display === 'none') return fn();
+  let done = false; const go = () => { if (done) return; done = true; mo.disconnect(); setTimeout(fn, 650); };
+  const mo = new MutationObserver(() => { if (sp.classList.contains('out') || !sp.isConnected) go(); });
+  mo.observe(sp, { attributes: true, attributeFilter: ['class'] }); mo.observe(document.body, { childList: true }); setTimeout(go, 9000);
+}
+function showTicket(name, from, x, meta) { afterSplash(() => showTicket0(name, from, x, meta)); }
+function showTicket0(name, from, x, meta) {
+  meta = meta || {};
+  const m = String(x).match(/^(\S+)\s+(.*)$/) || [0, '💝', x], emo = m[1], plan = m[2];
+  const el = document.createElement('div'); el.className = 'sig-pop tk-pop';
+  const hearts = Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 41) % 100}%;animation-delay:${1 + (i * .23) % 3}s;animation-duration:${5 + (i % 4)}s;width:${12 + (i * 7) % 16}px;height:${12 + (i * 7) % 16}px">${HEART(i % 3 === 1 ? '#fff' : '#e6809c')}</i>`).join('');
+  el.innerHTML = `<div class="lv-hearts">${hearts}</div><div class="tk-in">
+    <p class="tk-from">${esc(name)} sent you</p>
+    <div class="tk-vt">${vtTicket({ to: (state && state.profile && state.profile.name) || 'You', from: name, plan: plan.slice(0, 90), when: fmt(new Date(), { weekday: 'long' }), title: meta.t, ph: Object.hasOwn(PHASES, meta.ph) ? meta.ph : null })}<span class="tk-glint"></span></div>
+    ${from ? `<button class="tkb tkb-yes" data-action="openLove" data-id="${esc(from.id)}"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#fff')}<span class="tkb-t">${HEART('#fff')} Say yes with love</span></button>` : ''}
+    <button class="tkb tkb-close" data-action="sigClose"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#e6809c', 1)}<span class="tkb-t">Close</span></button></div>`;
   I18N.tr(el); sigLayer().appendChild(el);
   { // the ticket drops in on its "With love" back, lands with a hop and turns over (motion from the Rive scene); CSS version as fallback
     const box = el.querySelector('.tk-vt');
@@ -11582,17 +11595,19 @@ function viewArticle(id) {
 // Little friends she can pick in place of a photo (hand-drawn, images/pets/)
 // 21 Nov 2026: her own four drawings (bunny, frog, smiley, panda). The older .svg friends stay on disk so a pick made before still shows.
 const PETS = [['bunny', 'Bunny'], ['frog', 'Frog'], ['hehe', 'Smiley'], ['panda', 'Panda'], ['chick', 'Chick']];
+const PZ_PLATE = { all: '🥩', animal: '🍖', pesc: '🐟', veg: '🥦', vegan: '🌱' };
+const PET_BG = { bunny: '#f4c7c4', frog: '#d9efca', hehe: '#f6d048', panda: '#beddac', chick: '#fbe6a2' }; // each picture's own flat background
 const petSrc = k => `images/pets/${k}.webp`;
 function petRow(scope, cur) {
   return `<div class="pet-pick"><small>Or pick a little friend</small><div class="pet-row" role="list">${PETS.map(([k, n], i) => `<button class="pet ${cur === petSrc(k) ? 'on' : ''}" role="listitem" style="--i:${i}" data-action="pickPet" data-v="${k}" data-s="${scope}" aria-label="${n}" aria-pressed="${cur === petSrc(k)}"><img src="${petSrc(k)}" alt="" loading="lazy"></button>`).join('')}</div></div>`;
 }
 function avatarInner(p) { return p.photo ? `<img src="${esc(p.photo)}" alt="">` : esc((p.name || 'R')[0].toUpperCase()); }
-// Downscale a chosen photo to a 320px square JPEG data URL so it fits comfortably in local storage.
+// Downscale a chosen photo to a 480px square JPEG data URL so it fits comfortably in local storage (480 since 4 Dec 2026: sharp when zoomed).
 function readPhoto(file) {
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(file), img = new Image();
     img.onload = () => {
-      const S = 320, c = document.createElement('canvas'); c.width = c.height = S;
+      const S = 480, c = document.createElement('canvas'); c.width = c.height = S;
       const m = Math.min(img.width, img.height);
       c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
       const t = document.createElement('canvas'); t.width = t.height = 56; t.getContext('2d').drawImage(c, 0, 0, 56, 56);
@@ -11606,8 +11621,6 @@ function readPhoto(file) {
 const sndMuted = () => { try { return localStorage.getItem('uts.sound') === 'off'; } catch (e) { return false; } };
 const sndBtn = cls => `<button class="icon-btn dark snd-btn ${cls || ''}" data-action="sound" aria-pressed="${sndMuted()}" aria-label="${sndMuted() ? 'Sound on' : 'Sound off'}">${sndIcon(sndMuted())}</button>`;
 const sndIcon = off => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>${off ? '<path d="m16 9.5 5 5m0-5-5 5"/>' : '<path d="M16 9a4.5 4.5 0 0 1 0 6M18.6 6.5a8 8 0 0 1 0 11"/>'}</svg>`;
-const ambience = on => import('./sfx.js').then(S => S.ambience(on)).catch(() => {});
-document.addEventListener('pointerdown', () => { if (!state?.onboarded) ambience(true); });
 // Picture load and error reactions without inline handlers, so the page's security policy can forbid inline script (30 Nov 2026):
 // data-img="spec" fades the photo in (or marks its frame empty), data-img="drop" removes a picture that didn't load.
 document.addEventListener('load', e => { const t = e.target; if (t?.dataset?.img === 'spec') t.classList.add('in'); if (t?.tagName === 'IMG' && /^https:/.test(t.currentSrc || t.src || '')) t.classList.add('ld'); }, true);
@@ -11616,7 +11629,7 @@ document.addEventListener('error', e => { const t = e.target, k = t?.dataset?.im
 document.addEventListener('change', e => {
   const t = e.target, scope = t.dataset?.photo, f = t.files?.[0]; if (!scope || !f) return;
   // Photo checks (30 Nov 2026): only pictures, never huge ones. The real test is readPhoto itself: the phone must be able to decode the file
-  // as an image, and only a fresh 320px JPEG drawn from it is kept, so nothing hidden inside the original file is ever stored or sent.
+  // as an image, and only a fresh 480px JPEG drawn from it is kept, so nothing hidden inside the original file is ever stored or sent.
   if (f.type && !/^image\//.test(f.type)) { t.value = ''; return toast('Couldn’t read that photo'); }
   if (f.size > 40 * 1024 * 1024) { t.value = ''; return toast('That photo is too big. Pick a smaller one'); }
   readPhoto(f).then(d => {
@@ -11672,7 +11685,7 @@ function viewProfile() {
       <p class="fine" style="margin:10px 0 0">${DIETS.find(x => x.k === (p.diet || 'all')).s}. Your recipes, food guide and supplements follow this.${DIET_GUIDE[p.diet] ? ` <button class="link" data-action="nav" data-to="diet">Open your guide</button>` : ''}</p></section>
     ${sectionTitle('Pregnancy history')}
     <section class="card glass pg-prof">${pregPicker(p, 'profile')}</section>
-    ${sectionTitle('Birth control')}
+    <span id="pf-bc" aria-hidden="true"></span>${sectionTitle('Birth control')}
     <section class="card glass"><div class="chips">${BIRTH_CONTROL.map(b => `<button class="chip ${(p.bc || 'none') === b.k ? 'on' : ''}" data-action="setBc" data-v="${b.k}">${b.t}</button>`).join('')}</div>
       ${hormonalBC(p.bc) ? `<p class="muted sm" style="margin:12px 0 8px">Coming off it?</p><div class="chips">${BC_PLAN.map(b => `<button class="chip ${p.bcPlan === b.k ? 'on' : ''}" data-action="setBcPlan" data-v="${b.k}">${b.t}</button>`).join('')}</div>` : ''}
       ${p.bc === 'pill' && p.bcPlan !== 'stop' ? pillQ(p) : ''}</section>
@@ -12730,12 +12743,26 @@ function viewGate() {
       </section>
       ${linking ? '' : `<div class="gx-later">
         <button class="gx-skip" data-action="gateSkip">Use without an account</button>
-        <p class="gx-note">${GX_IC.info}<span>Without one, your logs stay on this phone only. Add one anytime in Profile.</span></p>
       </div>`}
       <ul class="ul3-no">${['No password', 'No spam', 'Never sold'].map((t, i) => `<li style="--r:${[-2, 1.5, -1][i]}deg"><span class="o3-x">${O3_X}</span>${t}</li>`).join('')}</ul>
-      ${linking ? '' : '<p class="ob-next"><span class="emo" aria-hidden="true">🌱</span> Up next: your first cycle with us, <b>already started</b></p>'}
     </div>
   </div>`;
+}
+function gxPop(on) {
+  const old = document.querySelector('.gx-pop');
+  if (!on) { if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 260); } return; }
+  if (old) return;
+  const d = document.createElement('div');
+  d.className = 'gx-pop'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'gxp-h');
+  d.innerHTML = `<div class="gx-pop-bg" data-action="gateSkipNo"></div><div class="gx-pop-card">
+    <span class="gx-pop-emo emo" aria-hidden="true">📱</span>
+    <h3 id="gxp-h">${esc(T('Only on this phone'))}</h3>
+    <p>${esc(T('Without an account, your logs stay on this phone only. New phone or lost phone, and they’re gone.'))}</p>
+    <p class="gx-pop-tip">${esc(T('A free account keeps your cycle and everything you’ve shared safe.'))}</p>
+    <button class="candy gx-pop-yes" data-action="gateSkipNo">${esc(T('Make my free account'))}</button>
+    <button class="gx-pop-no" data-action="gateSkipGo">${esc(T('Continue without one'))}</button></div>`;
+  document.body.appendChild(d); buzz('tick');
+  requestAnimationFrame(() => d.querySelector('.gx-pop-yes')?.focus({ preventScroll: true }));
 }
 const APPLE_SVG = `<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M16.37 12.78c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.89-1.74.03-3.35 1.01-4.25 2.57-1.81 3.14-.46 7.79 1.3 10.34.86 1.25 1.89 2.65 3.23 2.6 1.3-.05 1.79-.84 3.36-.84 1.57 0 2.01.84 3.38.81 1.4-.02 2.28-1.27 3.13-2.53.99-1.45 1.39-2.85 1.42-2.92-.03-.01-2.72-1.04-2.71-4.13zM13.8 5.15c.71-.87 1.2-2.07 1.06-3.27-1.03.04-2.28.69-3.02 1.55-.66.76-1.24 1.99-1.09 3.16 1.15.09 2.33-.58 3.05-1.44z"/></svg>`;
 // Google's sign-in rules ask for its four-colour mark unchanged — the only colour exception in the app.
@@ -12944,6 +12971,7 @@ function acReady() {
 function acMsg(t, bad) { const m = document.getElementById('ac-msg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); } }
 // The end of onboarding: her answers become her app. Runs once, after the sign-up screen (signed in, or going on without an account).
 function onbFinish() {
+  gxPop(false);
   if (state && state.onboarded) return;
   // every way in ends here, so the age tick is checked here too (skip setup, or signing in from the account page, never asked it)
   if (!ui.onb.age16) { ui.onbStep = 1; ui.onbWhere = false; ui.onbAnim = 'back'; render(); window.scrollTo(0, 0); toast('Tick “I’m 16 or older” to go on'); setTimeout(() => shake(document.querySelector('.onb-age')), 350); return; }
@@ -13119,7 +13147,10 @@ const actions = {
     if (gateNext()) { ui.onbStep = 12; ui.acStep = null; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // last page: save with an account, or go on without
     onbFinish();
   },
-  gateSkip: () => { if (!termsTick()) return; onbFinish(); },
+  // "Use without an account" first asks once (4 Dec 2026, her ask): her logs would live on this phone only
+  gateSkip: () => { if (!termsTick()) return; gxPop(true); },
+  gateSkipGo: () => { gxPop(false); onbFinish(); },
+  gateSkipNo: () => { gxPop(false); document.querySelector('.gx2-auth')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   // Skip step (3 Dec 2026, her ask; it was "Skip setup", straight into the app, since 23 Nov): only this question is
   // passed over. What she didn't answer keeps its gentle default: no period date becomes "about 10 days ago", a cycle
   // length she never set is marked "not sure" (28 days, then the app learns from her next period). The age tick stays.
@@ -13156,9 +13187,9 @@ const actions = {
     ui.onbStill = true; render();
   },
   setDiet: d => { state.profile.diet = d.v; save(); toast(`${DIETS.find(x => x.k === d.v).t}: your recipes and food guide changed`); render(); },
-  onbCalDay: d => { const o = ui.onb; if (!/^\d{4}-\d\d-\d\d$/.test(d.v || '') || C.parseISO(d.v) > new Date()) return; o.noPeriod = false; o.lastUnknown = false; o.last = d.v; o.lastSet = true; o.ago = Math.max(0, C.diffDays(new Date(), C.parseISO(d.v))); ui.onbStill = true; render(); },
+  onbCalDay: d => { const o = ui.onb; if (!/^\d{4}-\d\d-\d\d$/.test(d.v || '') || C.parseISO(d.v) > new Date()) return; const same = !o.noPeriod && !o.lastUnknown; o.noPeriod = false; o.lastUnknown = false; o.last = d.v; o.lastSet = true; o.ago = Math.max(0, C.diffDays(new Date(), C.parseISO(d.v))); if (same && ocRefresh()) return; ui.onbStill = true; render(); },
   onbCalNav: d => { const o = ui.onb, t0 = new Date(), pk = o.lastSet && o.last && !o.lastUnknown && !o.noPeriod ? C.parseISO(o.last) : null;
-    const cur = ui.onbCalM ?? (pk ? (pk.getFullYear() - t0.getFullYear()) * 12 + pk.getMonth() - t0.getMonth() : 0); ui.onbCalM = Math.max(-12, Math.min(0, cur + (+d.v))); ui.onbStill = true; render(); },
+    const cur = ui.onbCalM ?? (pk ? (pk.getFullYear() - t0.getFullYear()) * 12 + pk.getMonth() - t0.getMonth() : 0); ui.onbCalM = Math.max(-12, Math.min(0, cur + (+d.v))); if (ocRefresh()) return; ui.onbStill = true; render(); },
   onbAgo: d => { const o = ui.onb, was = !!o.noPeriod;
     if (d.v === 'unknown') { o.lastUnknown = !o.lastUnknown; o.noPeriod = false; o.ago = null; if (o.lastUnknown) { o.last = C.iso(C.addDays(new Date(), -10)); o.lastSet = true; } else { o.last = ''; o.lastSet = false; } ui.onbStill = true; return render(); }
     if (d.v === 'none') { if (o.lastUnknown) { o.last = ''; o.lastSet = false; } o.noPeriod = !o.noPeriod; o.lastUnknown = false; o.ago = null; } else { o.noPeriod = false; o.ago = +d.v; o.last = C.iso(C.addDays(new Date(), -d.v)); }
@@ -13205,7 +13236,12 @@ const actions = {
   // pill pack: kind, then which pill she takes today (stored as the first day of this pack)
   pillKind: d => { const src = d.scope === 'onb' ? ui.onb : state.profile; src.pillKind = d.v; pillRedraw(d.scope); },
   pillToday: d => { const src = d.scope === 'onb' ? ui.onb : state.profile; src.pillStart = C.iso(C.addDays(C.parseISO(todayISO()), 1 - +d.v)); pillRedraw(d.scope); },
-  pillSetup: () => { ui.pfTab = 'cycle'; go('profile'); },
+  // straight to where she sets up her pack (4 Dec 2026: it used to open Profile at the avatar and pets)
+  pillSetup: () => { ui.pfTab = 'cycle'; go('profile');
+    const jump = (n = 0) => { const a = document.getElementById('pf-bc'), v = document.getElementById('view');
+      if (!a || !v || route().name !== 'profile') return n < 12 && setTimeout(() => jump(n + 1), 80);
+      v.scrollTo({ top: Math.max(0, a.getBoundingClientRect().top - v.getBoundingClientRect().top + v.scrollTop - 84), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
+    setTimeout(jump, 260); },
   setBc: d => { const p = state.profile; p.bc = d.v; if (!hormonalBC(d.v)) delete p.bcPlan; else p.bcPlan = p.bcPlan || 'think'; save(); render(); },
   setBcPlan: d => { const p = state.profile; p.bcPlan = d.v; if (d.v === 'stop' && !p.bcStop) p.bcStop = todayISO(); save(); render(); },
   setFocus: (d, el) => { const f = state.profile.focus = focusKeys().slice(); const i = f.indexOf(d.v); i < 0 ? f.push(d.v) : f.splice(i, 1); save();
@@ -13213,7 +13249,7 @@ const actions = {
     el.classList.toggle('on', i < 0); const n = card.querySelector('.pfc-sub b'); if (n) n.textContent = f.length; },
   onbGoal: d => { const g = ui.onb.goals; const i = g.indexOf(d.v); i < 0 ? g.push(d.v) : g.splice(i, 1); render(); },
   onbDemo: () => { state = demoState(ui.onb.name.trim()); save(); go('today'); render(); },
-  step: d => {
+  step: (d, el) => {
     const lim = { cycleLength: [20, 45], periodLength: [2, 10], periodDays: [1, 7] }[d.field];
     const tgt = d.scope === 'onb' ? ui.onb : d.scope === 'rem' ? rem() : state.profile;
     const was = +tgt[d.field];
@@ -13222,6 +13258,12 @@ const actions = {
     if (d.scope === 'onb' && d.field === 'cycleLength') { tgt.unsure = false; tgt.cycleSet = true; } // she picked a number, so she knows it
     if (d.scope === 'profile' && d.field === 'cycleLength') delete tgt.cycleUnsure;
     if (d.scope !== 'onb') save();
+    if (d.scope === 'onb') { // in place (4 Dec 2026: tapping it sent her back to the top)
+      const sp = el?.closest('.stepper'), num = sp?.querySelector('.num'), big = el?.closest('.big-stepper');
+      if (num && !(d.field === 'cycleLength' && document.querySelector('.chip.unsure.on'))) {
+        num.textContent = tgt[d.field]; num.classList.remove('roll-up', 'roll-dn'); void num.offsetWidth; if (ui.stepRoll) num.classList.add(ui.stepRoll.d > 0 ? 'roll-up' : 'roll-dn'); big?.classList.remove('dim'); return; }
+      ui.onbStill = true;
+    }
     render();
   },
   calMove: d => {
@@ -14050,7 +14092,15 @@ document.addEventListener('input', e => {
     const t = e.target, cd = +t.value, L = +t.dataset.l, P = +t.dataset.p, card = t.closest('.o9-hp');
     t.style.setProperty('--p', ((cd - 1) / (L - 1) * 100).toFixed(1) + '%');
     const live = card.querySelector('.o9-live'); if (live) live.innerHTML = o9Live(cd, L, P, +t.dataset.you);
-    const ch = card.querySelector('.cchart'), sc = ch && ch.querySelector('.scrub');
+    const ch = card.querySelector('.cchart'), sc = ch && ch.querySelector('.scrub'), hr = ch && ch.querySelector('.here');
+    // 4 Dec 2026 (her ask): she drags the YOU point itself along her curve, and the phone ticks on every day
+    if (hr) { const { X, Y, W } = chartGeom(L, true), x = X(cd + 0.5), y = Y(chartH(cd, L, P, !!ch.dataset.flat).estrogen), f = v => v.toFixed(1);
+      hr.querySelectorAll('line').forEach(l => { l.setAttribute('x1', f(x)); l.setAttribute('x2', f(x)); });
+      hr.querySelectorAll('circle').forEach(c => { c.setAttribute('cx', f(x)); c.setAttribute('cy', f(y)); });
+      const tag = hr.querySelector('g'); if (tag) { const tf = tag.getAttribute('transform').split(' ')[1]; tag.setAttribute('transform', `translate(${f(Math.min(Math.max(x, 34), W - 34))} ${tf}`); }
+      const lb = hr.querySelector('.here-label'); if (lb) lb.textContent = `${T('You').toUpperCase()} · ${cd}`;
+      if (t.dataset.last !== String(cd)) { t.dataset.last = cd; buzz('tick'); }
+      if (sc) sc.style.opacity = 0; return; }
     if (sc) { const { X, Y } = chartGeom(L, true), x = X(cd + 0.5), y = Y(C.hormonesAt(cd, L, P).estrogen); const ln = sc.querySelector('.s-line'), dt = sc.querySelector('.s-dot');
       ln.setAttribute('x1', x); ln.setAttribute('x2', x); dt.setAttribute('cx', x); dt.setAttribute('cy', y); sc.style.opacity = cd === +t.dataset.you ? 0 : 1; }
     return;
@@ -14460,6 +14510,15 @@ function mountFigures() {
       welcome3d = w; unmountFigs.push(() => { w.destroy(); if (welcome3d === w) welcome3d = null; });
     }).catch(fail);
   });
+  // Home: her cycle lotus on a living 3D pond behind the hero, opening with her cycle day; the photo and bubble stay if 3D can't run
+  document.querySelectorAll('canvas.pond3d').forEach(c => {
+    const bub = c.closest('.stage-scene'), fail = () => { bub?.classList.remove('pond-on'); c.remove(); };
+    if (document.documentElement.classList.contains('saver')) return fail(); // low battery: the picture, no 3D
+    import('./lotus3d.js').then(m => {
+      if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
+      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, start: new Promise(r => afterSplash(r)), butterfly: butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail }));
+    }).catch(fail);
+  });
   // the Moon page: the 3D moon lit to tonight's phase; the flat moon stays if 3D can't run
   document.querySelectorAll('canvas.moon3d').forEach(c => {
     const orb = c.closest('.mn-orb'), fail = () => { orb?.classList.remove('mn-ready'); c.remove(); };
@@ -14486,15 +14545,6 @@ function mountFigures() {
   });
   // Looping tile videos download and play only while they are on screen.
   document.querySelectorAll('video.dpt-vid').forEach(v => {
-  // Home: her cycle lotus on a living 3D pond behind the hero, opening with her cycle day; the photo and bubble stay if 3D can't run
-  document.querySelectorAll('canvas.pond3d').forEach(c => {
-    const bub = c.closest('.stage-scene'), fail = () => { bub?.classList.remove('pond-on'); c.remove(); };
-    if (document.documentElement.classList.contains('saver')) return fail(); // low battery: the picture, no 3D
-    import('./lotus3d.js').then(m => {
-      if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
-      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, start: new Promise(r => afterSplash(r)), butterfly: butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail }));
-    }).catch(fail);
-  });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { rootMargin: '100px' });
     io.observe(v);
@@ -14549,16 +14599,20 @@ function dayRoll() {
 function playArrival(view) {
   const info = M.info, ph = PHASES[info.phase], name = esc(state.profile.name || '');
   const el = document.createElement('div');
-  el.className = 'arrive';
-  el.innerHTML = `<div class="ar-ring">${flowRing(info, 'ar')}</div>
-    <div class="ar-text"><p class="ar-1">Welcome${name ? `, ${name}` : ''}</p>
+  // 4 Dec 2026, her ask: her 3D lotus grows from bud to bloom while "we're building your cycle", then the welcome
+  el.className = 'arrive ar-grow';
+  el.innerHTML = `<div class="ar-lotus"><video src="images/lotus-grow.mp4" poster="images/lotus-grow.jpg" muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true"></video></div>
+    <div class="ar-text ar-load" role="status"><p class="ar-1">${esc(T('We’re building your cycle'))}</p><p class="ar-2">${esc(T('1 sec, won’t take long'))}</p><span class="ar-dots" aria-hidden="true"><i></i><i></i><i></i></span></div>
+    <div class="ar-text ar-hi"><p class="ar-1">Welcome${name ? `, ${name}` : ''}</p>
     <p class="ar-2">You’re on day ${dayNo(info)}. Your <em>${ph.name.toLowerCase()} phase</em></p>
     <p class="ar-3">${ph.season}. Your rhythm is ready.</p></div>`;
   $app.appendChild(el);
-  view.classList.add('arrive-in');
-  import('./sfx.js').then(S => S.arriveSound()).catch(() => {});
-  setTimeout(() => el.classList.add('out'), 3400);
-  setTimeout(() => { el.remove(); document.getElementById('view')?.classList.remove('arrive-in'); }, 5200);
+  const vid = el.querySelector('video'); if (vid) { vid.playbackRate = 1.3; vid.play().catch(() => {}); }
+  view.classList.add('arrive-in', 'arrive-long');
+  setTimeout(() => el.classList.add('ready'), 3300); // the flower is open: the welcome takes over from the loading line
+  setTimeout(() => import('./sfx.js').then(S => S.arriveSound()).catch(() => {}), 3300);
+  setTimeout(() => el.classList.add('out'), 6000);
+  setTimeout(() => { el.remove(); document.getElementById('view')?.classList.remove('arrive-in', 'arrive-long'); }, 7800);
 }
 // the very top of the page: the app view and the window (onboarding scrolls the window)
 function toTop() { try { window.scrollTo(0, 0); document.scrollingElement && (document.scrollingElement.scrollTop = 0); const v = document.getElementById('view'); if (v) v.scrollTop = 0; } catch {} }
@@ -15113,11 +15167,106 @@ function viewsOf(r) {
 }
 // Welcome motion (4 Dec 2026): the feature cards ride a slowly turning, slightly tilted ring around the lotus; a swipe spins it.
 // The slogan's letters each get a span (after translation) so they can bob in a soft wave.
+// typewriter title (4 Dec 2026, her ask for "What should we call you?"): the letters land one by one, a caret blinks at the end.
+// Works on the translated words; a redraw of the same page (.still) shows them at once.
+function typeFx() {
+  const h = document.querySelector('.onb .tw-title'); if (!h || h.dataset.tw) return; h.dataset.tw = '1';
+  h.setAttribute('aria-label', h.textContent.replace(/\s+/g, ' ').trim());
+  let k = 0; const walk = el => [...el.childNodes].forEach(n => {
+    if (n.nodeType === 1) return walk(n);
+    if (n.nodeType !== 3) return;
+    const f = document.createDocumentFragment();
+    for (const ch of n.nodeValue) { if (/\s/.test(ch)) { f.append(' '); continue; } const i = document.createElement('i'); i.className = 'tw-c'; i.setAttribute('aria-hidden', 'true'); i.style.setProperty('--k', k++); i.textContent = ch; f.append(i); }
+    n.replaceWith(f);
+  });
+  walk(h);
+  const c = document.createElement('i'); c.className = 'tw-caret'; c.setAttribute('aria-hidden', 'true'); c.style.setProperty('--k', k);
+  (h.lastElementChild?.tagName === 'SPAN' ? h.lastElementChild : h).append(c);
+  if (h.closest('.still') || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower')) return;
+  const cs = [...h.querySelectorAll('.tw-c')]; h.classList.add('typing'); let n = 0;
+  const step = () => { if (!h.isConnected) return; if (n < cs.length) { cs[n++].classList.add('on'); setTimeout(step, 50 + Math.random() * 45); } else h.classList.remove('typing'); };
+  setTimeout(step, 380);
+}
+// can this phone draw the welcome lily on its own layer? (checked once; a failure later turns it off and redraws)
+// her 3D lotus opening from bud to full bloom (a clip rendered from her own five lotus models): plays once when it comes into
+// view, and each of the 90-day steps lights up as the flower reaches it (plan page and the welcome-in screen, 4 Dec 2026)
+const GROW_AT = [0, 1.9, 3.3, 4.6];
+function growFx() {
+  document.querySelectorAll('.o9-grow:not(.wired)').forEach(f => {
+    f.classList.add('wired');
+    const v = f.querySelector('video'), li = [...f.querySelectorAll('li')];
+    const done = () => { f.classList.add('done'); li.forEach(l => l.classList.add('on')); };
+    if (!v || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower')) { if (v) v.poster = 'images/lotus-grow-end.jpg'; return done(); }
+    v.addEventListener('timeupdate', () => li.forEach((l, i) => { if (v.currentTime >= GROW_AT[i] && !l.classList.contains('on')) { l.classList.add('on'); if (i) buzz('tick'); } }));
+    v.addEventListener('ended', done);
+    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); v.play().catch(done); }, { threshold: .55 });
+    io.observe(v);
+  });
+}
+let W6GL = null;
+function w6gl() {
+  if (W6GL === null) { try { const c = document.createElement('canvas'); W6GL = !!(c.getContext('webgl') && window.WebGLRenderingContext); } catch { W6GL = false; } }
+  return W6GL;
+}
+// her lily video is on black: each frame, brightness becomes see-through-ness (same key as the baked pond video:
+// black → clear, petals → solid, a soft edge), so the flower floats over the pond picture and in front of the text.
+function w6Flower(cv, src) {
+  const off = () => { W6GL = false; if (cv.isConnected) render(); };
+  const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: false });
+  if (!gl) return off();
+  const sh = (type, code) => { const s = gl.createShader(type); gl.shaderSource(s, code); gl.compileShader(s); return gl.getShaderParameter(s, gl.COMPILE_STATUS) ? s : null; };
+  const vs = sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}');
+  const fs = sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 v;uniform sampler2D t;uniform vec2 px;
+    float k(vec2 q){vec3 c=texture2D(t,q).rgb;return clamp((max(c.r,max(c.g,c.b))-.1176)/.2157,0.,1.);}
+    void main(){vec3 c=texture2D(t,v).rgb;
+      float a=(k(v)*4.+k(v+vec2(px.x,0.))+k(v-vec2(px.x,0.))+k(v+vec2(0.,px.y))+k(v-vec2(0.,px.y)))/8.;
+      gl_FragColor=vec4(min(c/max(a,.08),1.)*a,a);}`);
+  if (!vs || !fs) return off();
+  const pr = gl.createProgram(); gl.attachShader(pr, vs); gl.attachShader(pr, fs); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return off();
+  gl.useProgram(pr);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const pl = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(pl); gl.vertexAttribPointer(pl, 2, gl.FLOAT, false, 0, 0);
+  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+  gl.uniform2f(gl.getUniformLocation(pr, 'px'), 1 / 720, 1 / 1280);
+  // the lily keeps the size it had in the baked pond video (the top 1280 of a 720x1560 frame covering the pond box), and
+  // sits so that at full bloom its lowest petal tip (row 1035 of the video) covers about half of the small lotus (her ask:
+  // "covers it halfly, just a little"), the same on every phone
+  const box = cv.parentNode, bg = box.querySelector('.w6-bg'), mk = box.querySelector('.w6-mark img');
+  const lay = () => {
+    if (!bg || !cv.isConnected) return; const bw = bg.offsetWidth, bh = bg.offsetHeight, s = Math.max(bw / 720, bh / 1560), w = 720 * s, h = 1280 * s;
+    let top = bg.offsetTop;
+    if (mk && mk.offsetHeight) { let y = 0; for (let e = mk; e && e !== box; e = e.offsetParent) y += e.offsetTop; top = y + mk.offsetHeight * .45 - 1035 * s; } // layout position, not mid rise-in
+    Object.assign(cv.style, { left: `${(bg.offsetLeft + (bw - w) / 2).toFixed(1)}px`, top: `${top.toFixed(1)}px`, width: `${w.toFixed(1)}px`, height: `${h.toFixed(1)}px` });
+    const d = Math.min(2, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d);
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; gl.viewport(0, 0, W, H); }
+  };
+  lay(); addEventListener('resize', lay);
+  box.querySelectorAll('.w6-ui img').forEach(im => im.complete || im.addEventListener('load', lay, { once: true })); // the slogan art moves the lotus once it loads
+  document.fonts?.ready.then(lay);
+  let shown = false;
+  const draw = () => {
+    if (src.readyState < 2) return;
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); } catch { return off(); }
+    gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    if (!shown) { shown = true; cv.classList.add('on'); }
+  };
+  const loop = () => {
+    if (!cv.isConnected) { removeEventListener('resize', lay); return; }
+    draw();
+    if (src.requestVideoFrameCallback) src.requestVideoFrameCallback(loop); else requestAnimationFrame(loop);
+  };
+  src.addEventListener('loadeddata', draw); src.addEventListener('seeked', draw); // Low Power Mode stops autoplay: the first frame still shows
+  cv.addEventListener('webglcontextlost', off);
+  loop();
+}
 function welcomeFx() {
   const sl = document.querySelector('.onb .w5-wavy');
   if (sl && !sl.dataset.on) { sl.dataset.on = '1'; I18N.tr(sl); let n = 0; sl.querySelectorAll(':scope > span').forEach(sp => { const t = sp.textContent; sp.setAttribute('aria-label', t);
     sp.innerHTML = [...t].map(ch => ch === ' ' ? ' ' : `<i aria-hidden="true" style="--k:${n++}">${esc(ch)}</i>`).join(''); }); }
-  const vid = document.querySelector('.wl6 .w6-vid'); if (vid) vid.play?.().catch(() => {}); // iOS sometimes waits for a nudge
+  const vid = document.querySelector('.wl6 video'); if (vid) vid.play?.().catch(() => {}); // iOS sometimes waits for a nudge
+  const fl = document.querySelector('.wl6 .w6-fl'); if (fl && vid && !fl.dataset.on) { fl.dataset.on = '1'; w6Flower(fl, vid); }
   const ring = document.querySelector('.wl5 .w5-ring'); if (!ring || ring.dataset.on) return; ring.dataset.on = '1';
   const cards = [...ring.querySelectorAll('.w5f')], N = cards.length, still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
   const path = ring.querySelector('.w5-path');
@@ -15199,11 +15348,10 @@ function render() {
       hit.addEventListener('pointerdown', e => { hit.setPointerCapture(e.pointerId); mv(e); });
       hit.addEventListener('pointermove', e => { if (e.buttons) mv(e); });
     });
-    ui.ambOn = true; ambience(true); // the garden always plays on onboarding (4 Dec 2026, her ask); iOS lets it start without a tap
-    welcomeFx();
+    // no garden sound any more (4 Dec 2026 evening, her ask: "remove it")
+    welcomeFx(); typeFx(); growFx();
     return;
   }
-  if (ui.ambOn !== false) { ui.ambOn = false; ambience(false); } // fades out as she arrives in the app
   M = model();
   const ph = (ui.phasePreview || M.info?.phase) || '';
   if (locked() && !['account', 'privacy', 'terms', 'imprint'].includes(r.name)) { // trial over: the unlock page is the whole app
@@ -15265,7 +15413,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.q
 document.addEventListener('pointermove', e => { const t = e.target.closest?.('.tk3'); if (!t || t.classList.contains('tkp')) return; const r = t.getBoundingClientRect();
   t.style.setProperty('--px', (((e.clientX - r.left) / r.width - .5) * 14).toFixed(2)); t.style.setProperty('--py', (((e.clientY - r.top) / r.height - .5) * -12).toFixed(2)); });
 document.addEventListener('pointerout', e => { const t = e.target.closest?.('.tk3'); if (t && !t.contains(e.relatedTarget)) { t.style.setProperty('--px', 0); t.style.setProperty('--py', 0); } });
-window.addEventListener('hashchange', () => { wsClose(true); if (route().name !== 'log') ui.logCopyFor = null; if (route().name !== 'calendar') { ui.calEdit = false; ui.calAdd = false; } render(); });
+window.addEventListener('hashchange', () => { wsClose(true); gxPop(false); if (route().name !== 'log') ui.logCopyFor = null; if (route().name !== 'calendar') { ui.calEdit = false; ui.calAdd = false; } render(); });
 setInterval(() => { const sb = document.querySelector('.statusbar span'); if (sb) sb.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, ''); }, 30000);
 performance.mark('uts-boot'); await I18N.ready(); performance.mark('uts-i18n'); I18N.watch(document.body);
 render(); performance.mark('uts-render');

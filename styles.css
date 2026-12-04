@@ -19753,9 +19753,188 @@ html body #app :is(.pl-head .mv2-eyebrow, .pl-head p) { color: rgba(35,51,90,.78
 html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-fill-color: var(--title-ink) !important; text-shadow: 0 1px 8px rgba(255,255,255,.55) !important; }
 .section-title .link { color: #3d5a8c !important; }
 
+/* Welcome on her lotus pond (4 Dec 2026, her pick "A lotus pond"): the lily is baked onto the pond in the video itself
+   (images/welcome-pond.mp4, phone-shaped 720x1560), which fills the whole page; a soft blue-dark shade under the text. */
+#app > .view.onb-view .onb.wl6 { background: #1f3a44; }
+.wl6 .w6-vid { inset: 0; width: 100%; height: 100%; aspect-ratio: auto; object-fit: cover; object-position: center top; -webkit-mask: none; mask: none; background: #1f3a44; }
+.wl6 .w6-glow { display: none; }
+.wl6::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 44%; pointer-events: none; background: linear-gradient(rgba(12,26,32,0), rgba(12,26,32,.5) 50%, rgba(12,26,32,.62)); }
+.wl6 .w6-ui { z-index: 6; }
+.wl6 .w6-ui::before { display: none; }
+@media (max-height: 720px) { .wl6 .w6-vid { top: -64px; height: calc(100% + 64px); } }
+/* underskin mark above her slogan (4 Dec 2026, her pick "2" of 8): only the pink logo lotus, glowing like a lantern on the water; no word */
+.wl6 .w6-mark { display: flex; justify-content: center; margin: 0 0 6px; }
+.wl6 .w6-mark img { width: 44px; height: 44px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(240,170,205,.75)) drop-shadow(0 0 30px rgba(237,177,255,.35)); }
+/* her lily on its own layer (4 Dec 2026, her ask): the source video hides under the still pond, the keyed flower floats above the text */
+.wl6 .w6-src { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.wl6 .w6-fl { position: absolute; left: 0; top: 0; z-index: 7; pointer-events: none; opacity: 0; transition: opacity .5s ease; }
+.wl6 .w6-fl.on { opacity: 1; }
+@media (max-height: 720px) { .wl6 .w6-mark { margin-bottom: 2px; } .wl6 .w6-mark img { width: 30px; height: 30px; } }
+
 /* The background breathes with her scroll (her ask 4 Dec 2026: "zooms in a tiny bit, not the entire screen, just the
    background, seamless"). The mist and willow strokes sit in the fixed background layer and drift up to 6% closer as
    she scrolls down a page, eased in js/app.js (bgZoom). Cards, text and the arch frame don't move. */
 .bgx-mist { inset: 0; background: url(images/bg/mist-blue.webp) center / 100% 100% no-repeat; }
 .bgx-mist, .bgx-leaves { scale: var(--bgz, 1); transform-origin: 50% 40%; will-change: scale; }
 @media (prefers-reduced-motion: reduce) { .bgx-mist, .bgx-leaves { scale: 1 !important; } }
+/* setup bar (4 Dec 2026, her ask): no "Quick ones first" label; the bar sits level with the back button, centred */
+.onb-bar { grid-template-rows: auto; }
+.onb-bar .ob-left { position: absolute; top: calc(100% + 4px); right: 0; grid-row: auto; }
+/* "What should we call you?" as a typewriter (4 Dec 2026, her ask): Courier Prime, letters land one by one, a blinking caret */
+/* 4 Dec 2026, her pick "3 but with more contrast": round dot-matrix (Doto) instead of Courier, white with a dark halo so it reads on any background */
+.onb.no-fig .onb-title.tw-title { position: relative; font-family: Doto, monospace !important; font-weight: 900 !important; font-size: 26px !important; letter-spacing: .01em !important; line-height: 1.15 !important; text-align: center; color: #fff !important; -webkit-text-stroke: 0 !important;
+  text-shadow: 0 0 1px rgba(16,18,40,.95), 0 1px 2px rgba(16,18,40,.8), 0 2px 16px rgba(10,16,30,.65) !important; }
+.onb.no-fig .onb-title.tw-title::before { content: ''; position: absolute; left: 2%; right: 2%; top: -14%; bottom: -14%; z-index: -1; pointer-events: none; border-radius: 50%; background: radial-gradient(closest-side, rgba(14,20,36,.42), rgba(14,20,36,0)); }
+.onb.no-fig .onb-title.tw-title span { font-family: Doto, monospace !important; font-weight: 900 !important; font-size: 42px !important; letter-spacing: 0 !important; line-height: 1.12 !important; padding: 4px 0 0 !important; margin: 0 !important; color: #fff !important; -webkit-text-stroke: 0 !important; filter: none !important;
+  text-shadow: 0 0 1px rgba(16,18,40,.95), 0 1px 2px rgba(16,18,40,.8), 0 2px 18px rgba(10,16,30,.65) !important; }
+:lang(ko) .onb.no-fig .onb-title.tw-title, :lang(ko) .onb.no-fig .onb-title.tw-title span { font-family: Doto, 'Gowun Dodum', monospace !important; }
+.tw-title .tw-c { font-style: normal; }
+.tw-title .tw-caret { display: inline-block; width: .5em; height: .1em; margin-left: .08em; vertical-align: -.05em; background: currentColor; border-radius: 1px; animation: twBlink 1s steps(1) infinite; }
+@keyframes twBlink { 50% { opacity: 0; } }
+.onb.no-fig .onb-title.tw-title span { display: block !important; }
+.tw-title.typing .tw-c { opacity: 0; } .tw-title.typing .tw-c.on { opacity: 1; }
+/* setup puzzle (4 Dec 2026, her ask "more static, they don't really fit"): one flat board, no jumps, wiggles or sparkles;
+   empty pieces are frosted glass with the same thin solid seam as the filled ones, so the six read as one puzzle */
+.pz-p.pz-new, .pz-p.pz-upd, .pz-p.pz-soft, .pz-p.pz-new .pz-e { animation: none !important; filter: none !important; }
+.pz-sp { display: none; }
+.pz-p .pz-e, .pz-p.off .pz-e { stroke: rgba(255,255,255,.85); stroke-width: 1.1; stroke-dasharray: none; }
+.pz-p.off .pz-e { fill: rgba(255,255,255,.2); }
+.pz svg, .pz.mini svg { filter: drop-shadow(0 6px 14px rgba(40,30,50,.18)); }
+.pz.done svg { filter: drop-shadow(0 6px 14px rgba(40,30,50,.18)); }
+/* "I'm 16 or older" (4 Dec 2026, her ask "more whimsical, the actual emoji"): pastel candy glass pill, a real ✅ pops in */
+.onb .onb-age { border: 1.5px solid rgba(255,255,255,.85); background: linear-gradient(110deg, rgba(252,214,230,.9), rgba(226,214,250,.88) 55%, rgba(208,238,226,.9)); box-shadow: inset 0 1px 0 rgba(255,255,255,.8), 0 6px 18px -6px rgba(90,50,90,.35); color: #3a2a44; font-weight: 500; padding: 9px 18px 9px 9px; }
+.onb .onb-age i { width: 28px; height: 28px; border: 2px dashed rgba(150,110,160,.55); background: rgba(255,255,255,.7); }
+.onb .onb-age.on { border-color: #fff; background: linear-gradient(110deg, rgba(252,206,226,.96), rgba(222,206,252,.94) 55%, rgba(200,236,220,.96)); }
+.onb .onb-age.on i { border-color: transparent; background: transparent; transform: none; }
+.onb .onb-age i .emo { font-size: 24px; line-height: 1; }
+@media (prefers-reduced-motion: no-preference) { .onb:not(.still) .onb-age.on i .emo { animation: ageEmo .5s cubic-bezier(.34,1.8,.5,1) both; } }
+@keyframes ageEmo { from { transform: scale(.2) rotate(-25deg); } 60% { transform: scale(1.18) rotate(8deg); } to { transform: none; } }
+/* "I already have an account" lives only on the welcome page now, just under Enter (4 Dec 2026, her ask) */
+.wl6 .w6-have { display: block; margin: 14px auto 0; padding: 6px 12px; border: 0; background: none; font: 400 13.5px/1.2 Outfit, sans-serif; color: rgba(255,248,252,.9); text-decoration: underline; text-decoration-color: rgba(255,248,252,.45); text-underline-offset: 3px; text-shadow: 0 1px 8px rgba(10,24,30,.55); cursor: pointer; }
+@media (max-height: 720px) { .wl6 .w6-have { margin-top: 8px; } }
+.pz-emo { font-size: 34px; }
+/* the day her period started: red, and only that day (4 Dec 2026, her ask) */
+.oc .oc-d.on { background: #d9465f !important; color: #fff !important; box-shadow: 0 4px 12px -3px rgba(190,40,70,.55) !important; }
+.oc .oc-d.on b { color: #fff !important; }
+/* breathing room in setup (4 Dec 2026, her ask "make sure everywhere is buffer"): the puzzle clears the bar and its counter,
+   and the last text on every page clears the buttons */
+.onb.no-fig .onb-body > .pz:first-child { margin-top: 22px; }
+.onb.no-fig .onb-foot { padding-top: 26px; }
+.onb.no-fig .onb-body { padding-bottom: 6px; }
+/* the hormone panel in setup: she drags the YOU point on the curve itself; the range stays for keyboards and screen readers only (4 Dec 2026) */
+.o9-hp .o9-day { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.o9-hp .o9-sl { position: relative; }
+.o9-hp .cchart .hit { cursor: grab; touch-action: none; }
+/* the grainy candy button from the welcome screen, for anywhere (4 Dec 2026: the skip pop-up, Start my check-in) */
+.candy { position: relative; display: grid; place-items: center; width: min(86%, 300px); min-height: 56px; margin: 0 auto; padding: 0 22px; border-radius: 999px; cursor: pointer; isolation: isolate; overflow: visible;
+  font: 500 16.5px/1.1 Outfit, system-ui, sans-serif; letter-spacing: .01em; color: #fff; text-shadow: 0 1px 2px rgba(70,30,90,.55), 0 0 10px rgba(90,40,110,.25);
+  border: 1px solid rgba(255,255,255,.6);
+  background: linear-gradient(105deg, #db7fab, #9f83de 52%, #6f9fd6);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -12px 24px rgba(255,255,255,.14), 0 16px 34px -16px rgba(180,130,200,.7);
+  transition: transform .18s cubic-bezier(.2,.8,.2,1); -webkit-tap-highlight-color: transparent; }
+.candy::before { content: ''; position: absolute; inset: 0; border-radius: inherit; opacity: .26 !important; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.35'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E"); background-size: 140px; opacity: .5; mix-blend-mode: overlay; pointer-events: none; }
+.candy::after { content: ''; position: absolute; inset: -16px -20px; border-radius: inherit; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(240,160,196,.5), rgba(190,160,240,.28) 58%, rgba(150,196,230,0)); opacity: .85; }
+.candy:active { transform: scale(.96); }
+.candy:focus-visible { outline: 2px solid #c9b6ee; outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) { .candy::after { animation: w6Glow 4.5s ease-in-out infinite; } }
+@keyframes w6Glow { 0%, 100% { opacity: .75; transform: scale(.97); } 50% { opacity: 1; transform: scale(1.03); } }
+.lowpower .candy::after { animation: none; }
+
+/* "Use without an account" pop-up */
+.gx-pop { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 24px; }
+.gx-pop-bg { position: absolute; inset: 0; background: rgba(35,51,90,.32); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.gx-pop-card { position: relative; width: min(100%, 340px); padding: 28px 22px 16px; border-radius: 30px; text-align: center; color: #23335a;
+  background: linear-gradient(180deg, rgba(255,255,255,.97), rgba(250,240,246,.95)); border: 1px solid rgba(255,255,255,.9);
+  box-shadow: 0 30px 70px -24px rgba(35,51,90,.5); }
+.gx-pop-emo { display: block; font-size: 40px; line-height: 1; margin-bottom: 10px; }
+.gx-pop h3 { margin: 0 0 8px; font: 500 21px/1.2 Outfit, sans-serif; color: #23335a; }
+.gx-pop p { margin: 0 auto 8px; max-width: 28ch; font: 300 15px/1.45 Outfit, sans-serif; color: #3d4a6b; }
+.gx-pop .gx-pop-tip { margin-bottom: 20px; font-weight: 400; color: #23335a; }
+.gx-pop-no { display: block; margin: 12px auto 0; padding: 10px 14px; border: 0; background: none; font: 400 14px Outfit, sans-serif; color: #5b6685; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@media (prefers-reduced-motion: no-preference) {
+  .gx-pop-bg { animation: gxpFade .26s ease both; } .gx-pop-card { animation: gxpRise .34s cubic-bezier(.2,.9,.25,1.15) both; }
+  .gx-pop.out .gx-pop-bg { animation: gxpFade .24s ease reverse both; } .gx-pop.out .gx-pop-card { animation: gxpFade .2s ease reverse both; }
+  @keyframes gxpFade { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes gxpRise { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+}
+/* Where do you live: room under the bar, and Taeri perched on the title's corner, batting at it (4 Dec 2026) */
+.onb.no-fig.where .onb-body { position: relative; padding-top: 70px; }
+.onb.where .gxw-cat { position: absolute; top: 6px; right: 4px; z-index: 3; width: 78px; pointer-events: none; transform-origin: 50% 100%; transform: rotate(9deg); }
+.onb.where .gxw-cat img { display: block; width: 100%; height: auto; filter: drop-shadow(0 8px 14px rgba(60,30,60,.28)); }
+.onb.where .gxw-bub { position: absolute; right: 72px; top: 30px; white-space: nowrap; padding: 6px 11px; border-radius: 14px 14px 4px 14px; background: rgba(255,255,255,.92); color: #23335a; font: 400 12.5px/1 Outfit, sans-serif; box-shadow: 0 6px 16px -8px rgba(35,51,90,.45); transform: rotate(-9deg); }
+.onb.where .onb-title { padding-right: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .onb.where .gxw-cat { animation: gxwBat 3.6s ease-in-out infinite; }
+  .onb.where .gxw-bub { animation: gxwBub 3.6s ease-in-out infinite; }
+  @keyframes gxwBat { 0%, 100% { transform: rotate(9deg); } 12% { transform: rotate(-4deg) translateY(2px); } 20% { transform: rotate(12deg); } 28% { transform: rotate(-2deg) translateY(1px); } 38% { transform: rotate(9deg); } }
+  @keyframes gxwBub { 0%, 100% { transform: rotate(-9deg) translateY(0); } 50% { transform: rotate(-7deg) translateY(-3px); } }
+}
+.lowpower .onb.where .gxw-cat, .lowpower .onb.where .gxw-bub { animation: none; }
+/* Why check in? as a short sheet: only as tall as its three reasons, about 40% of the phone (4 Dec 2026) */
+.ws.ws-short .ws-sh { top: auto; max-height: calc(100% - 44px); }
+.ws.ws-short .ws-in { flex: none; padding-bottom: calc(22px + env(safe-area-inset-bottom)); }
+.lgi4 { text-align: left; }
+.lgi4-head { position: relative; display: flex; align-items: flex-end; justify-content: space-between; margin: 0 0 12px; min-height: 52px; }
+.lgi4-head h2 { margin: 0; padding-right: 8px; font: 400 26px/1.1 var(--font); color: #23335a; }
+.lgi4-cat { width: 62px; height: auto; margin: -18px 52px -6px 0; image-rendering: pixelated; transform-origin: 50% 100%; filter: drop-shadow(0 6px 10px rgba(60,30,40,.18)); }
+.lgi4-list { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 12px; }
+.lgi4-list li { display: grid; grid-template-columns: 36px 1fr; gap: 12px; align-items: center; }
+.lgi4-e { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; font-size: 18px; line-height: 1; background: #fff; box-shadow: 0 4px 12px -6px rgba(60,30,40,.3); }
+.lgi4-list b { display: block; font: 500 15.5px/1.2 var(--font); color: #23335a; }
+.lgi4-list small { display: block; margin-top: 2px; font: 400 13px/1.35 var(--font); color: #5b6685; }
+.lgi4-go { width: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .lgi4-cat { animation: lgi3Wave 3.2s ease-in-out .8s infinite; }
+}
+/* Your plan is ready: her 3D lotus grows from bud to bloom, and Day 1 → Day 90 light up with it (4 Dec 2026) */
+.o9-grow { margin: 18px -6px 0; }
+.o9-gv { position: relative; border-radius: 28px; overflow: hidden; rotate: -1deg; background: #23335a url(images/lotus-grow.jpg) center / cover;
+  box-shadow: 0 22px 40px -22px rgba(35,51,90,.6), 0 0 0 5px #fff, 0 0 0 6px rgba(35,51,90,.08); }
+.o9-gv::before { content: ''; position: absolute; z-index: 2; top: -4px; left: 50%; width: 84px; height: 20px; margin-left: -42px; rotate: 3deg; border-radius: 2px;
+  background: repeating-linear-gradient(90deg, rgba(239,212,221,.92) 0 8px, rgba(230,177,196,.92) 8px 16px); box-shadow: 0 2px 6px -3px rgba(0,0,0,.25); }
+.o9-gv video { display: block; width: 100%; aspect-ratio: 1 / 1.02; object-fit: cover; object-position: 50% 42%; }
+.o9-gcap { position: absolute; left: 12px; bottom: 12px; padding: 7px 12px; border-radius: 999px; background: rgba(255,255,255,.86); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  font: 500 12.5px/1 Outfit, sans-serif; color: #23335a; opacity: 0; transform: translateY(6px); transition: opacity .6s ease, transform .6s cubic-bezier(.2,.9,.3,1.2); }
+.o9-grow.done .o9-gcap { opacity: 1; transform: none; }
+.o9-grow ol { padding-top: 16px; }
+.o9-grow ol::before { top: 6px; background: rgba(108,130,62,.18); }
+.o9-grow ol::after { content: ''; position: absolute; left: 12.5%; top: 6px; height: 2px; border-radius: 2px; width: 0; background: linear-gradient(90deg, #e6b1c4, var(--o9-moss)); transition: width .9s ease; }
+.o9-grow ol:has(li:nth-child(2).on)::after { width: 25%; } .o9-grow ol:has(li:nth-child(3).on)::after { width: 50%; } .o9-grow ol:has(li:nth-child(4).on)::after { width: 75%; }
+.o9-grow li::before { top: -14px; z-index: 1; transition: background .4s ease, transform .4s cubic-bezier(.2,.9,.3,1.6); }
+.o9-grow li b, .o9-grow li small { opacity: .38; transition: opacity .5s ease; }
+.o9-grow li.on b, .o9-grow li.on small { opacity: 1; }
+.o9-grow li.on::before { background: var(--o9-moss); transform: scale(1.25); }
+.o9-grow li:last-child.on::before { background: #e6b1c4; box-shadow: 0 0 0 2px #d98aa8, 0 0 10px 2px rgba(230,177,196,.8); }
+/* the welcome-in screen: her lotus grows in a round pond window while the cycle is built, then "Welcome, Mia" (4 Dec 2026) */
+.arrive.ar-grow { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 30px; }
+.ar-lotus { position: relative; width: min(64vw, 260px); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: #23335a url(images/lotus-grow.jpg) center 40% / cover;
+  box-shadow: 0 0 0 6px rgba(255,255,255,.75), 0 0 0 7px rgba(35,51,90,.08), 0 30px 60px -26px rgba(35,51,90,.55), 0 0 80px 10px rgba(239,212,221,.7);
+  opacity: 0; transform: scale(.86); animation: arLotus 1.1s cubic-bezier(.2,.8,.2,1) .1s forwards; }
+.ar-lotus video { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 40%; }
+@keyframes arLotus { to { opacity: 1; transform: none; } }
+.ar-grow .ar-text { display: grid; justify-items: center; text-align: center; grid-area: 1 / 1; }
+.ar-grow .ar-txtwrap { display: grid; }
+.ar-grow .ar-load, .ar-grow .ar-hi { position: absolute; left: 0; right: 0; top: calc(50% + min(32vw, 130px) + 8px); padding: 0 24px; transition: opacity .7s ease, filter .7s ease, transform .7s ease; }
+.ar-grow .ar-load .ar-1 { font-size: 26px; font-weight: 500; animation-delay: .35s !important; }
+.ar-grow .ar-load .ar-2 { animation-delay: .8s !important; }
+.ar-grow .ar-load .ar-2 .emo { font-size: 16px; }
+.ar-grow .ar-hi p { animation: none !important; }
+.ar-grow .ar-hi { opacity: 0; filter: blur(8px); transform: translateY(10px); }
+.ar-grow .ar-hi p { opacity: 1; filter: none; transform: none; }
+.ar-grow.ready .ar-load { opacity: 0; filter: blur(8px); transform: translateY(-8px); }
+.ar-grow.ready .ar-hi { opacity: 1; filter: none; transform: none; transition-delay: .25s; }
+.ar-dots { display: flex; gap: 6px; margin-top: 16px; }
+.ar-dots i { width: 6px; height: 6px; border-radius: 50%; background: #e6b1c4; animation: arDot 1.1s ease-in-out infinite; }
+.ar-dots i:nth-child(2) { animation-delay: .18s; } .ar-dots i:nth-child(3) { animation-delay: .36s; }
+@keyframes arDot { 0%, 100% { opacity: .35; transform: translateY(0); } 50% { opacity: 1; transform: translateY(-4px); } }
+.view.arrive-in.arrive-long .pad > *:nth-child(1) { animation-delay: 6.2s !important; } .view.arrive-in.arrive-long .pad > *:nth-child(2) { animation-delay: 6.35s !important; }
+.view.arrive-in.arrive-long .pad > *:nth-child(3) { animation-delay: 6.5s !important; } .view.arrive-in.arrive-long .pad > *:nth-child(4) { animation-delay: 6.65s !important; }
+.view.arrive-in.arrive-long .pad > *:nth-child(n+5) { animation-delay: 6.8s !important; }
+/* the pill pack as a small real blister pack: 4 rows of 7, centred on a pearl foil, nothing ringing outwards (4 Dec 2026) */
+.pl-pack { grid-template-columns: repeat(7, 1fr); gap: 8px; width: min(100%, 236px); margin: 16px auto 10px; padding: 14px 16px; border-radius: 20px;
+  background: linear-gradient(160deg, #fbf6f8, #efe7ee); box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(35,51,90,.06); }
+.pl-pack i { box-shadow: inset 0 -2px 3px rgba(150,70,100,.18), inset 0 2px 2px rgba(255,255,255,.6); }
+.pl-pack i.b { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(217,118,143,.5); }
+.pl-pack i.now { opacity: 1; background: #c0587e; box-shadow: inset 0 -2px 3px rgba(80,20,50,.3); }
+.pl-key { justify-content: center; }

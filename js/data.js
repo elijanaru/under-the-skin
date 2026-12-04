@@ -2908,9 +2908,9 @@ export const NP_TOPICS = [
 ];
 // Your pill (19 Nov 2026): how the pill works, what is normal, what to refill, missed pills, and the signs to act on.
 export const PILL_TOPICS = [
-  { k: 'how', t: 'What it does', big: '0 eggs', bigS: 'released while you take it', s: 'Your cycle is on pause',
-    short: ['Steady hormones stop the signal that releases an egg.', 'Thicker mucus keeps sperm out, and the lining stays thin.', 'No egg release means no fertile days and no real phases.'],
-    more: ['The combined pill has two hormones, an estrogen and a progestin. Taken every day, they keep your levels flat, so your brain never sends the surge that tells an ovary to release an egg.',
+  { k: 'how', t: 'What it does', big: '1 pill', bigS: 'a day pauses egg release', s: 'Your cycle is on pause',
+    short: ['Steady hormones quiet the signal that releases an egg, in almost every cycle.', 'Thicker mucus keeps sperm out, and the lining stays thin.', 'No egg means no fertile days and no real phases.'],
+    more: ['The combined pill has two hormones, an estrogen and a progestin. Taken every day, they keep your levels flat, so your brain almost never sends the surge that tells an ovary to release an egg.',
       'Your natural phases mostly switch off. Energy and mood follow your pack more than a cycle, which is why the app shows your pill day instead of a cycle day.',
       'The mini pill has only a progestin. It mainly thickens mucus; some types also stop egg release. Bleeding is often irregular, or stops.'] },
   { k: 'bleed', t: 'Your break bleed', big: '3 days', bigS: 'into your break, usually', s: 'Not a real period',
