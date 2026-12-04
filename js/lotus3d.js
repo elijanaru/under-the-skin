@@ -62,7 +62,7 @@ function pondMat(tex) {
       vec2 o(vec2 s){ return vec2(s.x, 1. - (1. - s.y) * ex); }                   // the hero box, when the canvas runs on below it
       vec2 cover(vec2 s){ vec2 d = s - .5; float z = Z; if (A < I) d.x *= A / I; else d.y *= I / A; return d / z + .5; }
       void main(){
-        vec2 uv = cover(o(vS)) + (ring - cover(o(sc))) + tilt * .012;                 // the photo's rings sit right under the flower
+        vec2 uv = cover(o(vS)) + (ring - cover(o(sc))) + tilt * .03;                 // the photo's rings sit right under the flower
         vec2 d = (uv - ring) * vec2(I, 1.); float r = length(d);
         float f = burst * .1, x = r - f;                                           // the ripple's front moves outward
         float env = burst < 0. ? 0. : exp(-x * x / .0022) * exp(-burst * .55) * smoothstep(.0, .3, burst) * smoothstep(.0, .03, r);
@@ -227,13 +227,17 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
 
   // tilt: the phone's angle (asks once on iPhone, on her first tap), or the pointer on a computer
   let tx = 0, ty = 0, ax = 0, ay = 0, tiltOn = false;
-  const onTilt = e => { if (e.gamma == null) return; tx = Math.max(-1, Math.min(1, e.gamma / 30)); ty = Math.max(-1, Math.min(1, (e.beta - 45) / 30)); };
+  // the resting angle follows how she holds the phone (slow drift), so only turning it moves the scene
+  let g0 = null, b0 = null;
+  const onTilt = e => { if (e.gamma == null || e.beta == null) return; if (g0 == null) { g0 = e.gamma; b0 = e.beta; } g0 += (e.gamma - g0) * .012; b0 += (e.beta - b0) * .012;
+    tx = Math.max(-1, Math.min(1, (e.gamma - g0) / 22)); ty = Math.max(-1, Math.min(1, (e.beta - b0) / 22)); };
   const onPointer = e => { const r = canvas.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)); ty = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1)); };
   const DOE = window.DeviceOrientationEvent;
   const startTilt = () => { if (tiltOn || reduce) return; tiltOn = true; window.addEventListener('deviceorientation', onTilt); };
   const askTilt = () => { if (tiltOn || reduce || !DOE || typeof DOE.requestPermission !== 'function') return; DOE.requestPermission().then(s => { if (s === 'granted') startTilt(); }).catch(() => {}); };
   if (DOE && typeof DOE.requestPermission !== 'function') startTilt();
-  const host = canvas.parentElement; host?.addEventListener('pointerdown', askTilt);
+  const host = canvas.parentElement; document.addEventListener('pointerdown', askTilt, { once: true });
+  const hub = canvas.closest('.hub'); let lx = 9, ly = 9;
   if (matchMedia('(hover: hover)').matches && !reduce) window.addEventListener('pointermove', onPointer);
 
   pondReady.then(() => { pondOK = true; requestAnimationFrame(() => alive && onReady && onReady()); });
@@ -297,10 +301,11 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     const st = scroller ? scroller.scrollTop : 0, goal = reduce ? 0 : Math.min(1, Math.max(0, st / Math.max(1, canvas.clientHeight * .8)));
     zp += (goal - zp) * .14; if (Math.abs(goal - zp) < .0004) zp = goal;
     const zq = zp * zp * (3 - 2 * zp);                                         // gentle start and finish
-    camera.position.set(ax * .2, 1.25 - ay * .1, 2.1); camera.lookAt(0, .05, 0);
+    camera.position.set(ax * .42, 1.25 - ay * .2, 2.1); camera.lookAt(0, .05, 0); // depth: the camera swings round the lotus as she turns her phone
     rim.position.set(.6 + ax * 1.5, 1 - ay * .5, -1.7);       // the rim light slides across the petals as she tilts
     camera.updateMatrixWorld(); base.set(0, 0, 0).project(camera);              // where the stem meets the water, on screen
     const U = pond.material.uniforms; U.t.value = t; U.Z.value = 1.12 * (1 + .07 * zq); U.sc.value.set(base.x * .5 + .5, base.y * .5 + .5); U.tilt.value.set(ax, -ay);
+    if (hub && (Math.abs(ax - lx) > .004 || Math.abs(ay - ly) > .004)) { lx = ax; ly = ay; hub.style.setProperty('--tx', ax.toFixed(3)); hub.style.setProperty('--ty', ay.toFixed(3)); }
     U.A.value = canvas.clientWidth / h0; U.ex.value = ex;
     if (!lined) lineUp(U);
     if (!pondOK) return;
@@ -317,7 +322,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
 
   return function destroy() {
     alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
-    host?.removeEventListener('pointerdown', askTilt); window.removeEventListener('pointermove', onPointer); window.removeEventListener('deviceorientation', onTilt);
+    document.removeEventListener('pointerdown', askTilt); window.removeEventListener('pointermove', onPointer); window.removeEventListener('deviceorientation', onTilt);
     scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); }); });
     pmrem.dispose(); renderer.dispose();
   };
