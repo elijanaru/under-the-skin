@@ -91,10 +91,10 @@ private struct ArchFrame: View {
 // Her lotus, grounded (3 Dec 2026, her note: it looked random and touched the arch): a soft light behind it, resting on a
 // water line with a faint reflection. Each size keeps it clear of the arch's scallops and sides.
 private struct LotusOnPond: View {
-    // her lotus from the arch artwork (wide, with its own tendrils and base line), on a soft light
+    // her pink logo lotus (4 Dec 2026, her ask: one lotus everywhere, the same as the logo), on a soft light
     let w: CGFloat
     var body: some View {
-        let h = w * 0.654
+        let h = w * 1.02
         Image("lotus").resizable().interpolation(.high).aspectRatio(contentMode: .fit).frame(width: w, height: h)
             .background(
                 Ellipse().fill(RadialGradient(colors: [Color.white.opacity(0.7), Color.white.opacity(0.2), .clear], center: .center, startRadius: 0, endRadius: w * 0.6))
@@ -241,7 +241,7 @@ private struct SmallView: View {
         ZStack(alignment: .top) {
             ArchFrame(flat: 0.8).padding(.horizontal, -2).padding(.top, 2)
             VStack(spacing: 0) {
-                LotusOnPond(w: 78).padding(.top, 29)
+                LotusOnPond(w: 58).padding(.top, 29)
                 DayBadge(d: d, dot: 2.2).padding(.top, 3)
                 Spacer(minLength: 2)
                 FactRows(d: d).padding(.horizontal, 14).padding(.bottom, 10)
@@ -279,7 +279,7 @@ private struct MediumView: View {
             ZStack(alignment: .top) {
                 ArchFrame(flat: 0.8).padding(.top, 4)
                 VStack(spacing: 0) {
-                    LotusOnPond(w: 72).padding(.top, 32)
+                    LotusOnPond(w: 54).padding(.top, 32)
                     DayBadge(d: d, dot: 2.3).padding(.top, 3)
                     PhaseLine(d: d, size: 10.5).padding(.top, 4).padding(.horizontal, 14)
                     if d.bleed != 1 { PeriodLine(d: d, size: 10).padding(.top, 2).padding(.horizontal, 14) }
@@ -309,7 +309,7 @@ private struct LargeView: View {
         ZStack(alignment: .top) {
             ArchFrame(flat: 0.62).padding(.horizontal, -8)
             VStack(spacing: 7) {
-                VStack(spacing: 4) { LotusOnPond(w: 150).padding(.top, 38); DayBadge(d: d, dot: 2.9) }
+                VStack(spacing: 4) { LotusOnPond(w: 104).padding(.top, 38); DayBadge(d: d, dot: 2.9) }
                 FactBar(d: d)
                 Pearl(pad: 10) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -403,7 +403,7 @@ struct DayWidgetView: View {
                 Text("Underskin").widgetBack(Color.clear)
             default:
                 VStack(alignment: .leading, spacing: 6) {
-                    LotusOnPond(w: 92)
+                    LotusOnPond(w: 66)
                     Spacer(minLength: 0)
                     Text(e.empty).font(rounded(14, .medium)).foregroundColor(ink).lineLimit(3)
                 }.frame(maxWidth: .infinity, alignment: .leading).widgetBack(Garden())

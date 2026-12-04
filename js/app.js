@@ -2058,7 +2058,7 @@ function o3Hero() {
   return `<section class="o3-hero" aria-hidden="true">
       <svg class="o3-dood" viewBox="0 0 340 200">${spark('#fff', 44, 58, 0)}${spark('#f6c6d4', 296, 40, 1.2)}${spark('#fff', 306, 150, 2.1)}${spark('#f1d58a', 30, 150, 1.6)}
         <circle class="o3-sp" style="--d:.6s" cx="78" cy="24" r="2.6" fill="#fff"/><circle class="o3-sp" style="--d:1.9s" cx="262" cy="178" r="2.4" fill="#fff"/></svg>
-      <img class="o3-lotus" src="images/pay/lotus-free.webp" alt="">
+      <img class="o3-lotus" src="images/lotus-logo.webp" alt="">
     </section>`;
 }
 // Last onboarding step (17 Nov 2026, her ask): the two permissions, asked in context with a cute, honest why.
@@ -2276,30 +2276,24 @@ function viewOnboarding() {
   const s = ui.onbStep, o = ui.onb;
   const dots = s === 12 ? '' : onbBar(s);
   if (s === 0) {
-    // welcome (4 Dec 2026, her asks): a cute but powerful slogan, her pink lotus in the middle, and little PICTURES of the app floating
-    // around it instead of text boxes (partner and friends, superfoods, tea guide, the hormone pyramid, a letter, the curves, a molecule)
-    const wv = (cls, inner) => `<div class="wl-w ${cls}" aria-hidden="true">${inner}</div>`;
-    const pill = (e, t) => `<span class="wl-pill"><i>${e}</i>${t}</span>`;
-    return `<div class="onb wl2 wl3">
-      <img class="wl-bg" src="images/welcome-forest-bare.jpg" alt="" aria-hidden="true">
-      <img class="wl-leaves" src="images/welcome-leaves.webp" alt="" aria-hidden="true">
-      <div class="wl-mist" aria-hidden="true"></div>${sndBtn('float')}
-      <div class="wl-stage">
-        <div class="wl-ring" aria-hidden="true"><i>🌸</i><i>✨</i></div>
-        ${wv('p1 wl-love', `<img src="images/stk/hug.webp" alt=""><span class="wl-pills">${pill('💞', 'Partner')}${pill('👯‍♀️', 'Friends')}</span>`)}
-        ${wv('p2 wl-curve', `<svg viewBox="0 0 92 34"><path d="M2 28 C16 27 22 5 38 6 S64 24 90 26" fill="none" stroke="#e98fae" stroke-width="2.6" stroke-linecap="round"/><path d="M2 31 C30 31 42 28 54 14 S78 24 90 31" fill="none" stroke="#9db56a" stroke-width="2.6" stroke-linecap="round"/><circle cx="38" cy="6" r="3.8" fill="#fff" stroke="#e98fae" stroke-width="2.2"/></svg><small>Your hormones</small>`)}
-        ${wv('p3 wl-pic', `<img src="images/cup3d/chamomile.webp" alt=""><small>Tea guide</small>`)}
-        ${wv('p4 wl-pic wl-sf', `<span class="wl-bowls"><img src="images/sf/goji.webp" alt=""><img src="images/sf/cacao.webp" alt=""></span><small>Superfoods</small>`)}
-        ${wv('p5 wl-pyr', `<svg viewBox="0 0 70 58"><path d="M35 3 L48 21 H22 Z" fill="#f6b9cc"/><path d="M21 23 H49 L58 37 H12 Z" fill="#fbe0c8"/><path d="M11 39 H59 L68 55 H2 Z" fill="#c9dcaa"/><circle cx="35" cy="15" r="2.6" fill="#fff"/><circle cx="29" cy="31" r="2.4" fill="#fff"/><circle cx="41" cy="31" r="2.4" fill="#fff"/><circle cx="22" cy="48" r="2.4" fill="#fff"/><circle cx="35" cy="48" r="2.4" fill="#fff"/><circle cx="48" cy="48" r="2.4" fill="#fff"/></svg><small>Balance</small>`)}
-        ${wv('p6 wl-pic wl-mail', `<img src="images/stk/envelope.webp" alt=""><small>Letters from your body</small>`)}
-        ${wv('p7 wl-mol', `<img src="images/cortisol-mol.webp" alt="">`)}
-        <div class="wl-lotus" aria-hidden="true"><img src="images/pay/lotus-pink.webp" alt=""></div>
+    // welcome (4 Dec 2026, her ask after a study of top apps' first screens): it shows the product, not a greeting. Her pink logo
+    // lotus glows in the app's own arch window, and four real moments of the app float around it at different depths (near
+    // cards sharp, far ones softer): her day, today's tea, a letter from her body, and her people. One slogan, one button.
+    const card = (cls, inner) => `<div class="w4c ${cls}" aria-hidden="true">${inner}</div>`;
+    return `<div class="onb wl4"><i class="w4-sky" aria-hidden="true"></i><i class="w4-leaves" aria-hidden="true"></i><svg class="w4-arch" viewBox="0 0 336 800" preserveAspectRatio="none" aria-hidden="true"><path d="M6 800V120 Q6 92 30 84 Q40 40 84 44 Q100 6 140 14 Q168 -6 196 14 Q236 6 252 44 Q296 40 306 84 Q330 92 330 120V800"/><path class="in" d="M18 800V124 Q18 102 38 96 Q48 56 88 58 Q104 22 142 28 Q168 10 194 28 Q232 22 248 58 Q288 56 298 96 Q318 102 318 124V800"/></svg>${sndBtn('float')}
+      <div class="w4-stage">
+        <div class="w4-halo" aria-hidden="true"></div>
+        <div class="w4-lotus" aria-hidden="true"><img src="images/lotus-logo.webp" alt=""><i class="w4-pond"></i></div>
+        ${card('c-day near', `<small>Today</small><div class="w4-dayrow"><b class="dotnum">9</b><span><em>Follicular</em><i>Energy rising</i></span></div>
+          <svg viewBox="0 0 120 30"><path d="M2 26 C22 25 30 6 52 6 S86 22 118 24" fill="none" stroke="#e48aab" stroke-width="2.4" stroke-linecap="round"/><path d="M2 28 C36 28 52 24 66 12 S98 22 118 28" fill="none" stroke="#8fae5a" stroke-width="2.4" stroke-linecap="round"/><circle cx="44" cy="7.4" r="3.6" fill="#fff" stroke="#e48aab" stroke-width="2"/></svg>`)}
+        ${card('c-tea near', `<img src="images/cup3d/chamomile.webp" alt=""><small>Your tea</small><b>Chamomile</b><i>Eases cramps</i>`)}
+        ${card('c-mail far', `<img src="images/stk/envelope.webp" alt=""><span><small>A letter from your body</small><b>Rest early tonight ♡</b></span>`)}
+        ${card('c-love far', `<span class="w4-avs"><img src="images/kitty-w.webp" alt=""><img src="images/kitty-m.webp" alt=""><i>♡</i></span><span><small>In sync with</small><b>Your partner & friends</b></span>`)}
       </div>
-      <div class="wl-ui">
+      <div class="w4-ui">
         <h1 class="wl-brand bw-dots" aria-label="Underskin"><svg class="dot-word" data-word="underskin" aria-hidden="true"></svg></h1>
         <p class="wl-slogan"><span>Your cycle,</span> <span>finally on your side.</span></p>
-        <button class="pearl-btn" data-action="onbEnter"><span>Enter</span></button>
-        <button class="link wl-priv" data-action="nav" data-to="privacy">Private by design 🤍</button>
+        <button class="w4-btn" data-action="onbEnter"><span>Get started</span></button>
       </div>
     </div>`;
   }
@@ -2381,7 +2375,7 @@ function onbBar(s) {
   const left = tot - s + 1, bud = now < .5 ? '🌱' : now < .8 ? '🌿' : '🌷';
   return `<div class="onb-bar ${was < now - .001 ? 'grow' : ''} ${now > .85 ? 'near' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(now * 100)}" aria-label="Setup">
     <div class="ob-track"><i class="ob-fill" style="--p:${now.toFixed(3)};--p0:${Math.min(was, now).toFixed(3)}"><span class="ob-bud emo" aria-hidden="true">${bud}</span></i></div>
-    <img class="ob-goal" src="images/lotus-luteal.webp" alt="" aria-hidden="true">
+    <img class="ob-goal" src="images/lotus-logo.webp" alt="" aria-hidden="true">
     <span class="ob-left">${left <= 1 ? 'Last one' : left > 8 ? 'Quick ones first' : `${left} to go`}</span></div>`;
 }
 // the sign-up screen follows the last question, unless accounts are off or she is already signed in

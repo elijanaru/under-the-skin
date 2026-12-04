@@ -19499,3 +19499,103 @@ html .dk2 .dk-more img { width: 70px; height: 70px; filter: drop-shadow(0 8px 8p
 @media (max-height: 720px) { .wl3 .wl-stage { height: 64%; } }
 @media (max-height: 720px) { .wl3 .wl-w.p1 { top: 9%; } .wl3 .wl-w.p2 { top: 13%; right: 3%; } .wl3 .wl-w.p5 { top: 64%; } .wl3 .wl-w.p6 { top: 63%; } .wl3 .wl-w.p3 { top: 37%; } .wl3 .wl-w.p4 { top: 38%; } }
 .oc-d b { white-space: nowrap; letter-spacing: -.04em; }
+
+/* ---------- Welcome v4 (4 Dec 2026, her ask: depth, dimension, glowing pictures that make sense, the app's own colours and type).
+   The app's arch window shows through; her pink logo lotus glows in it; four real app moments float at two depths. ---------- */
+#app > .view.onb-view .onb.wl4 { position: relative; min-height: 100dvh; height: 100dvh; padding: 0 !important; overflow: hidden; display: block; background: transparent; color: #304023; font-family: Outfit, sans-serif; }
+.wl4 .snd-btn.float { position: absolute; z-index: 9; }
+.w4-stage { position: absolute; left: 0; right: 0; top: 0; height: 66%; perspective: 900px; }
+.w4-halo { position: absolute; left: 50%; top: 47%; width: 118%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(255,252,248,.96), rgba(255,226,236,.72) 34%, rgba(252,222,206,.34) 58%, rgba(226,234,204,0) 80%); }
+.w4-lotus { position: absolute; left: 50%; top: 47%; width: 52%; max-width: 224px; translate: -50% -50%; z-index: 3; }
+.w4-lotus img { position: relative; z-index: 1; display: block; width: 100%; height: auto;
+  filter: drop-shadow(0 0 22px rgba(255,214,230,.95)) drop-shadow(0 18px 22px rgba(160,60,100,.28)); }
+.w4-pond { position: absolute; left: 8%; right: 8%; bottom: -2%; height: 14%; border-radius: 50%; z-index: 0;
+  background: radial-gradient(closest-side, rgba(150,80,110,.26), rgba(150,80,110,.08) 60%, transparent); filter: blur(4px); }
+.w4c { position: absolute; z-index: 4; box-sizing: border-box; border-radius: 24px; padding: 12px 14px;
+  background: linear-gradient(160deg, rgba(255,255,255,.9), rgba(255,248,250,.72)); -webkit-backdrop-filter: blur(18px) saturate(1.25); backdrop-filter: blur(18px) saturate(1.25);
+  border: 1px solid rgba(255,255,255,.95); color: #304023; font: 500 13px/1.2 Outfit, sans-serif;
+  box-shadow: 0 1px 0 #fff inset, 0 -1px 0 rgba(48,64,35,.04) inset, 0 26px 40px -22px rgba(90,40,60,.5), 0 8px 16px -10px rgba(90,40,60,.22);
+  transform: rotate(var(--r, 0deg)) scale(var(--s, 1)); }
+.w4c.far { --s: .88; z-index: 2; filter: saturate(.92); opacity: .94; box-shadow: 0 1px 0 #fff inset, 0 16px 26px -18px rgba(90,40,60,.42); }
+.w4c small { display: block; margin: 0 0 3px; font: 500 9px/1.1 Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #6c823e; }
+.w4c b { display: block; font: 600 15px/1.15 Outfit, sans-serif; color: #304023; letter-spacing: -.01em; }
+.w4c i { display: block; font: 500 12px/1.2 Outfit, sans-serif; font-style: normal; color: #b5527a; }
+/* her day: big dot number, phase, the two hormone curves */
+.c-day { left: 5%; top: 11%; width: 152px; --r: -4deg; }
+.w4-dayrow { display: flex; align-items: center; gap: 9px; }
+.w4-dayrow .dotnum { font: 800 40px/.9 Doto, monospace; color: #304023; }
+.w4-dayrow em { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #eef3e3; color: #4f6630; font: 600 11.5px/1.2 Outfit, sans-serif; font-style: normal; }
+.w4-dayrow i { margin-top: 4px; color: #6c823e; font-size: 11.5px; }
+.c-day svg { display: block; width: 100%; height: 26px; margin-top: 8px; overflow: visible; }
+/* today's tea: the 3D cup with its own glow */
+.c-tea { right: 5%; top: 44%; width: 128px; text-align: center; --r: 4deg; padding-top: 8px; }
+.c-tea img { display: block; width: 88px; height: 72px; margin: -26px auto 4px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(255,236,190,.95)) drop-shadow(0 10px 10px rgba(110,70,40,.22)); }
+/* a letter from her body */
+.c-mail { right: 4%; top: 9%; width: 150px; display: flex; align-items: center; gap: 8px; --r: 5deg; padding: 10px 12px; }
+.c-mail img { width: 42px; height: 32px; flex: none; object-fit: contain; rotate: -8deg; filter: drop-shadow(0 4px 6px rgba(120,70,40,.2)); }
+.c-mail b { font-size: 12.5px; }
+.c-mail small { font-size: 7.5px; letter-spacing: .1em; }
+/* her people, one friendly line */
+.c-love { left: 4%; top: 54%; display: flex; align-items: center; gap: 9px; --r: -3deg; padding: 10px 14px 10px 10px; }
+.w4-avs { position: relative; display: flex; flex: none; }
+.w4-avs img { width: 36px; height: 36px; border-radius: 50%; background: #fdf1f5; border: 2px solid #fff; object-fit: cover; box-shadow: 0 4px 8px -4px rgba(120,60,90,.45); }
+.w4-avs img + img { margin-left: -10px; background: #eef3e3; }
+.w4-avs i { position: absolute; left: 50%; top: -7px; translate: -50% 0; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fff; color: #d0577f; font-size: 11px; line-height: 1; box-shadow: 0 3px 6px -3px rgba(150,60,90,.6); }
+.c-love b { font-size: 13px; }
+/* slogan and button */
+.w4-ui { position: absolute; left: 24px; right: 24px; bottom: max(28px, calc(env(safe-area-inset-bottom) + 16px)); text-align: center; z-index: 5; }
+.wl4 .wl-brand { width: 44% !important; max-width: 180px !important; margin: 0 auto 10px !important; }
+.wl4 .wl-brand .dot-word { fill: #6c823e; filter: none; }
+.wl4 .wl-slogan { margin: 0 0 24px; font: 600 33px/1.05 Outfit, sans-serif; letter-spacing: -.025em; color: #304023; text-wrap: balance; }
+.wl4 .wl-slogan span { display: block; color: #304023; }
+.wl4 .wl-slogan span + span { color: #b5527a; }
+.w4-btn { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; max-width: 330px; height: 58px; margin: 0 auto; border: 0; border-radius: 999px; overflow: hidden; cursor: pointer;
+  background: linear-gradient(180deg, #4f6634 0%, #3a4e27 60%, #304023 100%); color: #fff; font: 500 18px/1 Outfit, sans-serif; letter-spacing: .01em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 18px 30px -14px rgba(48,64,35,.75), 0 4px 10px -6px rgba(48,64,35,.4); }
+.w4-btn::before { content: ''; position: absolute; left: 12%; right: 12%; top: 4px; height: 38%; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.22), transparent); pointer-events: none; }
+.w4-btn span { position: relative; }
+.w4-btn:active { transform: scale(.98); }
+.w4-btn:focus-visible { outline: 2px solid #b5527a; outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .w4c { animation: w4In 1s cubic-bezier(.2,.8,.3,1) both, w4Float 8s ease-in-out infinite; animation-delay: calc(var(--d, 0) * 1s), calc(var(--d, 0) * 1s + 1s); }
+  .w4c.far { animation-duration: 1s, 11s; }
+  .c-day { --d: .2; } .c-mail { --d: .35; } .c-love { --d: .5; } .c-tea { --d: .65; }
+  .w4-lotus img { animation: w4Breathe 7s ease-in-out infinite; transform-origin: 50% 85%; }
+  .w4-halo { animation: w4Glow 7s ease-in-out infinite; }
+  .w4-ui > * { animation: w4Up 1s cubic-bezier(.2,.8,.3,1) both; } .w4-ui > :nth-child(2) { animation-delay: .12s; } .w4-ui > :nth-child(3) { animation-delay: .24s; }
+}
+@keyframes w4In { from { opacity: 0; translate: 0 16px; } }
+@keyframes w4Up { from { opacity: 0; transform: translateY(12px); } }
+@keyframes w4Float { 50% { translate: 0 -6px; } }
+@keyframes w4Breathe { 50% { transform: scale(1.035); } }
+@keyframes w4Glow { 50% { opacity: .82; } }
+.lowpower .w4c, .lowpower .w4-lotus img, .lowpower .w4-halo { animation: none !important; }
+@media (max-height: 720px) { .w4-stage { height: 60%; } .wl4 .wl-slogan { font-size: 28px; margin-bottom: 16px; } .c-love { top: 60%; } .c-tea { top: 46%; } .w4c { --s: .9; } .w4c.far { --s: .8; } }
+/* welcome v4 layout pass: the scene fills the window down to the slogan, boxes tuck a little behind the lotus, text stays clear */
+.w4-stage { height: 75%; }
+.w4-lotus { top: 50%; width: 47%; max-width: 200px; }
+.w4-halo { top: 50%; width: 96%; background: radial-gradient(closest-side, rgba(255,253,250,.98), rgba(255,236,242,.8) 36%, rgba(255,232,220,.4) 62%, rgba(255,240,230,0) 82%); }
+.c-day { top: 11%; } .c-mail { top: 8%; }
+.c-tea { top: 51%; z-index: 2; }
+.c-love { top: 73%; left: 5%; z-index: 4; }
+.w4-ui::before { content: ''; position: absolute; left: -24px; right: -24px; top: -44px; bottom: -40px; z-index: -1; pointer-events: none;
+  background: radial-gradient(70% 60% at 50% 42%, rgba(252,246,244,.92), rgba(252,246,244,.6) 55%, rgba(252,246,244,0) 100%); }
+@media (max-height: 720px) { .w4-stage { height: 70%; } .c-love { top: 76%; } .c-tea { top: 52%; } .w4-lotus { width: 42%; } }
+/* the welcome draws its own light (smooth blush to willow) under the arch frame and leaves, so no bands show through */
+.wl4 > i.w4-sky, .wl4 > i.w4-leaves { position: absolute; inset: 0; pointer-events: none; display: block; }
+.w4-sky { background:
+  radial-gradient(80% 40% at 50% 42%, rgba(255,250,246,.9), rgba(255,250,246,0) 70%),
+  linear-gradient(180deg, #f2cfd9 0%, #f6dcdc 22%, #f9e4d8 44%, #f6e9d2 62%, #eae9cc 80%, #dde2bf 100%); }
+.w4-leaves { background: url(images/bg/leaves.webp) no-repeat 0 0 / 100% 100%; opacity: .85; -webkit-mask-image: linear-gradient(90deg, #000 0 20%, transparent 32% 68%, #000 80% 100%); mask-image: linear-gradient(90deg, #000 0 20%, transparent 32% 68%, #000 80% 100%); }
+.w4-halo { width: 104%; }
+/* her arch as a soft pastel willow line (like the opening animation), never a brown band */
+.wl4 > svg.w4-arch { position: absolute; left: 4%; right: 4%; top: calc(var(--sat, 0px) + 10px); width: 92%; height: calc(100% - var(--sat, 0px) - 10px); pointer-events: none; overflow: visible; }
+.w4-arch path { fill: none; stroke: rgba(140,151,104,.75); stroke-width: 1.2; vector-effect: non-scaling-stroke; }
+.w4-arch path.in { stroke: rgba(140,151,104,.35); stroke-width: .8; }
+.w4-ui::before { top: -110px; bottom: -60px; background: radial-gradient(closest-side, rgba(252,248,244,.94), rgba(252,248,244,.7) 55%, rgba(252,248,244,0)); }
+.w4-lotus { width: 44%; }
+.c-love { top: 79%; }
+@media (max-height: 720px) { .c-love { top: 80%; } .w4-lotus { width: 38%; } }
+/* one lotus everywhere (4 Dec 2026): the pink logo lotus is square, so the hero is narrower */
+.o3-lotus { width: 200px; }
