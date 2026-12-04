@@ -1837,13 +1837,22 @@ const PIX5 = { A: '01110100011000111111100011000110001', B: '1111010001100011111
   Q: '01110100011000110001101011001001101', R: '11110100011000111110101001001010001', S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100',
   U: '10001100011000110001100011000101110', V: '10001100011000110001100010101000100', W: '10001100011000110101101011010101010', X: '10001100010101000100010101000110001',
   Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111',
-  '?': '01110100010000100010001000000000100', '¿': '00100000000010001000100001000101110' };
+  '?': '01110100010000100010001000000000100', '¿': '00100000000010001000100001000101110',
+  0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100010001000100011111', 3: '11111000100010000010000011000101110',
+  4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000',
+  8: '01110100011000101110100011000101110', 9: '01110100011000101111000010001001100', '-': '00000000000000011111000000000000000',
+  '·': '00000000000000000100000000000000000', '.': '00000000000000000000000000110001100', ',': '00000000000000000000011000010001000',
+  '’': '01100001000100000000000000000000000', "'": '00100001000010000000000000000000000', '!': '00100001000010000100001000000000100', ':': '00000011000110000000011000110000000' };
+const PIX_NARROW = new Set(['·', '.', ',', '’', "'", '!', ':']); // drawn 3 columns wide, so they don't leave holes
+// a pixel-letter label for the dark blue pixel buttons (5 Dec 2026, her pixel button reference); the button carries the aria-label
+const pxLbl = t => `<svg class="pix-word" data-word="${esc(T(t))}" data-solid="1" aria-hidden="true"></svg>`;
+const PX_DROP = `<svg class="pxb-ic" viewBox="0 0 7 9" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ff8fb3" d="M3 0h1v1h1v2h1v2h1v3h-1v1h-5v-1h-1v-3h1v-2h1v-2h1z"/><path fill="#ffd0e0" d="M2 4h1v2h-1z"/><path fill="#c9466f" d="M5 6h1v2h-4v-1h3z"/></svg>`;
 function pixWord(svg) {
   const go = () => { if (!svg.isConnected || svg.childElementCount) return;
     const w = (svg.dataset.word || '').trim(), up = w.toUpperCase(), sq = [];
-    if ([...up].every(ch => ch === ' ' || PIX5[ch])) { // crisp hand-made letters
-      let cx = 0; for (const ch of up) { if (ch === ' ') { cx += 3; continue; }
-        [...PIX5[ch]].forEach((b, k) => { if (b === '1') sq.push(`<rect x="${cx + k % 5}" y="${(k / 5) | 0}" width=".86" height=".86"/>`); }); cx += 6; }
+    if ([...up].every(ch => ch === ' ' || PIX5[ch])) { // crisp hand-made letters (solid squares on the pixel buttons, little gaps elsewhere)
+      const q = svg.dataset.solid ? 1.02 : .86; let cx = 0; for (const ch of up) { if (ch === ' ') { cx += 3; continue; } const nw = PIX_NARROW.has(ch) ? 1 : 0;
+        [...PIX5[ch]].forEach((b, k) => { if (b === '1') sq.push(`<rect x="${cx + k % 5 - nw}" y="${(k / 5) | 0}" width="${q}" height="${q}"/>`); }); cx += nw ? 4 : 6; }
       svg.setAttribute('viewBox', `-.5 -.5 ${cx}.36 7.86`); svg.innerHTML = sq.join(''); return; }
     // any other script (Korean): written small in the app's font, every inked cell becomes one square
     const ko = /[\u3131-\uD79D]/.test(w), FS = ko ? 25 : 15, FONT = ko ? `400 ${FS}px 'Jua'` : `600 ${FS}px Outfit`;
@@ -1986,7 +1995,7 @@ function wsOpen(html, cls = '') {
     <button class="ws-x" data-action="wsClose" aria-label="Close">${icon('close', 17, 2.2)}</button></div><div class="ws-in">${html}</div></div>`;
   const sh = el.querySelector('.ws-sh'), top = el.querySelector('.ws-top'); let y0 = null, dy = 0;
   if (lastTap && Date.now() - lastTap.t < 1500) sh.style.transformOrigin = `${Math.round(lastTap.x)}px 0`;
-  app.parentElement.appendChild(el);
+  app.parentElement.appendChild(el); el.querySelectorAll('svg.pix-word').forEach(pixWord); // pixel button letters
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('up')));
   top.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.target.closest('button')) return; y0 = e.clientY; dy = 0; sh.style.transition = 'none'; top.setPointerCapture(e.pointerId); });
   top.addEventListener('pointermove', e => { if (y0 == null) return; dy = rubber(e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
@@ -2296,7 +2305,7 @@ function viewOnboarding() {
       <div class="w5-ui w6-ui">
         <p class="w6-mark" aria-label="Underskin"><img src="images/lotus-logo.webp" alt=""></p>
         <h1 class="wl-slogan w6-slogan" aria-label="${esc(T('your cycle'))} ${esc(T('finally on your side'))}"><img class="w6-art" src="images/welcome-slogan.webp" alt=""><span class="w6-txt" aria-hidden="true"><span>your cycle</span> <span>finally on your side</span></span></h1>
-        <button class="w6-enter" data-action="onbEnter" aria-label="${esc(T('Enter'))}"><svg class="pix-word" data-word="${esc(T('Enter'))}" aria-hidden="true"></svg></button>
+        <button class="w6-enter pxb" data-action="onbEnter" aria-label="${esc(T('Enter'))}"><svg class="pix-word" data-word="${esc(T('Enter'))}" data-solid="1" aria-hidden="true"></svg></button>
         ${gateNext() ? '<button class="w6-have" data-action="nav" data-to="account">I already have an account</button>' : ''}
       </div>${w6gl() ? '<canvas class="w6-fl" aria-hidden="true"></canvas>' : ''}
     </div>`;
@@ -3152,7 +3161,7 @@ function logIntroSheet() {
   return `<div class="tyf lgi lgi4">
     <div class="lgi4-head"><h2>Why check in?</h2><img class="lgi4-cat" src="images/taeri/taeri-matcha.webp" alt="" width="112" height="131" draggable="false" aria-hidden="true"></div>
     <ul class="lgi4-list">${why.map(([e, t, p], i) => `<li style="--i:${i}"><span class="lgi4-e emo" aria-hidden="true">${e}</span><span><b>${t}</b><small>${p}</small></span></li>`).join('')}</ul>
-    <button class="candy lgi4-go" data-action="wsClose">Start my check-in</button></div>`;
+    <button class="candy lgi4-go pxb" data-action="wsClose" aria-label="${esc(T('Start my check-in'))}">${pxLbl('Start my check-in')}</button></div>`;
 }
 // A little hello on every page the first time she opens it (4 Dec 2026, her ask): what the page is, what she finds on it
 // and what the buttons do, in three short lines, with Taeri. Once per page, after the Today tour; never on top of another
@@ -3195,7 +3204,7 @@ function pageHiSheet(k) {
     <div class="lgi4-head"><div class="phi-tt"><span class="phi-eye">${esc(T('New here'))} ✦</span><h2>${esc(T(t))}</h2></div><img class="lgi4-cat" src="images/taeri/${cat}.webp" alt="" width="112" height="131" draggable="false" aria-hidden="true"></div>
     <p class="phi-line">${esc(T(line))}</p>
     <ul class="lgi4-list">${rows.map(([e, b, sm], i) => `<li style="--i:${i}"><span class="lgi4-e emo" aria-hidden="true">${e}</span><span><b>${esc(T(b))}</b><small>${esc(T(sm))}</small></span></li>`).join('')}</ul>
-    <button class="candy lgi4-go" data-action="wsClose">${esc(T('Got it'))}</button></div>`;
+    <button class="candy lgi4-go pxb" data-action="wsClose" aria-label="${esc(T('Got it'))}">${pxLbl('Got it')}</button></div>`;
 }
 function pageHiMaybe(r) {
   const k = r.name; if (r.id || !PAGE_HI[k] || !state?.onboarded || ui.tourDue || tour.on || locked()) return;
@@ -7566,26 +7575,36 @@ function stageHero(info, energy, o = {}) {
   const fertCap = lw != null ? cap('heart', `${Math.floor(lw / 7) + 1}w`, Math.min(100, lw / 42 * 100), 'Healing', 'loss') : cap('heart', info.fertile ? 'Yes' : 'No', info.fertile ? 100 : 0, 'Fertile', 'guide');
   return `<div class="opal">
     <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${!info.away && (o.id === 'pt' || o.id === 'with' || nav && !o.id) ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}"${info.noPred ? ' data-stage="2"' : ''}${nav ? '' : ' data-guest="1"'} role="img" aria-label="${nav ? 'Your' : 'Her'} lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
-      ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="guide"><b>${ph.name}</b></button>` : `<span class="stage-phase"><b>${ph.name}</b></span>`}
+      ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="guide" aria-label="${esc(T(ph.name))}"><b class="px-ph">${pxLbl(ph.name)}</b></button>` : `<span class="stage-phase" role="img" aria-label="${esc(T(ph.name))}"><b class="px-ph">${pxLbl(ph.name)}</b></span>`}
       <div class="stage-orb">${flowRing(info, o.id || 'today', true)}
         <span class="bubble ${info.phase}" title="${FLOWER[info.phase].n}">${flowerImg(info.phase)}<i class="bubble-glass"></i></span></div>
       <span class="stage-base"></span>
       <div class="stage-stats">
         <div class="stage-day"><small>Day</small> <b class="sdy-n">${o.id ? info.cd : dayShown(info)}</b></div>
         <svg class="stage-br" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M150 0 V12 M150 12 C150 18 140 18 130 18 H62 C52 18 50 22 50 30 M150 12 C150 18 160 18 170 18 H238 C248 18 250 22 250 30" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        <div class="caps">${cap('bolt', `${energy}%`, energy, 'Energy', null) /* not tappable: her Energy page was removed (4 Dec 2026) */}${perCapX}${o.fert === false ? '' : fertCap}</div>
+        <div class="caps">${cap('bolt', `${energy}%`, energy, 'Energy', null) /* not tappable: her Energy page was removed (4 Dec 2026) */}${perCapX}${o.fert === false ? moodCap(o.mood) : fertCap}</div>
       </div>
     </div>
   </div>`;
 }
+// When she keeps her fertile window private, his/her friend's hero shows a mood bubble instead (5 Dec 2026, her ask):
+// the mood she logged today, else the mood her phase usually brings
+const PHASE_MOOD = { menstrual: ['Inward', '🌙'], follicular: ['Light', '🌱'], ovulatory: ['Social', '🫶'], luteal: ['Calm', '🌿'] };
+function moodOf(p, info, fr) {
+  const m = p.md === todayISO() && Array.isArray(p.m) ? p.m.find(x => (!fr || x !== 'Sexy') && MOOD_LIST.some(([n]) => n === x)) : null;
+  if (m) return { w: m, e: MOOD_LIST.find(([n]) => n === m)[1], k: 'Her mood' };
+  const [w, e] = info.phase === 'luteal' && info.cd > info.L - 4 ? ['Tender', '🥺'] : PHASE_MOOD[info.phase];
+  return { w, e, k: 'Likely mood' };
+}
+const moodCap = m => !m ? '' : `<div class="cap cap-mood"><span class="cap-pill"><svg class="cap-o" viewBox="0 0 120 52" preserveAspectRatio="none" aria-hidden="true"><rect class="cap-t" x="1.5" y="1.5" width="117" height="49" rx="24.5"/></svg><span class="cap-ic cap-emo" aria-hidden="true">${m.e}</span><b class="word ${m.w.length > 8 ? 'xl' : m.w.length > 5 ? 'l' : ''}">${esc(m.w)}</b></span><small>${m.k}</small></div>`;
 // The period pill under the hero: on her logged period days it asks about today's flow;
 // "Period started?" on every other day (never mid-period, where it would start a new cycle)
 function periodPill(info) {
   const flow = getLog(todayISO()).flow;
   // on her period: a logged flow day, or a predicted day inside a period whose start she logged
-  if (info.periodActual || PERIOD_FLOWS.includes(flow) || (info.periodPredicted && !info.predicted)) return `<button class="fh-period pp ps2 ps3" data-action="nav" data-to="log" aria-label="Log today's flow, period day ${info.cd}"><i class="ps3-dot"></i>${PERIOD_FLOWS.includes(flow) ? `Flow logged · day ${info.cd}` : `How’s your flow today?`}</button>`;
+  if (info.periodActual || PERIOD_FLOWS.includes(flow) || (info.periodPredicted && !info.predicted)) return `<button class="fh-period pxb" data-action="nav" data-to="log" aria-label="Log today's flow, period day ${info.cd}">${PX_DROP}${pxLbl(PERIOD_FLOWS.includes(flow) ? `Flow logged · day ${info.cd}` : `How’s your flow today?`)}</button>`;
   // always there when she is not bleeding, so an early period can be logged any day
-  return `<button class="fh-period pp ps2 ps3" data-action="periodStart" aria-label="Period started? Log today as day 1"><i class="ps3-dot"></i>Period started?</button>`;
+  return `<button class="fh-period pxb" data-action="periodStart" aria-label="Period started? Log today as day 1">${PX_DROP}${pxLbl('Period started?')}</button>`;
 }
 function todayHub(info, energy, head = '') {
   const ph = PHASES[info.phase], tcm = TCM[info.phase], [rh1, rh2] = PHASE_RHYTHM_2[info.phase];
@@ -7677,7 +7696,7 @@ function fullCycleGuide(info) {
   return `<div class="fcg-body">
       <div class="guide" data-l="${L}" data-p="${P}" data-ov="${ov}" data-cd="${cd}">${diagram}
         <div class="g-legend">${stages.map(st => `<span><i style="background:${COL[st.k]}"></i>${st.name}</span>`).join('')}</div>
-        <p class="g-hint">${icon('hand', 14)} Drag along the days to see what happens</p>
+        <p class="g-hint">${icon('hand', 14)} Drag along the days or swipe the card</p>
         <div class="g-read" id="g-read">${guideRead(cd, L, P, ov, cd)}</div></div>
       ${stages.map((st, i) => `<div class="fcg-st ${st.days[0] <= cd && cd <= st.days[1] ? 'on' : ''}" data-from="${st.days[0]}" data-to="${st.days[1]}">
         <div class="fcg-row2"><div class="fcg-tx">
@@ -8698,6 +8717,17 @@ function bindGuide() {
     const at = e => { const r = svg.getBoundingClientRect(); return Math.max(1, Math.min(L, Math.floor(((e.clientX - r.left) / r.width * W - x0) / (x1 - x0) * L) + 1)); };
     hit.addEventListener('pointerdown', e => { hit.setPointerCapture(e.pointerId); show(at(e)); });
     hit.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'mouse') show(at(e)); });
+    // swipe the day card (5 Dec 2026, her ask): left = next day, right = the day before; it follows the finger, then slides
+    const still = matchMedia('(prefers-reduced-motion: reduce)').matches; let sx = null, sy = 0, dx = 0, hz = false;
+    read.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; dx = 0; hz = false; });
+    read.addEventListener('pointermove', e => { if (sx == null) return; dx = e.clientX - sx;
+      if (!hz && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - sy) * 1.2) { hz = true; try { read.setPointerCapture(e.pointerId); } catch {} }
+      if (hz && !still) { read.style.transform = `translateX(${dx * .55}px) rotate(${dx * .012}deg)`; read.style.opacity = 1 - Math.min(.45, Math.abs(dx) / 500); } });
+    const end = () => { if (sx == null) return; const go = hz && Math.abs(dx) > 46, dir = dx < 0 ? 1 : -1, to = Math.max(1, Math.min(L, last + dir)); sx = null;
+      if (!go || to === last) { read.style.transition = 'transform .35s cubic-bezier(.3,1.5,.5,1), opacity .25s'; read.style.transform = ''; read.style.opacity = ''; setTimeout(() => { read.style.transition = ''; }, 360); return; }
+      read.style.transition = ''; read.style.transform = ''; read.style.opacity = ''; show(to);
+      if (!still) read.animate([{ transform: `translateX(${dir * 70}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, easing: 'cubic-bezier(.2,.8,.2,1)' }); };
+    read.addEventListener('pointerup', end); read.addEventListener('pointercancel', end);
   });
 }
 
@@ -9654,7 +9684,7 @@ function partnersCard(info) {
       <span class="pc-b"><small class="pc-e">Friends, family, partners</small><b class="pc-t">Partner cycle sharing</b>
         <span class="pc-s">Swap links and you’ll both see each other’s cycle and energy here.</span>
         <span class="pc-tags"><i class="you">Your phase</i><i class="them">Their energy</i><i class="both">Best days together</i></span>
-        <span class="pc-go pc-enter" aria-label="${esc(T('Connect with somebody'))}"><svg class="pix-word" data-word="${esc(T('Connect'))}" aria-hidden="true"></svg></span></span></button></div>`; /* 4 Dec 2026, her ask: the same pastel glass pill with pixel letters as the intro's Enter button */
+        <span class="pc-go pc-enter pxb" aria-label="${esc(T('Connect with somebody'))}"><svg class="pix-word" data-word="${esc(T('Connect'))}" data-solid="1" aria-hidden="true"></svg></span></span></button></div>`; /* 4 Dec 2026, her ask: the same pastel glass pill with pixel letters as the intro's Enter button */
   if (ps.length > 1) return `${sectionTitle('Your people', ['All', 'partners'])}
     <div class="pt-split n${Math.min(4, ps.length)}">${ps.slice(0, 4).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P) * 100);
       return `<button class="card glass pt-tile" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p)}<b>${esc(p.n)}</b><small>${ph.name} · day ${pi.cd}</small>${fertPill(pi, p)}
@@ -10020,7 +10050,7 @@ function vtDrawSheet() {
     <div class="vtd-paper"><canvas class="vtd-cv" aria-label="Drawing pad"></canvas><span class="vtd-full" hidden>That’s all the ink a ticket can carry</span></div>
     <div class="vtd-inks">${['#23335a', '#e2537f', '#6f9ddb', '#e8a23c', '#5f9e6e'].map((c, i) => `<button class="vtd-ink ${i ? '' : 'on'}" style="--ink:${c}" data-action="vtInk" data-i="${i}" aria-label="Ink ${i + 1}"></button>`).join('')}
       <button class="vtd-tool" data-action="vtUndo" aria-label="Undo">↶</button><button class="vtd-tool" data-action="vtClear" aria-label="Clear">✕</button></div>
-    <button class="candy vtd-go" data-action="vtDrawDone">Pin it to the ticket</button></div>`;
+    <button class="candy vtd-go pxb" data-action="vtDrawDone" aria-label="Pin it to the ticket">${pxLbl('Pin it to the ticket')}</button></div>`;
 }
 let vtPad = null;
 // her side: pieces arrive one by one; when all are there they become one attachment for the ticket
@@ -10437,7 +10467,7 @@ function viewPartner(p) {
   const list = (arr, cls) => `<ul class="plist ${cls || ''}">${arr.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   return `${topbar(esc(p.n), { back: true })}
   <div class="pad">
-    <section class="hub pt-stage">${stageHero(pi, en, { nav: false, id: 'pt', fert })}</section>
+    <section class="hub pt-stage">${stageHero(pi, en, { nav: false, id: 'pt', fert, mood: fert ? null : moodOf(p, pi, fr) })}</section>
     ${(() => {
       const late = pi.cd > pi.L - 4, moods = { menstrual: ['Tired', 'Inward', 'Tender', 'Reflective'], follicular: ['Curious', 'Optimistic', 'Light', 'Playful'], ovulatory: ['Confident', 'Social', 'Flirty', 'Radiant'], luteal: late ? ['Sensitive', 'Bloated', 'Irritable', 'Needs comfort'] : ['Calm', 'Focused', 'Nesting', 'Cosy'] }[pi.phase];
       const moon = Z.moonPhase(new Date()), waxing = moon.age < 14.77, building = pi.phase === 'follicular' || pi.phase === 'ovulatory';
@@ -12032,7 +12062,7 @@ function shkPreview() {
   return `<div class="shk-card"><span class="shk-tape" aria-hidden="true"></span>
     <div class="shk-ch"><span class="shk-av">${pr.thumb ? `<img src="${esc(pr.thumb)}" alt="">` : esc((pr.name || 'Y')[0])}</span><span><b>${esc(pr.name || 'You')}</b><small>${ph.name} · day ${i.cd}</small></span><span class="shk-stamp" aria-hidden="true">💌</span></div>
     <ul class="shk-pl">${line('🩸', i.isPeriod ? `Period · day ${i.cd}` : `Period in ${plural(i.daysToPeriod, 'day')}`)}
-      ${noOv ? '' : line('🥚', showF ? (i.fertile || i.isOvulation ? 'Fertile today' : 'Not fertile today') : 'Fertile window hidden', !showF)}
+      ${noOv ? '' : line('🥚', showF ? (i.fertile || i.isOvulation ? 'Fertile today' : 'Not fertile today') : 'Fertile window hidden, they see your mood instead', !showF)}
       ${line('🌡️', pr.noMood ? 'Check-in hidden' : ci ? `Today: ${esc(ci)}` : 'Your check-in shows once you log it', !!pr.noMood)}
       ${line('🤍', esc(sup.do[0] || ''))}
       ${line('🔒', 'Notes & journal stay private', true)}</ul></div>`;
@@ -12771,7 +12801,7 @@ function viewWith(q) {
   <div class="pad pv-page">
     <div class="pv-top">${back}${seg}</div>
     ${him && ui.hisTab === 'read' ? `${pvRead(snap, info, name)}</div>` : him && ui.hisTab === 'his' ? `<div class="pv2-title"><small>${himP().n ? `${esc(himP().n)}’s day` : 'Your day'} · ${fmt(today, { weekday: 'long', month: 'short', day: 'numeric' })}</small><h1>Your <b>24-hour drive</b></h1><p>Testosterone runs on a daily clock. Use it, and see what raises it.</p></div>${oakCard()}${snap.g ? `<section class="pv2-card pv2-warn">${icon('heart', 16)}<p><b>Trying for a baby?</b> Never take testosterone or “T boosters”. Extra testosterone shuts down your sperm. Sleep, lifting and food below are the safe way.</p></section>` : ''}${hisDay(info, name)}</div>` : `
-    <section class="hub pt-stage pv-hero">${stageHero(info, Math.round(C.energyAt(info.cd, info.L, info.P) * 100), { nav: false, id: 'with', fert: !!snap.f, title: `${name} is in her` })}</section>
+    <section class="hub pt-stage pv-hero">${stageHero(info, Math.round(C.energyAt(info.cd, info.L, info.P) * 100), { nav: false, id: 'with', fert: !!snap.f, mood: snap.f ? null : moodOf(snap, info, role === 'friend'), title: `${name} is in her` })}</section>
     ${herCheckin(snap, role === 'friend')}
     ${pvHerDay(info, S, sup)}
     ${role === 'partner' ? pvReadTeaser(info, him) : ''}
@@ -12854,9 +12884,9 @@ function gxPop(on) {
     <h3 id="gxp-h">${esc(T('Only on this phone'))}</h3>
     <p>${esc(T('Without an account, your logs stay on this phone only. New phone or lost phone, and they’re gone.'))}</p>
     <p class="gx-pop-tip">${esc(T('A free account keeps your cycle and everything you’ve shared safe.'))}</p>
-    <button class="candy gx-pop-yes" data-action="gateSkipNo">${esc(T('Make my free account'))}</button>
+    <button class="candy gx-pop-yes pxb" data-action="gateSkipNo" aria-label="${esc(T('Make my free account'))}">${pxLbl('Make my free account')}</button>
     <button class="gx-pop-no" data-action="gateSkipGo">${esc(T('Continue without one'))}</button></div>`;
-  document.body.appendChild(d); buzz('tick');
+  document.body.appendChild(d); d.querySelectorAll('svg.pix-word').forEach(pixWord); buzz('tick');
   requestAnimationFrame(() => d.querySelector('.gx-pop-yes')?.focus({ preventScroll: true }));
 }
 const APPLE_SVG = `<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M16.37 12.78c-.03-2.6 2.12-3.85 2.22-3.91-1.21-1.77-3.09-2.01-3.76-2.04-1.6-.16-3.12.94-3.93.94-.81 0-2.06-.92-3.39-.89-1.74.03-3.35 1.01-4.25 2.57-1.81 3.14-.46 7.79 1.3 10.34.86 1.25 1.89 2.65 3.23 2.6 1.3-.05 1.79-.84 3.36-.84 1.57 0 2.01.84 3.38.81 1.4-.02 2.28-1.27 3.13-2.53.99-1.45 1.39-2.85 1.42-2.92-.03-.01-2.72-1.04-2.71-4.13zM13.8 5.15c.71-.87 1.2-2.07 1.06-3.27-1.03.04-2.28.69-3.02 1.55-.66.76-1.24 1.99-1.09 3.16 1.15.09 2.33-.58 3.05-1.44z"/></svg>`;
