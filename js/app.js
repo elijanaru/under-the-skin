@@ -2234,38 +2234,31 @@ for (const ev of ['click', 'input', 'change', 'focusout']) document.addEventList
 function viewOnboarding() {
   if (ui.onbStep === 12 && !ui.onbLink && !gateNext()) ui.onbStep = 11; // already signed in and nothing to wait for: the last question page opens her app
   const s = ui.onbStep, o = ui.onb;
-  const dots = `<div class="onb-dots">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map(i => `<i class="${i < s ? 'on' : i === s ? 'now' : ''}"></i>`).join('')}</div>`;
+  const dots = s === 12 ? '' : onbBar(s);
   if (s === 0) {
-    return `<div class="onb onb-welcome full dark beyond">
-      <canvas class="welcome3d"></canvas>
-      <img class="bw-leaves" src="images/welcome-leaves.webp" alt="" aria-hidden="true">
-      <div class="bw-vignette"></div>${sndBtn('float')}
-      <div class="welcome-ui">
-        <div class="bw-title-wrap"><span class="orn-l"><svg class="orn" viewBox="0 0 120 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-<path d="M118 60 C96 62 84 52 74 40 C64 28 50 22 38 28 C26 34 28 50 40 50 C50 50 50 38 42 38"/>
-<path d="M90 58 C86 72 72 80 58 76 C48 73 48 62 56 62 C62 62 62 70 56 70" />
-<path d="M74 40 C70 26 74 14 86 10 C94 8 98 16 92 20"/>
-<path d="M38 28 C30 16 18 14 10 20 C4 26 10 34 16 30" />
-<path d="M58 76 C44 84 26 82 16 74"/></g>
-<g fill="currentColor"><path d="M82 46 c6 -2 10 2 8 7 c-5 1 -9 -2 -8 -7z"/><path d="M64 30 c2 -6 8 -7 11 -3 c-3 5 -8 6 -11 3z"/><path d="M30 60 c-2 -6 2 -10 7 -8 c1 5 -2 9 -7 8z"/>
-<path d="M100 66 c4 -4 9 -3 10 1 c-4 4 -9 3 -10 -1z"/><circle cx="86" cy="10" r="2.4"/><circle cx="10" cy="20" r="2"/><circle cx="16" cy="74" r="2.2"/>
-<g transform="translate(46 12)"><circle r="3.2"/><circle cx="0" cy="-5" r="2.4"/><circle cx="4.8" cy="-1.5" r="2.4"/><circle cx="3" cy="4" r="2.4"/><circle cx="-3" cy="4" r="2.4"/><circle cx="-4.8" cy="-1.5" r="2.4"/></g></g></svg></span><h1 class="bw-dots" aria-label="Underskin"><svg class="dot-word" data-word="underskin" aria-hidden="true"></svg></h1><h1 class="bw-script bw-hand" hidden aria-hidden="true"><svg class="uts-hand pearl" viewBox="0 0 600 220" aria-hidden="true">
-          <defs><radialGradient id="crysRim" cx=".5" cy=".5" r=".5"><stop offset=".75" stop-color="#eef1f8"/><stop offset=".92" stop-color="#9aa3b8"/><stop offset="1" stop-color="#5d6478"/></radialGradient><radialGradient id="crysTab" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff"/><stop offset=".6" stop-color="#eef3fb"/><stop offset="1" stop-color="#bcc6da"/></radialGradient><symbol id="crys" viewBox="-10 -10 20 20"><circle r="10" fill="url(#crysRim)"/><path fill="#ffffff" d="M4.07 -1.68L8.50 -3.52L8.50 3.52L4.07 1.68Z"/><path fill="#c9d1e2" d="M4.07 1.68L8.50 3.52L3.52 8.50L1.68 4.07Z"/><path fill="#f7dbe8" d="M1.68 4.07L3.52 8.50L-3.52 8.50L-1.68 4.07Z"/><path fill="#8f9bb4" d="M-1.68 4.07L-3.52 8.50L-8.50 3.52L-4.07 1.68Z"/><path fill="#ffffff" d="M-4.07 1.68L-8.50 3.52L-8.50 -3.52L-4.07 -1.68Z"/><path fill="#cfe9e2" d="M-4.07 -1.68L-8.50 -3.52L-3.52 -8.50L-1.68 -4.07Z"/><path fill="#e9edf6" d="M-1.68 -4.07L-3.52 -8.50L3.52 -8.50L1.68 -4.07Z"/><path fill="#9ea8c0" d="M1.68 -4.07L3.52 -8.50L8.50 -3.52L4.07 -1.68Z"/><polygon points="4.07,-1.68 4.07,1.68 1.68,4.07 -1.68,4.07 -4.07,1.68 -4.07,-1.68 -1.68,-4.07 1.68,-4.07" fill="url(#crysTab)"/><path fill="#fff" d="M-2.6-5.6l1 2.2 2.2 1-2.2 1-1 2.2-1-2.2-2.2-1 2.2-1z" opacity=".95"/></symbol></defs>
-          <g class="h-g" data-word="under|skin" data-vines="1"></g></svg></h1><span class="orn-r"><svg class="orn" viewBox="0 0 120 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
-<path d="M118 60 C96 62 84 52 74 40 C64 28 50 22 38 28 C26 34 28 50 40 50 C50 50 50 38 42 38"/>
-<path d="M90 58 C86 72 72 80 58 76 C48 73 48 62 56 62 C62 62 62 70 56 70" />
-<path d="M74 40 C70 26 74 14 86 10 C94 8 98 16 92 20"/>
-<path d="M38 28 C30 16 18 14 10 20 C4 26 10 34 16 30" />
-<path d="M58 76 C44 84 26 82 16 74"/></g>
-<g fill="currentColor"><path d="M82 46 c6 -2 10 2 8 7 c-5 1 -9 -2 -8 -7z"/><path d="M64 30 c2 -6 8 -7 11 -3 c-3 5 -8 6 -11 3z"/><path d="M30 60 c-2 -6 2 -10 7 -8 c1 5 -2 9 -7 8z"/>
-<path d="M100 66 c4 -4 9 -3 10 1 c-4 4 -9 3 -10 -1z"/><circle cx="86" cy="10" r="2.4"/><circle cx="10" cy="20" r="2"/><circle cx="16" cy="74" r="2.2"/>
-<g transform="translate(46 12)"><circle r="3.2"/><circle cx="0" cy="-5" r="2.4"/><circle cx="4.8" cy="-1.5" r="2.4"/><circle cx="3" cy="4" r="2.4"/><circle cx="-3" cy="4" r="2.4"/><circle cx="-4.8" cy="-1.5" r="2.4"/></g></g></svg></span></div>
-        <p class="bw-sub2">Live with your biological rhythm</p>
-        <p class="bw-by">Designed by women, <span>for women</span></p>
-        <button class="pearl-btn" data-action="onbEnter"><span>Enter</span></button>
-        <button class="link welcome-privacy" data-action="nav" data-to="privacy">Private by design: we don’t track you or sell your data</button>
+    // welcome (4 Dec 2026, her ask): a cute but powerful slogan, her lotus in the middle, little pieces of the app floating around it, Enter stays
+    const wv = (cls, inner) => `<div class="wl-w ${cls}" aria-hidden="true">${inner}</div>`;
+    return `<div class="onb wl2">
+      <img class="wl-bg" src="images/welcome-forest-bare.jpg" alt="" aria-hidden="true">
+      <img class="wl-leaves" src="images/welcome-leaves.webp" alt="" aria-hidden="true">
+      <div class="wl-mist" aria-hidden="true"></div>${sndBtn('float')}
+      <div class="wl-stage">
+        <div class="wl-ring" aria-hidden="true"><i>🌸</i><i>🫖</i><i>✨</i></div>
+        ${wv('w1 wl-day', `<b class="dotnum">14</b><span><small>Day</small>Glow days</span>`)}
+        ${wv('w2', `<small>Hormones</small><svg viewBox="0 0 92 30"><path d="M2 25 C16 24 22 4 38 5 S64 21 90 23" fill="none" stroke="#e98fae" stroke-width="2.2" stroke-linecap="round"/><path d="M2 27 C30 27 42 25 54 12 S78 21 90 27" fill="none" stroke="#8c9768" stroke-width="2.2" stroke-linecap="round"/><circle cx="38" cy="5" r="3.6" fill="#fff" stroke="#e98fae" stroke-width="2"/></svg><span>Oestrogen is peaking</span>`)}
+        ${wv('w3 wl-row', `<i>🥑</i><span><small>Eat today</small>Fresh, light, green</span>`)}
+        ${wv('w4 wl-row', `<i>⚡</i><span><small>Energy</small>Say yes to the big plan</span>`)}
+        ${wv('w5 wl-row', `<i>💌</i><span><small>Each morning</small>A letter from your body</span>`)}
+        ${wv('w6 wl-row', `<i>🌙</i><span><small>In 9 days</small>Slow down, rest early</span>`)}
+        <div class="wl-lotus" aria-hidden="true"><img src="images/lotus-luteal.webp" alt=""></div>
       </div>
-      <div class="bw-flash"></div>
+      <div class="wl-ui">
+        <h1 class="wl-brand bw-dots" aria-label="Underskin"><svg class="dot-word" data-word="underskin" aria-hidden="true"></svg></h1>
+        <p class="wl-slogan"><span>Your hormones,</span> <span>finally on your side.</span></p>
+        <p class="wl-sub">Food, energy, work and love, planned around your cycle. Bloom on your high days, rest on your low ones.</p>
+        <button class="pearl-btn" data-action="onbEnter"><span>Enter</span></button>
+        <button class="link wl-priv" data-action="nav" data-to="privacy">Private by design: we don’t track you or sell your data</button>
+      </div>
     </div>`;
   }
   if (s === 12) return viewGate(); // the sign-up screen is the last page (only when accounts are switched on and she isn't signed in yet)
@@ -2330,12 +2323,23 @@ function viewOnboarding() {
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}${sndBtn()}</div>
     <div class="onb-body">${s >= 1 && s <= 8 && !(s === 1 && !ui.onbWhere) ? onbPuzzle() : ''}${body}</div>
     <div class="onb-foot">
-      <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start free until my period' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
+      <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : ''}
+      ${s === 11 && !gateNext() ? '<p class="ob-next"><span class="emo" aria-hidden="true">🌱</span> Up next: your first cycle with us, <b>already started</b></p>' : ''}
       ${s < 10 ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : ''}
       ${s === 1 && !ui.onbWhere && gateNext() ? '<button class="onb-skip onb-have" data-action="nav" data-to="account">I already have an account</button>' : ''}
     </div>
   </div>`;
+}
+// onboarding progress bar (4 Dec 2026, her reel): never starts at zero, big early jumps, the finish (a lotus) always in sight, counts what is left
+function onbBar(s) {
+  const tot = gateNext() || s === 12 ? 12 : 11, p = st => Math.min(1, .18 + .82 * (1 - Math.pow(Math.max(0, 1 - st / tot), 1.35)));
+  const now = s >= tot ? .96 : p(s), was = ui.obP == null ? Math.max(.18, now - .1) : ui.obP; ui.obP = now;
+  const left = tot - s + 1, bud = now < .5 ? '🌱' : now < .8 ? '🌿' : '🌷';
+  return `<div class="onb-bar ${was < now - .001 ? 'grow' : ''} ${now > .85 ? 'near' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(now * 100)}" aria-label="Setup">
+    <div class="ob-track"><i class="ob-fill" style="--p:${now.toFixed(3)};--p0:${Math.min(was, now).toFixed(3)}"><span class="ob-bud emo" aria-hidden="true">${bud}</span></i></div>
+    <img class="ob-goal" src="images/lotus-luteal.webp" alt="" aria-hidden="true">
+    <span class="ob-left">${left <= 1 ? 'Last one' : left > 8 ? 'Quick ones first' : `${left} to go`}</span></div>`;
 }
 // the sign-up screen follows the last question, unless accounts are off or she is already signed in
 const gateNext = () => A.configured() && !A.currentUser();
@@ -2368,7 +2372,7 @@ function pregPicker(src, scope) {
       ${lw === 'recent' ? `<label class="pg-date"><span>The day, if you like</span><input class="field" type="date" data-input="${scope}.lossAt" value="${esc(src.lossAt || '')}" max="${todayISO()}"></label>` : ''}
       <small class="pg-q">How many times?</small>
       <div class="pg-dots">${LOSS_N.filter(x => x[0] !== 'skip').map(([k], i) => `<button class="pg-dot ${src.lossN === k ? 'on' : ''}" data-action="pregSet" data-f="ln" data-v="${k}" data-scope="${scope}" aria-pressed="${src.lossN === k}" aria-label="${LOSS_N[i][1]}"><b class="dotnum">${k === '3' ? '3+' : k}</b></button>`).join('')}<button class="pg-dot skip ${src.lossN === 'skip' ? 'on' : ''}" data-action="pregSet" data-f="ln" data-v="skip" data-scope="${scope}" aria-pressed="${src.lossN === 'skip'}">Rather not say</button></div>
-      ${scope === 'profile' ? `<button class="pg-go" data-action="nav" data-to="loss"><span><b>Your recovery guide</b><small>${lossCare(src) ? 'Recovery mode is on' : 'Body, feelings and trying again'}</small></span>${icon('chevR', 15)}</button>` : ''}</div>` : ''}
+      </div>` : ''}
     ${what ? `<p class="pg-what pg-what2">${icon('heart', 15)}<span><b>What this changes for you</b>${what}</span></p>` : ''}`;
 }
 function stepper(field, val, scope, big) {
@@ -3085,18 +3089,16 @@ function logTeas(l, di) {
 // a week of heart stamps that pop in one by one and lead to a ringing bell, and three taped paper notes. Same three
 // reasons as before, in fewer words.
 function logIntroSheet() {
-  const week = [1, 1, 1, 1, 1, 0, 0].map((on, i) => `<i class="${on ? 'on' : ''}" style="--i:${i}">${on ? HEART('#fff') : ''}</i>`).join('');
-  const cards = [['🧘‍♀️', 'Stay present', 'Feel how you are today.'], ['🌿', 'It learns you', 'Your rhythm, not an average.'], ['🔮', 'Ready early', 'A heads-up before low days.']];
-  return `<div class="tyf lgi lgi2">
-    <div class="lgi2-stage" aria-hidden="true"><i class="lgi2-glow"></i><img class="lgi2-cat" src="images/taeri/taeri-open.webp" alt="" width="118" height="138" draggable="false">
-      <span class="lgi2-bub">one minute, just for you</span><span class="lgi2-st a emo">✏️</span><span class="lgi2-st b emo">💗</span><span class="lgi2-st c">${LSW_SPK('#f1b27c')}</span><span class="lgi2-st d">${LSW_SPK('#e7a3bb')}</span></div>
+  // 4 Dec 2026, her ask: short and clear (awareness, it learns you, heads-up, your planner first), whimsical, Taeri with a matcha in the corner pointing at it
+  const why = [['awareness', '👀', 'It grows your awareness', 'You notice what your body is saying.'], ['learn', '🌿', 'It helps us learn you', 'Your rhythm, not an average.'],
+    ['heads', '🔔', 'A heads-up before your days', 'Know the low days before they come.'], ['plan', '🗓️', 'Your planner, you first', 'Your week planned around you.']];
+  return `<div class="tyf lgi lgi3">
+    <p class="lgi3-k"><span class="emo" aria-hidden="true">🍵</span> one minute a day</p>
     <h2>Why check in?</h2>
-    <p class="tyf-s">A minute a day, the first step of hormone balance</p>
-    <div class="lgi2-week" role="img" aria-label="Your check-ins draw your own rhythm, so the pattern ahead can be seen before it comes">
-      <small>Your check-ins</small><div class="lgi2-dots">${week}</div>
-      <svg class="lgi2-arrow" viewBox="0 0 28 30" aria-hidden="true"><path d="M14 2c-5 6 6 9 0 16M8 16l6 9 7-8"/></svg>
-      <span class="lgi2-bell"><span class="emo" aria-hidden="true">🔔</span><b>A heads-up before it comes</b></span></div>
-    <div class="lgi2-cards">${cards.map(([e, t, p], i) => `<div class="lgi2-c" style="--r:${[-2.5, 1.5, -1.5][i]}deg;--i:${i}"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><small>${p}</small></div>`).join('')}</div>
+    <div class="lgi3-note">
+      <ol class="lgi3-list">${why.map(([k, e, t, p], i) => `<li class="lgi3-r" style="--i:${i}"><span class="lgi3-n emo" aria-hidden="true">${e}</span><span class="lgi3-t"><b>${t}</b><small>${p}</small></span></li>`).join('')}</ol>
+      <div class="lgi3-cat" aria-hidden="true"><span class="lgi3-bub">sip, tap, done</span><img src="images/taeri/taeri-matcha.webp" alt="" width="112" height="131" draggable="false"><i class="lgi3-steam"></i></div>
+    </div>
     <div class="lts-btns"><button class="btn btn-dark" data-action="wsClose">Start my check-in</button></div></div>`;
 }
 function viewLog() {
@@ -3424,6 +3426,8 @@ const FX_GUIDE = { vegan: 'Vegan guide', veg: 'Veggie guide', pesc: 'Pesci guide
 function fxCats() { const d = myDiet(), L = [...FX_CATS], sn = apoSeason(); L.splice(3, 0, ['guide', FX_GUIDE[d] || 'Diet guides', `images/fx/guide-${FX_GUIDE[d] ? d : 'all'}.webp`]);
   // the cold-season rituals sit right next to her diet guide (16 Nov 2026, her call)
   if (['Autumn', 'Winter'].includes(sn)) { const r = ritList()[0]; if (r) L.splice(4, 0, ['rituals', `${sn} rituals`, 'images/autumn-candle.webp']); }
+  // after a pregnancy loss her recovery guide lives here, next to her diet guide (4 Dec 2026, her call)
+  if (state?.profile?.preg === 'loss' && !lossQuiet()) L.splice(4, 0, ['loss', 'Recovery', 'images/lotus-menstrual.webp']);
   return L; }
 function foodExplore(phase, info) {
   const CATS = fxCats(), k = CATS.some(c => c[0] === ui.fxCat) ? ui.fxCat : 'recipes', name = PHASES[phase].name, warm = warmWindow(info);
@@ -3441,6 +3445,15 @@ function foodExplore(phase, info) {
     body = dietGuidePanel(phase);
   } else if (k === 'rituals') {
     body = seasonRituals(apoSeason());
+  } else if (k === 'loss') {
+    const plant = ['vegan', 'veg'].includes(myDiet());
+    const rows = [['🍲', 'Warm and cooked', 'Broths, soups and stews. Your body heals best with warmth.'],
+      ['🫘', 'Iron back', plant ? 'Lentils, spinach and pumpkin seeds, with a squeeze of lemon.' : myDiet() === 'pesc' ? 'Mussels, sardines or lentils, with a squeeze of lemon.' : 'Red meat, liver or lentils, with a squeeze of lemon.'],
+      ['🫖', 'A warm cup', 'Ginger or red date tea, slowly, a few times a day.']];
+    body = `<div class="fx-loss"><p class="fx-loss-k"><span class="emo" aria-hidden="true">🌷</span> Gently, after your loss</p>
+      <h3>Food that helps you heal</h3>
+      <ul>${rows.map(([e, t, d]) => `<li><span class="fx-loss-e" aria-hidden="true">${e}</span><span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ul>
+      <button class="fx-all" data-action="nav" data-to="loss">Your full recovery guide ${icon('chevR', 14)}</button></div>`;
   } else if (k === 'foods') {
     const S = SUPERFOODS[phase], L = S.list.filter(f => !(f[5] && myDiet() === 'vegan') && (myDiet() !== 'animal' || lineFits(f[1], 'animal')) && SF_CUT[f[1]]).slice(0, 9);
     lead = S.lead;
@@ -3472,7 +3485,7 @@ function foodExplore(phase, info) {
   }
   const cat = CATS.find(c => c[0] === k);
   return `<div class="fx-cats" role="tablist">${CATS.map(([id, t, img]) => `<button class="fx-c ${id === k ? 'on' : ''}" role="tab" aria-selected="${id === k}" data-action="fxCat" data-v="${id}"><span><img src="${img}" alt="" loading="lazy" decoding="async"></span><b>${t}</b></button>`).join('')}</div>
-    ${k === 'guide' || k === 'rituals' ? `<section class="fx-p fx-guide ${k === 'rituals' ? 'fx-rit' : ''}">${body}</section>` : `<section class="fx-p"><h3>${cat[1]} in <em style="color:color-mix(in srgb, ${PH_HEX[phase]} 70%, #20301a)">${name}</em></h3><p class="fx-lead">${lead}</p>${body}
+    ${k === 'guide' || k === 'rituals' || k === 'loss' ? `<section class="fx-p fx-guide ${k === 'rituals' ? 'fx-rit' : ''}">${body}</section>` : `<section class="fx-p"><h3>${cat[1]} in <em style="color:color-mix(in srgb, ${PH_HEX[phase]} 70%, #20301a)">${name}</em></h3><p class="fx-lead">${lead}</p>${body}
       <button class="fx-all" data-action="nav" data-to="plan/${k}">See all ${cat[1].toLowerCase()} ${icon('chevR', 14)}</button></section>`}`;
 }
 // ---------- Diet guides on the Food page (16 Nov 2026, her call) ----------
@@ -7342,9 +7355,9 @@ function auraStreak() {
 }
 // Short words for the push / slow down card: do, go easy on, move.
 const COMPASS_SHORT = {
-  'flow-start': ['Plan & reflect', 'Big launches', 'Walk & stretch'], 'flow-end': ['Small tasks, set goals', 'Cramming', 'Gentle movement'],
-  rising: ['Start new things', 'Overbooking', 'Try something new'], building: ['Big tasks & decisions', 'Skipping sleep', 'Hardest sessions'],
-  peak: ['Pitch, present, ask', 'Saying yes to all', 'Dance, sprint, lift'], settle: ['Finish & deep work', 'Starting five things', 'Steady strength'],
+  'flow-start': ['Plan & reflect', 'Big launches', 'Walk & stretch'], 'flow-end': ['Small tasks, set goals', 'A 10-task to-do list', 'Gentle movement'],
+  rising: ['Start new things', 'Plans every evening', 'Try something new'], building: ['Big tasks & decisions', 'Skipping sleep', 'Hardest sessions'],
+  peak: ['Pitch, present, ask', 'Yes to every invite', 'Dance, sprint, lift'], settle: ['Finish & deep work', 'Starting five things', 'Steady strength'],
   focus: ['Organise & edit', 'Late nights', 'Pilates & walks'], premenstrual: ['Only what’s due', 'Harsh self-talk', 'Gentle & warm'],
 };
 // Under the period button: the pixel aura woman floating in the middle, with five sticky notes about her life today
@@ -12651,7 +12664,7 @@ function viewGate() {
   const linking = !!ui.onbLink; // just signed in: her account is being read before the app opens
   const swirl = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
   return `<div class="onb no-fig gx gx2 ${anim}">${flash}
-    <div class="gx-nav">${linking ? '<span></span>' : `<button class="gx-ib" data-action="onbBack" aria-label="Back">${icon('back', 20)}</button>`}${sndBtn()}</div>
+    <div class="gx-nav">${linking ? '<span></span>' : `<button class="gx-ib" data-action="onbBack" aria-label="Back">${icon('back', 20)}</button>`}${linking ? '' : onbBar(12)}${sndBtn()}</div>
     <div class="ul3 ul4 gx2-body">
       <div class="ul4-stage gx2-stage">
         <svg class="ul4-sp" viewBox="0 0 360 250" aria-hidden="true">${o3Spark('#f1d58a', 40, 40, 0)}${o3Spark('#fff', 322, 30, 1.1)}${o3Spark('#c9d6a8', 330, 206, 2)}${o3Spark('#fff', 26, 196, 1.6)}<circle class="o3-sp" style="--d:.6s" cx="292" cy="232" r="2.4" fill="#fff"/><circle class="o3-sp" style="--d:1.8s" cx="70" cy="12" r="2" fill="#fff"/></svg>
@@ -12670,6 +12683,7 @@ function viewGate() {
         <p class="gx-note">${GX_IC.info}<span>Without one, your logs stay on this phone only. Add one anytime in Profile.</span></p>
       </div>`}
       <ul class="ul3-no">${['No password', 'No spam', 'Never sold'].map((t, i) => `<li style="--r:${[-2, 1.5, -1][i]}deg"><span class="o3-x">${O3_X}</span>${t}</li>`).join('')}</ul>
+      ${linking ? '' : '<p class="ob-next"><span class="emo" aria-hidden="true">🌱</span> Up next: your first cycle with us, <b>already started</b></p>'}
     </div>
   </div>`;
 }
@@ -14527,7 +14541,7 @@ function widgetSync() {
       const d = C.addDays(t0, i), x = C.dayInfo(d, M.stats); if (!x || !x.phase) continue;
       const w = dayWindow(x), cp = COMPASS[w] || COMPASS.rising, tea = TEA_DAY[w] || TEA_DAY.rising;
       const sub = x.isPeriod ? `On your period · day ${x.cd}` : x.late ? lateLine(x) : x.dueToday || x.anyDay ? 'Period due any day' : x.noPred ? PHASES[x.phase].name : x.daysToPeriod === 1 ? 'Period tomorrow' : `Period in ${x.daysToPeriod} days`;
-      days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(cp.mode), say: T((COMPASS_SHORT[w] || [])[0] || ''), move: T((COMPASS_SHORT[w] || [])[2] || ''), ease: T((COMPASS_SHORT[w] || [])[1] || ''), moveT: T('Move'), easeT: T('Go easy on'), focT: T('Focus'), teaS: T('Tea'), tip: T(dietProse(cp.body)), work: T(cp.work),
+      days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(cp.mode), say: T((COMPASS_SHORT[w] || [])[0] || ''), move: T((COMPASS_SHORT[w] || [])[2] || ''), ease: T((COMPASS_SHORT[w] || [])[1] || ''), bleed: x.isPeriod ? 1 : 0, moveT: T('Move'), easeT: T('Go easy on'), focT: T('Focus'), teaS: T('Tea'), tip: T(dietProse(cp.body)), work: T(cp.work),
         tea: `${tea[0]} ${T(tea[1])}`, teaN: T(tea[1]), cup: teaCup(tea[1])[1], teaWhy: T(tea[2]), sub: T(sub), day: T('Day'), dl: T(`Day ${x.cd}`), today: T('Today') });
     }
     // today only (28 Nov 2026, her ask): how she feels from today's check-in, and her heads-ups, for the big widget
@@ -14535,7 +14549,7 @@ function widgetSync() {
     const feel = [...(l.moods || []).slice(0, 2), en].filter(Boolean).map(T).join(' · ');
     const al = [];
     if (M.info?.late) al.push(`${M.info.away ? '🌙' : '🩸'} ${T(lateLine(M.info))}`);
-    dueReminders().filter(x => !/^(phase-|rh-|letter-|late$)/.test(x.id)).slice(0, 2).forEach(x => al.push(`${({ drop: '🩸', moon: '🌙', sun: '☀️', leaf: '🌿', heart: '💗', cup: '🍵', pill: '💊' })[x.icon] || '🔔'} ${T(x.title)}`));
+    dueReminders().filter(x => !/^(phase-|rh-|letter-|late$|loss-|pelvic|postpartum|ev-|trial-)/.test(x.id)).slice(0, 2).forEach(x => al.push(`${({ drop: '🩸', moon: '🌙', sun: '☀️', leaf: '🌿', heart: '💗', cup: '🍵', pill: '💊' })[x.icon] || '🔔'} ${T(x.title)}`));
     const now = { d: C.iso(t0), feel, ask: T('How do you feel today?'), check: T('Tap to check in'), feelT: T('How you feel'), teaT: T('Your tea today'), alerts: al.slice(0, 2), headsT: T('Heads-up') };
     const json = JSON.stringify({ days, now, empty: T('Open Underskin to see your day') });
     if (json === widgetSync.last) return;

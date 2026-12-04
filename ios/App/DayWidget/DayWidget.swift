@@ -10,6 +10,7 @@ private let groupID = "group.com.elijanaru.undertheskin"
 struct UDay: Codable {
     let d: String, n: Int, L: Int, ph: String, phn: String, mode: String, tip: String, sub: String, day: String, dl: String, today: String
     var focT: String? = nil, teaS: String? = nil
+    var bleed: Int? = nil
     var say: String? = nil, work: String? = nil, teaN: String? = nil, cup: String? = nil, move: String? = nil, ease: String? = nil, moveT: String? = nil, easeT: String? = nil, tea: String? = nil, teaWhy: String? = nil
     static let sample = UDay(d: "", n: 12, L: 28, ph: "follicular", phn: "Follicular", mode: "Build", tip: "Train more, try something new.", sub: "Period in 16 days", day: "Day", dl: "Day 12", today: "Today", focT: "Focus", teaS: "Tea", say: "Start new things", work: "Start new projects, brainstorm, learn, say yes to plans.", teaN: "Green tea", cup: "greentea", move: "Try something new", ease: "Overbooking", moveT: "Move", easeT: "Go easy on", tea: "🍵 Green tea", teaWhy: "Calm energy and antioxidants as estrogen rises.")
 }
@@ -158,6 +159,23 @@ private struct DayNumber: View {
         }
     }
 }
+// the day as a little pearl ticket (4 Dec 2026, her ask: "the flower day 1, 2, 3, make it cute"): DAY in her phase colour,
+// the number in pixel dots, a tiny sparkle on the corner
+private struct DayBadge: View {
+    let d: UDay
+    var dot: CGFloat = 2.5
+    var body: some View {
+        HStack(alignment: .center, spacing: dot * 2.2) {
+            Text(d.day.uppercased()).font(rounded(dot * 3.5, .semibold)).tracking(1.4).foregroundColor(accent(d.ph)).lineLimit(1).fixedSize()
+            PixelNumber(n: d.n, dot: dot)
+        }
+        .padding(.horizontal, dot * 4).padding(.vertical, dot * 1.9)
+        .background(Capsule().fill(Color.white.opacity(0.88)))
+        .overlay(Capsule().stroke(accent(d.ph).opacity(0.32), lineWidth: 0.7))
+        .overlay(Text("✦").font(.system(size: dot * 3.6)).foregroundColor(accent(d.ph).opacity(0.75)).offset(x: dot * 2.6, y: -dot * 2.4), alignment: .topTrailing)
+        .shadow(color: accent(d.ph).opacity(0.16), radius: 4, y: 2)
+    }
+}
 // a frosted pearl card
 private struct Pearl<C: View>: View {
     var pad: CGFloat = 10
@@ -189,7 +207,7 @@ private struct PeriodLine: View {
 private struct FactRows: View {
     let d: UDay
     var body: some View {
-        Pearl(pad: 7, radius: 13) { VStack(alignment: .leading, spacing: 3) { PhaseLine(d: d, size: 11.5); PeriodLine(d: d, size: 10.5) }.frame(maxWidth: .infinity, alignment: .leading) }
+        Pearl(pad: 7, radius: 13) { VStack(alignment: .leading, spacing: 3) { PhaseLine(d: d, size: 11.5); if d.bleed != 1 { PeriodLine(d: d, size: 10.5) } }.frame(maxWidth: .infinity, alignment: .leading) }
     }
 }
 // the same two facts side by side, for the wide widgets
@@ -199,8 +217,10 @@ private struct FactBar: View {
         Pearl(pad: 0, radius: 14) {
             HStack(spacing: 0) {
                 PhaseLine(d: d, size: 12.5).frame(maxWidth: .infinity)
-                Rectangle().fill(ink.opacity(0.12)).frame(width: 0.7, height: 18)
-                PeriodLine(d: d, size: 12).frame(maxWidth: .infinity)
+                if d.bleed != 1 {
+                    Rectangle().fill(ink.opacity(0.12)).frame(width: 0.7, height: 18)
+                    PeriodLine(d: d, size: 12).frame(maxWidth: .infinity)
+                }
             }.padding(.vertical, 6.5).padding(.horizontal, 6)
         }
     }
@@ -222,7 +242,7 @@ private struct SmallView: View {
             ArchFrame(flat: 0.8).padding(.horizontal, -2).padding(.top, 2)
             VStack(spacing: 0) {
                 LotusOnPond(w: 78).padding(.top, 29)
-                DayNumber(d: d, dot: 2.5).padding(.top, 3)
+                DayBadge(d: d, dot: 2.2).padding(.top, 3)
                 Spacer(minLength: 2)
                 FactRows(d: d).padding(.horizontal, 14).padding(.bottom, 10)
             }
@@ -230,9 +250,9 @@ private struct SmallView: View {
     }
 }
 
-// medium (3 Dec 2026, her ask: "the arch in the middle, and left and right the info I need"): her arch with the lotus, the
-// day and her phase in the middle; on the left what today is for (her mode, what to focus on, how to move); on the right
-// what to go easy on, her tea, and when her period comes.
+// medium (4 Dec 2026, her ask): the arch in the middle, wider, with the lotus and a cute day ticket; on the left what today
+// is for (her mode, her focus, one specific thing to go easy on); on the right her tea as a big 3D cup with its name.
+// No period line here: on bleeding days the day already says it.
 private struct Fact: View {
     let label: String
     let value: String
@@ -252,33 +272,24 @@ private struct MediumView: View {
             VStack(alignment: .leading, spacing: 6) {
                 Fact(label: d.today, value: d.mode, size: 16, tint: accent(d.ph))
                 Fact(label: d.focT ?? "Focus", value: d.say ?? d.tip)
-                if let m = d.move, !m.isEmpty { Fact(label: d.moveT ?? "Move", value: m) }
-            }.padding(.leading, 15).padding(.trailing, 4).padding(.top, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                if let e = d.ease, !e.isEmpty { Fact(label: d.easeT ?? "Go easy on", value: e) }
+            }.padding(.leading, 14).padding(.trailing, 2).padding(.top, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             ZStack(alignment: .top) {
-                ArchFrame(flat: 0.9).padding(.top, 5)
+                ArchFrame(flat: 0.8).padding(.top, 4)
                 VStack(spacing: 0) {
-                    LotusOnPond(w: 70).padding(.top, 33)
-                    DayNumber(d: d, dot: 2.9).padding(.top, 4)
-                    PhaseLine(d: d, size: 10.5).padding(.top, 6).padding(.horizontal, 12)
+                    LotusOnPond(w: 84).padding(.top, 34)
+                    DayBadge(d: d, dot: 2.3).padding(.top, 4)
+                    PhaseLine(d: d, size: 10.5).padding(.top, 5).padding(.horizontal, 14)
                     Spacer(minLength: 0)
                 }
-            }.frame(width: 112)
-            VStack(alignment: .leading, spacing: 6) {
-                if let e = d.ease, !e.isEmpty { Fact(label: d.easeT ?? "Go easy on", value: e) }
+            }.frame(width: 136)
+            VStack(spacing: 1) {
+                Eyebrow(t: d.teaS ?? "Tea")
+                if hasCup(d) { TeaCup(cup: d.cup, size: 72).padding(.top, 2) }
                 if let t = d.teaN, !t.isEmpty {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Eyebrow(t: d.teaS ?? "Tea")
-                        HStack(spacing: 5) {
-                            if hasCup(d) { TeaCup(cup: d.cup, size: 26) }
-                            Text(t).font(rounded(11.5, .semibold)).foregroundColor(ink).lineLimit(3).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    Text(t).font(rounded(12, .semibold)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
                 }
-                HStack(alignment: .firstTextBaseline, spacing: 4) {
-                    Image(systemName: "drop.fill").font(.system(size: 8)).foregroundColor(rose)
-                    Text(d.sub.replacingOccurrences(of: " · ", with: "\n")).font(rounded(10.5, .medium)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.leading)
-                }.frame(maxWidth: .infinity, alignment: .leading).padding(.top, 2)
-            }.padding(.leading, 9).padding(.trailing, 12).padding(.top, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            }.padding(.leading, 2).padding(.trailing, 12).padding(.top, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }.padding(.vertical, 10)
     }
 }
@@ -291,7 +302,7 @@ private struct LargeView: View {
         ZStack(alignment: .top) {
             ArchFrame(flat: 0.62).padding(.horizontal, -8)
             VStack(spacing: 7) {
-                VStack(spacing: 4) { LotusOnPond(w: 150).padding(.top, 38); DayNumber(d: d, dot: 3.4) }
+                VStack(spacing: 4) { LotusOnPond(w: 150).padding(.top, 38); DayBadge(d: d, dot: 2.9) }
                 FactBar(d: d)
                 Pearl(pad: 10) {
                     VStack(alignment: .leading, spacing: 2) {
