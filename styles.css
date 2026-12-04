@@ -19945,8 +19945,10 @@ html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-
     url(images/bg/frame-bottom-blue.webp) 0 calc(100% - 100px) / 100% auto no-repeat local,
     url(images/bg/frame-side-blue.webp) 0 calc(var(--sbV) + 26px + 100cqw * 2 / 3) / 100% auto repeat-y local !important;
 }
-.home .stage-scene canvas.pond3d { top: calc(-1 * var(--sat, 0px)); bottom: auto; height: calc(100% + var(--sat, 0px));
-  -webkit-mask-image: linear-gradient(#000, #000 70%, transparent); mask-image: linear-gradient(#000, #000 70%, transparent); }
+/* the water runs on under the pills and "Push" and fades out at the meditating woman (4 Dec 2026, her ask);
+   lotus3d.js reads --pond-ext and keeps the lotus and photo framed to the hero, so only more water appears below */
+.home .stage-scene canvas.pond3d { --pond-ext: 170px; top: calc(-1 * var(--sat, 0px)); bottom: auto; height: calc(100% + var(--sat, 0px) + var(--pond-ext));
+  -webkit-mask-image: linear-gradient(#000, #000 calc(100% - 170px), transparent); mask-image: linear-gradient(#000, #000 calc(100% - 170px), transparent); }
 /* the three pills under the day pop in one after another as the app opens; the lotus is already there */
 .home .caps.cap-wait > * { opacity: 0; }
 .home .caps.cap-in > * { animation: capIn .56s cubic-bezier(.34,1.56,.64,1) backwards; }
@@ -20084,3 +20086,11 @@ html .pc .pc-go.pc-enter .pix-word { fill: #fff; filter: drop-shadow(0 1px 0 rgb
 .lowpower :is(.candy, html .pc .pc-go.pc-enter, .onb .sxw-c button.on)::after { animation: none; }
 /* the sign-up page scrolls all the way: the last promise pills clear the rounded corner and the home bar (4 Dec 2026) */
 .onb.gx2 { padding-bottom: calc(env(safe-area-inset-bottom) + 72px); }
+/* fertile or not, on every shared person's card (4 Dec 2026) */
+.pt-fert { display: inline-flex; align-items: center; width: max-content; margin: 5px 0 2px; padding: 3px 9px; border-radius: 99px; font: 500 11px/1.2 Outfit, sans-serif; font-style: normal; color: rgba(35,51,90,.7); background: rgba(35,51,90,.07); }
+.pt-fert.on { color: #b23f6c; background: #fde4ee; box-shadow: inset 0 0 0 1px #f5c2d5; }
+.pt-fert.on::before { content: '✿'; margin-right: 4px; font-size: 11px; }
+
+/* with the water running on, Home loses the milky mist band under the pills, and the pill labels are white on the water */
+.home .stage-after::before { display: none; }
+.home .stage-scene:has(canvas.pond3d) .cap small { color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 2px rgba(20,30,50,.5), 0 1px 10px rgba(20,35,45,.55) !important; }

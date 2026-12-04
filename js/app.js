@@ -9657,18 +9657,20 @@ function partnersCard(info) {
         <span class="pc-go pc-enter" aria-label="${esc(T('Connect with somebody'))}"><svg class="pix-word" data-word="${esc(T('Connect'))}" aria-hidden="true"></svg></span></span></button></div>`; /* 4 Dec 2026, her ask: the same pastel glass pill with pixel letters as the intro's Enter button */
   if (ps.length > 1) return `${sectionTitle('Your people', ['All', 'partners'])}
     <div class="pt-split n${Math.min(4, ps.length)}">${ps.slice(0, 4).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P) * 100);
-      return `<button class="card glass pt-tile" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p)}<b>${esc(p.n)}</b><small>${ph.name} · day ${pi.cd}</small>
+      return `<button class="card glass pt-tile" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p)}<b>${esc(p.n)}</b><small>${ph.name} · day ${pi.cd}</small>${fertPill(pi, p)}
         <span class="pt-meter"><b style="width:${en}%"></b></span><small class="pt-st">${partnerStatus(pi, p)}</small></button>`; }).join('')}</div>`;
   return `${sectionTitle('Your partner', ['All', 'partners'])}
     ${ps.slice(0, 1).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P) * 100);
       return `<button class="card glass partner" data-action="nav" data-to="partners/${p.id}">
         ${ptAvatar(p)}
-        <span class="pt-b"><span class="eyebrow">${esc(p.n)} · day ${pi.cd} of ${pi.L}</span><b>${ph.name} · ${ph.season}</b>
+        <span class="pt-b"><span class="eyebrow">${esc(p.n)} · day ${pi.cd} of ${pi.L}</span><b>${ph.name} · ${ph.season}</b>${fertPill(pi, p)}
           <span class="pt-meter"><b style="width:${en}%"></b></span>
           <small>${partnerStatus(pi, p)} · ${en}% energy</small>
           <small class="pt-sync">${icon('heart', 12)} ${syncNote(info.phase, pi.phase)}</small></span>${icon('chevR', 16)}</button>
         ${loveBtn(p)}`; }).join('')}`;
 }
+// fertile or not, on every person's card who shares it (4 Dec 2026, her ask: "show if fertile or not on everybody")
+const fertPill = (pi, p) => p.f ? `<i class="pt-fert ${pi.fertile || pi.isOvulation ? 'on' : ''}">${pi.fertile || pi.isOvulation ? 'Fertile' : 'Not fertile'}</i>` : '';
 // One line saying what is happening for her right now / next.
 function partnerStatus(pi, p) {
   if (!p.ky) return 'Not connected yet'; // connected before sharing was encrypted (29 Nov 2026), or never connected
@@ -10176,7 +10178,7 @@ function viewPartners(id) {
     ${ps.length ? `${sectionTitle(`Your people · ${ps.length} of 4`)}
     ${ps.slice().sort((a, b) => !!b.pin - !!a.pin).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], zs = p.z ? Z.sunSign(+p.z.slice(0, 2), +p.z.slice(3)) : null;
       return `<div class="sy-row"><button class="card glass sy-card" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p, 'lg')}
-        <span class="pt-b"><b>${esc(p.n)}</b><small><span>${ph.name}</span> · <span>day ${pi.cd}</span> · <span>${partnerStatus(pi, p)}</span></small></span>${icon('chevR', 16)}</button></div>${p.ky ? '' : loveBtn(p)}`; }).join('')}` : ''}
+        <span class="pt-b"><b>${esc(p.n)}</b><small><span>${ph.name}</span> · <span>day ${pi.cd}</span> · <span>${partnerStatus(pi, p)}</span></small>${fertPill(pi, p)}</span>${icon('chevR', 16)}</button></div>${p.ky ? '' : loveBtn(p)}`; }).join('')}` : ''}
 
     ${ps.length >= 4 ? '<p class="fine center">You’re connected with 4 people, the most Underskin keeps. Remove someone to add a new person.</p>' : ''}
     ${ps.length >= 4 ? '' : ps.length && !ui.syAdd ? `<button class="sy-more" data-action="syAdd">${icon('plus', 15, 2.2)} <span>Add someone else</span></button>` : (() => { const sent = !!me.linkSent, got = ps.length > 0, rel = me.ptRel || '', who = (rel && me.ptWho) || '', done = () => `<span class="sy-n done">${icon('check', 15, 2.4)}</span>`;
@@ -12423,6 +12425,12 @@ const PV_AVOID = [
   ['moon', 'Her window can move', 'Stress, travel, illness and short sleep can shift egg release by days.', null, 'So these dates are estimates from her cycle, never a guarantee.'],
   ['check', 'Protection every time', 'A condom or her chosen contraception, also outside the window.', ['Trussell', 2011, 'About 1 in 4 couples who relied on counting days alone had a pregnancy within a year.'], 'This app is not contraception. Talk with her about the method she wants.'],
 ];
+// a friend sees her fertile window too, without the couple's safety notes (4 Dec 2026)
+function pvFertFriend(snap, info, name) {
+  return `${sectionTitle('Her fertile window')}
+    <p class="pv2-lead">When ${name} is fertile this cycle, and when she is not.</p>
+    <section class="pv2-card pv2-ttc avoid">${fwTop(snap, info, 'avoid')}${pvFertChart(snap, 'avoid')}</section>`;
+}
 function pvAvoid(snap, info, name) {
   return `${sectionTitle('Her fertile window')}
     <p class="pv2-lead">${name} is not trying for a baby. This is when pregnancy can happen, so you both stay safe.</p>
@@ -12698,7 +12706,7 @@ function viewWith(q) {
     ${herCheckin(snap, role === 'friend')}
     ${pvHerDay(info, S, sup)}
     ${role === 'partner' ? pvReadTeaser(info, him) : ''}
-    ${snap.l && role === 'partner' ? pvLoss(name) : snap.g && role === 'partner' ? pvTTC(snap, info, name) : snap.f && role === 'partner' ? pvAvoid(snap, info, name) : ''}
+    ${snap.l && role === 'partner' ? pvLoss(name) : snap.g && role === 'partner' ? pvTTC(snap, info, name) : snap.f && role === 'partner' ? pvAvoid(snap, info, name) : snap.f && !snap.l ? pvFertFriend(snap, info, name) : ''}
     ${role === 'partner' ? `${pvToday(info, name, sup, snap)}
     ${pvShowUp(sup, info.phase)}
     ${sectionTitle('What to give her')}

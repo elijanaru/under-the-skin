@@ -55,20 +55,21 @@ const POND = { src: 'images/pond-dusk.webp', aspect: 896 / 1200, ring: [0.497, 0
 function pondMat(tex) {
   return new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
-    uniforms: { map: { value: tex }, t: { value: 0 }, burst: { value: -1 }, Z: { value: 1.12 }, A: { value: 1 }, I: { value: POND.aspect }, sc: { value: new THREE.Vector2(.5, .5) }, ring: { value: new THREE.Vector2(...POND.ring) }, tilt: { value: new THREE.Vector2() } },
+    uniforms: { map: { value: tex }, t: { value: 0 }, burst: { value: -1 }, Z: { value: 1.12 }, A: { value: 1 }, I: { value: POND.aspect }, sc: { value: new THREE.Vector2(.5, .5) }, ring: { value: new THREE.Vector2(...POND.ring) }, ex: { value: 1 }, tilt: { value: new THREE.Vector2() } },
     vertexShader: 'varying vec2 vS; void main(){ vS = position.xy * .5 + .5; gl_Position = vec4(position.xy, .9999, 1.); }',
     fragmentShader: `
-      uniform sampler2D map; uniform float t, burst, Z, A, I; uniform vec2 sc, ring, tilt; varying vec2 vS;
+      uniform sampler2D map; uniform float t, burst, Z, A, I, ex; uniform vec2 sc, ring, tilt; varying vec2 vS;
+      vec2 o(vec2 s){ return vec2(s.x, 1. - (1. - s.y) * ex); }                   // the hero box, when the canvas runs on below it
       vec2 cover(vec2 s){ vec2 d = s - .5; float z = Z; if (A < I) d.x *= A / I; else d.y *= I / A; return d / z + .5; }
       void main(){
-        vec2 uv = cover(vS) + (ring - cover(sc)) + tilt * .012;                 // the photo's rings sit right under the flower
+        vec2 uv = cover(o(vS)) + (ring - cover(o(sc))) + tilt * .012;                 // the photo's rings sit right under the flower
         vec2 d = (uv - ring) * vec2(I, 1.); float r = length(d);
         float f = burst * .1, x = r - f;                                           // the ripple's front moves outward
         float env = burst < 0. ? 0. : exp(-x * x / .0022) * exp(-burst * .55) * smoothstep(.0, .3, burst) * smoothstep(.0, .03, r);
         float waves = sin(x * 180.) * env, slope = cos(x * 180.) * env;            // height and slope of the water
         uv += normalize(d + 1e-5) * waves * .0035 / vec2(I, 1.);                     // refraction
         uv += vec2(sin(uv.y * 38. + t * .8), cos(uv.x * 31. - t * .6)) * .0011; // the whole pond sways a little
-        vec3 c = texture2D(map, clamp(uv, .001, .999)).rgb;
+        vec3 c = texture2D(map, clamp(vec2(uv.x, abs(uv.y)), .001, .999)).rgb; // past the photo's lower edge the water is mirrored, so it runs on seamlessly
         c *= 1. + slope * .16; c += vec3(1., .94, .97) * pow(max(0., slope), 3.) * .2; // lit side bright, far side in shade
         gl_FragColor = vec4(c, 1.);
         #include <colorspace_fragment>
@@ -209,12 +210,16 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     });
   }).catch(() => { if (alive) onFail && onFail(); });
 
+  // Home's water runs on below the hero (--pond-ext, 4 Dec 2026, her ask: down to the meditating woman); the lotus,
+  // camera and photo stay framed to the hero box (h0), the extra rows are simply more of the same view below it
+  let h0 = 1, ex = 1;
   function resize() {
-    const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height);
-    renderer.setSize(w, h, false); camera.aspect = w / h; lined = false;
+    const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height), ext = parseFloat(getComputedStyle(canvas).getPropertyValue('--pond-ext')) || 0;
+    h0 = Math.max(1, h - ext); ex = h / h0;
+    renderer.setSize(w, h, false); camera.aspect = w / h0; lined = false;
     camera.fov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(43) / 2) / camera.aspect) * 180 / Math.PI; // always about the same width of pond, on any phone
     // the lotus sits in the upper third of the hero, the day and numbers float over the water below it
-    camera.setViewOffset(w, h, 0, -h * .05, w, h); camera.updateProjectionMatrix();
+    camera.setViewOffset(w, h0, 0, -h0 * .05, w, h); camera.updateProjectionMatrix();
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(canvas);
@@ -235,9 +240,9 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   // the canvas's CSS background is the same pond photo, placed exactly where the shader draws it, so nothing changes
   // when the 3D takes over (and Home never flashes the old picture when she switches back to it)
   function lineUp(U) {
-    const W = canvas.clientWidth, H = canvas.clientHeight; if (!W || !H) return;
+    const W = canvas.clientWidth, H = h0; if (!W || !H) return;
     const A = W / H, I = POND.aspect, z = 1.12, kx = (A < I ? A / I : 1) / z, ky = (A < I ? 1 : I / A) / z;
-    const cv = v => ({ x: (v.x - .5) * kx + .5, y: (v.y - .5) * ky + .5 }), c = cv(U.sc.value);
+    const cv = v => ({ x: (v.x - .5) * kx + .5, y: (v.y - .5) * ky + .5 }), c = cv({ x: U.sc.value.x, y: 1 - (1 - U.sc.value.y) * ex });
     const ox = POND.ring[0] - c.x, oy = POND.ring[1] - c.y;
     canvas.style.backgroundImage = `url(${POND.src})`; canvas.style.backgroundRepeat = 'no-repeat';
     canvas.style.backgroundSize = `${W / kx}px ${H / ky}px`;
@@ -296,7 +301,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     rim.position.set(.6 + ax * 1.5, 1 - ay * .5, -1.7);       // the rim light slides across the petals as she tilts
     camera.updateMatrixWorld(); base.set(0, 0, 0).project(camera);              // where the stem meets the water, on screen
     const U = pond.material.uniforms; U.t.value = t; U.Z.value = 1.12 * (1 + .07 * zq); U.sc.value.set(base.x * .5 + .5, base.y * .5 + .5); U.tilt.value.set(ax, -ay);
-    U.A.value = canvas.clientWidth / Math.max(1, canvas.clientHeight);
+    U.A.value = canvas.clientWidth / h0; U.ex.value = ex;
     if (!lined) lineUp(U);
     if (!pondOK) return;
     gold.position.set(0, headY + bob, 0); gold.intensity = (.25 + .7 * open) * fade * (1 + Math.sin(t * 1.3) * .08);
