@@ -20029,3 +20029,7 @@ html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-
   .phi .lgi4-list li { animation: phiIn .45s calc(.18s + var(--i) * .1s) cubic-bezier(.34,1.4,.64,1) backwards; }
   @keyframes phiIn { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
 }
+/* 4 Dec 2026: a partner's or friend's page shows her 3D lotus too; inside the rounded card the pond fills edge to edge (no fade to white) */
+.pt-stage .stage-scene canvas.pond3d { -webkit-mask-image: none; mask-image: none; }
+.pt-stage .stage-scene:has(canvas.pond3d) { overflow: hidden; border-radius: inherit; }
+.pt-stage .stage-scene:has(canvas.pond3d) .cap small { color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 10px rgba(20,35,45,.55); }

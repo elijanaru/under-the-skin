@@ -7642,7 +7642,7 @@ function stageHero(info, energy, o = {}) {
   const lw = nav && lossCare() ? lossDays() : null; // in recovery after a loss: her week of healing instead of fertile yes/no
   const fertCap = lw != null ? cap('heart', `${Math.floor(lw / 7) + 1}w`, Math.min(100, lw / 42 * 100), 'Healing', 'loss') : cap('heart', info.fertile ? 'Yes' : 'No', info.fertile ? 100 : 0, 'Fertile', 'guide');
   return `<div class="opal">
-    <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${nav && !o.id && !info.away ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}"${info.noPred ? ' data-stage="2"' : ''} role="img" aria-label="Your lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
+    <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${!info.away && (o.id === 'pt' || o.id === 'with' || nav && !o.id) ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}"${info.noPred ? ' data-stage="2"' : ''}${nav ? '' : ' data-guest="1"'} role="img" aria-label="${nav ? 'Your' : 'Her'} lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
       ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="guide"><b>${ph.name}</b></button>` : `<span class="stage-phase"><b>${ph.name}</b></span>`}
       <div class="stage-orb">${flowRing(info, o.id || 'today', true)}
         <span class="bubble ${info.phase}" title="${FLOWER[info.phase].n}">${flowerImg(info.phase)}<i class="bubble-glass"></i></span></div>
@@ -14609,10 +14609,12 @@ function mountFigures() {
   // Home: her cycle lotus on a living 3D pond behind the hero, opening with her cycle day; the photo and bubble stay if 3D can't run
   document.querySelectorAll('canvas.pond3d').forEach(c => {
     const bub = c.closest('.stage-scene'), fail = () => { bub?.classList.remove('pond-on'); c.remove(); };
-    if (document.documentElement.classList.contains('saver')) return fail(); // low battery: the picture, no 3D
+    // 4 Dec 2026, her ask: Home never falls back to the flat picture. Low battery or Low Power Mode only stop the motion
+    // (lotus3d checks lowpower); the 2D picture is kept only for a phone that can't draw 3D at all.
+    const guest = c.dataset.guest === '1'; // a partner's or friend's rhythm: her flower, no splash wait, no butterfly
     import('./lotus3d.js').then(m => {
       if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
-      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: new Promise(r => afterSplash(r)), butterfly: butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail }));
+      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: guest ? null : new Promise(r => afterSplash(r)), butterfly: !guest && butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail }));
     }).catch(fail);
   });
   // the Moon page: the 3D moon lit to tonight's phase; the flat moon stays if 3D can't run
@@ -14804,7 +14806,7 @@ const UTSP = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.U
 function lowPower(low) {
   const was = document.documentElement.classList.contains('lowpower');
   document.documentElement.classList.toggle('lowpower', !!low); document.documentElement.classList.toggle('saver', !!low); // saver: the photo instead of the turning 3D cup
-  if (was !== !!low && document.getElementById('view')) render(); // the moving pictures are set up when a page is drawn
+  if (was !== !!low && document.getElementById('view') && route().name !== 'today') render(); // the moving pictures are set up when a page is drawn; Home keeps its flower (no redraw, no blink)
   try { if (low) localStorage.setItem('uts.lowpower', '1'); else localStorage.removeItem('uts.lowpower'); } catch {} }
 if (UTSP) {
   if (lsGet('uts.lowpower') === '1') document.documentElement.classList.add('lowpower', 'saver');
