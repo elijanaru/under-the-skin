@@ -81,7 +81,41 @@ function measure(root) { // where the stem meets the flower head, so every stage
   return { base: minY + s / N * H, top: maxY, cx, cz, width: w[m] };
 }
 
-export function mountPond(canvas, { cd, L, P, ov, onReady, onFail, start } = {}) { // start: a promise, the flower waits for it (the opening splash)
+// The monthly butterfly (her Easter egg, 4 Dec 2026): pastel blue wings with a lilac blush and pearl dots, painted once
+// on a canvas, on a slim dark body. Each wing is hinged on the body so it can flap and fold.
+function makeButterfly(aniso) {
+  const wingTex = (upper) => canvasTex(256, (g, n) => {
+    g.save(); g.translate(8, n / 2);
+    const path = new Path2D();
+    if (upper) { path.moveTo(0, -6); path.bezierCurveTo(60, -120, 210, -118, 236, -70); path.bezierCurveTo(250, -40, 200, 0, 120, 10); path.bezierCurveTo(60, 14, 10, 8, 0, 4); }
+    else { path.moveTo(0, -2); path.bezierCurveTo(70, -6, 170, 10, 190, 60); path.bezierCurveTo(205, 104, 150, 122, 110, 104); path.bezierCurveTo(60, 80, 14, 30, 0, 6); }
+    const gr = g.createRadialGradient(0, 0, 4, 0, 0, upper ? 240 : 200);
+    gr.addColorStop(0, '#5b78b8'); gr.addColorStop(.35, '#8fb0e6'); gr.addColorStop(.7, '#c9d8f6'); gr.addColorStop(.9, '#e9c6e2'); gr.addColorStop(1, '#f6e2f0');
+    g.fillStyle = gr; g.fill(path);
+    g.clip(path); g.strokeStyle = 'rgba(40,52,96,.35)'; g.lineWidth = 2.2;              // a few fine veins
+    for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(0, 0); const a = (upper ? -1.25 : .05) + i * (upper ? .28 : .3); g.quadraticCurveTo(Math.cos(a) * 90, Math.sin(a) * 70, Math.cos(a) * 260, Math.sin(a) * 200); g.stroke(); }
+    g.strokeStyle = 'rgba(46,58,104,.85)'; g.lineWidth = 9; g.stroke(path);            // dark edge with pearl dots
+    g.fillStyle = 'rgba(255,255,255,.9)';
+    const dots = upper ? [[214, -78], [226, -58], [222, -38], [196, -20]] : [[176, 66], [164, 92], [136, 104]];
+    dots.forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 5, 0, Math.PI * 2); g.fill(); });
+    g.restore();
+  });
+  const mat = tex => { tex.anisotropy = aniso; return new THREE.MeshStandardMaterial({ map: tex, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .55, metalness: .1, emissive: new THREE.Color(0x8fb0e6), emissiveMap: tex, emissiveIntensity: .25 }); };
+  const up = mat(wingTex(true)), lo = mat(wingTex(false));
+  const S = .075; // one wing ~7.5 cm in scene units: small next to the flower head
+  const geo = new THREE.PlaneGeometry(S, S); geo.translate(S / 2 - S * .03, 0, 0); geo.rotateX(-Math.PI / 2); // hinge on the body (x = 0), lying flat
+  const wing = (m, side, back) => { const w = new THREE.Mesh(geo, m); w.scale.set(side, 1, back ? .9 : 1); w.position.z = back ? .012 : -.01; w.rotation.y = side * (back ? -.35 : .25); const h = new THREE.Group(); h.add(w); return h; };
+  const g = new THREE.Group(), wings = [];
+  [[up, 1, 0], [up, -1, 0], [lo, 1, 1], [lo, -1, 1]].forEach(([m, sd, b]) => { const h = wing(m, sd, b); h.userData.side = sd; wings.push(h); g.add(h); });
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(.0045, .04, 4, 8), new THREE.MeshStandardMaterial({ color: 0x2a2f48, roughness: .6 }));
+  body.rotation.x = Math.PI / 2; g.add(body);
+  const ant = new THREE.LineBasicMaterial({ color: 0x2a2f48 });
+  [-1, 1].forEach(sd => g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, -.022), new THREE.Vector3(sd * .012, .012, -.042)]), ant)));
+  g.rotation.y = Math.PI; // head forward: lookAt points +z where it flies
+  const o = new THREE.Group(); o.add(g); o.userData.wings = wings; o.visible = false; return o;
+}
+
+export function mountPond(canvas, { cd, L, P, ov, onReady, onFail, start, butterfly, onButterfly } = {}) { // start: a promise, the flower waits for it (the opening splash)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
   const stage = stageOf(openness(cd, L, P, ov)), open = stage / 4;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -125,6 +159,8 @@ export function mountPond(canvas, { cd, L, P, ov, onReady, onFail, start } = {})
   scene.add(sparkles);
 
   const flower = new THREE.Group(); scene.add(flower);
+  const bfly = butterfly && !reduce ? makeButterfly(renderer.capabilities.getMaxAnisotropy()) : null; if (bfly) flower.add(bfly); // rides with the flower's slow turn, so it stays on its petal
+  let bT = -1, bPath = null;
   let alive = true, raf = 0, visible = true, fade = 0, born = 0, headY = HEAD * .45, pondOK = false, lined = false;
   const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
   const get = i => { const url = `models/lotus/${STAGES[i]}.glb`; return cached[url] ? Promise.resolve(cached[url]) : new Promise((res, rej) => loader.load(url, gl => { cached[url] = gl; res(gl); }, undefined, rej)); };
@@ -191,6 +227,26 @@ export function mountPond(canvas, { cd, L, P, ov, onReady, onFail, start } = {})
     lined = true;
   }
   const scroller = canvas.closest('.view'); let zp = 0;
+  // its visit: flutters in from the side, lands on the lotus, rests with slow wingbeats, then flies off (about 13 s)
+  function flyButterfly(t) {
+    const now = performance.now() / 1000;
+    if (bT < 0) { // starts a few seconds after the flower has settled
+      if ((performance.now() - born) / 1000 < 3) return;
+      const h = newG ? newG.userData.h : HEAD, land = new THREE.Vector3(.03, h * .92, .06), side = Math.random() < .5 ? -1 : 1;
+      bPath = { land,
+        inC: new THREE.CatmullRomCurve3([new THREE.Vector3(side * 1.5, h + .55, .5), new THREE.Vector3(side * .7, h + .35, .45), new THREE.Vector3(side * .18, h + .22, .25), land.clone().add(new THREE.Vector3(0, .06, 0)), land]),
+        outC: new THREE.CatmullRomCurve3([land, land.clone().add(new THREE.Vector3(-side * .05, .12, .05)), new THREE.Vector3(-side * .45, h + .5, .3), new THREE.Vector3(-side * 1.6, h + .9, .1)]) };
+      bT = now; bfly.visible = true; onButterfly && onButterfly();
+    }
+    const e = now - bT, IN = 5, REST = 4.5, OUT = 3.5, W = bfly.userData.wings;
+    const ease = x => x * x * (3 - 2 * x), look = (c, u) => { const a = c.getPointAt(Math.min(.999, u)), b = c.getPointAt(Math.min(1, u + .01)); bfly.position.copy(a); bfly.lookAt(b.x, a.y, b.z); };
+    let flap;
+    if (e < IN) { const u = 1 - (1 - e / IN) ** 2; look(bPath.inC, u); bfly.position.y += Math.sin(e * 9) * .01 * (1 - u); flap = .25 + .95 * Math.abs(Math.sin(e * 22)); }
+    else if (e < IN + REST) { const r = e - IN; bfly.position.copy(bPath.land); bfly.rotation.set(0, .6 + Math.sin(r * .5) * .08, 0); flap = 1.15 + .3 * Math.sin(r * 2.2); }  // resting: wings mostly up, slowly opening and closing
+    else if (e < IN + REST + OUT) { const u = ease((e - IN - REST) / OUT); look(bPath.outC, u); flap = .25 + .95 * Math.abs(Math.sin(e * 24)); }
+    else { bfly.visible = false; return; }
+    W.forEach(w => { w.rotation.z = w.userData.side * flap; });
+  }
   const clock = new THREE.Clock();
   const fadeIn = (g, k) => g.traverse(o => { if (o.isMesh) { o.material.opacity = k * (o.renderOrder === 2 ? 1 : .26); o.material.transparent = k < .999 || o.renderOrder !== 2; } });
   function frame() {
@@ -231,6 +287,7 @@ export function mountPond(canvas, { cd, L, P, ov, onReady, onFail, start } = {})
       seeds.forEach(([x, y0, z, s], i) => { const y = (y0 + t * s * .12) % 1; sp[i * 3] = x + Math.sin(t * .5 + i) * .05; sp[i * 3 + 1] = .05 + y * 1.4; sp[i * 3 + 2] = z; });
       sGeo.attributes.position.needsUpdate = true; sparkles.material.opacity = .85 * fade * (.75 + Math.sin(t * 2.1) * .25);
     }
+    if (bfly && born && !oldG) flyButterfly(t);
     renderer.render(scene, camera);
   }
   frame();

@@ -9966,6 +9966,18 @@ function showTicket0(name, from, x, meta) {
   document.addEventListener('scroll', e => { if (e.target && e.target.id === 'view') go(); }, { capture: true, passive: true });
   window.addEventListener('hashchange', () => setTimeout(go, 50));
 })();
+// The monthly butterfly (her Easter egg, 4 Dec 2026): each month has its own hidden day (1–27, the same for everyone,
+// from the month itself). From that day on, the first time Home opens, a butterfly visits the lotus; then not again that month.
+const BFLY_KEY = 'rhythm.bfly';
+function bflyMonth(d = new Date()) { return `${d.getFullYear()}-${d.getMonth() + 1}`; }
+function butterflyDue() {
+  try {
+    const d = new Date(), ym = bflyMonth(d); if (localStorage.getItem(BFLY_KEY) === ym) return false;
+    let h = 2166136261; for (const c of ym) h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13;
+    return d.getDate() >= 1 + (h >>> 0) % 27;
+  } catch { return false; }
+}
+function butterflySeen() { try { localStorage.setItem(BFLY_KEY, bflyMonth()); } catch {} }
   I18N.tr(el); sigLayer().appendChild(el);
   { // the ticket drops in on its "With love" back, lands with a hop and turns over (motion from the Rive scene); CSS version as fallback
     const box = el.querySelector('.tk-vt');
@@ -14480,7 +14492,7 @@ function mountFigures() {
     if (document.documentElement.classList.contains('saver')) return fail(); // low battery: the picture, no 3D
     import('./lotus3d.js').then(m => {
       if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
-      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, start: new Promise(r => afterSplash(r)), onReady: () => bub?.classList.add('pond-on'), onFail: fail }));
+      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, start: new Promise(r => afterSplash(r)), butterfly: butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail }));
     }).catch(fail);
   });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
