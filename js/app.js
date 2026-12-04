@@ -2314,8 +2314,7 @@ function viewOnboarding() {
     // underskin, the wavy slogan and the candy button below it. The orbit welcome below stays for a quick switch back.
     if (WELCOME_VIDEO) return `<div class="onb wl6"><video class="w6-vid" src="images/welcome-bloom.mp4" poster="images/welcome-bloom.jpg" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video><i class="w6-glow" aria-hidden="true"></i>
       <div class="w5-ui w6-ui">
-        <h1 class="wl-brand bw-dots" aria-label="Underskin"><svg class="dot-word" data-word="underskin" aria-hidden="true"></svg></h1>
-        <p class="wl-slogan w5-wavy"><span>Your cycle,</span> <span>finally on your side.</span></p>
+        <h1 class="wl-slogan w6-slogan"><span>your cycle</span> <span>finally on your side</span></h1>
         <button class="w6-enter" data-action="onbEnter" aria-label="${esc(T('Enter'))}"><svg class="pix-word" data-word="${esc(T('Enter'))}" aria-hidden="true"></svg></button>
       </div>
     </div>`;

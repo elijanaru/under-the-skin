@@ -20482,4 +20482,5 @@ export default {"+ Cayenne":"+ Cayena",
 "So your food, daylight and sun fit your place.":"Para que tu comida, tu luz y tu sol encajen con tu lugar.",
 "Your period, about <t0>{0}</t0> days":"Tu regla, unos <t0>{0}</t0> días",
 "Your cycle,":"Tu ciclo,",
-"Your cycle, finally on your side.":"Tu ciclo, por fin de tu lado."};
+"Your cycle, finally on your side.":"Tu ciclo, por fin de tu lado.",
+"finally on your side":"por fin de tu lado"};
