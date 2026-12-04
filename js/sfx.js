@@ -1,7 +1,12 @@
 // Tiny synthesized sound effects (no audio files): airy whooshes for the welcome screen.
 let ctx = null;
 function ac() {
-  if (!ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A(); }
+  if (!ctx) {
+    // iPhone: web audio follows the ring/silent switch unless the page asks for media playback (iOS 17+). She wants to always
+    // hear the garden on onboarding (4 Dec 2026), so ask for playback before the first sound.
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A();
+  }
   if (ctx.state !== 'running') ctx.resume().catch(() => {}); // 'suspended', or 'interrupted' on iOS after a call or the app was in the background
   return ctx;
 }
@@ -12,7 +17,8 @@ if (typeof document !== 'undefined') {
   document.addEventListener('pointerdown', wake, true);
 }
 // One master volume for every sound, so a single tap mutes them all (remembered on this phone).
-let master = null, muted = (() => { try { return localStorage.getItem('uts.sound') === 'off'; } catch { return false; } })();
+// 4 Dec 2026: the mute button is gone (she always wants the garden), so an old 'off' from that button no longer silences anything
+let master = null, muted = false; try { localStorage.removeItem('uts.sound'); } catch {}
 function out(c) { if (!master) { master = c.createGain(); master.gain.value = muted ? 0 : 1; master.connect(c.destination); } return master; }
 export const isMuted = () => muted;
 export function setMuted(m) {

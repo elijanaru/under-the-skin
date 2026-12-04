@@ -2276,24 +2276,25 @@ function viewOnboarding() {
   const s = ui.onbStep, o = ui.onb;
   const dots = s === 12 ? '' : onbBar(s);
   if (s === 0) {
-    // welcome (4 Dec 2026, her ask after a study of top apps' first screens): it shows the product, not a greeting. Her pink logo
-    // lotus glows in the app's own arch window, and four real moments of the app float around it at different depths (near
-    // cards sharp, far ones softer): her day, today's tea, a letter from her body, and her people. One slogan, one button.
-    const card = (cls, inner) => `<div class="w4c ${cls}" aria-hidden="true">${inner}</div>`;
-    return `<div class="onb wl4"><i class="w4-sky" aria-hidden="true"></i><i class="w4-leaves" aria-hidden="true"></i><svg class="w4-arch" viewBox="0 0 336 800" preserveAspectRatio="none" aria-hidden="true"><path d="M6 800V120 Q6 92 30 84 Q40 40 84 44 Q100 6 140 14 Q168 -6 196 14 Q236 6 252 44 Q296 40 306 84 Q330 92 330 120V800"/><path class="in" d="M18 800V124 Q18 102 38 96 Q48 56 88 58 Q104 22 142 28 Q168 10 194 28 Q232 22 248 58 Q288 56 298 96 Q318 102 318 124V800"/></svg>${sndBtn('float')}
-      <div class="w4-stage">
-        <div class="w4-halo" aria-hidden="true"></div>
+    // welcome (4 Dec 2026, her asks): the app's features turn in a slow circle around her pink logo lotus (welcomeFx moves them on
+    // a tilted ring, so the near ones are bigger and pass in front of the flower, the far ones go behind it). Each one is a real
+    // moment of the app with its own little animation. Under the flower: underskin, the slogan in a cute wavy font, a candy button.
+    const f = (k, inner) => `<div class="w5f f-${k}" aria-hidden="true"><div class="w5c">${inner}</div></div>`;
+    return `<div class="onb wl4 wl5"><i class="w4-sky" aria-hidden="true"></i><i class="w4-leaves" aria-hidden="true"></i><svg class="w4-arch" viewBox="0 0 336 800" preserveAspectRatio="none" aria-hidden="true"><path d="M6 800V120 Q6 92 30 84 Q40 40 84 44 Q100 6 140 14 Q168 -6 196 14 Q236 6 252 44 Q296 40 306 84 Q330 92 330 120V800"/><path class="in" d="M18 800V124 Q18 102 38 96 Q48 56 88 58 Q104 22 142 28 Q168 10 194 28 Q232 22 248 58 Q288 56 298 96 Q318 102 318 124V800"/></svg>
+      <div class="w5-ring">
+        <i class="w5-path" aria-hidden="true"></i><div class="w4-halo" aria-hidden="true"></div>
         <div class="w4-lotus" aria-hidden="true"><img src="images/lotus-logo.webp" alt=""><i class="w4-pond"></i></div>
-        ${card('c-day near', `<small>Today</small><div class="w4-dayrow"><b class="dotnum">9</b><span><em>Follicular</em><i>Energy rising</i></span></div>
-          <svg viewBox="0 0 120 30"><path d="M2 26 C22 25 30 6 52 6 S86 22 118 24" fill="none" stroke="#e48aab" stroke-width="2.4" stroke-linecap="round"/><path d="M2 28 C36 28 52 24 66 12 S98 22 118 28" fill="none" stroke="#8fae5a" stroke-width="2.4" stroke-linecap="round"/><circle cx="44" cy="7.4" r="3.6" fill="#fff" stroke="#e48aab" stroke-width="2"/></svg>`)}
-        ${card('c-tea near', `<img src="images/cup3d/chamomile.webp" alt=""><small>Your tea</small><b>Chamomile</b><i>Eases cramps</i>`)}
-        ${card('c-mail far', `<img src="images/stk/envelope.webp" alt=""><span><small>A letter from your body</small><b>Rest early tonight ♡</b></span>`)}
-        ${card('c-love far', `<span class="w4-avs"><img src="images/kitty-w.webp" alt=""><img src="images/kitty-m.webp" alt=""><i>♡</i></span><span><small>In sync with</small><b>Your partner & friends</b></span>`)}
+        ${f('day', `<span class="w5-day"><small>Day</small><b class="dotnum">9</b></span><em>Follicular</em>`)}
+        ${f('tea', `<span class="w5-cup"><img src="images/cup3d/chamomile.webp" alt=""><i></i><i></i></span><b>Your tea</b>`)}
+        ${f('food', `<img class="w5-plate" src="images/dish-salad-a.webp" alt=""><b>Your food</b>`)}
+        ${f('mail', `<img class="w5-env" src="images/stk/envelope.webp" alt=""><b>Letters from your body</b>`)}
+        ${f('love', `<span class="w4-avs"><img src="images/kitty-w.webp" alt=""><img src="images/kitty-m.webp" alt=""><i>♡</i></span><b>Partner & friends</b>`)}
+        ${f('wave', `<svg viewBox="0 0 96 34"><path class="w5-draw" d="M3 28 C16 27 22 6 36 6 S60 24 93 26" fill="none" stroke="#e48aab" stroke-width="3" stroke-linecap="round"/><path class="w5-draw g" d="M3 31 C28 31 40 27 52 14 S76 24 93 31" fill="none" stroke="#8fae5a" stroke-width="3" stroke-linecap="round"/></svg><b>Your hormones</b>`)}
       </div>
-      <div class="w4-ui">
+      <div class="w5-ui">
         <h1 class="wl-brand bw-dots" aria-label="Underskin"><svg class="dot-word" data-word="underskin" aria-hidden="true"></svg></h1>
-        <p class="wl-slogan"><span>Your cycle,</span> <span>finally on your side.</span></p>
-        <button class="w4-btn" data-action="onbEnter"><span>Get started</span></button>
+        <p class="wl-slogan w5-wavy"><span>Your cycle,</span> <span>finally on your side.</span></p>
+        <button class="w5-btn" data-action="onbEnter"><span>Let’s bloom</span><i aria-hidden="true">✿</i></button>
       </div>
     </div>`;
   }
@@ -2355,7 +2356,7 @@ function viewOnboarding() {
   const anim = ui.onbAnim || ''; ui.onbAnim = '';
   const sk = s + (ui.onbWhere ? 'w' : '') + (ui.onbPreg ? 'p' : '') + (ui.onbLoss ? 'l' : '') + (ui.onbTry ? 't' : ''), still = (ui.onbStill || (!anim && ui.onbLast === sk)) ? 'still' : ''; ui.onbStill = false; ui.onbLast = sk;
   return `<div class="onb no-fig step-${s} ${s === 11 && ui.onbWhere ? 'where' : ''} ${anim} ${still}">${flash}
-    <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}${sndBtn()}</div>
+    <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}<span class="snd-sp" aria-hidden="true"></span></div>
     <div class="onb-body">${s >= 2 && s <= 8 ? onbPuzzle() : ''}${body}</div>
     <div class="onb-foot">
       <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
@@ -12712,7 +12713,7 @@ function viewGate() {
   const linking = !!ui.onbLink; // just signed in: her account is being read before the app opens
   const swirl = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
   return `<div class="onb no-fig gx gx2 ${anim}">${flash}
-    <div class="gx-nav">${linking ? '<span></span>' : `<button class="gx-ib" data-action="onbBack" aria-label="Back">${icon('back', 20)}</button>`}${linking ? '' : onbBar(12)}${sndBtn()}</div>
+    <div class="gx-nav">${linking ? '<span></span>' : `<button class="gx-ib" data-action="onbBack" aria-label="Back">${icon('back', 20)}</button>`}${linking ? '' : onbBar(12)}<span class="snd-sp" aria-hidden="true"></span></div>
     <div class="ul3 ul4 gx2-body">
       <div class="ul4-stage gx2-stage">
         <svg class="ul4-sp" viewBox="0 0 360 250" aria-hidden="true">${o3Spark('#f1d58a', 40, 40, 0)}${o3Spark('#fff', 322, 30, 1.1)}${o3Spark('#c9d6a8', 330, 206, 2)}${o3Spark('#fff', 26, 196, 1.6)}<circle class="o3-sp" style="--d:.6s" cx="292" cy="232" r="2.4" fill="#fff"/><circle class="o3-sp" style="--d:1.8s" cx="70" cy="12" r="2" fill="#fff"/></svg>
@@ -15099,6 +15100,34 @@ function viewsOf(r) {
     recipe: () => viewRecipe(r.id), ritual: () => viewRitual(r.id), point: () => viewPoint(r.id), article: () => viewArticle(r.id), learn: viewLearn,
   };
 }
+// Welcome motion (4 Dec 2026): the feature cards ride a slowly turning, slightly tilted ring around the lotus; a swipe spins it.
+// The slogan's letters each get a span (after translation) so they can bob in a soft wave.
+function welcomeFx() {
+  const ring = document.querySelector('.wl5 .w5-ring'); if (!ring || ring.dataset.on) return; ring.dataset.on = '1';
+  const sl = ring.parentNode.querySelector('.w5-wavy');
+  if (sl) { I18N.tr(sl); let n = 0; sl.querySelectorAll(':scope > span').forEach(sp => { const t = sp.textContent; sp.setAttribute('aria-label', t);
+    sp.innerHTML = [...t].map(ch => ch === ' ' ? ' ' : `<i aria-hidden="true" style="--k:${n++}">${esc(ch)}</i>`).join(''); }); }
+  const cards = [...ring.querySelectorAll('.w5f')], N = cards.length, still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
+  const path = ring.querySelector('.w5-path');
+  let a = -Math.PI / 2, v = 0, last = performance.now(), drag = null;
+  const place = () => {
+    const W = ring.clientWidth, H = ring.clientHeight, cw = cards[0].offsetWidth * 1.08, rx = Math.max(90, Math.min(W / 2 - cw / 2 - 4, 170)), ry = Math.min(rx * 1.12, H / 2 - 58), cx = W / 2, cy = H / 2;
+    if (path && path.dataset.w !== `${rx}x${ry}`) { path.dataset.w = `${rx}x${ry}`; path.style.width = `${rx * 2}px`; path.style.height = `${ry * 2}px`; }
+    cards.forEach((c, i) => { const t = a + i * 2 * Math.PI / N, d = (Math.sin(t) + 1) / 2;
+      c.style.transform = `translate3d(${(cx + rx * Math.cos(t)).toFixed(1)}px, ${(cy + ry * Math.sin(t)).toFixed(1)}px, 0) translate(-50%, -50%) scale(${(.74 + .34 * d).toFixed(3)})`;
+      c.style.zIndex = d > .42 ? 6 : 2; c.style.opacity = (.8 + .2 * d).toFixed(2); });
+  };
+  const tick = now => {
+    if (!ring.isConnected) return;
+    const dt = Math.min(64, now - last); last = now;
+    if (!drag && !document.hidden) { a += dt * (2 * Math.PI / 42000) + v; v *= .94; }
+    place(); requestAnimationFrame(tick);
+  };
+  ring.addEventListener('pointerdown', e => { drag = { x: e.clientX, a }; v = 0; });
+  ring.addEventListener('pointermove', e => { if (!drag) return; const na = drag.a + (e.clientX - drag.x) / 160; v = (na - a) * .5; a = na; if (still) place(); });
+  const up = () => { drag = null; }; ring.addEventListener('pointerup', up); ring.addEventListener('pointercancel', up); ring.addEventListener('pointerleave', up);
+  place(); if (!still) requestAnimationFrame(tick);
+}
 function render() {
   // swipe back: the screen returns once this page is drawn; a drag whose touched card this draw replaces is put back
   if (backClear) requestAnimationFrame(() => backClear && backClear());
@@ -15158,7 +15187,8 @@ function render() {
       hit.addEventListener('pointerdown', e => { hit.setPointerCapture(e.pointerId); mv(e); });
       hit.addEventListener('pointermove', e => { if (e.buttons) mv(e); });
     });
-    ui.ambOn = true; if (navigator.userActivation?.hasBeenActive) ambience(true);
+    ui.ambOn = true; ambience(true); // the garden always plays on onboarding (4 Dec 2026, her ask); iOS lets it start without a tap
+    welcomeFx();
     return;
   }
   if (ui.ambOn !== false) { ui.ambOn = false; ambience(false); } // fades out as she arrives in the app

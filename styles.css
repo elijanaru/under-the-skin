@@ -19599,3 +19599,88 @@ html .dk2 .dk-more img { width: 70px; height: 70px; filter: drop-shadow(0 8px 8p
 @media (max-height: 720px) { .c-love { top: 80%; } .w4-lotus { width: 38%; } }
 /* one lotus everywhere (4 Dec 2026): the pink logo lotus is square, so the hero is narrower */
 .o3-lotus { width: 200px; }
+.snd-sp { display: block; width: 40px; height: 40px; flex: none; }
+
+/* ---------- Welcome v5 (4 Dec 2026, her ask): features turn in a circle around the flower, underskin under it, a cute wavy
+   slogan, a candy button, every feature gently animated. The orbit itself is placed by welcomeFx() in app.js. ---------- */
+.w5-ring { position: absolute; left: 0; right: 0; top: calc(var(--sat, 0px) + 46px); height: min(54%, 470px); z-index: 3; touch-action: pan-y; }
+.wl5 .w4-lotus { top: 50%; width: 40%; max-width: 172px; z-index: 4; }
+.wl5 .w4-halo { top: 50%; width: 92%; }
+.w5-path { position: absolute; left: 50%; top: 50%; width: min(80%, 336px); aspect-ratio: 1 / .62; translate: -50% -50%; border-radius: 50%; border: 1.5px dashed rgba(255,255,255,.85); box-shadow: 0 0 0 6px rgba(255,255,255,.12); pointer-events: none; }
+.w5f { position: absolute; left: 0; top: 0; will-change: transform; }
+.w5c { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 96px; box-sizing: border-box; padding: 9px 8px 10px; border-radius: 22px; text-align: center;
+  background: linear-gradient(165deg, rgba(255,255,255,.96), rgba(255,247,250,.84)); border: 1px solid #fff;
+  box-shadow: 0 1px 0 #fff inset, 0 18px 28px -16px rgba(110,50,75,.5), 0 6px 12px -8px rgba(110,50,75,.25); color: #304023; }
+.w5c b { display: block; font: 600 11.5px/1.15 Outfit, sans-serif; color: #304023; letter-spacing: -.005em; }
+.w5c em { display: inline-block; padding: 3px 8px; border-radius: 999px; background: #eef3e3; color: #4f6630; font: 600 11px/1.2 Outfit, sans-serif; font-style: normal; }
+.f-tea .w5c, .f-mail .w5c { background: linear-gradient(165deg, rgba(255,255,255,.96), rgba(244,248,236,.86)); }
+.w5-day { display: flex; align-items: center; gap: 5px; } .w5-day small { font: 500 9px/1 Outfit, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #6c823e; }
+.w5-day .dotnum { font: 800 34px/.9 Doto, monospace; color: #304023; }
+.w5-cup { position: relative; display: block; width: 64px; height: 46px; }
+.w5-cup img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 10px rgba(255,236,190,.9)) drop-shadow(0 6px 6px rgba(110,70,40,.2)); }
+.w5-cup i { position: absolute; left: 44%; top: -8px; width: 5px; height: 14px; border-radius: 6px; background: linear-gradient(180deg, transparent, rgba(255,255,255,.95)); opacity: 0; }
+.w5-cup i + i { left: 56%; }
+.w5-plate { width: 64px; height: 46px; object-fit: contain; filter: drop-shadow(0 6px 6px rgba(90,60,40,.22)); }
+.w5-env { width: 56px; height: 44px; object-fit: contain; filter: drop-shadow(0 5px 6px rgba(120,70,40,.2)); }
+.f-love .w4-avs img { width: 32px; height: 32px; }
+.f-wave svg { width: 78px; height: 30px; overflow: visible; }
+.w5-draw { stroke-dasharray: 130; stroke-dashoffset: 0; }
+/* under the flower: underskin, then the slogan */
+.w5-ui { position: absolute; left: 22px; right: 22px; bottom: max(24px, calc(env(safe-area-inset-bottom) + 12px)); text-align: center; z-index: 5; }
+.w5-ui::before { content: ''; position: absolute; left: -22px; right: -22px; top: -70px; bottom: -40px; z-index: -1; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(252,248,244,.92), rgba(252,248,244,.6) 55%, rgba(252,248,244,0)); }
+.wl5 .wl-brand { width: 50% !important; max-width: 200px !important; margin: 0 auto 6px !important; }
+.wl5 .wl-brand .dot-word { fill: #6c823e; filter: none; }
+.w5-wavy { margin: 0 0 22px; font: 800 33px/1.12 'Sansita Swashed', 'Jua', Outfit, sans-serif; letter-spacing: 0; color: #304023; text-wrap: balance; }
+:lang(ko) .w5-wavy { font-family: 'Jua', 'Gowun Dodum', Outfit, sans-serif; font-weight: 400; }
+.w5-wavy > span { display: block; color: #3d5229; }
+.w5-wavy > span + span { color: #c25c84; }
+.w5-wavy i { display: inline-block; font-style: normal; }
+/* a candy button: soft pink, a firm rosy edge underneath, a jelly squish when pressed */
+.w5-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 300px; height: 60px; margin: 0 auto; border: 0; border-radius: 999px; cursor: pointer;
+  background: linear-gradient(180deg, #f7b6cb 0%, #ec90b0 55%, #e07ba0 100%); color: #fff; font: 700 19px/1 Outfit, sans-serif; letter-spacing: .01em; text-shadow: 0 1px 2px rgba(150,40,80,.35);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(190,70,115,.25), 0 6px 0 #c9618a, 0 16px 26px -10px rgba(200,80,125,.6); transition: transform .12s, box-shadow .12s; }
+.w5-btn::before { content: ''; position: absolute; left: 14%; right: 30%; top: 6px; height: 12px; border-radius: 999px; background: linear-gradient(180deg, rgba(255,255,255,.75), rgba(255,255,255,0)); pointer-events: none; }
+.w5-btn::after { content: ''; position: absolute; right: 18%; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: rgba(255,255,255,.8); pointer-events: none; }
+.w5-btn i { font-style: normal; font-size: 20px; line-height: 1; }
+.w5-btn span, .w5-btn i { position: relative; }
+.w5-btn:active { transform: translateY(5px) scale(1.02, .96); box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(190,70,115,.25), 0 1px 0 #c9618a, 0 8px 16px -10px rgba(200,80,125,.6); }
+.w5-btn:focus-visible { outline: 2px solid #304023; outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .w5-wavy i { animation: w5Wave 3.2s ease-in-out infinite; animation-delay: calc(var(--k) * -.12s); }
+  .w5-btn { animation: w5Bob 3.6s ease-in-out infinite; } .w5-btn:active { animation: none; }
+  .w5-btn i { animation: w5Spin 6s linear infinite; }
+  .w5-cup i { animation: w5Steam 2.6s ease-out infinite; } .w5-cup i + i { animation-delay: 1.3s; }
+  .w5-draw { animation: w5Draw 4s ease-in-out infinite; } .w5-draw.g { animation-delay: .6s; }
+  .w5-plate { animation: w5Tilt 5s ease-in-out infinite; }
+  .w5-env { animation: w5Wiggle 3.4s ease-in-out infinite; transform-origin: 50% 80%; }
+  .f-love .w4-avs i { animation: w5Beat 1.6s ease-in-out infinite; }
+  .f-day .dotnum { animation: w5Glow 3s ease-in-out infinite; }
+  .w5-path { animation: w5Breath 7s ease-in-out infinite; }
+  .wl5 .w4-lotus img { animation: w4Breathe 7s ease-in-out infinite; transform-origin: 50% 85%; }
+  .w5-ui > * { animation: w4Up 1s cubic-bezier(.2,.8,.3,1) both; } .w5-ui > :nth-child(2) { animation-delay: .12s; } .w5-ui > :nth-child(3) { animation-delay: .24s; }
+  .w5-ui > .w5-btn { animation: w4Up 1s .24s cubic-bezier(.2,.8,.3,1) both, w5Bob 3.6s 1.3s ease-in-out infinite; }
+  .w5-ui > .w5-wavy { animation: none; }
+}
+@keyframes w5Wave { 0%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-3px) rotate(-2deg); } 75% { transform: translateY(2px) rotate(2deg); } }
+@keyframes w5Bob { 50% { transform: translateY(-3px); } }
+@keyframes w5Spin { to { transform: rotate(360deg); } }
+@keyframes w5Steam { 0% { opacity: 0; transform: translateY(6px) scaleY(.6); } 30% { opacity: .9; } 100% { opacity: 0; transform: translateY(-12px) scaleY(1.2); } }
+@keyframes w5Draw { 0% { stroke-dashoffset: 130; } 45%, 75% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -130; } }
+@keyframes w5Tilt { 50% { transform: rotate(-6deg) translateY(-2px); } }
+@keyframes w5Wiggle { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(-8deg); } 80% { transform: rotate(7deg); } 90% { transform: rotate(-3deg); } }
+@keyframes w5Beat { 0%, 100% { transform: scale(1); } 20% { transform: scale(1.28); } 40% { transform: scale(1); } }
+@keyframes w5Glow { 50% { color: #6c823e; } }
+@keyframes w5Breath { 50% { transform: scale(1.03); opacity: .7; } }
+.lowpower .w5-wavy i, .lowpower .w5-btn, .lowpower .w5c *, .lowpower .w5-path { animation: none !important; }
+@media (max-height: 720px) { .w5-ring { height: 52%; top: calc(var(--sat, 0px) + 30px); } .w5-wavy { font-size: 28px; margin-bottom: 16px; } .w5c { width: 86px; padding: 7px 6px 8px; } .w5-cup, .w5-plate { width: 54px; height: 38px; } .w5-env { width: 46px; height: 36px; } .wl5 .w4-lotus { width: 34%; } }
+/* v5 sizing pass: a real circle that fills the window down to underskin, bigger cards and flower */
+.w5-ring { top: calc(var(--sat, 0px) + 54px); height: calc(100% - 300px - var(--sat, 0px)); }
+.w5-path { width: calc(100% - 104px); aspect-ratio: 1 / .9; }
+.wl5 .w4-lotus { width: 44%; max-width: 190px; }
+.w5c { width: 104px; }
+.w5-plate { width: 70px; height: 52px; }
+@media (max-height: 720px) { .w5-ring { top: calc(var(--sat, 0px) + 26px); height: calc(100% - 230px - var(--sat, 0px)); } .w5c { width: 88px; } .w5-path { width: calc(100% - 90px); } }
+.w5-path { aspect-ratio: auto; border: 1.6px dashed rgba(255,255,255,.95); box-shadow: 0 0 18px rgba(255,255,255,.35), inset 0 0 18px rgba(255,255,255,.3); }
+.w5-ring { top: calc(var(--sat, 0px) + 64px); height: calc(100% - 318px - var(--sat, 0px)); }
+.wl5 .w4-halo { width: 100%; }
