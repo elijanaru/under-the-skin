@@ -60,7 +60,9 @@ function nice(m = '') {
   if (/rate limit/i.test(m)) return 'Too many tries. Wait a minute and try again.';
   if (/token.*(expired|invalid)|otp.*(expired|invalid)/i.test(m)) return 'That code is not right or has expired. Send a new one.';
   if (/signups not allowed|email.*(disabled|not enabled)/i.test(m)) return 'Email sign-in opens very soon. Use Apple or Google for now.';
-  return m || 'Something went wrong. Try again.';
+  if (/fetch|network|load failed|offline|timed? ?out|abort/i.test(m)) return 'No connection right now. Try again in a moment.';
+  // anything else stays out of sight (4 Dec 2026, her ask: no backend or error text ever shows in the app)
+  return 'That didn’t go through. Try again in a moment.';
 }
 
 // What went wrong in the Apple/Google sheet, in her words (null = she closed it herself, say nothing)
@@ -68,10 +70,10 @@ function loginWhy(provider, e) {
   const m = String(e?.message || ''), code = String(e?.code || ''), n = (m.match(/error (-?\d+)/) || [])[1] || '';
   if (/cancel/i.test(m + code) || n === '1001' || n === '-5') return null;
   if (provider === 'apple') {
-    if (n === '1000' || n === '1004') return `Apple couldn’t sign you in on this iPhone. Open Settings, check you’re signed in with your Apple Account and two-factor is on, then try again. Or use your email below. (Apple ${n})`;
-    if (n) return `Apple sign-in didn’t finish. Try again, or use your email below. (Apple ${n})`;
+    if (n === '1000' || n === '1004') return `Apple couldn’t sign you in on this iPhone. Open Settings, check you’re signed in with your Apple Account and two-factor is on, then try again. Or use your email below.`;
+    if (n) return `Apple sign-in didn’t finish. Try again, or use your email below.`;
   }
-  return `Sign-in didn’t finish. Try again, or use your email below.${n ? ` (${n})` : ''}`;
+  return 'Sign-in didn’t finish. Try again, or use your email below.';
 }
 const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 let slReady = null;
@@ -109,7 +111,7 @@ async function nativeProvider(provider) {
   const { error } = await c.auth.signInWithIdToken({ provider, token, nonce: raw });
   if (error) {
     try { localStorage.setItem('uts.authErr', `${new Date().toISOString()} ${provider} ${error.status || ''} ${error.code || ''} ${error.message || ''}`.slice(0, 300)); } catch {}
-    const m = nice(error.message); throw new Error(m !== error.message ? m : `Sign-in didn’t go through. Try again, or use your email below.${error.status ? ` (${error.status})` : ''}`);
+    throw new Error(/^(That didn’t go through)/.test(nice(error.message)) ? 'Sign-in didn’t go through. Try again, or use your email below.' : nice(error.message));
   }
 }
 

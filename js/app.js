@@ -157,7 +157,7 @@ async function cloudSync() {
       if (pushBack || (!take && (firstLink || !remote || (state.updatedAt || 0) > (remote.updated_at || 0)))) await A.push(state);
     }
     sync.at = Date.now(); sync.err = '';
-  } catch (e) { sync.err = e.message || 'Could not sync'; }
+  } catch { sync.err = 'try again in a moment'; }
   sync.busy = false;
   if (sync.again) { sync.again = false; cloudSoon(); }
   if (changed) checkOwned(); // a cloud copy never unlocks the App Store app on its own
@@ -213,6 +213,7 @@ function buzz(kind = 'tap') {
       if (kind === 'warn') return HAP.notification({ type: 'ERROR' });
       return HAP.impact({ style: kind === 'firm' ? 'MEDIUM' : 'LIGHT' });
     }
+    if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return; // before her first tap the browser refuses and logs an error
     navigator.vibrate?.({ tick: 4, tap: 8, firm: 14, done: [12, 60, 12], warn: [16, 50, 16, 50, 16], long: [180, 120, 180] }[kind] || 8);
   } catch {}
 }
@@ -1619,10 +1620,7 @@ function onbPlanHTML(keys, name) {
     <section class="o9-hero">
       <h2>${name ? `${esc(name)}, your plan` : 'Your plan'}<br>is <em>ready</em></h2>
       <p>Built around your goals and your own cycle.</p>
-      <figure class="o9-lily o9-grow"><div class="o9-gv"><video src="images/lotus-grow.mp4" poster="images/lotus-grow.jpg" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>
-          <span class="o9-gcap">${esc(T('You, 90 days from now'))}</span></div>
-        <ol aria-label="Your 90 days">${[['Day 1', 'Start'], ['Day 30', 'Reset'], ['Day 60', 'Rebuild'], ['Day 90', 'Glow']].map(([d, t], i) => `<li style="--i:${i}"><b>${d}</b><small>${t}</small></li>`).join('')}</ol></figure>
-      <ul class="o9-goals">${[...new Set([...keys.map(k => ROADMAP[k].o), ...O9_ALWAYS])].map(t => `<li><span>${icon('check', 13, 2.6)}</span>${t}</li>`).join('')}</ul>
+      ${o9Blueprint(keys)}
     </section>
 
     <section class="o9-card o9-ba">
@@ -1645,6 +1643,35 @@ function onbPlanHTML(keys, name) {
     </section>
 
     ${onbHormones()}
+  </div>`;
+}
+// "Your plan is ready" (4 Dec 2026, her ask: no lotus video, an actual blueprint she can see): a planning sheet on
+// soft graph paper, made from her own answers. Her cycle as one strip with YOU on today, what is waiting for her as
+// crayon-sticker tiles (real counts, her diet, her goal), her 90 days along the bottom, then a READY stamp lands.
+const O9_GOAL_STK = { pms: ['rest', 'Cramp & PMS relief', 'for the days before'], skin: ['strawberries', 'Your skin plan', 'clearer by phase'], body: ['strong', 'Toned with your cycle', 'push and rest days'],
+  bloat: ['water', 'Less bloating', 'what calms it'], sleep: ['rest', 'Deeper sleep', 'wind-down by phase'], mood: ['love', 'Steadier mood', 'kind days, all month'], energy: ['walk', 'More energy', 'when to push, when to rest'],
+  eat: ['strawberries', 'Food by phase', 'what to eat now'], tcm: ['walk', 'Warm rituals', 'Chinese medicine'], hormones: ['think', 'Your hormones', 'why you feel this way'], regular: ['flowers', 'A regular cycle', 'steps to get there'],
+  offpill: ['flowers', 'Off the pill', 'your cycle coming back'], comeback: ['love', 'Your period back', 'gentle, step by step'] };
+function o9Blueprint(keys) {
+  const o = ui.onb, L = o.unsure ? 28 : (+o.cycleLength || 28), P = +o.periodLength || 5, flat = !!o.noPeriod || hormonalBC(o.bc);
+  const ago = o.last ? C.diffDays(new Date(), C.parseISO(o.last)) : (+o.ago || 0), cd = flat ? 1 : ((ago % L) + L) % L + 1;
+  const ranges = C.phaseRanges(L, P), ph = (ranges.find(r => cd >= r.from && cd <= r.to) || {}).key || 'menstrual';
+  const next = new Date(); next.setDate(next.getDate() + (L - cd + 1));
+  const meals = RECIPES.filter(r => fitsDiet(r, o.diet || 'all')).length;
+  const used = new Set(['eat', 'tea', 'envelope', 'think', 'flowers']), goal = keys.map(k => O9_GOAL_STK[k]).find(g => g && !used.has(g[0])) || ['love', 'Made for you', 'your goals, built in'];
+  const tiles = [['eat', meals, 'meals for your cycle', 'num'], ['tea', Object.keys(TEA_PROFILES).length, 'teas, one for each phase', 'num'], ['envelope', 'Daily', 'letters from your body', 'word'],
+    ['think', 'Live', 'your hormone map', 'word'], flat ? ['flowers', 'Ready', 'your cycle calendar', 'word'] : ['flowers', fmt(next, { month: 'short', day: 'numeric' }), 'next period, predicted', 'word'], [goal[0], goal[1], goal[2], 'goal']];
+  const strip = flat ? '' : `<div class="bp-strip" style="--you:${((cd - .5) / L * 100).toFixed(1)}%" aria-label="${esc(T('Day'))} ${cd} · ${esc(T(PHASES[ph].name))}">
+      ${ranges.map(r => `<i class="bp-ph ${r.key}" style="flex:${r.to - r.from + 1}"></i>`).join('')}
+      <span class="bp-you"><b>${esc(T('You'))}</b><small>${esc(T('Day'))} ${cd}</small></span></div>
+      <div class="bp-ends"><span>${esc(T(PHASES[ph].name))}</span><span>${L} ${esc(T('days'))}</span></div>`;
+  const goals = [...new Set(keys.map(k => ROADMAP[k].o))].slice(0, 3);
+  return `<div class="bp" aria-label="${esc(T('Your plan'))}">
+    <div class="bp-top"><span class="bp-eye">${esc(T('Your blueprint'))}</span><span class="bp-stamp" aria-hidden="true">${esc(T('Ready'))} ✓</span></div>
+    ${strip}
+    <ul class="bp-tiles">${tiles.map(([st, big, small, kind], i) => `<li class="bp-t ${kind}" style="--i:${i}"><img src="images/stk/${st}.webp" alt="" aria-hidden="true" decoding="async"><b>${kind === 'num' ? big : esc(T(String(big)))}</b><small>${esc(T(small))}</small><span class="bp-ok" aria-hidden="true">${icon('check', 10, 3)}</span></li>`).join('')}</ul>
+    <div class="bp-for"><span>${esc(T('Built for'))}</span>${goals.map(g => `<em>${esc(T(g))}</em>`).join('')}</div>
+    <ol class="bp-path" aria-label="${esc(T('Your 90 days'))}">${[['Day 1', 'Start'], ['Day 30', 'Reset'], ['Day 60', 'Rebuild'], ['Day 90', 'Glow']].map(([d, t], i) => `<li style="--i:${i}"><b>${esc(T(d))}</b><small>${esc(T(t))}</small></li>`).join('')}</ol>
   </div>`;
 }
 const planDay = () => { const p = state.profile; return p.planStart ? C.diffDays(M.today, C.parseISO(p.planStart)) + 1 : 0; };
@@ -3203,6 +3230,55 @@ function logIntroSheet() {
     <div class="lgi4-head"><h2>Why check in?</h2><img class="lgi4-cat" src="images/taeri/taeri-matcha.webp" alt="" width="112" height="131" draggable="false" aria-hidden="true"></div>
     <ul class="lgi4-list">${why.map(([e, t, p], i) => `<li style="--i:${i}"><span class="lgi4-e emo" aria-hidden="true">${e}</span><span><b>${t}</b><small>${p}</small></span></li>`).join('')}</ul>
     <button class="candy lgi4-go" data-action="wsClose">Start my check-in</button></div>`;
+}
+// A little hello on every page the first time she opens it (4 Dec 2026, her ask): what the page is, what she finds on it
+// and what the buttons do, in three short lines, with Taeri. Once per page, after the Today tour; never on top of another
+// sheet. Same short sheet and candy button as "Why check in?".
+const PAGE_HI = {
+  calendar: ['Your calendar', 'Your whole month at a glance, with your next period already marked.', [['📅', 'Tap any day', 'See it, log bleeding or add a note'], ['👉', 'Swipe the month', 'Look back or plan ahead'], ['🩸', 'Next period', 'Counted down at the top']]],
+  insights: ['Your insights', 'How your hormones move, and what your check-ins show.', [['🌊', 'Cycle', 'Your hormones today, as one wave'], ['🔍', 'Patterns', 'What keeps coming back for you'], ['📖', 'Learn', 'Your body, explained simply']]],
+  plan: ['Your food', 'What to eat for the phase you’re in and the season outside.', [['🥣', 'Recipes', 'Picked for your phase and your diet'], ['🍓', 'In season', 'What’s fresh right now'], ['🧺', 'Grocery list', 'Your week, ready to shop']]],
+  profile: ['Your profile', 'You, your cycle and your reminders, all in one place.', [['🙋‍♀️', 'You', 'Your name, goals and language'], ['🔁', 'Cycle', 'Cycle length and birth control'], ['⏰', 'Reminders', 'What nudges you, and when']]],
+  pill: ['Your pill', 'What your pill does, what’s normal, and your pack.', [['💊', 'Set up my pack', 'So the app knows your pill days'], ['👆', 'Tap a card', 'Each one opens the full story'], ['⏰', 'If you miss one', 'What to do, step by step']]],
+  learn: ['The Underskin letter', 'A short letter about your body each month.', [['✉️', 'This month', 'Three minutes, made for the season'], ['🗂️', 'Past letters', 'Every month, kept here'], ['🧭', 'Your cycle, explained', 'The basics, simply']]],
+  saved: ['Saved', 'The tips you keep, there whenever you need them.', [['🔖', 'Save a tip', 'Tap the bookmark on any tip'], ['🌱', 'Ideas for now', 'Fresh ones for your phase'], ['👆', 'How and why', 'Tap a tip for the full story']]],
+  tea: ['Your teas', 'The teas that fit your phase, and how to brew them.', [['🍵', 'Your 4 teas', 'One for each need today'], ['⏱️', 'How to brew it', 'Water, time and little tricks'], ['👆', 'Tap a tea', 'See what it does for you']]],
+  supp: ['Supplements', 'What fills the gaps food can’t, with safe doses.', [['🗓️', 'For now', 'What helps in this phase'], ['📋', 'All', 'Every one, with when and how much'], ['👆', 'Tap one', 'Doses, timing and studies']]],
+  nutrients: ['Nutrients', 'Food first, then a boost: what your body needs now.', [['🥬', 'For your phase', 'The few that matter most now'], ['📚', 'All nutrients', 'What each one does for you'], ['💊', 'Supplement guide', 'Doses and studies in one place']]],
+  relief: ['Balance your hormones', 'Pick a hormone or a habit and see what helps.', [['🌸', 'Your hormones', 'Tap one to see how to support it'], ['😣', 'What throws them off', 'Stress, sleep, sugar and more'], ['📋', 'Your daily plan', 'Small steps for today']]],
+  habits: ['Balance your hormones', 'Pick a hormone or a habit and see what helps.', [['🌸', 'Your hormones', 'Tap one to see how to support it'], ['😣', 'What throws them off', 'Stress, sleep, sugar and more'], ['📋', 'Your daily plan', 'Small steps for today']]],
+  breathe: ['Breathe', 'Short breathing for every moment, from cramps to sleep.', [['🌬️', 'For your phase', 'The one that fits today'], ['🎯', 'Pick by moment', 'A big talk, cramps, can’t sleep'], ['🔔', 'Daily calm', 'A gentle nudge to breathe']]],
+  partners: ['Share with your people', 'Let your partner or a friend see your rhythm, so they get it.', [['💞', 'Choose who', 'A partner or a friend'], ['🔗', 'Send your link', 'One time, and it stays'], ['👀', 'Preview', 'See exactly what they see']]],
+  hormones: ['Your hormones', 'Every hormone that moves you, and where it is today.', [['🧪', 'Today’s levels', 'Your cycle hormones right now'], ['🫀', 'Where they come from', 'Ovaries, brain and more'], ['👆', 'Tap one', 'What it does and how it feels']]],
+  move: ['Move with your cycle', 'The kind of movement that fits your body today.', [['💪', 'Today, do', 'The best fit for this phase'], ['🧘‍♀️', 'For slower days', 'What can wait'], ['🛡️', 'Train safe', 'Food, iron and your knees']]],
+  stress: ['Calm your stress', 'Quick ways to come down, picked for today.', [['😮‍💨', 'Calm now', 'Breathe with me, ground yourself'], ['🧘', 'Meditate', 'Short guided sits'], ['🤸', 'Stretch', 'Loosen what holds tension']]],
+  manifest: ['Manifest', 'One small scene, felt as if it already came true.', [['✨', 'For this phase', 'The way that fits your energy'], ['🎚️', 'How real it feels', 'From far away to felt real'], ['💭', 'The idea behind it', 'Why it works, simply']]],
+  grocery: ['Your grocery list', 'This week’s basket for your phase and the season.', [['✅', 'Tick it off', 'Tap foods as you shop'], ['🍊', 'In season', 'Swapped for what’s fresh'], ['📤', 'Share list', 'Send it to whoever shops']]],
+  rhythm: ['Live with the sun', 'Sunrise, sunset and when the sun is strong enough for vitamin D.', [['📍', 'Use my location', 'Sun times where you are'], ['🧴', 'Your skin', 'So the sun advice fits you'], ['🌅', 'Gentle reminders', 'Morning light and sunset']]],
+  ground: ['Ground yourself', 'Bare skin on the earth, and why it calms you.', [['🏙️', 'Where you live', 'Ideas for city or village'], ['🌳', 'Best today', 'Small ways, from 3 minutes'], ['🔬', 'How it works', 'The studies, simply']]],
+  guide: ['How your cycle works', 'What studies found about real cycles.', [['📊', 'Real numbers', 'How much cycles truly vary'], ['👆', 'Tap a fact', 'The study behind it'], ['🧠', 'No myths', 'Only what research shows']]],
+  touch: ['Touch is hormone care', 'How hugs and touch help your hormones this phase.', [['🫂', 'Tap and hug', 'Count your hugs today'], ['🌷', 'For your phase', 'What feels best now'], ['🤍', 'On your own', 'Touch that calms you']]],
+  sugar: ['Balance your blood sugar', 'Steady energy, fewer cravings, calmer hormones.', [['🍽️', 'Your meal today', 'Tap what you did'], ['🪄', '8 tricks', 'Fibre first, move first and more'], ['📈', 'Sugar this phase', 'Why cravings change']]],
+  share: ['Share your rhythm', 'Choose what your partner or friends see today.', [['🎚️', 'Pick what to share', 'Fertile window, mood and more'], ['👀', 'Preview', 'Exactly what they see'], ['🔗', 'Send your link', 'One time, and it stays']]],
+  trying: ['Trying for a baby', 'Your fertile days and what helps, step by step.', [['⏳', 'How long trying', 'Your plan follows it'], ['💊', 'What helps', 'Supplements with safe doses'], ['🥚', 'Food', 'What feeds your eggs']]],
+  after: ['After birth, gently', 'What changes in you after a baby, month by month.', [['👶', 'Baby’s age', 'Pick it and the page follows'], ['💗', 'Your mood', 'What’s normal, when to get help'], ['🍲', 'Body & food', 'Warm, rest, rebuild']]],
+  comeback: ['Get your period back', 'Small steps that tell your body it’s safe.', [['🔎', 'Why it stopped', 'Pick what fits you'], ['🍳', 'Feed the signal', 'Real meals, every day'], ['🩸', 'When it comes', 'Tap to tell the app']]],
+  roadmap: ['Your 90 days', 'Your plan from reset to glow, with the research behind it.', [['🗺️', 'Plan', 'Month by month'], ['🔬', 'Science', 'What studies show'], ['💬', 'Stories', 'Before and after']]],
+};
+const PAGE_HI_CAT = ['taeri-open', 'taeri-matcha', 'taeri-sleepy'];
+function pageHiSheet(k) {
+  const [t, line, rows] = PAGE_HI[k], cat = PAGE_HI_CAT[Object.keys(PAGE_HI).indexOf(k) % PAGE_HI_CAT.length];
+  return `<div class="tyf lgi lgi4 phi">
+    <div class="lgi4-head"><div class="phi-tt"><span class="phi-eye">${esc(T('New here'))} ✦</span><h2>${esc(T(t))}</h2></div><img class="lgi4-cat" src="images/taeri/${cat}.webp" alt="" width="112" height="131" draggable="false" aria-hidden="true"></div>
+    <p class="phi-line">${esc(T(line))}</p>
+    <ul class="lgi4-list">${rows.map(([e, b, sm], i) => `<li style="--i:${i}"><span class="lgi4-e emo" aria-hidden="true">${e}</span><span><b>${esc(T(b))}</b><small>${esc(T(sm))}</small></span></li>`).join('')}</ul>
+    <button class="candy lgi4-go" data-action="wsClose">${esc(T('Got it'))}</button></div>`;
+}
+function pageHiMaybe(r) {
+  const k = r.name; if (r.id || !PAGE_HI[k] || !state?.onboarded || ui.tourDue || tour.on || locked()) return;
+  const seen = state.pageHi = state.pageHi && typeof state.pageHi === 'object' ? state.pageHi : {}; if (seen[k]) return;
+  seen[k] = 1; save();
+  setTimeout(() => { if (route().name !== k || route().id || document.querySelector('.ws, .arrive, #splash:not(.out), #tour')) { delete seen[k]; save(); return; } wsOpen(pageHiSheet(k), 'ws-ty ws-short'); }, 600);
 }
 function viewLog() {
   if (state.onboarded && !state.profile.logIntro) { state.profile.logIntro = 1; save(); setTimeout(() => { if (route().name === 'log') wsOpen(logIntroSheet(), 'ws-ty ws-short'); }, 450); }
@@ -10154,6 +10230,11 @@ function viewPartners(id) {
   if (id) { const p = ps.find(x => x.id === id); return p ? viewPartner(p) : viewMissing(); }
   const me = state.profile, mi = M.info, first = ps[0];
   const orb = (p, info, label) => `<div class="sy-orb"><span class="sy-av" style="--c:${info ? PHASE_COLOR.dark[info.phase] : 'rgba(255,255,255,.2)'}">${p ? (p.photo || p.t ? `<img src="${esc(p.photo || p.t)}" alt="">` : esc((p.name || p.n || '?')[0])) : icon('plus', 22)}</span><small>${label}</small></div>`;
+  // 4 Dec 2026 (her report: "I already added them, it tells me to add them again"): the 29 Nov "send your link once more"
+  // note only cleared when she sent her own link. Once her people are connected on the private channel (they linked her),
+  // it is done: the note goes away for good, and a person still on an old link gets their own send button on their row.
+  if (state.profile.relink && ps.length && !ps.some(x => !x.ky)) { delete state.profile.relink; save(); }
+  const relinkAsk = !!state.profile.relink && !ps.length;
   return `${topbar('Partners & friends', { back: true })}
   <div class="pad">
     <section class="ptp-hero">
@@ -10165,7 +10246,7 @@ function viewPartners(id) {
     </section>
     <div class="ptp-see">${[['you', 'drop', 'Your phase'], ['you', 'bolt', 'Your energy'], ['them', 'heart', 'How to show up']].map(([c, ic, t]) => `<span class="${c}">${icon(ic, 18)}<b>${t}</b></span>`).join('')}</div>
 
-    ${state.profile.relink && !ps.some(x => !x.ky) ? `<div class="pt-ask pt-relink"><span class="pt-b"><b>Sharing is now private between your phones</b><small>Only you and your people can read it. A link you sent earlier no longer opens. Send your link one time and it stays for good.</small></span></div>` : ''}
+    ${relinkAsk ? `<div class="pt-ask pt-relink"><span class="pt-b"><b>Sharing is now private between your phones</b><small>Only you and your people can read it. A link you sent earlier no longer opens. Send your link one time and it stays for good.</small></span></div>` : ''}
     ${(state.pairAsk || []).map(q => { const sn = inSnap(q.d); return sn ? `<div class="pt-ask">${ptAvatar({ ...sn, t: q.t || sn.t })}
       <span class="pt-b"><b>${esc(sn.n)} wants to connect</b><small>Add only people you know. They will see your phase and energy.</small></span>
       <span class="pt-ask-b"><button class="btn btn-dark" data-action="pairYes" data-pb="${esc(q.pb)}">Add</button><button class="btn btn-light" data-action="pairNo" data-pb="${esc(q.pb)}">Not now</button></span></div>` : ''; }).join('')}
@@ -10175,7 +10256,7 @@ function viewPartners(id) {
         <span class="pt-b"><b>${esc(p.n)}</b><small><span>${ph.name}</span> · <span>day ${pi.cd}</span> · <span>${partnerStatus(pi, p)}</span></small></span>${icon('chevR', 16)}</button></div>${p.ky ? '' : loveBtn(p)}`; }).join('')}` : ''}
 
     ${ps.length >= 4 ? '<p class="fine center">You’re connected with 4 people, the most Underskin keeps. Remove someone to add a new person.</p>' : ''}
-    ${ps.length >= 4 ? '' : ps.length && !ui.syAdd && !(state.profile.relink && !ps.some(x => !x.ky)) ? `<button class="sy-more" data-action="syAdd">${icon('plus', 15, 2.2)} <span>Add someone else</span></button>` : (() => { const sent = !!me.linkSent, got = ps.length > 0, rel = me.ptRel || '', who = (rel && me.ptWho) || '', done = () => `<span class="sy-n done">${icon('check', 15, 2.4)}</span>`;
+    ${ps.length >= 4 ? '' : ps.length && !ui.syAdd ? `<button class="sy-more" data-action="syAdd">${icon('plus', 15, 2.2)} <span>Add someone else</span></button>` : (() => { const sent = !!me.linkSent, got = ps.length > 0, rel = me.ptRel || '', who = (rel && me.ptWho) || '', done = () => `<span class="sy-n done">${icon('check', 15, 2.4)}</span>`;
       // one simple question at a time (23 Nov 2026): partner or friend first, then woman or man. Every state is already
       // on the page and a tap only shows or hides parts (syApply), so nothing redraws while she picks.
       return `<div class="sy-head"><span class="hud">${ps.length ? 'Add someone new' : 'Connect'}</span><span class="sy-prog"><i class="${sent ? 'on' : ''}"></i><i class="sy-p2 ${(who === 'm' ? sent : got) ? 'on' : ''}"></i></span></div>
@@ -13059,7 +13140,7 @@ const actions = {
   acSignOut: async () => { if (!confirm('Sign out? Your data stays on this phone.')) return; try { await A.signOut(); if (state?.fresh) { delete state.fresh; save(true); } toast('Signed out'); } catch { toast('Couldn’t sign out: check your connection'); } render(); },
   acDelete: async () => {
     if (!confirm('Delete your account and the copy of your data in the cloud? This cannot be undone. The data on this phone stays.')) return;
-    try { await A.deleteAccount(); if (state) { delete state.account; save(true); } toast('Account deleted'); render(); } catch (e) { toast(e.message); }
+    try { await A.deleteAccount(); if (state) { delete state.account; save(true); } toast('Account deleted'); render(); } catch (e) { toast(e?.message && !/[{}<>]|error|fetch/i.test(e.message) ? e.message : 'That didn’t go through. Try again in a moment.'); }
   },
   nav: d => {
     // the bottom bar always opens a page at its top (25 Nov 2026); only the back arrow returns her to where she was
@@ -14578,9 +14659,12 @@ function mountFigures() {
 // days away roll through one by one; after a longer break, or when a new cycle starts, it rolls straight to today.
 // Once per day, kept on this phone (uts.daySeen). With Reduce Motion the number is simply today's.
 function daySeen() { try { const v = JSON.parse(lsGet('uts.daySeen') || 'null'); return v && typeof v.d === 'string' && Number.isInteger(v.cd) ? v : null; } catch { return null; } }
+// 4 Dec 2026, her ask: it rolls every time the app opens (yesterday's number up to today's), after the three pills pop in.
 function dayPending(info) {
-  const last = daySeen(); if (!last || !info || last.d === todayISO() || last.cd === info.cd || last.cd < 1 || last.cd > 99) return null;
-  return matchMedia('(prefers-reduced-motion: reduce)').matches ? null : last;
+  if (!info || dayRoll.launched || matchMedia('(prefers-reduced-motion: reduce)').matches) return null;
+  const last = daySeen();
+  if (last && last.d !== todayISO() && last.cd !== info.cd && last.cd >= 1 && last.cd <= 99) return last;
+  return info.cd > 1 ? { cd: info.cd - 1 } : null;
 }
 function dayShown(info) { const last = dayPending(info); return last ? last.cd : info.cd; }
 function dayRoll() {
@@ -14594,6 +14678,7 @@ function dayRoll() {
     setTimeout(async () => {
       if (route().name !== 'today' || !document.querySelector('.stage-day .sdy-n')) { dayRoll.busy = false; return; } // she left Today first: it rolls when she is back
       if (M?.info?.cd !== info.cd || !dayPending(info)) { dayRoll.busy = false; return dayRoll(); } // the day changed while it waited (midnight): start over with today's numbers
+      dayRoll.launched = true;
       const gap = info.cd - last.cd, steps = gap > 0 && gap <= 5 ? Array.from({ length: gap }, (_, i) => last.cd + i + 1) : [info.cd];
       mark();
       for (const n of steps) {
@@ -14606,9 +14691,19 @@ function dayRoll() {
       }
       const end = document.querySelector('.stage-day .sdy-n'); if (end) end.textContent = info.cd;
       dayRoll.busy = false;
-    }, 650);
+    }, 1150);
   };
   wait();
+}
+// The three pills under the day pop in one after another when the app opens (4 Dec 2026, her ask), once per launch,
+// right as the opening splash lifts; the lotus is already there. Off with Reduce Motion.
+function capsIntro() {
+  const c = document.querySelector('.home .caps'); if (!c) return;
+  if (capsIntro.st === 'wait') return c.classList.add('cap-wait'); // Home redrawn while the splash is still up: still hidden
+  if (capsIntro.st) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { capsIntro.st = 'done'; return; }
+  capsIntro.st = 'wait'; c.classList.add('cap-wait');
+  afterSplash(() => { capsIntro.st = 'done'; document.querySelector('.home .caps.cap-wait')?.classList.replace('cap-wait', 'cap-in'); });
 }
 // After the last onboarding question: a dark "arrival" moment, then the dashboard rises into place.
 function playArrival(view) {
@@ -15203,21 +15298,6 @@ function typeFx() {
   setTimeout(step, 380);
 }
 // can this phone draw the welcome lily on its own layer? (checked once; a failure later turns it off and redraws)
-// her 3D lotus opening from bud to full bloom (a clip rendered from her own five lotus models): plays once when it comes into
-// view, and each of the 90-day steps lights up as the flower reaches it (plan page and the welcome-in screen, 4 Dec 2026)
-const GROW_AT = [0, 1.9, 3.3, 4.6];
-function growFx() {
-  document.querySelectorAll('.o9-grow:not(.wired)').forEach(f => {
-    f.classList.add('wired');
-    const v = f.querySelector('video'), li = [...f.querySelectorAll('li')];
-    const done = () => { f.classList.add('done'); li.forEach(l => l.classList.add('on')); };
-    if (!v || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower')) { if (v) v.poster = 'images/lotus-grow-end.jpg'; return done(); }
-    v.addEventListener('timeupdate', () => li.forEach((l, i) => { if (v.currentTime >= GROW_AT[i] && !l.classList.contains('on')) { l.classList.add('on'); if (i) buzz('tick'); } }));
-    v.addEventListener('ended', done);
-    const io = new IntersectionObserver(([e]) => { if (!e.isIntersecting) return; io.disconnect(); v.play().catch(done); }, { threshold: .55 });
-    io.observe(v);
-  });
-}
 let W6GL = null;
 function w6gl() {
   if (W6GL === null) { try { const c = document.createElement('canvas'); W6GL = !!(c.getContext('webgl') && window.WebGLRenderingContext); } catch { W6GL = false; } }
@@ -15364,7 +15444,7 @@ function render() {
       hit.addEventListener('pointermove', e => { if (e.buttons) mv(e); });
     });
     ui.ambOn = true; ambience(true); // the garden always plays on onboarding (4 Dec 2026, her ask); iOS lets it start without a tap
-    welcomeFx(); typeFx(); growFx();
+    welcomeFx(); typeFx();
     return;
   }
   if (ui.ambOn !== false) { ui.ambOn = false; ambience(false); } // fades out as she arrives in the app
@@ -15398,7 +15478,8 @@ function render() {
   peekTabs(); setTimeout(peekTabs, 400);
   if (ui.arrive && r.name === 'today' && M.info) { ui.arrive = false; playArrival(v); }
   decorateStudies(v);
-  if (r.name === 'today') { dayRoll(); tourMaybe(); }
+  if (r.name === 'today') { capsIntro(); dayRoll(); tourMaybe(); }
+  else pageHiMaybe(r);
   if ((state?.links || []).length) publishLive();
   priceFix($app);
   bindCharts();

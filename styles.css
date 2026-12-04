@@ -19952,3 +19952,80 @@ html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-
 .onb.no-fig .onb-foot > :is(.onb-skip, .fine) { box-sizing: border-box; height: 38px; margin: 6px auto 0 !important; padding: 0 16px !important; display: flex; align-items: center; justify-content: center; flex: none; }
 .onb.no-fig .onb-foot > .fine { font-size: 11.5px; line-height: 1.3; }
 .onb-skip.onb-skip-sp { visibility: hidden; pointer-events: none; }
+
+/* ---------- "Your plan is ready": her blueprint (4 Dec 2026, replaces the lotus video) ----------
+   Soft graph paper in dusk-blue ink, her cycle as one strip, what's waiting as crayon-sticker tiles pinned a little
+   crooked, her goals and 90 days below; the tiles land one by one, then a pink READY stamp. */
+.bp { position: relative; margin: 18px -6px 0; padding: 16px 14px 14px; border-radius: 26px; text-align: left; color: #23335a;
+  background: #f9f7fc linear-gradient(rgba(35,51,90,.055) 1px, transparent 1px) 0 0 / 14px 14px, #f9f7fc;
+  background-image: linear-gradient(rgba(35,51,90,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(35,51,90,.055) 1px, transparent 1px);
+  box-shadow: inset 0 0 0 1px rgba(35,51,90,.1); }
+.bp-top { display: flex; align-items: center; justify-content: space-between; }
+.bp-eye { font: 600 11px/1 Outfit, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #23335a; }
+.bp-stamp { padding: 4px 9px 3px; border: 2px solid #d4668f; border-radius: 9px; font: 700 12px/1 Outfit, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: #d4668f; rotate: -9deg; background: rgba(255,255,255,.6); }
+.bp-strip { position: relative; display: flex; gap: 3px; height: 12px; margin: 30px 2px 0; }
+.bp-ph { border-radius: 3px; } .bp-ph:first-child { border-radius: 99px 3px 3px 99px; } .bp-ph:last-child { border-radius: 3px 99px 99px 3px; }
+.bp-ph.menstrual { background: #f2a7bd; } .bp-ph.follicular { background: #b9cf95; } .bp-ph.ovulatory { background: #f3d27a; } .bp-ph.luteal { background: #c9b6e4; }
+.bp-you { position: absolute; left: var(--you); bottom: 100%; translate: -50% -3px; display: flex; flex-direction: column; align-items: center; gap: 0; padding: 3px 8px 4px; border-radius: 10px; background: #23335a; color: #fff; white-space: nowrap; }
+.bp-you::after { content: ''; position: absolute; top: 100%; left: 50%; translate: -50% 0; border: 5px solid transparent; border-top-color: #23335a; }
+.bp-you b { font: 700 10px/1.1 Outfit, sans-serif; letter-spacing: .08em; text-transform: uppercase; } .bp-you small { font: 400 9.5px/1.1 Outfit, sans-serif; opacity: .8; }
+.bp-ends { display: flex; justify-content: space-between; margin: 6px 2px 0; font: 500 11.5px/1.2 Outfit, sans-serif; color: rgba(35,51,90,.66); }
+.bp-tiles { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bp-t { position: relative; display: grid; grid-template-columns: 46px 1fr; grid-template-rows: auto auto; column-gap: 8px; align-items: center; padding: 10px 10px 10px 8px; border-radius: 18px; background: #fff;
+  box-shadow: 0 1px 0 rgba(35,51,90,.06), 0 6px 16px -8px rgba(35,51,90,.28); rotate: -1.2deg; }
+.bp-t:nth-child(even) { rotate: 1.3deg; } .bp-t:nth-child(3n) { rotate: -.4deg; }
+.bp-t img { grid-row: 1 / 3; width: 46px; height: 46px; object-fit: contain; }
+.bp-t b { align-self: end; font: 400 20px/1 Doto, monospace; letter-spacing: -.02em; color: #23335a; }
+.bp-t.word b, .bp-t.goal b { font: 600 14.5px/1.1 Outfit, sans-serif; letter-spacing: -.01em; }
+.bp-t small { align-self: start; margin-top: 3px; font: 400 11.5px/1.25 Outfit, sans-serif; color: rgba(35,51,90,.7); }
+.bp-t.goal { background: #fdeef3; box-shadow: inset 0 0 0 1.5px #efc3d3, 0 6px 16px -8px rgba(160,60,100,.3); }
+.bp-ok { position: absolute; top: -5px; right: -5px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: #6c823e; color: #fff; box-shadow: 0 0 0 2px #fff; }
+.bp-for { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 14px 0 0; font: 500 12px/1 Outfit, sans-serif; color: rgba(35,51,90,.66); }
+.bp-for em { font-style: normal; padding: 6px 10px; border-radius: 99px; background: #fff; color: #23335a; font-weight: 500; box-shadow: inset 0 0 0 1px rgba(35,51,90,.12); }
+.bp-path { list-style: none; position: relative; display: grid; grid-template-columns: repeat(4, 1fr); margin: 16px 0 0; padding: 14px 0 0; text-align: center; }
+.bp-path::before { content: ''; position: absolute; top: 4px; left: 12.5%; right: 12.5%; border-top: 2px dashed rgba(35,51,90,.22); }
+.bp-path li { position: relative; display: flex; flex-direction: column; gap: 2px; }
+.bp-path li::before { content: ''; position: absolute; top: -14px; left: 50%; translate: -50% 0; width: 10px; height: 10px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 2px rgba(35,51,90,.3); }
+.bp-path li:first-child::before { background: #d4668f; box-shadow: 0 0 0 4px rgba(212,102,143,.2); }
+.bp-path b { font: 600 12px/1.1 Outfit, sans-serif; color: #23335a; } .bp-path small { font: 400 11px/1.1 Outfit, sans-serif; color: rgba(35,51,90,.6); }
+@media (prefers-reduced-motion: no-preference) {
+  .onb:not(.still) .bp-t { animation: bpPin .5s calc(.35s + var(--i) * .14s) cubic-bezier(.34,1.5,.64,1) both; }
+  .onb:not(.still) .bp-ok { animation: bpOk .32s calc(.6s + var(--i) * .14s) cubic-bezier(.34,1.8,.64,1) both; }
+  .onb:not(.still) .bp-you { animation: bpOk .4s .25s cubic-bezier(.34,1.6,.64,1) both; }
+  .onb:not(.still) .bp-stamp { animation: bpStamp .38s 1.45s cubic-bezier(.2,.9,.3,1.2) both; }
+  .onb:not(.still) .bp-path li::before { animation: bpOk .3s calc(1.3s + var(--i) * .12s) ease-out both; }
+}
+@keyframes bpPin { from { opacity: 0; translate: 0 14px; scale: .9; } to { opacity: 1; translate: 0 0; scale: 1; } }
+@keyframes bpOk { from { opacity: 0; scale: .3; } to { opacity: 1; scale: 1; } }
+@keyframes bpStamp { 0% { opacity: 0; scale: 2.3; } 70% { opacity: 1; scale: .94; } 100% { opacity: 1; scale: 1; } }
+
+/* onboarding background (4 Dec 2026, her pick "4" from six): the misty forest at blue hour. Her pink forest photo turned
+   towards lilac and dusk blue to match the blue arch app, a soft blue veil over it, very lightly blurred. */
+.onb.no-fig::before { background: linear-gradient(180deg, rgba(120,140,210,.35), rgba(40,50,95,.55)), url(images/intro-forest.jpg) 50% 40% / cover !important;
+  filter: hue-rotate(-38deg) saturate(.8) blur(1px) !important; inset: -4px !important; transform: none !important; }
+
+/* Home (4 Dec 2026, her ask): no pale strip at the very top. The pond runs right up under the clock and the island,
+   so the page has no frosted status band on Home (the other pages keep theirs) and the water has no fade at its top. */
+.view:has(> .pad.home) {
+  background:
+    url(images/bg/frame-band-blue.webp) 0 100% / 100% 104px no-repeat local,
+    url(images/bg/frame-top-blue.webp) 0 calc(var(--sbV) + 26px) / 100% auto no-repeat local,
+    url(images/bg/frame-bottom-blue.webp) 0 calc(100% - 100px) / 100% auto no-repeat local,
+    url(images/bg/frame-side-blue.webp) 0 calc(var(--sbV) + 26px + 100cqw * 2 / 3) / 100% auto repeat-y local !important;
+}
+.home .stage-scene canvas.pond3d { top: calc(-1 * var(--sat, 0px)); bottom: auto; height: calc(100% + var(--sat, 0px));
+  -webkit-mask-image: linear-gradient(#000, #000 70%, transparent); mask-image: linear-gradient(#000, #000 70%, transparent); }
+/* the three pills under the day pop in one after another as the app opens; the lotus is already there */
+.home .caps.cap-wait > * { opacity: 0; }
+.home .caps.cap-in > * { animation: capIn .56s cubic-bezier(.34,1.56,.64,1) backwards; }
+.home .caps.cap-in > :nth-child(2) { animation-delay: .15s; } .home .caps.cap-in > :nth-child(3) { animation-delay: .3s; }
+@keyframes capIn { from { opacity: 0; translate: 0 16px; scale: .8; } 55% { opacity: 1; } to { opacity: 1; translate: 0 0; scale: 1; } }
+
+/* first-visit page hello (4 Dec 2026): the "Why check in?" sheet with a small "New here" sticker and one plain line */
+.phi .phi-tt { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.phi .phi-eye { display: inline-block; padding: 4px 10px 3px; border-radius: 99px; background: #fdeef3; color: #c25a84; font: 600 11px/1.2 var(--font); letter-spacing: .08em; text-transform: uppercase; rotate: -2deg; box-shadow: inset 0 0 0 1px #f3c9d8; }
+.phi .phi-line { margin: -2px 0 16px; font: 400 14.5px/1.4 var(--font); color: #4a5577; }
+@media (prefers-reduced-motion: no-preference) {
+  .phi .lgi4-list li { animation: phiIn .45s calc(.18s + var(--i) * .1s) cubic-bezier(.34,1.4,.64,1) backwards; }
+  @keyframes phiIn { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+}

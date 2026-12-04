@@ -192,18 +192,20 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     const g = new THREE.Group(); g.add(up, down); g.userData.h = (box.top - box.base) * k; return g;
   }
   // 4 Dec 2026 (her ask: "make it seamless, more like fade in", no 2D circles): only today's flower, no ripple. It is
-  // compiled and its textures sent to the GPU before it shows, so the fade never stutters; the first time per app launch it
-  // fades in slowly, coming back to Home it is simply there.
-  const from = -1, slow = !reduce && !played;
-  let oldG = null, newG = null;
+  // compiled and its textures sent to the GPU before it shows, so it never stutters.
+  // Later on 4 Dec 2026, her ask: when the app opens the flower is simply there. It loads behind the opening splash and is whole
+  // the moment the splash lifts; only if the phone was slower than the splash does it take a short, soft fade.
+  const from = -1;
+  let oldG = null, newG = null, lifted = !start, liftedAt = start ? 0 : performance.now(), quick = false;
+  if (start) Promise.resolve(start).then(() => { lifted = true; liftedAt = performance.now(); });
   get(stage).then(gl => {
     if (!alive) return;
     newG = plant(gl, stage, 1, 1); flower.add(newG); headY = newG.userData.h * .45;
-    return Promise.all([pondReady, start]).then(async () => {
+    return pondReady.then(async () => {
       if (!alive) return;
       try { fadeIn(newG, .001); newG.traverse(o => { if (o.isMesh) [o.material.map, o.material.normalMap, o.material.roughnessMap, o.material.emissiveMap].forEach(t => t && renderer.initTexture(t)); });
         if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch {}
-      if (alive) born = performance.now();
+      if (alive) { born = performance.now(); quick = lifted && !reduce && !played; played = true; }
     });
   }).catch(() => { if (alive) onFail && onFail(); });
 
@@ -247,7 +249,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   function flyButterfly(t) {
     const now = performance.now() / 1000;
     if (bT < 0) { // starts a few seconds after the flower has settled
-      if ((performance.now() - born) / 1000 < 3) return;
+      if (!lifted || (performance.now() - Math.max(born, liftedAt)) / 1000 < 3) return; // never behind the splash
       const h = newG ? newG.userData.h : HEAD, land = new THREE.Vector3(.03, h * .92, .06), side = Math.random() < .5 ? -1 : 1;
       bPath = { land,
         inC: new THREE.CatmullRomCurve3([new THREE.Vector3(side * 1.5, h + .55, .5), new THREE.Vector3(side * .7, h + .35, .45), new THREE.Vector3(side * .18, h + .22, .25), land.clone().add(new THREE.Vector3(0, .06, 0)), land]),
@@ -272,7 +274,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     const t = reduce ? 0 : clock.getElapsedTime();
     if (born && (fade < 1 || oldG)) { // by the clock, so a busy phone never leaves it half faded
       const s = (performance.now() - born) / 1000;
-      if (!oldG) { const k = slow ? Math.min(1, s / 1.6) : 1; fade = k * k * (3 - 2 * k); fadeIn(newG, fade); if (k >= 1) played = true; newG.scale.setScalar(.965 + .035 * fade); } // a slow, soft fade the first time; back on Home it is simply there
+      if (!oldG) { const k = quick ? Math.min(1, s / .4) : 1; fade = k * k * (3 - 2 * k); fadeIn(newG, fade); newG.scale.setScalar(.985 + .015 * fade); } // whole at once; a short fade only if it came after the splash; back on Home it is simply there
       else { // 0–0.9 s yesterday's flower appears, 2 s the ripple starts, 2.2–4.2 s it fades and grows into today's
         const k = Math.min(1, Math.max(0, (s - 2.2) / 2)), e = k * k * (3 - 2 * k);
         fade = Math.min(1, s / .9); fadeIn(oldG, fade * (1 - e)); fadeIn(newG, e);
