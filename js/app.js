@@ -532,6 +532,8 @@ const doSteps = d => `<span class="dos"><span class="dos-w">${icon('clock', 12)}
 const V2_TIP_TODAY = false;
 // The Read sections (Today's 'Read' deck and Insights' 'Read now') are parked for later (her call, 4 Dec 2026): flip to true
 const V2_READS = false;
+// First onboarding page: her blooming-lily video (true) or the orbit of features around the lotus (false)
+const WELCOME_VIDEO = true;
 // The locked "Coming soon" purpose cards (After birth, Menopause) are parked too (2 Dec 2026): App Review rejects apps
 // that show unfinished or "coming soon" parts. They come back when those two paths are built.
 const V2_SOON_CARDS = false;
@@ -2281,6 +2283,15 @@ function viewOnboarding() {
     // welcome (4 Dec 2026, her asks): the app's features turn in a slow circle around her pink logo lotus (welcomeFx moves them on
     // a tilted ring, so the near ones are bigger and pass in front of the flower, the far ones go behind it). Each one is a real
     // moment of the app with its own little animation. Under the flower: underskin, the slogan in a cute wavy font, a candy button.
+    // 4 Dec 2026 (her ask, her own CapCut video): the first page is her lily opening and closing on black, looping, with
+    // underskin, the wavy slogan and the candy button below it. The orbit welcome below stays for a quick switch back.
+    if (WELCOME_VIDEO) return `<div class="onb wl6"><video class="w6-vid" src="images/welcome-bloom.mp4" poster="images/welcome-bloom.jpg" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video><i class="w6-glow" aria-hidden="true"></i>
+      <div class="w5-ui w6-ui">
+        <h1 class="wl-brand bw-dots" aria-label="Underskin"><svg class="dot-word" data-word="underskin" aria-hidden="true"></svg></h1>
+        <p class="wl-slogan w5-wavy"><span>Your cycle,</span> <span>finally on your side.</span></p>
+        <button class="w5-btn" data-action="onbEnter"><span>Let’s bloom</span><i aria-hidden="true">✿</i></button>
+      </div>
+    </div>`;
     const f = (k, inner) => `<div class="w5f f-${k}" aria-hidden="true"><div class="w5c">${inner}</div></div>`;
     return `<div class="onb wl4 wl5"><i class="w4-sky" aria-hidden="true"></i><i class="w4-leaves" aria-hidden="true"></i><svg class="w4-arch" viewBox="0 0 336 800" preserveAspectRatio="none" aria-hidden="true"><path d="M6 800V120 Q6 92 30 84 Q40 40 84 44 Q100 6 140 14 Q168 -6 196 14 Q236 6 252 44 Q296 40 306 84 Q330 92 330 120V800"/><path class="in" d="M18 800V124 Q18 102 38 96 Q48 56 88 58 Q104 22 142 28 Q168 10 194 28 Q232 22 248 58 Q288 56 298 96 Q318 102 318 124V800"/></svg>
       <div class="w5-ring">
@@ -15105,10 +15116,11 @@ function viewsOf(r) {
 // Welcome motion (4 Dec 2026): the feature cards ride a slowly turning, slightly tilted ring around the lotus; a swipe spins it.
 // The slogan's letters each get a span (after translation) so they can bob in a soft wave.
 function welcomeFx() {
-  const ring = document.querySelector('.wl5 .w5-ring'); if (!ring || ring.dataset.on) return; ring.dataset.on = '1';
-  const sl = ring.parentNode.querySelector('.w5-wavy');
-  if (sl) { I18N.tr(sl); let n = 0; sl.querySelectorAll(':scope > span').forEach(sp => { const t = sp.textContent; sp.setAttribute('aria-label', t);
+  const sl = document.querySelector('.onb .w5-wavy');
+  if (sl && !sl.dataset.on) { sl.dataset.on = '1'; I18N.tr(sl); let n = 0; sl.querySelectorAll(':scope > span').forEach(sp => { const t = sp.textContent; sp.setAttribute('aria-label', t);
     sp.innerHTML = [...t].map(ch => ch === ' ' ? ' ' : `<i aria-hidden="true" style="--k:${n++}">${esc(ch)}</i>`).join(''); }); }
+  const vid = document.querySelector('.wl6 .w6-vid'); if (vid) vid.play?.().catch(() => {}); // iOS sometimes waits for a nudge
+  const ring = document.querySelector('.wl5 .w5-ring'); if (!ring || ring.dataset.on) return; ring.dataset.on = '1';
   const cards = [...ring.querySelectorAll('.w5f')], N = cards.length, still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
   const path = ring.querySelector('.w5-path');
   let a = -Math.PI / 2, v = 0, last = performance.now(), drag = null;

@@ -19684,3 +19684,23 @@ html .dk2 .dk-more img { width: 70px; height: 70px; filter: drop-shadow(0 8px 8p
 .w5-path { aspect-ratio: auto; border: 1.6px dashed rgba(255,255,255,.95); box-shadow: 0 0 18px rgba(255,255,255,.35), inset 0 0 18px rgba(255,255,255,.3); }
 .w5-ring { top: calc(var(--sat, 0px) + 64px); height: calc(100% - 318px - var(--sat, 0px)); }
 .wl5 .w4-halo { width: 100%; }
+
+/* ---------- Welcome with her blooming-lily video (4 Dec 2026, her ask) ----------
+   The video keeps its full width (the open petals reach the left edge, so no side crop) and sits at the top;
+   its own black runs into the page, the slogan and the candy button sit in the dark below the flower. */
+#app > .view.onb-view .onb.wl6 { position: relative; min-height: 100dvh; height: 100dvh; padding: 0 !important; overflow: hidden; display: block; background: #000; color: #f6e3ea; font-family: Outfit, sans-serif; }
+.wl6 .w6-vid { position: absolute; left: 0; top: 0; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; background: #000; pointer-events: none; }
+.wl6 .w6-glow { position: absolute; left: -20%; right: -20%; bottom: -14%; height: 52%; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(230,150,180,.20), rgba(230,150,180,.07) 55%, rgba(230,150,180,0)); }
+.wl6 .w6-ui::before { display: none; }
+.wl6 .wl-brand { width: 46% !important; max-width: 190px !important; margin: 0 auto 10px !important; }
+.wl6 .wl-brand .dot-word { fill: #efd4dd; filter: drop-shadow(0 0 6px rgba(239,180,205,.35)); }
+.wl6 .w5-wavy { color: #fbe9ef; text-shadow: 0 0 18px rgba(236,144,176,.45), 0 2px 10px rgba(0,0,0,.5); }
+.wl6 .w5-btn { box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(190,70,115,.25), 0 6px 0 #c9618a, 0 0 34px -4px rgba(236,144,176,.55); }
+.wl6 .w5-btn:active { box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -3px 0 rgba(190,70,115,.25), 0 1px 0 #c9618a, 0 0 22px -6px rgba(236,144,176,.5); }
+.wl6 .w5-btn:focus-visible { outline-color: #fbe9ef; }
+.wl6 .w5-wavy > span { color: #fbeef2; }
+.wl6 .w5-wavy > span + span { color: #f2a2c0; }
+.wl6 .wl-brand .dot-word { fill: #f3c9d8; }
+.wl6 .w6-ui::before { display: block; left: -30px; right: -30px; top: -40px; bottom: -30px; background: radial-gradient(closest-side, rgba(0,0,0,.72), rgba(0,0,0,.4) 60%, rgba(0,0,0,0)); }
+@media (max-height: 720px) { .wl6 .w6-vid { top: -64px; } }
