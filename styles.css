@@ -19833,9 +19833,7 @@ html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-
 .lgi4-list b { display: block; font: 500 15.5px/1.2 var(--font); color: #23335a; }
 .lgi4-list small { display: block; margin-top: 2px; font: 400 13px/1.35 var(--font); color: #5b6685; }
 .lgi4-go { width: 100%; }
-@media (prefers-reduced-motion: no-preference) {
-  .lgi4-cat { animation: lgi3Wave 3.2s ease-in-out .8s infinite; }
-}
+/* Taeri sits still on these sheets (5 Dec 2026, her ask: no shaking) */
 /* Your plan is ready: her 3D lotus grows from bud to bloom, and Day 1 → Day 90 light up with it (4 Dec 2026) */
 .o9-grow { margin: 18px -6px 0; }
 .o9-gv { position: relative; border-radius: 28px; overflow: hidden; rotate: -1deg; background: #23335a url(images/lotus-grow.jpg) center / cover;
@@ -20119,3 +20117,19 @@ html .pc .pc-go.pc-enter .pix-word { fill: #fff; filter: drop-shadow(0 1px 0 rgb
 .home .hub .stage-after .fh-period { translate: calc(var(--tx, 0) * -8px) calc(var(--ty, 0) * -5px); }
 .home .hub .en .em-head { translate: calc(var(--tx, 0) * -9px) calc(var(--ty, 0) * -5px); }
 .home .hub .em-map { translate: calc(var(--tx, 0) * -12px) calc(var(--ty, 0) * -7px); }
+/* "New here" sheets, softer (5 Dec 2026): pearl-blush paper with a little grain, each line a small glass card
+   with its own pastel sticker tile, so the sheet reads calm and pretty instead of a plain list */
+.ws-sh:has(.lgi4) { background: linear-gradient(180deg, #fffafc 0%, #fcf1f5 55%, #f4f1fb 100%) !important; }
+.ws-sh:has(.lgi4)::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--grain); opacity: .16; mix-blend-mode: multiply; pointer-events: none; }
+.lgi4 { position: relative; z-index: 1; }
+.lgi4-cat { width: 66px; margin-right: 50px; filter: drop-shadow(0 8px 12px rgba(120,60,90,.16)); }
+.lgi4-head h2 { color: #23335a; font-weight: 400; letter-spacing: -.01em; }
+.lgi4-list { gap: 9px; }
+.lgi4-list li { padding: 10px 12px; border-radius: 20px; grid-template-columns: 40px 1fr; background: rgba(255,255,255,.72); border: 1px solid rgba(255,255,255,.95);
+  box-shadow: 0 8px 20px -14px rgba(120,60,100,.35), inset 0 1px 0 #fff; }
+.lgi4-e { width: 40px; height: 40px; border-radius: 14px; font-size: 19px; rotate: -4deg; box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), 0 4px 10px -6px rgba(120,60,100,.4); }
+.lgi4-list li:nth-child(3n+1) .lgi4-e { background: linear-gradient(150deg, #fff2f6, #fcdbe7); }
+.lgi4-list li:nth-child(3n+2) .lgi4-e { background: linear-gradient(150deg, #f3f8ff, #dbe8fa); rotate: 3deg; }
+.lgi4-list li:nth-child(3n+3) .lgi4-e { background: linear-gradient(150deg, #fffaf0, #fbe8c8); }
+.lgi4-list b { color: #23335a; }
+.lgi4-list small { color: #66708c; }

@@ -11736,8 +11736,7 @@ function viewProfile() {
     ${sectionTitle('Why you’re here')}
     ${purposePicker(purpose(), 'setPurpose')}
     ${ttc() ? `${sectionTitle('How long you’ve been trying')}<section class="card glass pg-prof">${ttcPicker(state.profile, 'profile')}</section>` : ''}
-    ${sectionTitle('Your goals')}
-    <section class="card pfc"><p class="pfc-sub">${icon('spark', 13)} Your daily tips follow these<span><b class="dotnum">${focusKeys().length}</b> chosen</span></p>${focusPicker(focusKeys(), 'setFocus')}</section>
+    ${'' /* 'Your goals' card removed from the profile (5 Dec 2026, her ask); goals are still picked in setup */}
     ${sectionTitle('Home')}
     <section class="card pfc"><p class="pfc-sub">${icon('leaf', 13)} Your country sets what's in season</p>${countryPicker('profile', myCountry())}</section>
     ${sectionTitle('Language')}
