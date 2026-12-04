@@ -87,10 +87,15 @@ export function mountTeaCup(canvas, { onReady, onFail, model = MODEL_URL, elev: 
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 
   const clock = new THREE.Clock();
+  // smooth scrolling first (5 Dec 2026, her ask: no lag): the cups turn slowly, so 30 frames a second is plenty,
+  // and they hold still while the page is scrolling; a cup being dragged always runs at full speed
+  let odd = 0, scrolledAt = 0; const onScroll = () => { scrolledAt = performance.now(); };
+  document.addEventListener('scroll', onScroll, { capture: true, passive: true });
   function frame() {
     if (!alive) return;
     raf = requestAnimationFrame(frame);
     if (!visible || document.hidden) return;
+    if (drag == null && ready && ((odd ^= 1) || performance.now() - scrolledAt < 160)) return;
     const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
     if (drag == null) { vel *= 0.94; spin += vel + (reduce ? 0 : dt * 0.32); }
     cup.rotation.y = spin;
@@ -111,7 +116,7 @@ export function mountTeaCup(canvas, { onReady, onFail, model = MODEL_URL, elev: 
   frame();
 
   return function destroy() {
-    alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
+    alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('scroll', onScroll, { capture: true });
     canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
     canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up);
     scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.dispose(); }); });

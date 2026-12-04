@@ -10278,7 +10278,7 @@ function viewPartners(id) {
         <div class="sy-who-q sy-q2" ${rel ? '' : 'hidden'}><button class="sy-rel-chip" data-action="ptRel" data-v=""><span class="sy-if-fr">🌿 A friend</span><span class="sy-if-pt">💞 My partner</span> <u>Change</u></button>
           <b><span class="sy-if-fr">Is your friend a woman or a man?</span><span class="sy-if-pt">Is your partner a woman or a man?</span></b>
           <div class="sy-pick">${[['w', 'A woman', '🌸'], ['m', 'A man', '🍃']].map(([k, t, e]) => `<button class="sy-opt sy-rel sy-gen sy-gen-${k} ${who === k ? 'on' : ''}" data-action="ptWho" data-v="${k}" aria-pressed="${who === k}" aria-label="${t}"><span class="sy-pol"><span class="sy-tape" aria-hidden="true"></span><span class="sy-ph sy-ph-cat">${catFace(k)}</span><span class="sy-rel-e" aria-hidden="true">${e}</span></span><b class="sy-rel-n">${t}</b></button>`).join('')}</div></div>
-        <div class="sy-send" ${who ? '' : 'hidden'}>${M.info ? shareKit() : ''}<button class="btn btn-dark" data-action="shareSend">${icon('share', 16)} Send link</button><button class="btn btn-light" data-action="shareEmail">${icon('mail', 16)} Email it</button></div></div></li>
+        <div class="sy-send" ${who ? '' : 'hidden'}>${M.info ? shkBtn() : ''}<button class="btn btn-dark" data-action="shareSend">${icon('share', 16)} Send link</button><button class="btn btn-light" data-action="shareEmail">${icon('mail', 16)} Email it</button></div></div></li>
     </ol>`; })()}
     <button class="link center-link" data-action="nav" data-to="share">Sharing settings & preview</button>
   </div>`;
@@ -12085,6 +12085,9 @@ function shareKit() {
     <div class="shk-pv"><span class="shk-pv-l"><span aria-hidden="true">👀</span> Their screen, right now</span><div class="shk-pvc">${shkPreview()}</div></div>
   </section>`;
 }
+// In the add flow the kit hides behind one small button (5 Dec 2026, her ask: "too filling"); it opens as a sheet
+const shkSum = () => { const pr = state.profile, noOv = !!M.stats?.noOv; return [noOv ? '' : pr.noFertile ? 'Fertile window hidden' : 'Fertile window shown', pr.noMood ? 'check-in hidden' : 'check-in shown'].filter(Boolean).join(' · '); };
+const shkBtn = () => `<button class="shk-open" data-action="shkOpen"><span class="shk-open-e" aria-hidden="true">🎀</span><span><b>Settings & privacy</b><small class="shk-sum">${shkSum()}</small></span>${icon('chevR', 17)}</button>`;
 // Little drawings for gift ideas, picked by what the gift is.
 const GIFT_ART = [
   [/water bottle/i, '<rect x="22" y="16" width="20" height="6" rx="2" fill="#fff" stroke="#304023" stroke-width="2"/><path d="M16 26q0-4 4-4h24q4 0 4 4v22q0 8-8 8H24q-8 0-8-8z" fill="#efd4dd" stroke="#304023" stroke-width="2"/><path d="M22 34h20M22 40h20M22 46h20" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>'],
@@ -14053,7 +14056,8 @@ const actions = {
   shkTog: (d, el) => { const pr = state.profile; if (d.k === 'fertile') { pr.noFertile = !pr.noFertile; pr.liveAt = 0; } else if (d.k === 'mood') pr.noMood = !pr.noMood; else return;
     save(); publishLive(); const on = d.k === 'fertile' ? !pr.noFertile : !pr.noMood;
     document.querySelectorAll(`.shk-tg[data-k="${d.k}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.querySelector('.shk-knob').textContent = on ? '♥' : '✿'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
-    document.querySelectorAll('.shk-pvc').forEach(c => { c.innerHTML = shkPreview(); }); },
+    document.querySelectorAll('.shk-pvc').forEach(c => { c.innerHTML = shkPreview(); }); document.querySelectorAll('.shk-sum').forEach(c => { c.textContent = shkSum(); }); },
+  shkOpen: () => { if (M.info) wsOpen(shareKit(), 'shk-ws'); },
   shareMood: () => { state.profile.noMood = !state.profile.noMood; save(); publishLive(); render(); },
   shareFertile: () => { state.profile.noFertile = !state.profile.noFertile; state.profile.liveAt = 0; save(); publishLive(); render(); },
   shareSend: async () => {

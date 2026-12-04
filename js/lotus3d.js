@@ -13,7 +13,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const STAGES = ['stage1-slim-bud', 'stage2-green-bud', 'stage3-pink-bud', 'stage4-swelling-bud', 'stage5-full-bloom'];
 const SIZE = [0.84, 0.9, 0.94, 1, 1.04];
-const HEAD = 0.6, MAXR = 0.36;
+const HEAD = 0.68, MAXR = 0.41; // 5 Dec 2026, her ask: the whole flower a little bigger
 const cached = {};
 let played = false; // the opening transition plays once per app launch, not on every visit to Home
 
@@ -133,7 +133,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   const stage = fixed != null ? fixed : stageOf(openness(cd, L, P, ov)), open = stage / 4; // fixed: on the pill without a pack, a calm pink bud
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setClearColor(0x000000, 0); // see-through until the pond photo is loaded: the same photo shows as the canvas's CSS background
-  renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1)); // full sharpness on iPhone screens
+  renderer.setPixelRatio(Math.min(2.5, window.devicePixelRatio || 1)); // sharp on iPhone screens, a third less work than 3x so scrolling stays smooth
   renderer.toneMapping = THREE.AgXToneMapping; renderer.toneMappingExposure = 1.05; // soft, photographic highlights like the pond photo
   const aniso = renderer.capabilities.getMaxAnisotropy();
   renderer.localClippingEnabled = true;
@@ -223,13 +223,16 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   }
   resize();
   const ro = new ResizeObserver(resize); ro.observe(canvas);
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; }); io.observe(canvas);
+  // it only lives while the lotus itself is on screen (5 Dec 2026, her ask: no lag, the immersive part only at the top);
+  // scrolled further down, the last frame simply stays as the water picture and nothing moves with the phone
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting && e.boundingClientRect.top > -h0 * .5; },
+    { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }); io.observe(canvas);
 
   // tilt: the phone's angle (asks once on iPhone, on her first tap), or the pointer on a computer
   let tx = 0, ty = 0, ax = 0, ay = 0, tiltOn = false;
   // the resting angle follows how she holds the phone (slow drift), so only turning it moves the scene
   let g0 = null, b0 = null;
-  const onTilt = e => { if (e.gamma == null || e.beta == null) return; if (g0 == null) { g0 = e.gamma; b0 = e.beta; } g0 += (e.gamma - g0) * .012; b0 += (e.beta - b0) * .012;
+  const onTilt = e => { if (!visible || e.gamma == null || e.beta == null) return; if (g0 == null) { g0 = e.gamma; b0 = e.beta; } g0 += (e.gamma - g0) * .012; b0 += (e.beta - b0) * .012;
     tx = Math.max(-1, Math.min(1, (e.gamma - g0) / 22)); ty = Math.max(-1, Math.min(1, (e.beta - b0) / 22)); };
   const onPointer = e => { const r = canvas.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)); ty = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1)); };
   const DOE = window.DeviceOrientationEvent;
@@ -237,7 +240,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   const askTilt = () => { if (tiltOn || reduce || !DOE || typeof DOE.requestPermission !== 'function') return; DOE.requestPermission().then(s => { if (s === 'granted') startTilt(); }).catch(() => {}); };
   if (DOE && typeof DOE.requestPermission !== 'function') startTilt();
   const host = canvas.parentElement; document.addEventListener('pointerdown', askTilt, { once: true });
-  const hub = canvas.closest('.hub'); let lx = 9, ly = 9;
+  const hub = canvas.closest('.stage-scene') || canvas.closest('.hub'); let lx = 9, ly = 9; // only the hero's own labels float with the tilt
   if (matchMedia('(hover: hover)').matches && !reduce) window.addEventListener('pointermove', onPointer);
 
   pondReady.then(() => { pondOK = true; requestAnimationFrame(() => alive && onReady && onReady()); });

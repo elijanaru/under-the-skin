@@ -20113,10 +20113,10 @@ html .pc .pc-go.pc-enter .pix-word { fill: #fff; filter: drop-shadow(0 1px 0 rgb
   text-shadow: 0 1px 2px rgba(20,30,55,.45), 0 2px 18px rgba(20,32,60,.5), 0 0 40px rgba(20,32,60,.25) !important; }
 /* Home depth (5 Dec 2026): lotus3d.js writes the phone's tilt to --tx/--ty on .hub; the floating layers drift against the water,
    nearer layers a little more, so turning the phone reads as real 3D. Without tilt (reduced motion, no sensor) the vars are unset = still. */
-.home .hub .opal { translate: calc(var(--tx, 0) * -6px) calc(var(--ty, 0) * -4px); }
-.home .hub .stage-after .fh-period { translate: calc(var(--tx, 0) * -8px) calc(var(--ty, 0) * -5px); }
-.home .hub .en .em-head { translate: calc(var(--tx, 0) * -9px) calc(var(--ty, 0) * -5px); }
-.home .hub .em-map { translate: calc(var(--tx, 0) * -12px) calc(var(--ty, 0) * -7px); }
+/* 5 Dec 2026 (her ask, no lag): only the labels inside the lotus hero float; nothing below the hero moves with the phone,
+   and the hero box itself (with the 3D canvas) never moves, so the phone doesn't have to repaint it */
+.home .hub .stage-scene .stage-phase { translate: calc(var(--tx, 0) * -6px) calc(var(--ty, 0) * -4px); }
+.home .hub .stage-scene .stage-stats { translate: calc(var(--tx, 0) * -10px) calc(var(--ty, 0) * -6px); }
 /* "New here" sheets, softer (5 Dec 2026): pearl-blush paper with a little grain, each line a small glass card
    with its own pastel sticker tile, so the sheet reads calm and pretty instead of a plain list */
 .ws-sh:has(.lgi4) { background: linear-gradient(180deg, #fffafc 0%, #fcf1f5 55%, #f4f1fb 100%) !important; }
@@ -20304,3 +20304,14 @@ html .cap-mood .cap-pill b.word.xl { font-size: 12px !important; letter-spacing:
 /* 5 Dec 2026: the former dark buttons are blush with rose text, to match the pixel buttons (her pick) */
 html body .btn.btn-dark, html body .btn.btn-dark .ic, html body .btn.btn-dark svg { color: #8c3a5c !important; -webkit-text-fill-color: #8c3a5c; }
 html body .btn.btn-dark { background: #f9cfdd !important; border: 1px solid #e8a3bd !important; box-shadow: 0 10px 22px -12px rgba(140,58,92,.45), inset 0 1px 0 #fff3f7 !important; }
+
+/* "Settings & privacy" (5 Dec 2026, her ask): the share kit sits behind this one button in the add flow and opens as a sheet */
+.sy-send .shk-open { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; width: 100%; margin: 2px 0 10px; padding: 12px 14px 12px 12px; text-align: left; border-radius: 22px;
+  background: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,244,248,.86)); border: 1px solid #fff; box-shadow: 0 10px 24px -16px rgba(140,58,92,.4); color: #23335a; cursor: pointer; transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+.sy-send .shk-open:active { transform: scale(.97); }
+.shk-open-e { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px; background: linear-gradient(150deg, #fde4ec, #f6d3e0); font-size: 20px; }
+.shk-open > span:nth-child(2) { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.shk-open b { font-weight: 500; font-size: 15.5px; }
+.shk-open small { font-size: 12.5px; color: rgba(35,51,90,.62); }
+.shk-open > svg { flex: none; color: rgba(35,51,90,.45); }
+.ws.shk-ws .shk { margin: 0; border: 0; background: none; box-shadow: none; padding: 4px 2px 10px; }
