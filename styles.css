@@ -20069,3 +20069,8 @@ html .pc .pc-go.pc-enter .pix-word { filter: drop-shadow(0 1px 0 rgba(90,35,80,.
   .onb .onb-age.on::after { animation: w6Glow 4.5s ease-in-out infinite; }
   .onb:not(.still) .onb-age.on i svg { animation: ageEmo .5s cubic-bezier(.34,1.8,.5,1) both; } }
 html.lowpower .onb .onb-age.on::after { animation: none; }
+/* 4 Dec 2026 (late), her ask: the blue-hour forest was too washed out; onboarding now sits on the lotus pond from Home
+   (the same water the 3D lotus floats on), crisp and unfiltered, with only a soft shade top and bottom for the white titles */
+.onb.no-fig::before { background: linear-gradient(180deg, rgba(14,24,40,.42) 0%, rgba(14,24,40,.12) 26%, rgba(14,24,40,.06) 55%, rgba(8,16,28,.45) 100%), url(images/pond-dusk.webp) 50% 30% / cover !important; filter: none !important; inset: 0 !important; transform: none !important; }
+.onb.no-fig::after { background: linear-gradient(180deg, rgba(10,20,40,0) 60%, rgba(10,20,40,.25) 100%) !important; }
+.onb.no-fig::before { filter: saturate(1.25) contrast(1.12) brightness(.94) !important; background: linear-gradient(180deg, rgba(14,24,48,.4) 0%, rgba(14,24,48,.16) 24%, rgba(20,34,64,.14) 55%, rgba(8,16,30,.42) 100%), url(images/pond-dusk.webp) 58% 50% / cover !important; }
