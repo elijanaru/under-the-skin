@@ -2297,7 +2297,7 @@ function viewOnboarding() {
       </div>
       <div class="wl-ui">
         <h1 class="wl-brand bw-dots" aria-label="Underskin"><svg class="dot-word" data-word="underskin" aria-hidden="true"></svg></h1>
-        <p class="wl-slogan"><span>Your hormones,</span> <span>finally on your side.</span></p>
+        <p class="wl-slogan"><span>Your cycle,</span> <span>finally on your side.</span></p>
         <button class="pearl-btn" data-action="onbEnter"><span>Enter</span></button>
         <button class="link wl-priv" data-action="nav" data-to="privacy">Private by design 🤍</button>
       </div>

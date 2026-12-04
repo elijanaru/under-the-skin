@@ -54,7 +54,7 @@
  "Start my free 30 days": "30일 무료로 시작하기",
  "Your hormones, finally on your side.": "드디어 내 편이 된 호르몬.",
  "Food, energy, work and love, planned around your cycle. Bloom on your high days, rest on your low ones.": "음식, 에너지, 일과 사랑을 내 주기에 맞춰 계획해요. 기운 나는 날엔 활짝 피고, 지친 날엔 쉬어요.",
- "finally on your side.": "호르몬.",
+ "finally on your side.": "내 주기.",
  "Glow days": "빛나는 날",
  "Hormones": "호르몬",
  "Oestrogen is peaking": "에스트로겐이 최고조예요",
@@ -141,5 +141,7 @@
  "Never spammy, pinky promise.": "스팸은 절대 없어요, 새끼손가락 약속!",
  "Where do <t0>you live?</t0>": "어디에 <t0>살아요?</t0>",
  "So your food, daylight and sun fit your place.": "음식, 햇빛, 해가 내가 사는 곳에 꼭 맞도록요.",
- "Your period, about <t0>{0}</t0> days": "생리, 약 <t0>{0}</t0>일"
+ "Your period, about <t0>{0}</t0> days": "생리, 약 <t0>{0}</t0>일",
+ "Your cycle,": "드디어 내 편이 된",
+ "Your cycle, finally on your side.": "드디어 내 편이 된 내 주기."
 }

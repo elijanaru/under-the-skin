@@ -274,29 +274,29 @@ private struct MediumView: View {
                 Fact(label: d.focT ?? "Focus", value: d.say ?? d.tip)
                 if let e = d.ease, !e.isEmpty { Fact(label: d.easeT ?? "Go easy on", value: e) }
             }.padding(.leading, 14).padding(.trailing, 2).padding(.top, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            // 4 Dec 2026, her ask: the tea sits in the middle of the arch with its name and a very short line on what it is for;
-            // the lotus, her day and her phase move to the right
+            // 4 Dec 2026, her ask: her day and period in the middle arch, the tea on the right with its name and a very
+            // short line on what it is for
+            ZStack(alignment: .top) {
+                ArchFrame(flat: 0.8).padding(.top, 4)
+                VStack(spacing: 0) {
+                    LotusOnPond(w: 72).padding(.top, 32)
+                    DayBadge(d: d, dot: 2.3).padding(.top, 3)
+                    PhaseLine(d: d, size: 10.5).padding(.top, 4).padding(.horizontal, 14)
+                    if d.bleed != 1 { PeriodLine(d: d, size: 10).padding(.top, 2).padding(.horizontal, 14) }
+                    Spacer(minLength: 0)
+                }
+            }.frame(width: 136)
             Link(destination: URL(string: "underskin://open#/do/tea")!) {
-                ZStack(alignment: .top) {
-                    ArchFrame(flat: 0.8).padding(.top, 4)
-                    VStack(spacing: 0) {
-                        Eyebrow(t: d.teaS ?? "Tea").padding(.top, 30)
-                        if hasCup(d) { TeaCup(cup: d.cup, size: 62).padding(.top, 2) }
-                        else { Text(String((d.tea ?? "🍵").prefix(2))).font(.system(size: 40)).padding(.top, 4) }
-                        Text(d.teaN ?? "").font(rounded(12, .semibold)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center).padding(.top, 1).padding(.horizontal, 16)
-                        if let f = d.teaFor, !f.isEmpty {
-                            Text(f).font(rounded(10.5, .medium)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.75).padding(.top, 1).padding(.horizontal, 16)
-                        }
-                        Spacer(minLength: 0)
+                VStack(spacing: 1) {
+                    Eyebrow(t: d.teaS ?? "Tea")
+                    if hasCup(d) { TeaCup(cup: d.cup, size: 62).padding(.top, 2) }
+                    else { Text(String((d.tea ?? "🍵").prefix(2))).font(.system(size: 36)).padding(.top, 2) }
+                    Text(d.teaN ?? "").font(rounded(12, .semibold)).foregroundColor(ink).lineLimit(2).minimumScaleFactor(0.75).multilineTextAlignment(.center)
+                    if let f = d.teaFor, !f.isEmpty {
+                        Text(f).font(rounded(10.5, .medium)).foregroundColor(accent(d.ph)).lineLimit(1).minimumScaleFactor(0.75)
                     }
-                }.frame(width: 136)
+                }.padding(.leading, 2).padding(.trailing, 12).padding(.top, 3).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             }
-            // her day and phase on the right (the arch lotus outside its arch showed its own frame lines, so it stays in small and large)
-            VStack(spacing: 8) {
-                DayBadge(d: d, dot: 2.6)
-                PhaseLine(d: d, size: 11.5)
-                if d.bleed != 1 { PeriodLine(d: d, size: 10.5).padding(.horizontal, 2) }
-            }.padding(.leading, 4).padding(.trailing, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .center)
         }.padding(.vertical, 10)
     }
 }
