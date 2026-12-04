@@ -1984,6 +1984,10 @@ document.addEventListener('click', e => {
 }, true);
 let lastTap = null;
 document.addEventListener('pointerdown', e => { lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { capture: true, passive: true });
+// pixel buttons press down like a real key and stay down a beat, so even a quick tap is felt (5 Dec 2026, her ask)
+document.addEventListener('pointerdown', e => { const b = e.target.closest?.('.pxb'); if (!b) return; b.classList.add('pxd'); const t0 = Date.now();
+  const up = () => { setTimeout(() => b.classList.remove('pxd'), Math.max(0, 140 - (Date.now() - t0))); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
+  addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true); }, { capture: true, passive: true });
 const rubber = (raw, max = 26) => raw >= 0 ? raw : -max * (1 - Math.exp(raw / 70));
 function snapBack(sh) { sh.style.transition = 'transform .5s cubic-bezier(.34,1.36,.64,1)'; sh.style.transform = ''; setTimeout(() => { sh.style.transition = ''; }, 520); }
 function wsOpen(html, cls = '') {
