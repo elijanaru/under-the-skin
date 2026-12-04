@@ -17649,51 +17649,6 @@ html .sfc-i em { display: grid; place-items: center; height: 118px; font-size: 6
 html[lang="ko"] .grh h1.grh-t { font-family: 'Gowun Dodum', 'Apple SD Gothic Neo', sans-serif; font-weight: 400; font-size: clamp(34px, 10vw, 42px); letter-spacing: -.01em; }
 .hg-p img { bottom: -24px; width: 118px; height: 170px; margin-left: -59px; }
 
-/* Your energy: tapped from the Energy pill on Today */
-.en-hero { display: grid; justify-items: center; text-align: center; padding: 26px 22px 24px; margin: 0 0 6px; border-radius: 32px; background: #fff;
-  box-shadow: 0 18px 40px rgba(120,70,90,.12); border: 1px solid rgba(32,48,26,.06); }
-.en-ring { position: relative; width: 132px; height: 132px; }
-.en-ring svg { width: 100%; height: 100%; }
-.en-rt { fill: none; stroke: rgba(32,48,26,.07); stroke-width: 9; }
-.en-rp { fill: none; stroke: var(--c); stroke-width: 9; stroke-linecap: round; animation: enRing 1.4s cubic-bezier(.2,.7,.2,1) both; }
-@keyframes enRing { from { stroke-dasharray: 0 100; } }
-.en-ring > span { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; }
-.en-ring b { font-size: 30px; color: #20301a; letter-spacing: -.02em; }
-.en-ring small { font-size: 12px; color: rgba(32,48,26,.6); }
-.en-day { margin-top: 14px; padding: 5px 12px; border-radius: 99px; background: color-mix(in srgb, var(--c) 14%, #fff); font-size: 12.5px; font-weight: 500; color: #20301a; }
-.en-t { margin: 10px 0 0; font-size: 28px; line-height: 1.1; font-weight: 500; letter-spacing: -.03em; color: #20301a; }
-.en-lead { margin: 10px 0 0; font-size: 15px; line-height: 1.5; color: #4a5a3a; max-width: 32ch; }
-.en-meters { display: grid; gap: 14px; padding: 18px 20px; }
-.en-m { display: grid; grid-template-columns: 1fr auto 92px; align-items: center; gap: 12px; }
-.en-m > span { font-size: 15px; font-weight: 500; color: #20301a; }
-.en-m i { display: flex; gap: 5px; }
-.en-m i b { width: 22px; height: 8px; border-radius: 99px; background: rgba(32,48,26,.08); }
-.en-m i b.on { background: hsl(calc(var(--hb) + 82 * var(--hk)) calc(30% * var(--hs)) 42%); }
-.en-m small { font-size: 13px; color: rgba(32,48,26,.65); text-align: right; }
-.en-parts { display: grid; padding: 6px 18px; }
-.en-p { display: grid; grid-template-columns: 38px 1fr; gap: 12px; padding: 14px 0; }
-.en-p + .en-p { border-top: 1px solid rgba(32,48,26,.07); }
-.en-pi { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: #f4efe6; color: #304023; }
-.en-p b { display: block; font-size: 15px; font-weight: 500; color: #20301a; }
-.en-p p { margin: 3px 0 0; font-size: 14px; line-height: 1.45; color: #4a5a3a; }
-.en-curve { padding: 16px 16px 18px; }
-.en-curve svg { display: block; width: 100%; height: auto; }
-.en-ax { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11.5px; color: rgba(32,48,26,.6); }
-.en-ax span:nth-child(2) { font-weight: 500; color: #20301a; }
-.en-why { margin: 12px 0 0; font-size: 14px; line-height: 1.45; color: #4a5a3a; }
-.en-care { padding: 16px 20px 18px; }
-.en-care ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.en-care li { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #20301a; }
-.en-care li .ic { flex: none; padding: 4px; border-radius: 50%; background: #eef3e2; color: #4f6a2e; box-sizing: content-box; }
-.en-ease { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid rgba(32,48,26,.07); font-size: 14px; line-height: 1.45; color: #4a5a3a; }
-.en-ease b { font-weight: 500; color: #20301a; }
-.en-note { margin: 18px 8px 0; text-align: center; font-size: 13px; line-height: 1.45; color: rgba(255,255,255,.95); text-shadow: 0 1px 8px rgba(70,30,38,.4); }
-@media (prefers-reduced-motion: reduce) { .en-rp { animation: none; } }
-html .en .card.en-meters, html .en .card.en-parts, html .en .card.en-curve, html .en .card.en-care { background: #fff !important; border: 1px solid rgba(32,48,26,.06) !important; border-radius: 28px;
-  box-shadow: 0 14px 34px rgba(120,70,90,.1) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
-html .en .en-why { background: none !important; box-shadow: none !important; padding: 0 !important; border: 0 !important; }
-.en-ease b { display: block; } .en-ease p { margin: 2px 0 0; }
-
 /* Partner sharing, 23 Nov 2026: whimsical and colour-coded. Rose is always you, peach is always them. */
 :root { --pt-you: #e7a3bb; --pt-you-l: #fbe8ef; --pt-you-d: #b5577a; --pt-them: #f1b27c; --pt-them-l: #fdeedf; --pt-them-d: #b06a2c; }
 html .pc { position: relative; display: grid; width: 100%; padding: 16px 16px 18px; border: 1px solid rgba(48,64,35,.08); border-radius: 32px; overflow: hidden; text-align: left; font-family: var(--font); color: #20301a; cursor: pointer;
@@ -19705,6 +19660,17 @@ html .dk2 .dk-more img { width: 70px; height: 70px; filter: drop-shadow(0 8px 8p
 .wl6 .w6-ui::before { display: block; left: -30px; right: -30px; top: -40px; bottom: -30px; background: radial-gradient(closest-side, rgba(0,0,0,.72), rgba(0,0,0,.4) 60%, rgba(0,0,0,0)); }
 @media (max-height: 720px) { .wl6 .w6-vid { top: -64px; } }
 
+/* Home: her cycle lotus on a living 3D pond (js/lotus3d.js) fills the hero; photo, ring and bubble step aside once it is ready */
+.stage-scene canvas.pond3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+/* while the 3D pond is there, the old forest picture and bubble never show, not even for a moment while Home rebuilds
+   (her ask 4 Dec 2026: no visible fade from the old look into the new one). The canvas carries the same pond photo as its
+   CSS background until the 3D draws over it; if 3D fails the canvas is removed and the picture comes back. */
+.stage-scene:has(canvas.pond3d) :is(.stage-bg, .stage-orb, .stage-base, .stage-tint, .stage-light, .stage-vig) { opacity: 0 !important; transition: none !important; animation: none !important; pointer-events: none; }
+.stage-scene:has(canvas.pond3d)::before, .stage-scene:has(canvas.pond3d)::after { display: none !important; }
+.stage-scene:has(canvas.pond3d) { background: none !important; overflow: visible; }
+.stage-scene canvas.pond3d { -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 70%, transparent); }
+.stage-scene:has(canvas.pond3d) :is(.stage-phase b, .stage-day) { color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 14px rgba(30,45,55,.45); }
+
 /* Welcome Enter button (4 Dec 2026, her reference: a grainy, glassy, glowing pill; pastel, pixel lettering) */
 .wl6 .w6-enter { position: relative; display: grid; place-items: center; width: min(76%, 280px); height: 62px; margin: 6px auto 0; padding: 0; border-radius: 999px; cursor: pointer; isolation: isolate;
   border: 1px solid rgba(255,255,255,.55); color: #fff;
@@ -19746,3 +19712,50 @@ html .dk2 .dk-more img { width: 70px; height: 70px; filter: drop-shadow(0 8px 8p
 }
 @media (max-height: 720px) { .wl6 .w6-art { width: 80%; } .wl6 .w6-slogan { margin-bottom: 22px; } }
 .wl6 .w6-vid { -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent); }
+
+/* Blue arch theme (4 Dec 2026, her ask: keep her original arched-window background, but blue instead of green, so it fits
+   the lotus pond on Home). Same pieces as before, recoloured: the mist runs blush pink, a warm glow, lilac, then dusk blue
+   (images/bg/mist-blue.webp); the willow strokes are blue (leaves-blue.webp); the arch frame is pale sky blue
+   (frame-*-blue.webp). frame-top-blue.webp is pre-compensated for the repeating side frame drawn under it (else a line
+   shows at the join): redo that step whenever the frame is recoloured. */
+.phone { background: #c4d0e6 url(images/bg/mist-blue.webp) center / 100% 100% no-repeat !important; }
+.bgx-leaves { background-image: url(images/bg/leaves-blue.webp) !important; }
+.bgx::before { background: linear-gradient(180deg, rgba(232,238,248,.88), rgba(208,220,236,.9) 55%, rgba(185,201,218,.9)) !important; }
+.view:not(:has(> .rh3)) {
+  background:
+    linear-gradient(180deg, rgba(232,238,248,.9), rgba(208,220,236,.9) calc(var(--sbV) * .55), rgba(185,201,218,.9) var(--sbV)) 0 0 / 100% calc(var(--sbV) + 30px) no-repeat local,
+    url(images/bg/frame-band-blue.webp) 0 100% / 100% 104px no-repeat local,
+    url(images/bg/frame-top-blue.webp) 0 calc(var(--sbV) + 26px) / 100% auto no-repeat local,
+    url(images/bg/frame-bottom-blue.webp) 0 calc(100% - 100px) / 100% auto no-repeat local,
+    url(images/bg/frame-side-blue.webp) 0 calc(var(--sbV) + 26px + 100cqw * 2 / 3) / 100% auto repeat-y local !important;
+}
+.view:has(> .pad.tg) {
+  background:
+    linear-gradient(180deg, rgba(232,238,248,.9), rgba(208,220,236,.9) calc(var(--sbV) * .55), rgba(185,201,218,.9) var(--sbV)) 0 0 / 100% calc(var(--sbV) + 18px) no-repeat local,
+    url(images/bg/frame-band-blue.webp) 0 100% / 100% 104px no-repeat local,
+    url(images/bg/frame-top-blue.webp) 0 calc(var(--sbV) + 14px) / 100% auto no-repeat local,
+    url(images/bg/frame-bottom-blue.webp) 0 calc(100% - 100px) / 100% auto no-repeat local,
+    url(images/bg/frame-side-blue.webp) 0 calc(var(--sbV) + 14px + 100cqw * 2 / 3) / 100% auto repeat-y local !important;
+}
+/* the tab bar's rim in the same pale blue as the frame (was willow green #c7d2ad) */
+.tb-arch .tb-bg path[fill="#c7d2ad"] { fill: #c3d3e6; }
+.tb-arch .tab.active:not(.tab-main) { box-shadow: 0 4px 10px rgba(70,96,140,.2), inset 0 0 0 1px rgba(140,166,206,.35) !important; }
+
+/* Titles on the blue arch background (4 Dec 2026, her ask: every title needs contrast; the dark olive "Push" didn't fit).
+   One deep dusk-blue ink with a faint pearl glow for every title that sits on the background. Text over the Home pond
+   photo stays white. */
+:root { --title-ink: #23335a; }
+.hub .en .em-head b, .em-head b { color: var(--title-ink) !important; -webkit-text-fill-color: var(--title-ink) !important; text-shadow: 0 1px 12px rgba(255,255,255,.6) !important; background: none !important; }
+.em-head small { color: rgba(35,51,90,.72) !important; }
+html body #app :is(.section-title h3, .section-title, .hub-k, .hub-k > span, .page-h, .page-h span, .grh-t, .sec-t, .pl-head h2, .cal-title, .cal-title span, .fx-p h3, .pld-h > b, .hbc-c, .pc-t, .view .pad > h2, .log-date h2, .cdial-c b, .cal3-num .dotnum) { color: var(--title-ink) !important; -webkit-text-fill-color: var(--title-ink) !important; text-shadow: 0 1px 10px rgba(255,255,255,.5) !important; background: none; }
+html body #app :is(.pl-head .mv2-eyebrow, .pl-head p) { color: rgba(35,51,90,.78) !important; }
+/* the page title in the header sits on the pale blue frame band: deep blue ink, not white */
+html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-fill-color: var(--title-ink) !important; text-shadow: 0 1px 8px rgba(255,255,255,.55) !important; }
+.section-title .link { color: #3d5a8c !important; }
+
+/* The background breathes with her scroll (her ask 4 Dec 2026: "zooms in a tiny bit, not the entire screen, just the
+   background, seamless"). The mist and willow strokes sit in the fixed background layer and drift up to 6% closer as
+   she scrolls down a page, eased in js/app.js (bgZoom). Cards, text and the arch frame don't move. */
+.bgx-mist { inset: 0; background: url(images/bg/mist-blue.webp) center / 100% 100% no-repeat; }
+.bgx-mist, .bgx-leaves { scale: var(--bgz, 1); transform-origin: 50% 40%; will-change: scale; }
+@media (prefers-reduced-motion: reduce) { .bgx-mist, .bgx-leaves { scale: 1 !important; } }

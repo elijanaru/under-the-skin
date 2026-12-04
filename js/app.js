@@ -7533,14 +7533,14 @@ const SPORES = Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 
 // o.nav false = a partner's view: the same flower stage, nothing to tap into her own pages
 function stageHero(info, energy, o = {}) {
   const ph = PHASES[info.phase], L = info.L, cd = Math.min(info.cd, L), nav = o.nav !== false;
-  const cap = (ic, v, pct, k, to) => `<${nav ? 'button' : 'div'} class="cap" ${nav ? `data-action="nav" data-to="${to}"` : ''}><span class="cap-pill"><svg class="cap-o" viewBox="0 0 120 52" preserveAspectRatio="none" aria-hidden="true"><rect class="cap-t" x="1.5" y="1.5" width="117" height="49" rx="24.5"/><rect class="cap-p" x="1.5" y="1.5" width="117" height="49" rx="24.5" pathLength="100" stroke-dasharray="${Math.max(2, Math.round(pct))} 100"/></svg><img class="cap-ic ci-${ic}" src="images/cap/${ic}.webp" alt="" aria-hidden="true" decoding="async"><b class="${/\d/.test(v) ? '' : 'word'}">${v}</b></span><small>${k}</small></${nav ? 'button' : 'div'}>`;
+  const cap = (ic, v, pct, k, to) => `<${nav && to ? 'button' : 'div'} class="cap" ${nav && to ? `data-action="nav" data-to="${to}"` : ''}><span class="cap-pill"><svg class="cap-o" viewBox="0 0 120 52" preserveAspectRatio="none" aria-hidden="true"><rect class="cap-t" x="1.5" y="1.5" width="117" height="49" rx="24.5"/><rect class="cap-p" x="1.5" y="1.5" width="117" height="49" rx="24.5" pathLength="100" stroke-dasharray="${Math.max(2, Math.round(pct))} 100"/></svg><img class="cap-ic ci-${ic}" src="images/cap/${ic}.webp" alt="" aria-hidden="true" decoding="async"><b class="${/\d/.test(v) ? '' : 'word'}">${v}</b></span><small>${k}</small></${nav && to ? 'button' : 'div'}>`;
   const nextP = Math.max(0, info.daysToPeriod);
   const perCap = cap('drop', nextP === 0 ? 'Today' : `${nextP}d`, nextP === 0 ? 100 : (1 - nextP / L) * 100, info.pillDay ? 'Next bleed' : 'Next period', 'calendar');
   const perCapX = info.noPred ? cap('drop', 'Pill', 0, 'No bleed due', nav ? 'pill' : 'calendar') : info.away ? cap('drop', 'Paused', 0, 'Period', nav ? 'comeback' : 'calendar') : perCap;
   const lw = nav && lossCare() ? lossDays() : null; // in recovery after a loss: her week of healing instead of fertile yes/no
   const fertCap = lw != null ? cap('heart', `${Math.floor(lw / 7) + 1}w`, Math.min(100, lw / 42 * 100), 'Healing', 'loss') : cap('heart', info.fertile ? 'Yes' : 'No', info.fertile ? 100 : 0, 'Fertile', 'guide');
   return `<div class="opal">
-    <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async"><span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
+    <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${nav && !o.id && !info.noPred && !info.away ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}" role="img" aria-label="Your lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
       ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="guide"><b>${ph.name}</b></button>` : `<span class="stage-phase"><b>${ph.name}</b></span>`}
       <div class="stage-orb">${flowRing(info, o.id || 'today', true)}
         <span class="bubble ${info.phase}" title="${FLOWER[info.phase].n}">${flowerImg(info.phase)}<i class="bubble-glass"></i></span></div>
@@ -7548,7 +7548,7 @@ function stageHero(info, energy, o = {}) {
       <div class="stage-stats">
         <div class="stage-day"><small>Day</small> <b class="sdy-n">${o.id ? info.cd : dayShown(info)}</b></div>
         <svg class="stage-br" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M150 0 V12 M150 12 C150 18 140 18 130 18 H62 C52 18 50 22 50 30 M150 12 C150 18 160 18 170 18 H238 C248 18 250 22 250 30" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        <div class="caps">${cap('bolt', `${energy}%`, energy, 'Energy', 'energy')}${perCapX}${o.fert === false ? '' : fertCap}</div>
+        <div class="caps">${cap('bolt', `${energy}%`, energy, 'Energy', null) /* not tappable: her Energy page was removed (4 Dec 2026) */}${perCapX}${o.fert === false ? '' : fertCap}</div>
       </div>
     </div>
   </div>`;
@@ -8573,71 +8573,6 @@ function shadeCard() {
     <div class="sh2-b"><small>${win ? 'Get in the shade' : peak >= .5 ? 'Sun is strongest at' : 'Today'}</small><b class="dotnum">${big}</b>
       <p>${win ? 'Your skin burns in under 40 minutes in these hours. Cover up or find shade.' : peak >= .5 ? 'The sun stays gentle today. Head into the shade once your skin turns pink.' : 'No strong sun today, nothing to watch out for.'}</p>
       ${burn !== Infinity ? `<span class="sh2-now">${icon('clock', 13)} Out now? Shade in <b>${Math.round(Math.min(burn, 600))} min</b></span>` : ''}</div></section>`;
-}
-// Her energy in depth: tapped from the Energy pill on Today. How she may feel, body, mind and heart for this stretch of the cycle,
-// a month curve with her day on it, and kind ideas. Written as invitations: abilities never change, energy and mood do.
-const ENERGY_DEEP = {
-  'flow-start': { feel: 'Many women feel tender, quiet and inward on the first days. Tears or irritability can come more easily. That is your body asking for less, not something wrong with you.',
-    body: 'Your hormones are at their lowest and your body is shedding. Heavy limbs, cramps and wanting the sofa are common.', mind: 'Your mind is as sharp as ever. Reflecting may simply feel better than pushing.',
-    heart: 'Small company or none at all. One warm person, a quiet room.', care: ['Warm food and drinks, nothing cold', 'An early night or a nap', 'One easy task, then stop'] },
-  'flow-end': { feel: 'As the bleeding eases, a lighter feeling often comes back. You may notice more patience and a little hope for the weeks ahead.',
-    body: 'Estrogen starts to rise and your energy returns day by day. Gentle movement starts to feel good again.', mind: 'A clear, calm head for planning what comes next.',
-    heart: 'Open to people again, in small doses.', care: ['A walk in daylight', 'Plan the weeks ahead', 'Keep meals warm and regular'] },
-  rising: { feel: 'Rising estrogen tends to lift your mood. Curiosity, optimism and a fresh start feeling are common now.',
-    body: 'Energy builds and you recover quickly. Your body enjoys strength work and new kinds of movement.', mind: 'New ideas come easily. Learning and starting things often feels light.',
-    heart: 'Playful, more social, ready to say yes.', care: ['Start the thing you put off', 'Try something new', 'Lift, dance or train'] },
-  building: { feel: 'Often the brightest stretch of the month. Confidence and resilience run high and stress may roll off more easily.',
-    body: 'Energy is high and your body handles hard training well.', mind: 'Focused and quick. A good time for your hardest work.',
-    heart: 'Warm and outgoing, easy to connect with.', care: ['Do your hardest task first', 'Have the meeting or the call', 'Leave some room so you don’t overbook'] },
-  peak: { feel: 'Around ovulation many women feel radiant, confident and drawn to people. Desire is often at its highest.',
-    body: 'Your energy peaks. You may feel strong, warm and glowing.', mind: 'Words come easily. Great for speaking up and asking for what you want.',
-    heart: 'Social, flirty and magnetic.', care: ['Speak up or pitch', 'Plan a date or see friends', 'Save some energy for the slower weeks'] },
-  settle: { feel: 'Progesterone rises and brings a calm, settled feeling. Many women feel grounded and content.',
-    body: 'Energy is steady rather than high. Your body likes routine, warm meals and moderate training.', mind: 'Steady focus for working through things step by step.',
-    heart: 'Cosy and close, smaller circles.', care: ['Steady work in longer blocks', 'Cook at home', 'Moderate movement'] },
-  focus: { feel: 'Your mood may turn more inward and practical. Small things can bother you a little more than usual.',
-    body: 'Body temperature and appetite rise a little. You may need more food and more sleep.', mind: 'Wonderful for detail, finishing and organising.',
-    heart: 'Home, comfort and the people closest to you.', care: ['Finish what you started', 'Eat enough, with protein', 'Go to bed a little earlier'] },
-  premenstrual: { feel: 'Your hormones drop before your period. Sensitivity, irritability or a low mood can rise, and feelings can feel louder. They are real, and they pass.',
-    body: 'Energy dips, sleep can be lighter, and bloating or tender breasts are common.', mind: 'You can still do anything. It may take more effort, so choose less.',
-    heart: 'Needing more space or more comfort. Both are okay.', care: ['Only your top one or two priorities', 'Warm food, nothing cold or raw', 'Say no without explaining'] },
-};
-const EN_LVL = { energy: ['Low', 'Steady', 'High'], mood: ['Tender', 'Even', 'Bright'], social: ['Inward', 'Some people', 'Outgoing'], rest: ['A little', 'Some', 'A lot'] };
-function viewEnergy() {
-  const info = M.info;
-  if (!info) return `${topbar('Your energy', { back: true })}<div class="pad"><p class="muted">Log a period and your energy shows here.</p></div>`;
-  const w = dayWindow(info), D = ENERGY_DEEP[w], G = DAY_GUIDE[w], mg = MIND_GUIDE[w], ph = PHASES[info.phase], col = PH_HEX[info.phase];
-  const en = Math.round(myEnergy(info) * 100), flat = !!info.noOv, L = info.L, P = info.P, cd = Math.min(info.cd, L);
-  // the month as one soft curve, her day marked
-  const W = 320, H = 120, X = d => 8 + (d - 1) / Math.max(1, L - 1) * (W - 16), Y = v => H - 14 - (v - .3) / .65 * (H - 30);
-  let line = ''; for (let d = 1; d <= L; d += .5) line += `${line ? 'L' : 'M'}${X(d).toFixed(1)} ${Y(flat ? .62 : C.energyAt(d, L, P)).toFixed(1)}`;
-  const bands = flat ? '' : C.phaseRanges(L, P).map(r => `<rect x="${X(r.from).toFixed(1)}" y="0" width="${(X(Math.min(L, r.to + 1)) - X(r.from)).toFixed(1)}" height="${H - 12}" fill="${PH_HEX[r.key]}" opacity="${r.key === info.phase ? .2 : .07}"/>`).join('');
-  const yy = Y(flat ? .62 : C.energyAt(cd, L, P));
-  const meter = (k, t, v) => `<div class="en-m"><span>${t}</span><i>${[1, 2, 3].map(n => `<b class="${n <= v ? 'on' : ''}"></b>`).join('')}</i><small>${EN_LVL[k][v - 1]}</small></div>`;
-  const part = (ic, t, p) => `<div class="en-p"><span class="en-pi">${icon(ic, 17)}</span><div><b>${t}</b><p>${p}</p></div></div>`;
-  return `${topbar('Your energy', { back: true })}
-  <div class="pad ul3 en">
-    <section class="en-hero" style="--c:${col}">
-      <div class="en-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="en-rt"/><circle cx="60" cy="60" r="52" class="en-rp" pathLength="100" stroke-dasharray="${en} 100" transform="rotate(-90 60 60)"/></svg>
-        <span><b class="dotnum">${en}%</b><small>energy</small></span></div>
-      <small class="en-day">Day ${dayNo(info)} · ${ph.name}</small>
-      <h1 class="en-t">${G.title}</h1>
-      <p class="en-lead">${flat ? 'On your birth control your own hormones stay steady, so your energy follows sleep, light, food and stress more than the calendar.' : D.feel}</p>
-    </section>
-    ${sectionTitle('How you might feel')}
-    <section class="card en-meters">${meter('energy', 'Energy', mg.energy)}${meter('mood', 'Mood', mg.mood)}${meter('social', 'People', mg.social)}${meter('rest', 'Rest you need', mg.rest)}</section>
-    ${sectionTitle('Body, mind and heart')}
-    <section class="card en-parts">${part('bolt', 'Your body', D.body)}${part('spark', 'Your mind', D.mind)}${part('heart', 'Your heart', D.heart)}</section>
-    ${sectionTitle('Your month')}
-    <section class="card en-curve"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${bands}<path d="${line} L${X(L).toFixed(1)} ${H - 12} L${X(1).toFixed(1)} ${H - 12}Z" fill="${col}" opacity=".12"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round"/>
-      <line x1="${X(cd).toFixed(1)}" x2="${X(cd).toFixed(1)}" y1="${(yy + 6).toFixed(1)}" y2="${H - 12}" stroke="#20301a" stroke-width="1" stroke-dasharray="2 3" opacity=".5"/><circle cx="${X(cd).toFixed(1)}" cy="${yy.toFixed(1)}" r="5.5" fill="#fff" stroke="#20301a" stroke-width="2"/></svg>
-      <div class="en-ax"><span>Day 1</span><span>You, day ${dayNo(info)}</span><span>Day ${L}</span></div>
-      <p class="en-why">${flat ? 'Without your own ovulation there is no monthly wave, so the line stays even.' : G.why}</p></section>
-    ${sectionTitle('Kind ideas for today')}
-    <section class="card en-care"><ul>${D.care.map(c => `<li>${icon('check', 14, 2)}<span>${c}</span></li>`).join('')}</ul>
-      <div class="en-ease"><b>Go easy on</b><p>${G.ease}</p></div></section>
-    <p class="en-note">Your abilities stay the same all month. What moves is energy and mood, and knowing that is a kindness to yourself.</p>
-  </div>`;
 }
 function viewRhythm() {
   const info = M.info, done = doneToday(), lv = rhythmLevel(), streak = rhythmStreak(), r = rem(), D = dayMoments(info), h = nowH(), cur = momentAt(D, h), moon = Z.moonPhase(new Date());
@@ -10016,6 +9951,21 @@ function showTicket0(name, from, x, meta) {
     <div class="tk-vt">${vtTicket({ to: (state && state.profile && state.profile.name) || 'You', from: name, plan: plan.slice(0, 90), when: fmt(new Date(), { weekday: 'long' }), title: meta.t, ph: Object.hasOwn(PHASES, meta.ph) ? meta.ph : null })}<span class="tk-glint"></span></div>
     ${from ? `<button class="tkb tkb-yes" data-action="openLove" data-id="${esc(from.id)}"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#fff')}<span class="tkb-t">${HEART('#fff')} Say yes with love</span></button>` : ''}
     <button class="tkb tkb-close" data-action="sigClose"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#e6809c', 1)}<span class="tkb-t">Close</span></button></div>`;
+// bgZoom: the fixed background (mist + willow strokes) drifts a tiny bit closer as she scrolls a page, eased each frame
+// so it follows her finger and settles softly; back to normal on a new page. Off with reduced motion.
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const root = document.documentElement; let z = 1, raf = 0;
+  const tick = () => {
+    const v = document.getElementById('view'), goal = 1 + .06 * Math.min(1, Math.max(0, (v ? v.scrollTop : 0) / 700));
+    z += (goal - z) * .12; if (Math.abs(goal - z) < .0003) z = goal;
+    root.style.setProperty('--bgz', z.toFixed(4));
+    raf = z === goal ? 0 : requestAnimationFrame(tick);
+  };
+  const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  document.addEventListener('scroll', e => { if (e.target && e.target.id === 'view') go(); }, { capture: true, passive: true });
+  window.addEventListener('hashchange', () => setTimeout(go, 50));
+})();
   I18N.tr(el); sigLayer().appendChild(el);
   { // the ticket drops in on its "With love" back, lands with a hop and turns over (motion from the Rive scene); CSS version as fallback
     const box = el.querySelector('.tk-vt');
@@ -14524,6 +14474,15 @@ function mountFigures() {
   });
   // Looping tile videos download and play only while they are on screen.
   document.querySelectorAll('video.dpt-vid').forEach(v => {
+  // Home: her cycle lotus on a living 3D pond behind the hero, opening with her cycle day; the photo and bubble stay if 3D can't run
+  document.querySelectorAll('canvas.pond3d').forEach(c => {
+    const bub = c.closest('.stage-scene'), fail = () => { bub?.classList.remove('pond-on'); c.remove(); };
+    if (document.documentElement.classList.contains('saver')) return fail(); // low battery: the picture, no 3D
+    import('./lotus3d.js').then(m => {
+      if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
+      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, start: new Promise(r => afterSplash(r)), onReady: () => bub?.classList.add('pond-on'), onFail: fail }));
+    }).catch(fail);
+  });
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) v.play().catch(() => {}); else v.pause(); }), { rootMargin: '100px' });
     io.observe(v);
@@ -15129,7 +15088,7 @@ function pageInto(el, html) { const t = document.createElement('template'); t.in
 // every page of the app by its name (r is the route it is drawn for)
 function viewsOf(r) {
   return {
-    today: viewToday, saved: viewSaved, ground: viewGround, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrain(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? viewTeaItem(r.id) : viewTea()), drink: () => viewDrink(r.id), quiet: () => viewQuiet(), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, energy: viewEnergy, partners: () => viewPartners(r.id), hormones: viewHormones, move: viewMove, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
+    today: viewToday, saved: viewSaved, ground: viewGround, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrain(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? viewTeaItem(r.id) : viewTea()), drink: () => viewDrink(r.id), quiet: () => viewQuiet(), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), hormones: viewHormones, move: viewMove, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
     unlock: viewUnlock,
     touch: viewTouch,
     after: viewAfter,
