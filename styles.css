@@ -19726,11 +19726,16 @@ html .dk2 .dk-more img { width: 70px; height: 70px; filter: drop-shadow(0 8px 8p
 }
 .lowpower .wl6 .w6-enter::after { animation: none; }
 
-/* Welcome slogan in her own lettering (4 Dec 2026, from her artwork): a slim italic serif, lilac over pale lime, lower case */
-.wl6 .w6-slogan { margin: 0 0 26px; font: italic 400 40px/1.02 'DM Serif Display', 'Cormorant Garamond', serif; letter-spacing: -.045em; text-wrap: balance; }
-.wl6 .w6-slogan > span { display: block; }
-.wl6 .w6-slogan > span:first-child { color: #edb1ff; font-size: .9em; text-shadow: 0 0 22px rgba(237,177,255,.35); }
-.wl6 .w6-slogan > span + span { color: #e0e6a4; text-shadow: 0 0 22px rgba(224,230,164,.28); }
-:lang(ko) .wl6 .w6-slogan { font: 400 34px/1.2 'Gowun Dodum', 'Jua', serif; letter-spacing: -.02em; }
-@media (max-height: 720px) { .wl6 .w6-slogan { font-size: 34px; margin-bottom: 20px; } }
+/* Welcome slogan = her own artwork (4 Dec 2026, "this is not the original text… i like the line"): her lettering and
+   its light line exactly as she made them; Spanish and Korean get the words in a thin italic serif over her line. */
+.wl6 .w6-slogan { margin: 0 -22px 14px; }
+.wl6 .w6-art { display: block; width: 100%; height: auto; }
+.wl6 .w6-txt, .wl6 .w6-line { display: none; }
+:is(:lang(es), :lang(ko)) .wl6 .w6-art { display: none; }
+:is(:lang(es), :lang(ko)) .wl6 .w6-txt { display: block; font: italic 400 44px/1 'Cormorant Garamond', serif; letter-spacing: -.02em; }
+:is(:lang(es), :lang(ko)) .wl6 .w6-line { display: block; width: 100%; height: auto; margin-top: 2px; }
+.wl6 .w6-txt > span { display: block; }
+.wl6 .w6-txt > span:first-child { color: #edb1ff; }
+.wl6 .w6-txt > span + span { color: #e0e6a4; }
+:lang(ko) .wl6 .w6-txt { font: 400 32px/1.25 'Gowun Dodum', serif; letter-spacing: -.02em; }
 .wl6 .w6-vid { -webkit-mask: linear-gradient(#000 78%, transparent); mask: linear-gradient(#000 78%, transparent); }
