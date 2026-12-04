@@ -1653,25 +1653,39 @@ const O9_GOAL_STK = { pms: ['rest', 'Cramp & PMS relief', 'for the days before']
   eat: ['strawberries', 'Food by phase', 'what to eat now'], tcm: ['walk', 'Warm rituals', 'Chinese medicine'], hormones: ['think', 'Your hormones', 'why you feel this way'], regular: ['flowers', 'A regular cycle', 'steps to get there'],
   offpill: ['flowers', 'Off the pill', 'your cycle coming back'], comeback: ['love', 'Your period back', 'gentle, step by step'] };
 function o9Blueprint(keys) {
+  // 4 Dec 2026 (her ask, Life OS reference): a clear little dashboard of what she gets, in labelled sections, with her stickers
   const o = ui.onb, L = o.unsure ? 28 : (+o.cycleLength || 28), P = +o.periodLength || 5, flat = !!o.noPeriod || hormonalBC(o.bc);
   const ago = o.last ? C.diffDays(new Date(), C.parseISO(o.last)) : (+o.ago || 0), cd = flat ? 1 : ((ago % L) + L) % L + 1;
   const ranges = C.phaseRanges(L, P), ph = (ranges.find(r => cd >= r.from && cd <= r.to) || {}).key || 'menstrual';
   const next = new Date(); next.setDate(next.getDate() + (L - cd + 1));
-  const meals = RECIPES.filter(r => fitsDiet(r, o.diet || 'all')).length;
-  const used = new Set(['eat', 'tea', 'envelope', 'think', 'flowers']), goal = keys.map(k => O9_GOAL_STK[k]).find(g => g && !used.has(g[0])) || ['love', 'Made for you', 'your goals, built in'];
-  const tiles = [['eat', meals, 'meals for your cycle', 'num'], ['tea', Object.keys(TEA_PROFILES).length, 'teas, one for each phase', 'num'], ['envelope', 'Daily', 'letters from your body', 'word'],
-    ['think', 'Live', 'your hormone map', 'word'], flat ? ['flowers', 'Ready', 'your cycle calendar', 'word'] : ['flowers', fmt(next, { month: 'short', day: 'numeric' }), 'next period, predicted', 'word'], [goal[0], goal[1], goal[2], 'goal']];
-  const strip = flat ? '' : `<div class="bp-strip" style="--you:${((cd - .5) / L * 100).toFixed(1)}%" aria-label="${esc(T('Day'))} ${cd} · ${esc(T(PHASES[ph].name))}">
+  const meals = RECIPES.filter(r => fitsDiet(r, o.diet || 'all')).length, teas = Object.keys(TEA_PROFILES).length;
+  const img = st => `<img src="images/stk/${st}.webp" alt="" aria-hidden="true" decoding="async">`, t = x => esc(T(x));
+  const head = (title, note) => `<div class="bq-h"><b>${t(title)}</b>${note ? `<small>${note}</small>` : ''}</div>`;
+  // no sticker twice in the blueprint
+  const used = new Set(['flowers', 'choc', 'envelope', 'eat', 'tea', 'think']), spare = ['love', 'rest', 'water', 'walk', 'strong', 'strawberries', 'laugh', 'hug'];
+  const pick = st => { const s2 = !used.has(st) ? st : spare.find(x => !used.has(x)); used.add(s2); return s2; };
+  const stats = flat
+    ? [['flowers', t('Day') + ' 1', t('your plan starts today'), 'pink'], ['choc', t('Ready'), t('your cycle calendar'), 'lilac']]
+    : [['flowers', `${t('Day')} ${cd}`, t(PHASES[ph].name) + ' ' + t('phase'), 'pink'], ['choc', esc(fmt(next, { month: 'short', day: 'numeric' })), t('next period, predicted'), 'lilac']];
+  const strip = flat ? '' : `<div class="bp-strip" style="--you:${((cd - .5) / L * 100).toFixed(1)}%" aria-label="${t('Day')} ${cd} · ${t(PHASES[ph].name)}">
       ${ranges.map(r => `<i class="bp-ph ${r.key}" style="flex:${r.to - r.from + 1}"></i>`).join('')}
-      <span class="bp-you"><b>${esc(T('You'))}</b><small>${esc(T('Day'))} ${cd}</small></span></div>
-      <div class="bp-ends"><span>${esc(T(PHASES[ph].name))}</span><span>${L} ${esc(T('days'))}</span></div>`;
-  const goals = [...new Set(keys.map(k => ROADMAP[k].o))].slice(0, 3);
-  return `<div class="bp" aria-label="${esc(T('Your plan'))}">
-    <div class="bp-top"><span class="bp-eye">${esc(T('Your blueprint'))}</span><span class="bp-stamp" aria-hidden="true">${esc(T('Ready'))} ✓</span></div>
-    ${strip}
-    <ul class="bp-tiles">${tiles.map(([st, big, small, kind], i) => `<li class="bp-t ${kind}" style="--i:${i}"><img src="images/stk/${st}.webp" alt="" aria-hidden="true" decoding="async"><b>${kind === 'num' ? big : esc(T(String(big)))}</b><small>${esc(T(small))}</small><span class="bp-ok" aria-hidden="true">${icon('check', 10, 3)}</span></li>`).join('')}</ul>
-    <div class="bp-for"><span>${esc(T('Built for'))}</span>${goals.map(g => `<em>${esc(T(g))}</em>`).join('')}</div>
-    <ol class="bp-path" aria-label="${esc(T('Your 90 days'))}">${[['Day 1', 'Start'], ['Day 30', 'Reset'], ['Day 60', 'Rebuild'], ['Day 90', 'Glow']].map(([d, t], i) => `<li style="--i:${i}"><b>${esc(T(d))}</b><small>${esc(T(t))}</small></li>`).join('')}</ol>
+      <span class="bp-you"><b>${t('You')}</b></span></div>
+      <div class="bp-ends"><span>${t('Day')} 1</span><span>${L} ${t('days')}</span></div>`;
+  const day = [['Morning', 'envelope', 'A letter from your body', 'what today feels like'], ['Each meal', 'eat', `${meals} ${T('meals for your cycle')}`, 'what to eat in this phase'],
+    ['Afternoon', 'tea', `${teas} ${T('teas, one for each phase')}`, 'your cup for today'], ['Anytime', 'think', 'Your live hormone map', 'why you feel this way']];
+  const goals = [...new Map(keys.filter(k => ROADMAP[k]).map(k => [ROADMAP[k].o, k])).entries()].slice(0, 3);
+  let i = 0;
+  return `<div class="bp bq" aria-label="${t('Your plan')}">
+    <div class="bq-eye">${t('Your blueprint')}</div>
+    <section class="bq-sec bq-cycle" style="--i:${i++}">${head('Your cycle')}
+      <div class="bq-stats">${stats.map(([st, big, small, c]) => `<div class="bq-stat ${c}">${img(st)}<b>${big}</b><small>${small}</small></div>`).join('')}</div>
+      ${strip}</section>
+    <section class="bq-sec" style="--i:${i++}">${head('Your day', t('every day'))}
+      <ul class="bq-day">${day.map(([when, st, title, sub], j) => `<li style="--j:${j}"><span class="bq-when">${t(when)}<i aria-hidden="true">${icon('check', 9, 3.4)}</i></span><div><b>${esc(T(title))}</b><small>${t(sub)}</small></div>${img(st)}</li>`).join('')}</ul></section>
+    ${goals.length ? `<section class="bq-sec" style="--i:${i++}">${head('Your goals', `${t('Day')} 1 / 90`)}
+      <ul class="bq-goals">${goals.map(([g, k], j) => `<li style="--j:${j}">${img(pick((O9_GOAL_STK[k] || [])[0] || 'love'))}<div><b>${t(g)}</b><span class="bq-bar"><i></i></span></div></li>`).join('')}</ul></section>` : ''}
+    <section class="bq-sec" style="--i:${i++}">${head('Your 90 days')}
+      <ol class="bp-path" aria-label="${t('Your 90 days')}">${[['Day 1', 'Start'], ['Day 30', 'Reset'], ['Day 60', 'Rebuild'], ['Day 90', 'Glow']].map(([d, tt], j) => `<li style="--i:${j}"><b>${t(d)}</b><small>${t(tt)}</small></li>`).join('')}</ol></section>
   </div>`;
 }
 const planDay = () => { const p = state.profile; return p.planStart ? C.diffDays(M.today, C.parseISO(p.planStart)) + 1 : 0; };
@@ -2200,7 +2214,6 @@ function onbAsk(o) {
     <ellipse cx="31" cy="45" rx="4" ry="2.6" fill="#f3a9c2"/><ellipse cx="53" cy="45" rx="4" ry="2.6" fill="#f3a9c2"/><path d="M38.5 47 q3.5 3.5 7 0" stroke="#6a5560" stroke-width="2" fill="none" stroke-linecap="round"/>
     <path d="M50 70 q-1-9 8-9 q3-7 11-4 q8 0 8 8 q5 1 4 6 q0 4-5 4 h-23 q-4 0-3-5z" fill="#fff" stroke="#c9b8c2" stroke-width="1.8"/></svg>`;
   return `<div class="op op2 op3 pa pa2">
-    <div class="pa-cat" aria-hidden="true"><img src="images/taeri/taeri-open.webp" alt="" width="104" height="121" draggable="false"><span class="pa-bub">pretty please?</span></div>
     <section class="o3-note pa-note"><h2><span>Two tiny</span> <em>favours<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 40 9, 70 17, 104 11 S 170 8, 196 12"/></svg></em></h2>
       <p class="o3-sub">So your app can feel made just for you.</p>
       ${card('n', '<img src="images/stk/envelope.webp" alt="">', 'Letters from your body', 'A little note when to rest, when to shine, and when your period is near. Never spammy, pinky promise.', 'Yes, send me letters', o.askN === 'granted' && 'Letters on', o.askN === 'denied', o.askN === 'blocked')}
@@ -2354,8 +2367,7 @@ function viewOnboarding() {
         ${focusTiles(o.focus || [], 'onbFocus')}`,
     9: onbPlanHTML(planKeys(o), o.name.trim()),
     10: onbPromise(),
-    11: ui.onbWhere ? `<div class="gxw-cat" aria-hidden="true"><span class="gxw-bub">${esc(T('that’s it, promise'))}</span><img src="images/taeri/taeri-open.webp" alt="" width="104" height="121" draggable="false"></div>
-        <h2 class="onb-title">Where do <span>you live?</span></h2>
+    11: ui.onbWhere ? `<h2 class="onb-title">Where do <span>you live?</span></h2>
         <p class="gx-sub">We only ask so we can suggest seasonal food, remind you of sunrise and sunset, and tell you when the sun is strong enough for vitamin D. That’s it.</p>
         <div class="gxw-why gxw-stk">${[['<img src="images/stk/strawberries.webp" alt="">', 'Season foods'], [`<svg viewBox="0 0 64 64"><g stroke="#f2b544" stroke-width="3" stroke-linecap="round"><line x1="32" y1="8" x2="32" y2="14"/><line x1="14" y1="16" x2="18" y2="20"/><line x1="50" y1="16" x2="46" y2="20"/><line x1="6" y1="32" x2="12" y2="32"/><line x1="58" y1="32" x2="52" y2="32"/></g><circle cx="32" cy="38" r="16" fill="#ffd866" stroke="#e7a33a" stroke-width="2"/><path d="M26 35 q2.5 2.5 5 0 M33 35 q2.5 2.5 5 0" stroke="#6a5560" stroke-width="1.8" fill="none" stroke-linecap="round"/><ellipse cx="23.5" cy="40" rx="3" ry="2" fill="#f3a9c2"/><ellipse cx="40.5" cy="40" rx="3" ry="2" fill="#f3a9c2"/><path d="M2 46 q15-7 30-2 q15 5 30-2 v20 h-60z" fill="#b9cf95" stroke="#8c9768" stroke-width="1.8"/></svg>`, 'Sunrise & sunset'], ['<img src="images/stk/walk.webp" alt="">', 'UV for vitamin D']].map(([art, l]) => `<span><i class="gxs-art" aria-hidden="true">${art}</i>${l}</span>`).join('')}</div>
         ${countryPicker('onb', o.country || myCountry(), 'cp-onb')}` : onbAsk(o),
@@ -2379,11 +2391,11 @@ function onbBar(s) {
   const tot = (gateNext() || s === 12 ? 12 : 11) + 1, p = st => Math.min(1, .18 + .82 * (1 - Math.pow(Math.max(0, 1 - st / tot), 1.35)));
   s += s === 12 || (s === 11 && !ui.onbWhere) ? 1 : 0;
   const now = s >= tot ? .96 : p(s), was = ui.obP == null ? Math.max(.18, now - .1) : ui.obP; ui.obP = now;
-  const left = tot - s + 1, bud = now < .5 ? '🌱' : now < .8 ? '🌿' : '🌷';
+  const bud = now < .5 ? '🌱' : now < .8 ? '🌿' : '🌷';
   return `<div class="onb-bar ${was < now - .001 ? 'grow' : ''} ${now > .85 ? 'near' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(now * 100)}" aria-label="Setup">
     <div class="ob-track"><i class="ob-fill" style="--p:${now.toFixed(3)};--p0:${Math.min(was, now).toFixed(3)}"><span class="ob-bud emo" aria-hidden="true">${bud}</span></i></div>
     <img class="ob-goal" src="images/lotus-logo.webp" alt="" aria-hidden="true">
-    ${left > 8 ? '' : `<span class="ob-left">${left <= 1 ? 'Last one' : `${left} to go`}</span>`}</div>`;
+  </div>`; // no "7 to go" counter (4 Dec 2026, her ask)
 }
 // the sign-up screen follows the last question, unless accounts are off or she is already signed in
 const gateNext = () => A.configured() && !A.currentUser();
