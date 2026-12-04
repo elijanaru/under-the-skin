@@ -19938,3 +19938,17 @@ html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-
 .pl-pack i.b { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(217,118,143,.5); }
 .pl-pack i.now { opacity: 1; background: #c0587e; box-shadow: inset 0 -2px 3px rgba(80,20,50,.3); }
 .pl-key { justify-content: center; }
+
+/* ---------- onboarding: Continue in the exact same spot on every step (4 Dec 2026, her ask) ----------
+   The foot is pinned to the bottom of the phone on every step, long pages scroll under it behind a soft blur, and the
+   slot under the button (Skip step, the small print, or nothing) always keeps its height, so her thumb never hunts. */
+.onb.no-fig { overflow: clip; padding-bottom: 0 !important; }
+.onb.no-fig .onb-foot { position: sticky; bottom: 0; z-index: 6; flex: none; display: flex; flex-direction: column; align-items: stretch; box-sizing: border-box;
+  margin: auto -22px 0 !important; padding: 18px 22px calc(12px + env(safe-area-inset-bottom, 0px)) !important; background: none !important;
+  animation: none !important; transform: none !important; filter: none !important; /* it holds still between steps; a transform or filter left by a rise-in would also switch off the blur behind it */ }
+.onb.no-fig .onb-foot::before { content: ''; position: absolute; inset: -22px 0 0; z-index: -1; pointer-events: none; background: rgba(70,44,54,.1);
+  -webkit-backdrop-filter: blur(18px) saturate(1.1); backdrop-filter: blur(18px) saturate(1.1); -webkit-mask: linear-gradient(transparent, #000 34%); mask: linear-gradient(transparent, #000 34%); }
+.onb.no-fig .onb-foot > .pearl-btn { margin: 0 !important; flex: none; }
+.onb.no-fig .onb-foot > :is(.onb-skip, .fine) { box-sizing: border-box; height: 38px; margin: 6px auto 0 !important; padding: 0 16px !important; display: flex; align-items: center; justify-content: center; flex: none; }
+.onb.no-fig .onb-foot > .fine { font-size: 11.5px; line-height: 1.3; }
+.onb-skip.onb-skip-sp { visibility: hidden; pointer-events: none; }

@@ -1918,6 +1918,20 @@ function burst(el) {
   b.innerHTML = [0, 1, 2, 3, 4, 5].map(i => `<i style="--a:${i * 60 + 30}deg"></i>`).join('');
   document.body.appendChild(b); setTimeout(() => b.remove(), 760);
 }
+// every tap answers (4 Dec 2026, her ask): a button, pill or chip gives a soft pop under her finger, so even a tap that
+// opens nothing (the Energy pill, a chosen answer tapped again) feels heard. Runs after the tap's own work: a button the
+// page redraws is already gone and needs no pop. Big cards only breathe a little; off with Reduce Motion.
+const POP_SEL = 'button, a[href], [role="button"], [data-action], label, summary, .cap, .chip, [class*="pill"]';
+document.addEventListener('click', e => {
+  if (e.target.matches?.('input, textarea, select, option') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const el = e.target.closest?.(POP_SEL); if (!el || el.disabled || !el.animate) return;
+  setTimeout(() => {
+    if (!el.isConnected) return;
+    const r = el.getBoundingClientRect(); if (!r.width || r.height > innerHeight * .5) return;
+    const d = r.width * r.height > 40000 ? .012 : r.width * r.height > 12000 ? .03 : .06;
+    el.animate([{ scale: 1 }, { scale: 1 - d, offset: .3 }, { scale: 1 + d * .55, offset: .62 }, { scale: 1 }], { duration: 380, easing: 'cubic-bezier(.3,.7,.3,1)' });
+  }, 0);
+}, true);
 let lastTap = null;
 document.addEventListener('pointerdown', e => { lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { capture: true, passive: true });
 const rubber = (raw, max = 26) => raw >= 0 ? raw : -max * (1 - Math.exp(raw / 70));
@@ -2417,8 +2431,7 @@ function viewOnboarding() {
     <div class="onb-body">${s >= 2 && s <= 8 ? onbPuzzle() : ''}${body}</div>
     <div class="onb-foot">
       <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
-      ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : ''}
-      ${(s < 10 && s !== 9) || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : ''}
+      ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : (s < 10 && s !== 9) || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : '<span class="onb-skip onb-skip-sp" aria-hidden="true"></span>'}
     </div>
   </div>`;
 }
@@ -7553,7 +7566,7 @@ function stageHero(info, energy, o = {}) {
   const lw = nav && lossCare() ? lossDays() : null; // in recovery after a loss: her week of healing instead of fertile yes/no
   const fertCap = lw != null ? cap('heart', `${Math.floor(lw / 7) + 1}w`, Math.min(100, lw / 42 * 100), 'Healing', 'loss') : cap('heart', info.fertile ? 'Yes' : 'No', info.fertile ? 100 : 0, 'Fertile', 'guide');
   return `<div class="opal">
-    <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${nav && !o.id && !info.noPred && !info.away ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}" role="img" aria-label="Your lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
+    <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${nav && !o.id && !info.away ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}"${info.noPred ? ' data-stage="2"' : ''} role="img" aria-label="Your lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
       ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="guide"><b>${ph.name}</b></button>` : `<span class="stage-phase"><b>${ph.name}</b></span>`}
       <div class="stage-orb">${flowRing(info, o.id || 'today', true)}
         <span class="bubble ${info.phase}" title="${FLOWER[info.phase].n}">${flowerImg(info.phase)}<i class="bubble-glass"></i></span></div>
@@ -11619,6 +11632,8 @@ function readPhoto(file) {
 // rain and birds under the onboarding: sound may only start after her first touch
 // Sound on / off for the intro (rain, birds and air), remembered on this phone.
 const sndMuted = () => { try { return localStorage.getItem('uts.sound') === 'off'; } catch (e) { return false; } };
+const ambience = on => import('./sfx.js').then(S => S.ambience(on)).catch(() => {});
+document.addEventListener('pointerdown', () => { if (!state?.onboarded) ambience(true); });
 const sndBtn = cls => `<button class="icon-btn dark snd-btn ${cls || ''}" data-action="sound" aria-pressed="${sndMuted()}" aria-label="${sndMuted() ? 'Sound on' : 'Sound off'}">${sndIcon(sndMuted())}</button>`;
 const sndIcon = off => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/>${off ? '<path d="m16 9.5 5 5m0-5-5 5"/>' : '<path d="M16 9a4.5 4.5 0 0 1 0 6M18.6 6.5a8 8 0 0 1 0 11"/>'}</svg>`;
 // Picture load and error reactions without inline handlers, so the page's security policy can forbid inline script (30 Nov 2026):
@@ -14516,7 +14531,7 @@ function mountFigures() {
     if (document.documentElement.classList.contains('saver')) return fail(); // low battery: the picture, no 3D
     import('./lotus3d.js').then(m => {
       if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
-      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, start: new Promise(r => afterSplash(r)), butterfly: butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail }));
+      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: new Promise(r => afterSplash(r)), butterfly: butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail }));
     }).catch(fail);
   });
   // the Moon page: the 3D moon lit to tonight's phase; the flat moon stays if 3D can't run
@@ -15348,11 +15363,14 @@ function render() {
       hit.addEventListener('pointerdown', e => { hit.setPointerCapture(e.pointerId); mv(e); });
       hit.addEventListener('pointermove', e => { if (e.buttons) mv(e); });
     });
-    // no garden sound any more (4 Dec 2026 evening, her ask: "remove it")
+    ui.ambOn = true; ambience(true); // the garden always plays on onboarding (4 Dec 2026, her ask); iOS lets it start without a tap
     welcomeFx(); typeFx(); growFx();
     return;
   }
+  if (ui.ambOn !== false) { ui.ambOn = false; ambience(false); } // fades out as she arrives in the app
   M = model();
+  // her 3D lotus starts loading right away (during the splash), so Home shows it without waiting (4 Dec 2026)
+  if (!render.lotusWarm && M.info && !M.info.away) { render.lotusWarm = true; const i = M.info; import('./lotus3d.js').then(m => m.preload(i.cd, i.L, i.P, i.ov, i.noPred ? 2 : null)).catch(() => {}); }
   const ph = (ui.phasePreview || M.info?.phase) || '';
   if (locked() && !['account', 'privacy', 'terms', 'imprint'].includes(r.name)) { // trial over: the unlock page is the whole app
     if (document.documentElement.dataset.phase !== ph) document.documentElement.dataset.phase = ph;

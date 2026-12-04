@@ -17,6 +17,18 @@ const HEAD = 0.6, MAXR = 0.36;
 const cached = {};
 let played = false; // the opening transition plays once per app launch, not on every visit to Home
 
+// one loader for the whole app, and a way to start fetching and decoding today's flower early (during the splash),
+// so Home never waits on a 3 MB model (her ask 4 Dec 2026: "it has to load very fast")
+let LOADER = null;
+const loaderOf = () => { if (!LOADER) { LOADER = new GLTFLoader(); LOADER.setMeshoptDecoder(MeshoptDecoder); } return LOADER; };
+const pending = {};
+function getStage(i) {
+  const url = `models/lotus/${STAGES[i]}.glb`;
+  if (cached[url]) return Promise.resolve(cached[url]);
+  return pending[url] || (pending[url] = new Promise((res, rej) => loaderOf().load(url, gl => { cached[url] = gl; delete pending[url]; res(gl); }, undefined, e => { delete pending[url]; rej(e); })));
+}
+export function preload(cd, L, P, ov, fixed) { try { return getStage(fixed != null ? fixed : stageOf(openness(cd, L, P, ov))).catch(() => {}); } catch { return Promise.resolve(); } }
+
 export function webglOK() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
@@ -115,9 +127,9 @@ function makeButterfly(aniso) {
   const o = new THREE.Group(); o.add(g); o.userData.wings = wings; o.visible = false; return o;
 }
 
-export function mountPond(canvas, { cd, L, P, ov, onReady, onFail, start, butterfly, onButterfly } = {}) { // start: a promise, the flower waits for it (the opening splash)
+export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail, start, butterfly, onButterfly } = {}) { // start: a promise, the flower waits for it (the opening splash)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
-  const stage = stageOf(openness(cd, L, P, ov)), open = stage / 4;
+  const stage = fixed != null ? fixed : stageOf(openness(cd, L, P, ov)), open = stage / 4; // fixed: on the pill without a pack, a calm pink bud
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
   renderer.setClearColor(0x000000, 0); // see-through until the pond photo is loaded: the same photo shows as the canvas's CSS background
   renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1)); // full sharpness on iPhone screens
@@ -162,8 +174,7 @@ export function mountPond(canvas, { cd, L, P, ov, onReady, onFail, start, butter
   const bfly = butterfly && !reduce ? makeButterfly(renderer.capabilities.getMaxAnisotropy()) : null; if (bfly) flower.add(bfly); // rides with the flower's slow turn, so it stays on its petal
   let bT = -1, bPath = null;
   let alive = true, raf = 0, visible = true, fade = 0, born = 0, headY = HEAD * .45, pondOK = false, lined = false;
-  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-  const get = i => { const url = `models/lotus/${STAGES[i]}.glb`; return cached[url] ? Promise.resolve(cached[url]) : new Promise((res, rej) => loader.load(url, gl => { cached[url] = gl; res(gl); }, undefined, rej)); };
+  const get = getStage;
   const above = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -.004)], below = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 0)];
   // one lotus standing on the water with its reflection; size 1 = the main flower
   function plant(gl, i, size, dim) {
@@ -180,15 +191,20 @@ export function mountPond(canvas, { cd, L, P, ov, onReady, onFail, start, butter
     down.traverse(o => { if (!o.isMesh) return; const m = o.material = o.material.clone(); m.clippingPlanes = below; m.color = new THREE.Color(0x6f7f95); m.emissiveIntensity = .02; o.renderOrder = 1; });
     const g = new THREE.Group(); g.add(up, down); g.userData.h = (box.top - box.base) * k; return g;
   }
-  // on opening the app: yesterday's flower first, then it opens (or closes) into today's while one ripple rolls out
-  const y = cd > 1 ? stageOf(openness(cd - 1, L, P, ov)) : stage;
-  const from = reduce || played ? -1 : y !== stage ? y : cd <= ov ? (stage > 0 ? stage - 1 : 1) : (stage < 4 ? stage + 1 : 3); // same as yesterday: one step back, so she always sees it move
+  // 4 Dec 2026 (her ask: "make it seamless, more like fade in", no 2D circles): only today's flower, no ripple. It is
+  // compiled and its textures sent to the GPU before it shows, so the fade never stutters; the first time per app launch it
+  // fades in slowly, coming back to Home it is simply there.
+  const from = -1, slow = !reduce && !played;
   let oldG = null, newG = null;
-  Promise.all([get(stage), from >= 0 && from !== stage ? get(from) : null]).then(([gl, glOld]) => {
+  get(stage).then(gl => {
     if (!alive) return;
     newG = plant(gl, stage, 1, 1); flower.add(newG); headY = newG.userData.h * .45;
-    if (glOld) { oldG = plant(glOld, from, 1, 1); flower.add(oldG); }
-    return Promise.all([pondReady, start]).then(() => { if (!alive) return; if (oldG) played = true; born = performance.now(); });
+    return Promise.all([pondReady, start]).then(async () => {
+      if (!alive) return;
+      try { fadeIn(newG, .001); newG.traverse(o => { if (o.isMesh) [o.material.map, o.material.normalMap, o.material.roughnessMap, o.material.emissiveMap].forEach(t => t && renderer.initTexture(t)); });
+        if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch {}
+      if (alive) born = performance.now();
+    });
   }).catch(() => { if (alive) onFail && onFail(); });
 
   function resize() {
@@ -256,7 +272,7 @@ export function mountPond(canvas, { cd, L, P, ov, onReady, onFail, start, butter
     const t = reduce ? 0 : clock.getElapsedTime();
     if (born && (fade < 1 || oldG)) { // by the clock, so a busy phone never leaves it half faded
       const s = (performance.now() - born) / 1000;
-      if (!oldG) { fade = Math.min(1, s / .35); fadeIn(newG, fade); } // coming back to Home: the flower is simply there, no slow fade
+      if (!oldG) { const k = slow ? Math.min(1, s / 1.6) : 1; fade = k * k * (3 - 2 * k); fadeIn(newG, fade); if (k >= 1) played = true; newG.scale.setScalar(.965 + .035 * fade); } // a slow, soft fade the first time; back on Home it is simply there
       else { // 0–0.9 s yesterday's flower appears, 2 s the ripple starts, 2.2–4.2 s it fades and grows into today's
         const k = Math.min(1, Math.max(0, (s - 2.2) / 2)), e = k * k * (3 - 2 * k);
         fade = Math.min(1, s / .9); fadeIn(oldG, fade * (1 - e)); fadeIn(newG, e);
