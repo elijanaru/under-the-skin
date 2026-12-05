@@ -2886,7 +2886,7 @@ function calCoverSave(f, input) {
   };
   img.onerror = () => { URL.revokeObjectURL(url); input.value = ''; toast('Couldn’t read that photo'); }; img.src = url;
 }
-const calCoverSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal']); };
+const calCoverSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cal']); };
 function calStyleSheet() {
   const cur = state.profile.calCover || '';
   return `<div class="inks"><h2>Make it yours</h2><small class="inks-k">Cover picture</small>
@@ -2902,17 +2902,15 @@ function calHero(sd, si, inf) {
   const k = C.iso(sd), y0 = new Date(sd.getFullYear(), 0, 1), doy = C.diffDays(sd, y0) + 1, yl = C.diffDays(new Date(sd.getFullYear() + 1, 0, 1), y0);
   const isT = k === todayISO(), wd = sd.toLocaleDateString(I18N.LOC || 'en-US', { weekday: 'short' }).replace(/\.$/, '').toUpperCase();
   const cyc = !inf ? '' : inf.noPred ? 'On the pill' : inf.isPeriod ? `Day ${inf.cd} · on your period` : inf.anyDay ? `Day ${inf.cd} · due any day` : `Day ${inf.cd} · period in ${plural(Math.max(0, inf.daysToPeriod), 'day')}`;
-  return `<section class="cal3 cph" aria-label="${esc(fmt(sd, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}">
+  // 5 Dec 2026, her ask: the cover picture (hers or one of ours) goes behind this date card, not on the calendar
+  const cv = calCover(), cvPos = (CAL_COVERS.find(c => c[0] === state.profile.calCover) || [])[3] || '50% 50%';
+  return `<section class="cal3 cph ${cv ? 'has-cv' : ''}" aria-label="${esc(fmt(sd, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}">
+    ${cv ? `<img class="cph-cv" src="${cv}" alt="" aria-hidden="true" decoding="async" style="object-position:${cvPos}"><i class="cph-veil" aria-hidden="true"></i>` : ''}
     <button class="cph-ink" data-action="calInkPick" aria-label="Cover picture and colour"><i class="se" aria-hidden="true">🎨</i></button>
     <div class="cph-c"><b class="cph-y">${sd.getFullYear()}</b><b class="cph-m" translate="no">${esc(sd.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b>
       <small class="cph-doy">${doy}/${yl} · ${esc(wd)}</small><b class="cph-n" translate="no">${sd.getDate()}</b>
       ${isT && cyc ? `<span class="cph-cy">${cyc}</span>` : si && si.cd ? `<span class="cph-cy">Day ${si.cd}</span>` : ''}</div>
   </section>`;
-}
-// 5 Dec 2026, her ask: no stickers on the calendar, just the calendar, and she can switch its colour right here
-function calInkRow() {
-  const cur = calInk();
-  return `<div class="cal-sws" role="radiogroup" aria-label="Calendar colour">${CAL_INKS.map(([k, c, n]) => `<button class="cal-sw ${cur === c ? 'on' : ''}" role="radio" data-action="calInk" data-k="${k}" style="--c:${c}" aria-checked="${cur === c}" aria-label="${esc(T(n))}"><i></i></button>`).join('')}</div>`;
 }
 function stkSheet() {
   const k = ui.calSelected, st = dayStk(k), d = C.parseISO(k);
@@ -2968,12 +2966,10 @@ function viewCalendar() {
   return `${topbar('Calendar')}
   <div class="pad cal-ink" style="--ck:${calInk()}">
     ${si || inf ? calHero(sd, si, inf) : answer}
-    ${calInkRow()}
     <div class="cal-head"><button class="icon-btn" data-action="calMove" data-d="-1" aria-label="Previous month">${icon('chevL', 20)}</button>
       <h2><button class="cal-title" data-action="calPick" translate="no">${calTitle(m)}${icon('chevD', 16)}</button>${thisMonth ? '' : '<button class="cal-today" data-action="calToday">Today</button>'}</h2>
       <button class="icon-btn" data-action="calMove" data-d="1" aria-label="Next month">${icon('chevR', 20)}</button></div>
     <section class="card glass cal cal2 ${ui.calEdit || ui.calStart || ui.calAdd ? 'editing' : ''}">
-      ${calCover() && !ui.calPick ? `<button class="cal-cover" data-action="calInkPick" aria-label="Change the cover picture"><img src="${calCover()}" alt="" decoding="async" style="object-position:${(CAL_COVERS.find(c => c[0] === state.profile.calCover) || [])[3] || '50% 50%'}"></button>` : ''}
       <div class="cal-orn" aria-hidden="true"></div>
       <div class="cal-w">${wdLetters().map(x => `<span>${x}</span>`).join('')}</div>
       ${ui.calPick ? `<div class="cal-pick"><div class="cp-y"><button class="icon-btn" data-action="calYear" data-d="-1" aria-label="Previous year">${icon('chevL', 18)}</button><b>${ui.calPick}</b><button class="icon-btn" data-action="calYear" data-d="1" aria-label="Next year">${icon('chevR', 18)}</button></div>
