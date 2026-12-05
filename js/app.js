@@ -13311,24 +13311,16 @@ function leafFall() {
   box.innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="--x:${(Math.random() * 100).toFixed(1)}vw;--d:${(Math.random() * 1.6).toFixed(2)}s;--t:${(4 + Math.random() * 2.6).toFixed(2)}s;--s:${(.7 + Math.random() * .7).toFixed(2)};--w:${(Math.random() * 60 - 30).toFixed(0)}px;--r:${(Math.random() * 360).toFixed(0)}deg">${kinds[i % kinds.length]}</i>`).join('');
   document.body.appendChild(box); setTimeout(() => box.remove(), 9000);
 }
-// day 28 of her free month (her ask, 5 Dec 2026): one sweet ask to rate the app, then Apple's own star sheet. Once ever.
+// day 28 of her free month (her ask, 5 Dec 2026): Apple's own star sheet, once ever. No card of ours before it
+// (6 Dec 2026, her pick): App Review prefers the system sheet alone (guideline 5.6.1), and Apple decides when it shows.
 function rateDue() {
   if (!UTSS || ui.rateShown || state.rateAsk || !state.onboarded || route().name !== 'today') return false;
   return C.diffDays(C.startOfDay(new Date()), C.parseISO(trialStart())) >= 27;
 }
 function rateAsk() {
   if (state.rateAsk) return; state.rateAsk = todayISO(); save();
-  const d = document.createElement('div');
-  d.className = 'gx-pop rt-pop'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'rtp-h');
-  d.innerHTML = `<div class="gx-pop-bg" data-action="rateLater"></div><div class="gx-pop-card">
-    <span class="gx-pop-emo emo" aria-hidden="true">💌</span>
-    <h3 id="rtp-h">${esc(T('Would you rate Underskin?'))}</h3>
-    <p>${esc(T('We’re a tiny team and every rating means so, so much to us. It helps other women find their rhythm too.'))}</p>
-    <button class="candy gx-pop-yes pxb" data-action="rateYes" aria-label="${esc(T('Rate Underskin'))}">${pxLbl('Rate Underskin')}</button>
-    <button class="gx-pop-no" data-action="rateLater">${esc(T('Maybe later'))}</button></div>`;
-  document.body.appendChild(d); d.querySelectorAll('svg.pix-word').forEach(pixWord); buzz('tick');
+  UTSS?.review?.().catch(() => {});
 }
-function rateClose() { const p = document.querySelector('.rt-pop'); if (p) { p.classList.add('out'); setTimeout(() => p.remove(), 260); } }
 function gxPop(on) {
   const old = document.querySelector('.gx-pop');
   if (!on) { if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 260); } return; }
@@ -13730,8 +13722,6 @@ const actions = {
   // "Use without an account" first asks once (4 Dec 2026, her ask): her logs would live on this phone only
   gateSkip: () => { if (!termsTick()) return; gxPop(true); },
   gateSkipGo: () => { gxPop(false); onbFinish(); },
-  rateYes: () => { rateClose(); state.rated = todayISO(); save(); UTSS?.review?.().catch(() => {}); },
-  rateLater: () => rateClose(),
   gateSkipNo: () => { gxPop(false); document.querySelector('.gx2-auth')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   // Skip step (3 Dec 2026, her ask; it was "Skip setup", straight into the app, since 23 Nov): only this question is
   // passed over. What she didn't answer keeps its gentle default: no period date becomes "about 10 days ago", a cycle
