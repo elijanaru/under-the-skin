@@ -210,7 +210,7 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func review(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
             if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
-                AppStore.requestReview(in: scene)
+                if #available(iOS 16.0, *) { AppStore.requestReview(in: scene) } else { SKStoreReviewController.requestReview(in: scene) }
             }
             call.resolve()
         }
