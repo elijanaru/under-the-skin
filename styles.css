@@ -20542,6 +20542,10 @@ html .pwl-note h2.ul4-h em { font-size: 34px; }
 .pwl-dot::after { content: ''; position: absolute; inset: -10px -4px; }
 .pwl-dot { position: relative; }
 html body .pxb.pxb.pxb.pwl-cta { width: min(320px, 100%); padding: 17px 24px; margin: 2px 0 12px; }
+/* the promise right above the buy button, so she feels safe (her ask, 5 Dec 2026) */
+.pwl-safe { display: flex; align-items: center; justify-content: center; gap: 7px; margin: -2px 0 -2px; font: 500 15px/1.2 var(--font); color: #23335a; }
+.pwl-safe .ul3-tick { display: inline-flex; flex: none; }
+.pwl-safe .ul3-tick svg { width: 20px; height: 20px; }
 .pwl-skip { font: 500 14px var(--font); color: #23335a; opacity: .7; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: rgba(35,51,90,.3); }
 .pwl-foot .busy-x { margin-top: -6px; }
 
