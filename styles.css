@@ -20498,3 +20498,8 @@ a.upd-go { display: flex; align-items: center; justify-content: center; width: 1
   background: #f6eef0 url(images/bg/mist-blue.webp) center / cover no-repeat; }
 .upd-gate .upd { width: 100%; max-width: 360px; padding: 30px 22px 26px; border-radius: 32px; background: rgba(255,255,255,.74);
   -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 24px 60px -30px rgba(35,51,90,.45), inset 0 0 0 1px rgba(255,255,255,.85); }
+
+/* every wait can be left (5 Dec 2026): the small Cancel under a busy button */
+.busy-x { display: block; margin: 8px auto 0; padding: 8px 16px; border: 0; background: none; font: 400 14px 'Outfit', sans-serif; color: #5d6683; text-decoration: underline; text-underline-offset: 3px; animation: busyXIn .4s ease both; }
+@keyframes busyXIn { from { opacity: 0; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .busy-x { animation: none; } }

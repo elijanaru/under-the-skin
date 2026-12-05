@@ -26,7 +26,9 @@ const redirect = () => (NATIVE ? 'https://elijanaru.github.io/under-the-skin/' :
 function client() {
   if (!configured()) return Promise.reject(new Error('Accounts are not open yet.'));
   if (!ready) ready = import(LIB).then(async ({ createClient }) => {
-    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true, storageKey: 'uts.auth' } });
+    sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { flowType: 'pkce', persistSession: true, detectSessionInUrl: true, storageKey: 'uts.auth' },
+      // no call may hang forever (5 Dec 2026): after 20 s it gives up and she sees "No connection right now"
+      global: { fetch: (u, o = {}) => fetch(u, o.signal ? o : { ...o, signal: AbortSignal.timeout(20000) }) } });
     // subscribe before awaiting anything: the ?code= exchange fires SIGNED_IN / PASSWORD_RECOVERY on a timer
     // right after init, and a later subscription would miss it (password reset would never open)
     sb.auth.onAuthStateChange((ev, s) => {
@@ -59,7 +61,7 @@ function nice(m = '') {
   if (/email not confirmed/i.test(m)) return 'Please confirm your email first. Check your inbox.';
   if (/rate limit/i.test(m)) return 'Too many tries. Wait a minute and try again.';
   if (/token.*(expired|invalid)|otp.*(expired|invalid)/i.test(m)) return 'That code is not right or has expired. Send a new one.';
-  if (/signups not allowed|email.*(disabled|not enabled)/i.test(m)) return 'Email sign-in opens very soon. Use Apple or Google for now.';
+  if (/signups not allowed|email.*(disabled|not enabled)/i.test(m)) return 'Email sign-in isn’t available right now. Use Apple or Google.';
   if (/fetch|network|load failed|offline|timed? ?out|abort/i.test(m)) return 'No connection right now. Try again in a moment.';
   // anything else stays out of sight (4 Dec 2026, her ask: no backend or error text ever shows in the app)
   return 'That didn’t go through. Try again in a moment.';

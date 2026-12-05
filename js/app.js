@@ -3341,6 +3341,20 @@ function phonePop(r) {
   };
   setTimeout(show, 900);
 }
+// ---------- every wait can be left (5 Dec 2026, from a reel: a 2-star review for a loading screen with no way out) ----------
+// busyRun(el, work): the button shows it is busy; after 4 s a small "Cancel" appears under it, and after `ms` it gives up
+// with "No connection right now". Either way the button works again and a late answer is ignored.
+function busyRun(el, work, ms = 25000) {
+  return new Promise((res, rej) => {
+    let over = false, cx = null; el.classList.add('busy');
+    const end = () => { over = true; clearTimeout(t1); clearTimeout(t2); el.classList.remove('busy'); cx?.remove(); };
+    const t1 = setTimeout(() => { if (over || !el.isConnected) return; cx = document.createElement('button'); cx.type = 'button'; cx.className = 'busy-x'; cx.textContent = T('Cancel');
+      cx.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); end(); rej(Object.assign(new Error(''), { cancelled: true })); }); el.after(cx); }, 4000);
+    const t2 = setTimeout(() => { if (over) return; end(); rej(new Error(T('No connection right now. Try again in a moment.'))); }, ms);
+    Promise.resolve().then(work).then(v => { if (!over) { end(); res(v); } }, e => { if (!over) { end(); rej(e); } });
+  });
+}
+const acErr = e => { if (!e?.cancelled) acMsg(e?.message || 'That didn’t go through. Try again in a moment.', true); };
 // ---------- update screen (5 Dec 2026, from a reel she sent: "people don't update their apps") ----------
 // iPhone app only. At most every 12 hours it asks Apple's public App Store lookup which version is live (only the app's own
 // id and a store country are sent, nothing about her). If the store has a newer one, a short sheet invites her to update;
@@ -4821,7 +4835,7 @@ async function placeFind(scope) {
   if (q.length < 2) { toast('Type the city you were born in'); return; }
   ui.placeBusy = true; render();
   try {
-    const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=en&format=json`)).json();
+    const j = await (await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=5&language=en&format=json`, { signal: AbortSignal.timeout(12000) })).json();
     ui.placeRes = (j.results || []).map(x => ({ name: [x.name, x.country].filter(Boolean).join(', '), area: x.admin1 && x.admin1 !== x.name && !x.admin1.includes(x.name) ? x.admin1 : '', lat: +x.latitude.toFixed(3), lng: +x.longitude.toFixed(3), tz: x.timezone }));
     if (!ui.placeRes.length) toast('No place found. Try the nearest bigger city.');
   } catch { ui.placeRes = []; toast('You seem to be offline. Try again in a moment.'); }
@@ -13354,10 +13368,10 @@ const actions = {
   acMode: d => { ui.acMode = d.v; ui.acEmail = document.getElementById('ac-email')?.value || ui.acEmail; render(); },
   acProvider: async (d, el) => {
     if (!acReady()) return;
-    acMsg(''); el.classList.add('busy');
+    acMsg('');
     // on the website Apple/Google leave the page and come back: her onboarding answers wait in this tab meanwhile
     if (!NATIVE && ui.onbStep === 12) { try { sessionStorage.setItem('uts.onbDraft', JSON.stringify({ ...ui.onb, photo: undefined, thumb: undefined })); } catch {} }
-    try { await A.withProvider(d.p); el.classList.remove('busy'); } catch (e) { el.classList.remove('busy'); acMsg(e.message, true); }
+    try { await busyRun(el, () => A.withProvider(d.p), 180000); } catch (e) { acErr(e); } // Apple / Google sheets wait for her, so a long limit
   },
   // the email field opens in place, so the switches she already set stay as they are
   acMailShow: (d, el) => { ui.acMailOpen = true; const box = el.closest('.ph-auth'); if (box) box.dataset.mail = '1'; setTimeout(() => document.getElementById('ac-mail')?.focus({ preventScroll: true }), 60); },
@@ -13368,21 +13382,19 @@ const actions = {
     if (!d.again && !acReady()) return;
     if (ui.mailAt && Date.now() - ui.mailAt < 45000) return acMsg('A code is on its way. You can ask for a new one in a moment.', true);
     const box = el.closest('.ph-auth');
-    el.classList.add('busy'); acMsg('');
+    acMsg('');
     try {
-      await A.sendEmailCode(email); ui.mailAt = Date.now(); ui.acMailSent = email; ui.acStep = 'code';
+      await busyRun(el, () => A.sendEmailCode(email)); ui.mailAt = Date.now(); ui.acMailSent = email; ui.acStep = 'code';
       box.dataset.step = 'code'; box.querySelector('.ph-num').textContent = email;
       const ci = box.querySelector('#ac-code'); ci.value = ''; setTimeout(() => ci.focus({ preventScroll: true }), 120);
       acMsg(d.again ? 'New code sent.' : '');
-    } catch (e) { acMsg(e.message, true); }
-    el.classList.remove('busy');
+    } catch (e) { acErr(e); }
   },
   acCode: async (d, el) => {
     const code = (document.getElementById('ac-code')?.value || '').replace(/\D/g, '');
     if (code.length < 6) return acMsg('Enter the 6-digit code from the email.', true);
-    el.classList.add('busy'); acMsg('');
-    try { await A.verifyEmailCode(ui.acMailSent, code); ui.acStep = null; } catch (e) { acMsg(e.message, true); }
-    el.classList.remove('busy');
+    acMsg('');
+    try { await busyRun(el, () => A.verifyEmailCode(ui.acMailSent, code)); ui.acStep = null; } catch (e) { acErr(e); }
   },
   acMailBack: (d, el) => { ui.acStep = null; const box = el.closest('.ph-auth'); box.dataset.step = 'phone'; acMsg(''); box.querySelector('#ac-mail')?.focus({ preventScroll: true }); },
   acNewPw: async () => {
@@ -14243,6 +14255,7 @@ const actions = {
   teaMood: (d, el) => { const box = el.closest('.tmo'), det = box.querySelector('.tmo-d'); box.querySelectorAll('.tmo-p button').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-pressed', b === el); }); det.innerHTML = teaMoodCard(+d.i); det.style.animation = 'none'; void det.offsetWidth; det.style.animation = ''; },
   ctPick: (d, el) => { const ph = el.closest('.t4').dataset.ph; wsOpen(teaSheet(ph, +d.i), 'ws-tea'); },
   wsClose: () => wsClose(),
+  payStop: () => { ui.paying = false; render(); }, // a purchase that still goes through unlocks anyway (the 'unlocked' listener)
   updLater: d => { const v = d?.v; if (v && UPD_VER.test(v)) updPut({ ...updGet(), skip: v, skipAt: Date.now() }); wsClose(); },
   szClose: (d, el) => { const box = el.closest('.szp'); box.querySelector('.szp-det').hidden = true; box.querySelectorAll('.szp-i.on').forEach(b => b.classList.remove('on')); },
   seasonFood: d => { ui.seasonFood = ui.seasonFood === d.f ? null : d.f; render(); if (ui.seasonFood) document.querySelector('.sf-detail')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
@@ -15179,7 +15192,7 @@ document.addEventListener('visibilitychange', async () => {
 async function buyUnlock() {
   if (UTSS) {
     try { ui.paying = true; render(); const r = await UTSS.buy({ productId: UNLOCK_ID }); return unlocked(r?.transactionId); }
-    catch (e) { const c = e?.code || ''; toast(c === 'cancelled' ? 'Payment cancelled' : c === 'notfound' ? 'The App Store can’t be reached right now. Please try again in a moment.' : c === 'pending' ? 'Waiting for approval. It unlocks as soon as it goes through.' : 'The payment didn’t go through. Please try again.'); }
+    catch (e) { const c = e?.code || ''; if (ui.paying) toast(c === 'cancelled' ? 'Payment cancelled' : c === 'notfound' ? 'The App Store can’t be reached right now. Please try again in a moment.' : c === 'pending' ? 'Waiting for approval. It unlocks as soon as it goes through.' : 'The payment didn’t go through. Please try again.'); }
     ui.paying = false; render(); return;
   }
   let link = ''; try { link = (await import('./config.js')).PAY_LINK || ''; } catch {}
@@ -15521,7 +15534,7 @@ function viewUnlock() {
       <small class="ul4-eye">${paid ? `Welcome home${nm ? `, ${nm}` : ''}` : `${nm ? `${nm}, your` : 'Your'} ticket is ready`}</small>
       <h2 class="ul4-h">${paid ? `It’s yours,<br><em>for good${swirl}</em>` : `One ticket,<br><em>yours forever${swirl}</em>`}</h2>
       <p class="o3-lead">${paid ? 'Thank you for supporting a <mark>small team</mark>. Every update is yours too, and part of what you paid helps fund new studies on women.' : 'One payment. <mark>No subscription</mark>, ever. Everything you’ve logged stays right here.'}</p>
-      ${paid ? '' : `<button class="ul3-cta" data-action="buyUnlock" ${ui.paying ? 'disabled' : ''}>${ui.paying ? 'Opening payment…' : `Unlock for €${PRICE}`}</button>`}
+      ${paid ? '' : `<button class="ul3-cta" data-action="buyUnlock" ${ui.paying ? 'disabled' : ''}>${ui.paying ? 'Opening payment…' : `Unlock for €${PRICE}`}</button>`}${ui.paying ? `<button class="busy-x" data-action="payStop">Cancel</button>` : ''}
       <p class="o3-sign">with love, from our little team <i>♡</i></p>
     </section>
     ${paid || lock ? '' : ulHow()}
