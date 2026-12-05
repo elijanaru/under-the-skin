@@ -20757,7 +20757,8 @@ html body .onb:is(.fwd, .back) .onb-foot { animation: none !important; }
 .bp-mid small { font-size: 12px; font-weight: 600; color: rgba(35,51,90,.6); }
 .bp-mid b { font-family: 'Doto', monospace; font-weight: 900; font-size: 46px; line-height: .95; color: #23335a; }
 .bp-mid span { font-size: 13px; font-weight: 600; margin-top: 2px; }
-.bp-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.bp-chips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 290px; margin: 0 auto; }
+.bp-chips .bp-chip { width: 100%; }
 .bp-chip { padding: 7px 11px; border-radius: 99px; border: 2px solid var(--c); background: #fff; font: 500 12.5px 'Outfit', sans-serif; color: #23335a; cursor: pointer; transition: background .25s, transform .2s; }
 .bp-chip.on { background: var(--c); } .bp-chip:active { transform: scale(.94); }
 .bp-say { margin: 10px 4px 0; font-size: 14.5px; font-weight: 500; line-height: 1.35; color: #23335a; }
@@ -20804,3 +20805,17 @@ html body .prs:not(.pxb) { scale: .955; translate: 0 1.5px; filter: brightness(.
 html body .pxb.pxb.pxb { transition: transform 40ms ease-out, box-shadow 40ms ease-out !important; }
 html body .pxb.pxb.pxb:not(.pxd):not(:active) { transition: transform .2s cubic-bezier(.3,1.8,.5,1), box-shadow .14s ease-out !important; }
 @media (prefers-reduced-motion: reduce) { html body .prs:not(.pxb) { scale: none; translate: none; } }
+
+/* plan page: the blueprint leads, then what she does right now and her tea for today (her ask, 5 Dec 2026) */
+.bp-hr { width: 172px; height: 172px; }
+.bp-mid b { font-size: 50px; }
+.bp-now { margin: 14px 2px 0; padding-top: 12px; border-top: 1px solid rgba(35,51,90,.1); text-align: left; }
+.bp-now-h { margin: 0 0 8px; text-align: center; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #e8679a; }
+.bp-do { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 18px; background: linear-gradient(135deg, #fff4f8, #f6f0ff); }
+.bp-do + .bp-do { margin-top: 8px; }
+.bp-do-ic { font-size: 22px; line-height: 1.2; flex: none; }
+.bp-do small { display: block; font-size: 11.5px; font-weight: 600; color: rgba(35,51,90,.6); }
+.bp-do b { display: block; font-size: 15px; font-weight: 700; color: #23335a; line-height: 1.25; }
+.bp-do b em { font-style: normal; font-weight: 500; color: #e8679a; }
+.bp-do p { margin: 2px 0 0; font-size: 13px; line-height: 1.35; color: rgba(35,51,90,.75); }
+.o9s .gf-only { margin-top: 14px; }

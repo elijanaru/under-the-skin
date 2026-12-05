@@ -55,6 +55,19 @@ function radar(S) {
     <g class="gf-dots">${dots}</g>
     <g class="gf-lbs">${labels}</g></svg>`;
 }
+// her three biggest glow-ups, today vs day 90 (kept on its own when the radar was removed, 5 Dec 2026)
+export function glowUpsHTML(c) {
+  const S = areaScores(c), top = [...S].sort((a, b) => (b.aim - b.now) / b.now - (a.aim - a.now) / a.now).slice(0, 3);
+  return `<section class="gf gf-only" aria-label="Your biggest glow-ups">
+    <div class="gf-card gf-ups">
+      <h3>Your biggest glow-ups</h3>
+      <ul>${top.map((s, i) => `<li style="--i:${i}"><span class="gf-ic">${s.e}</span><div><b>${esc(s.t)}</b><small>${esc(s.w)}</small>
+        <span class="gf-bar"><i class="aim" style="width:${s.aim * 10}%"></i><i class="now" style="width:${s.now * 10}%"></i></span></div>
+        <span class="gf-up">+${Math.round((s.aim - s.now) / s.now * 100)}%</span></li>`).join('')}</ul>
+      <p class="gf-note">Your plan learns you every day, so the more you use it, the faster you get there.</p>
+    </div>
+  </section>`;
+}
 export function analysisHTML(c) {
   const S = areaScores(c), top = [...S].sort((a, b) => (b.aim - b.now) / b.now - (a.aim - a.now) / a.now).slice(0, 3);
   return `<section class="gf" aria-label="Your glow-up forecast" data-s='${esc(JSON.stringify(S.map(s => [s.now, s.aim])))}'>
@@ -68,13 +81,6 @@ export function analysisHTML(c) {
         <input class="gf-range" type="range" min="0" max="100" value="0" aria-label="Slide from today to day 90">
         <span class="gf-end p">Day 90 ✿</span></label>
       <p class="gf-hint">Slide to see your glow-up</p>
-    </div>
-    <div class="gf-card gf-ups">
-      <h3>Your biggest glow-ups</h3>
-      <ul>${top.map((s, i) => `<li style="--i:${i}"><span class="gf-ic">${s.e}</span><div><b>${esc(s.t)}</b><small>${esc(s.w)}</small>
-        <span class="gf-bar"><i class="aim" style="width:${s.aim * 10}%"></i><i class="now" style="width:${s.now * 10}%"></i></span></div>
-        <span class="gf-up">+${Math.round((s.aim - s.now) / s.now * 100)}%</span></li>`).join('')}</ul>
-      <p class="gf-note">Your plan learns you every day, so the more you use it, the faster you get there.</p>
     </div>
   </section>`;
 }
@@ -201,15 +207,20 @@ export function blueprintHTML(c) {
   const ph = PH[c.ph] || PH.follicular;
   return `<section class="bp2" aria-label="Your blueprint" data-h='${JSON.stringify(c.horm.map(h => h.map(v => +v.toFixed(2))))}' data-r='${JSON.stringify(R.map(r => [r.key, r.from, r.to]))}' data-cd="${c.cd}">
     <span class="gf-eye">✿ your blueprint ✿</span>
-    <h2 class="gf-h">Your plan is <em>ready</em></h2>
+    <h2 class="gf-h">${c.name ? `${esc(c.name)}, your` : 'Your'} plan is <em>ready</em></h2>
 
     <div class="gf-card bp-here">
       <span class="bp-k">📍 You are here</span>
       ${c.flat ? `<p class="bp-big">Day 1 of your plan</p><p class="bp-say">Log your next bleed and your cycle map fills in.</p>` : `
       <div class="bp-hr"><svg class="bp-ring" viewBox="0 0 120 120">${ring}</svg>
-        <div class="bp-mid"><small>Day</small><b>${c.cd}</b><span>${ph.e} ${ph.n}</span></div></div>
+        <div class="bp-mid"><small>Day</small><b>${c.cd}</b></div></div>
       <div class="bp-chips" role="tablist">${R.map(r => `<button class="bp-chip ${r.key === c.ph ? 'on' : ''}" data-k="${r.key}" role="tab" style="--c:${PH[r.key].c}">${PH[r.key].e} ${PH[r.key].n}</button>`).join('')}</div>
       <p class="bp-say" aria-live="polite">${ph.s}</p>`}
+      <div class="bp-now">
+        <p class="bp-now-h">Right now, day ${c.flat ? 1 : c.cd}</p>
+        ${c.doNow ? `<div class="bp-do"><span class="bp-do-ic">✅</span><div><small>Do this today</small><b>${esc(c.doNow.t)}</b><p>${esc(c.doNow.s)}</p></div></div>` : ''}
+        <div class="bp-do"><span class="bp-do-ic">🍵</span><div><small>Your tea today</small><b>${esc(c.tea.n)} <em>· ${esc(c.tea.w.toLowerCase())}</em></b><p>${esc(c.tea.how)}</p></div></div>
+      </div>
     </div>
 
     <div class="bp-row">

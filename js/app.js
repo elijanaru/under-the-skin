@@ -1659,7 +1659,38 @@ function planCtx(keys) {
     meals: RECIPES.filter(r => fitsDiet(r, o.diet || 'all')).length, teas: Object.keys(TEA_PROFILES).length,
     horm: Array.from({ length: L }, (_, i) => { const h = C.hormonesRel(i + 1, L, P); return [h.estrogen, h.progesterone, h.testosterone, h.lh, h.fsh]; }),
     ...(() => { const n = new Date(); n.setDate(n.getDate() + (L - cd + 1)); return { inDays: L - cd + 1, nextDay: n.getDate(), nextMon: fmt(n, { month: 'short' }).toUpperCase() }; })(),
-    diet: o.diet && o.diet !== 'all' ? o.diet : '', dietName: o.diet && o.diet !== 'all' ? (DIETS.find(d => d.k === o.diet) || {}).t || '' : '' };
+    diet: o.diet && o.diet !== 'all' ? o.diet : '', dietName: o.diet && o.diet !== 'all' ? (DIETS.find(d => d.k === o.diet) || {}).t || '' : '',
+    ...planNow(goals, ph) };
+}
+// what she does right now and which tea she drinks today, picked from her goals and phase (her ask, 5 Dec 2026)
+const PLAN_TEA_GOAL = { skin: /skin|glow/i, sleep: /sleep/i, energy: /energy|focus/i, body: /energy|iron/i, bloat: /bloat|gut/i, pms: /cramp|calm|womb|sleep/i, mood: /calm|glow/i, regular: /womb|iron/i };
+function planNow(goals, ph) {
+  const gk = goals.find(k => TIP_DO[k] && TIP_DO[k][ph]) || 'energy', d = TIP_DO[gk] && tipDo(TIP_DO[gk][ph]);
+  const teas = PHASE_TEAS[ph] || PHASE_TEAS.follicular, rx = goals.map(k => PLAN_TEA_GOAL[k]).find(r => r && teas.some(t => r.test(t[1])));
+  const tea = (rx && teas.find(t => rx.test(t[1]))) || teas[0];
+  return { doNow: d ? { t: d[0], s: d[1] } : null, tea: { n: tea[0], w: tea[1], how: tea[3] } };
+}
+// the founder's before & after and the research behind the plan, shared by the plan page (her ask, 5 Dec 2026: brought back)
+function o9Proof() {
+  const badges = O9_JOURNALS.map(j => `<span class="o9-j">${laurel('l')}<b>${j}</b>${laurel('r')}</span>`).join('');
+  return `<section class="o9-card o9-ba">
+      <h3>It worked for <em>our founder</em></h3>
+      <div class="o9-cmp" style="--x:50%">
+        <img src="images/ba-slide-before.jpg" alt="Our founder before, running at the same pace every day">
+        <img class="o9-after" src="images/ba-slide-after.jpg" alt="Our founder after 1 year of living with her hormones">
+        <span class="o9-tag b">Before</span><span class="o9-tag a">After 1 year</span>
+        <span class="o9-hand" aria-hidden="true">${icon('chevL', 13, 2.6)}${icon('chevR', 13, 2.6)}</span>
+        <input class="o9-range" type="range" min="0" max="100" value="50" aria-label="Slide between before and after">
+      </div>
+      <ul class="o9-honest"><li>${icon('check', 12, 2.8)}No filter</li><li>${icon('check', 12, 2.8)}No makeup</li><li>${icon('check', 12, 2.8)}No surgery</li><li>${icon('check', 12, 2.8)}Same angle</li></ul>
+    </section>
+
+    <section class="o9-card o9-sci">
+      <h3>Backed by <em>research</em></h3>
+      <p class="o9-sub">Every step in your plan comes from studies published in</p>
+      <div class="o9-marq" aria-label="${O9_JOURNALS.join(', ')}"><div>${badges}${badges}</div></div>
+      <ol class="o9-st">${O9_STUDIES.map(x => `<li><span class="o9-n"><b>${x.n}</b><small>${x.u}</small></span><div><p>${x.t}</p><small>${x.cite} · <i>${x.j}</i></small></div></li>`).join('')}</ol>
+    </section>`;
 }
 function onbPlanHTML(keys, name) {
   const badges = O9_JOURNALS.map(j => `<span class="o9-j">${laurel('l')}<b>${j}</b>${laurel('r')}</span>`).join('');
@@ -2435,7 +2466,7 @@ function viewOnboarding() {
     8: `<h2 class="onb-title">What are <span>your goals?</span></h2>
         <p class="muted">Pick as many as you like. We build your plan around them.</p>
         ${focusTiles(o.focus || [], 'onbFocus')}`,
-    9: ui.onbMaking ? PL.makingHTML(planCtx(planKeys(o))) : (c => `<div class="o9 o9s">${PL.analysisHTML(c)}${PL.blueprintHTML(c)}</div>`)(planCtx(planKeys(o))), // simple and playful (her ask, 5 Dec 2026); onbPlanHTML is the older long page
+    9: ui.onbMaking ? PL.makingHTML(planCtx(planKeys(o))) : (c => `<div class="o9 o9s">${PL.blueprintHTML(c)}${PL.glowUpsHTML(c)}${o9Proof()}</div>`)(planCtx(planKeys(o))), // simple and playful (her ask, 5 Dec 2026); onbPlanHTML is the older long page
     10: onbPromise(),
     11: ui.onbWhere ? `<h2 class="onb-title">Where do <span>you live?</span></h2>
         <p class="gx-sub">We only ask so we can suggest seasonal food, remind you of sunrise and sunset, and tell you when the sun is strong enough for vitamin D. That’s it.</p>
