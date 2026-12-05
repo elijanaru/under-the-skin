@@ -2774,13 +2774,15 @@ function viewCalendar() {
       if (di.periodActual || periodRun(d, lg)) cls.push('period');
       else if (di.periodPredicted && !(lg && lg.flow)) cls.push('period-pred');
       else if ((di.fertile || di.isOvulation) && di.cd <= di.L) cls.push('fertile'); // the egg release day is no longer its own colour (3 Dec 2026, her ask)
+      // her golden best days (5 Dec 2026, her ask): the ovulation days glow gold, her most social, magnetic days
+      if (!stats.noOv && di.phase === 'ovulatory' && di.cd <= di.L && !cls.includes('period') && !cls.includes('period-pred')) cls.push('glow');
     }
     if (k === todayISO()) cls.push('today');
     if ((ui.calEdit && k === ui.calFix) || (ui.calStart && k === ui.calStart)) cls.push('fixme');
     if (k === ui.calSelected && !ui.calEdit && !ui.calAdd) cls.push('sel');
     if (hadSex(lg) && !ui.calEdit && !ui.calStart && !ui.calAdd) cls.push('sx'); // the whole day turns into a little flame with its number
     if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
-    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : ''}><span>${n}</span>${lg && (lg.symptoms || lg.moods || lg.notes || lg.cn) ? '<i class="logdot"></i>' : ''}${events().some(e => e.date === k) ? '<i class="evdot"></i>' : ''}</button>`;
+    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, best day"` : ''}><span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${lg && (lg.symptoms || lg.moods || lg.notes || lg.cn) ? '<i class="logdot"></i>' : ''}${events().some(e => e.date === k) ? '<i class="evdot"></i>' : ''}</button>`;
   }
   const sd = C.parseISO(ui.calSelected), si = C.dayInfo(sd, stats), slog = getLog(ui.calSelected);
   const isFuture = sd > today;
@@ -2793,7 +2795,7 @@ function viewCalendar() {
   const inf = M.info, fStart = nextOv ? C.addDays(nextOv, -5) : null;
   const short = d => fmt(d, { month: 'short', day: 'numeric' });
   const answer = inf ? calTop(inf, fStart, nextOv, short) : '';
-  const selLine = si ? (si.periodActual ? `Period · day ${si.cd}` : si.periodPredicted ? (si.predicted ? 'Period expected' : `Period · day ${si.cd}${C.diffDays(si.date, C.startOfDay(new Date())) > 0 ? ' · expected' : ''}`) : si.fertile || si.isOvulation ? `Fertile · ${PHASES[si.phase].name}` : `${PHASES[si.phase].name} · day ${si.cd}`) : '';
+  const selLine = si ? (si.periodActual ? `Period · day ${si.cd}` : si.periodPredicted ? (si.predicted ? 'Period expected' : `Period · day ${si.cd}${C.diffDays(si.date, C.startOfDay(new Date())) > 0 ? ' · expected' : ''}`) : !stats.noOv && si.phase === 'ovulatory' && si.cd <= si.L ? 'Best days ✨ your social glow' : si.fertile || si.isOvulation ? `Fertile · ${PHASES[si.phase].name}` : `${PHASES[si.phase].name} · day ${si.cd}`) : '';
   const mph = M.info ? M.info.phase : 'follicular';
   return `${topbar('Calendar')}
   <div class="pad">
@@ -2811,7 +2813,7 @@ function viewCalendar() {
         : ui.calEdit ? `<div class="cal-editbar ceb"><i class="ceb-ic" aria-hidden="true">🩸</i><span>Tap a day to add or remove bleeding</span><button class="cal-done" data-action="calEdit">${icon('check', 14, 2.6)} <span>Done</span></button>
           ${M.stats.periods.length ? `<button class="cal-movebtn" data-action="calMoveStart"><i aria-hidden="true">🪄</i><span>Wrong start day? Move the whole period</span>${icon('chevR', 14)}</button>` : ''}</div>`
         : `<button class="cal-editbtn" data-action="calEdit">${icon('drop', 15)} Edit period days</button>
-      <div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-f"></i>Fertile</span>'}<span><i class="lg-l"></i>Logged</span>${Object.keys(state.logs).some(k => k.startsWith(C.iso(first).slice(0, 7)) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>
+      <div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-g"></i>Best days</span><span><i class="lg-f"></i>Fertile</span>'}<span><i class="lg-l"></i>Logged</span>${Object.keys(state.logs).some(k => k.startsWith(C.iso(first).slice(0, 7)) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>
       ${calDayLine(sd, si, slog, selLine, isFuture)}`}
     </section>
     ${events().some(e => e.date >= todayISO()) ? upcomingEvents() : ''}
