@@ -143,7 +143,7 @@ export function preloadPress() {
     .then(buf => { pressBuf = buf || null; }).catch(() => { pressLoad = null; });
   return pressLoad;
 }
-export function press({ vol = .75 } = {}) {
+export function press({ vol = .3 } = {}) {
   const c = ac(); if (!c) return;
   if (!pressBuf) { preloadPress(); return; }
   const s = c.createBufferSource(), g = c.createGain(); s.buffer = pressBuf; g.gain.value = vol;
