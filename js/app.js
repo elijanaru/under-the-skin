@@ -254,7 +254,7 @@ if (HAP) HAP.selectionStart?.().catch?.(() => {});
 // a soft tap on anything she presses
 document.addEventListener('click', e => {
   const t = e.target.closest?.('button, a[href], summary, [data-action], [role=button], [role=tab], label, select');
-  if (t && !t.disabled && t.getAttribute('aria-disabled') !== 'true') buzz('tap');
+  if (t && !t.disabled && t.getAttribute('aria-disabled') !== 'true' && performance.now() - pressBuzz > 900) buzz('tap');
 }, true);
 // a tick for every card, tile or day a sideways row passes under her thumb
 const rowAt = new WeakMap();
@@ -2016,26 +2016,28 @@ function burst(el) {
   b.innerHTML = [0, 1, 2, 3, 4, 5].map(i => `<i style="--a:${i * 60 + 30}deg"></i>`).join('');
   document.body.appendChild(b); setTimeout(() => b.remove(), 760);
 }
-// every tap answers (4 Dec 2026, her ask): a button, pill or chip gives a soft pop under her finger, so even a tap that
-// opens nothing (the Energy pill, a chosen answer tapped again) feels heard. Runs after the tap's own work: a button the
-// page redraws is already gone and needs no pop. Big cards only breathe a little; off with Reduce Motion.
-const POP_SEL = 'button, a[href], [role="button"], [data-action], label, summary, .cap, .chip, [class*="pill"]';
-document.addEventListener('click', e => {
-  if (e.target.matches?.('input, textarea, select, option') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const el = e.target.closest?.(POP_SEL); if (!el || el.disabled || !el.animate) return;
-  setTimeout(() => {
-    if (!el.isConnected) return;
-    const r = el.getBoundingClientRect(); if (!r.width || r.height > innerHeight * .5) return;
-    const d = r.width * r.height > 40000 ? .012 : r.width * r.height > 12000 ? .03 : .06;
-    el.animate([{ scale: 1 }, { scale: 1 - d, offset: .3 }, { scale: 1 + d * .55, offset: .62 }, { scale: 1 }], { duration: 380, easing: 'cubic-bezier(.3,.7,.3,1)' });
-  }, 0);
-}, true);
+// Every button is a real key (5 Dec 2026, her ask: "push down super ASMR, like an actual button, not an animation"):
+// the moment her finger lands it sinks (pixel buttons onto their step, everything else into the page) with a firm
+// haptic click, and it comes back up with a softer one when she lets go. Held down at least a beat so even a quick
+// tap is felt. A finger that starts scrolling lets the key back up with no click. A redraw keeps it pressed (morphNode).
+const POP_SEL = 'button, a[href], [role="button"], [role="tab"], [data-action], label, summary, .cap, .chip, [class*="pill"]';
+let pressBuzz = 0;
+document.addEventListener('pointerdown', e => {
+  if (e.button > 0 || e.target.matches?.('input, textarea, select, option')) return;
+  const el = e.target.closest?.(POP_SEL); if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+  const r = el.getBoundingClientRect(); if (!r.width || r.height > innerHeight * .5) return;
+  const cls = el.classList.contains('pxb') ? 'pxd' : 'prs', t0 = Date.now(), x0 = e.clientX, y0 = e.clientY;
+  el.classList.add(cls); buzz(cls === 'pxd' ? 'firm' : 'tap'); pressBuzz = performance.now();
+  const off = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); removeEventListener('pointermove', move, true); };
+  const lift = () => { const w = Math.max(0, 120 - (Date.now() - t0)); setTimeout(() => document.querySelectorAll('.' + cls).forEach(b => b.classList.remove(cls)), w); };
+  const up = () => { off(); lift(); setTimeout(() => buzz('tick'), Math.max(0, 120 - (Date.now() - t0))); };
+  const cancel = () => { off(); document.querySelectorAll('.' + cls).forEach(b => b.classList.remove(cls)); };
+  const move = m => { if (Math.hypot(m.clientX - x0, m.clientY - y0) > 10) cancel(); };
+  addEventListener('pointerup', up, true); addEventListener('pointercancel', cancel, true); addEventListener('pointermove', move, { capture: true, passive: true });
+}, { capture: true, passive: true });
 let lastTap = null;
 document.addEventListener('pointerdown', e => { lastTap = { x: e.clientX, y: e.clientY, t: Date.now() }; }, { capture: true, passive: true });
-// pixel buttons press down like a real key and stay down a beat, so even a quick tap is felt (5 Dec 2026, her ask)
-document.addEventListener('pointerdown', e => { const b = e.target.closest?.('.pxb'); if (!b) return; b.classList.add('pxd'); const t0 = Date.now();
-  const up = () => { setTimeout(() => b.classList.remove('pxd'), Math.max(0, 140 - (Date.now() - t0))); removeEventListener('pointerup', up, true); removeEventListener('pointercancel', up, true); };
-  addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true); }, { capture: true, passive: true });
+
 const rubber = (raw, max = 26) => raw >= 0 ? raw : -max * (1 - Math.exp(raw / 70));
 function snapBack(sh) { sh.style.transition = 'transform .5s cubic-bezier(.34,1.36,.64,1)'; sh.style.transform = ''; setTimeout(() => { sh.style.transition = ''; }, 520); }
 function wsOpen(html, cls = '') {
@@ -15708,8 +15710,10 @@ function morphNode(o, n) {
   if (o.matches(MORPH_FRESH) || n.matches(MORPH_FRESH)) return o.replaceWith(n);
   // a picture that is already in (or failed) keeps that mark: the same address fires no second load event (2 Dec 2026)
   if (o.nodeName === 'IMG' && o.getAttribute('src') === n.getAttribute('src')) for (const c of ['ld', 'img-off']) if (o.classList.contains(c)) n.classList.add(c);
+  const held = o.classList.contains('pxd') ? 'pxd' : o.classList.contains('prs') ? 'prs' : '';
   for (const a of [...o.attributes]) if (!n.hasAttribute(a.name)) o.removeAttribute(a.name);
   for (const a of n.attributes) if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
+  if (held) o.classList.add(held);
   morphKids(o, n.nodeName === 'TEMPLATE' ? n.content : n);
   if ('value' in n && (o.nodeName === 'INPUT' || o.nodeName === 'TEXTAREA' || o.nodeName === 'SELECT') && o.value !== n.value) o.value = n.value;
   if (o.nodeName === 'INPUT' && o.checked !== n.checked) o.checked = n.checked;

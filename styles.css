@@ -20785,3 +20785,11 @@ html body .onb:is(.fwd, .back) .onb-foot { animation: none !important; }
 
 /* pop-ups never run off the phone and sit above the onboarding buttons (her ask, 5 Dec 2026) */
 .phone:has(.onb) #toast { bottom: calc(150px + env(safe-area-inset-bottom, 0px)); z-index: 600; line-height: 1.3; }
+/* every button is a real key (her ask, 5 Dec 2026): it sinks into the page the instant her finger lands and springs back
+   when she lets go. Uses the separate scale/translate properties, so a button's own transform (centring, tilt) is kept. */
+:where(button, a[href], [role="button"], [role="tab"], [data-action], label, summary, .cap, .chip, [class*="pill"]):not(.pxb) {
+  transition-property: scale, translate, filter; transition-duration: .26s; transition-timing-function: cubic-bezier(.3,1.7,.5,1); -webkit-tap-highlight-color: transparent; }
+html body .prs:not(.pxb) { scale: .955; translate: 0 1.5px; filter: brightness(.95) saturate(1.05); transition: scale 40ms ease-out, translate 40ms ease-out, filter 40ms ease-out !important; }
+html body .pxb.pxb.pxb { transition: transform 40ms ease-out, box-shadow 40ms ease-out !important; }
+html body .pxb.pxb.pxb:not(.pxd):not(:active) { transition: transform .2s cubic-bezier(.3,1.8,.5,1), box-shadow .14s ease-out !important; }
+@media (prefers-reduced-motion: reduce) { html body .prs:not(.pxb) { scale: none; translate: none; } }
