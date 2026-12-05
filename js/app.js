@@ -3310,14 +3310,6 @@ const PAGE_HI = {
   roadmap: ['Your 90 days', 'Your plan from reset to glow, with the research behind it.', [['🗺️', 'Plan', 'Month by month'], ['🔬', 'Science', 'What studies show'], ['💬', 'Stories', 'Before and after']]],
 };
 const PAGE_HI_CAT = ['taeri-open', 'taeri-matcha', 'taeri-sleepy'];
-function pageHiSheet(k) {
-  const [t, line, rows] = PAGE_HI[k], cat = PAGE_HI_CAT[Object.keys(PAGE_HI).indexOf(k) % PAGE_HI_CAT.length];
-  return `<div class="tyf lgi lgi4 phi">
-    <div class="lgi4-head"><div class="phi-tt"><span class="phi-eye">${esc(T('New here'))} ✦</span><h2>${esc(T(t))}</h2></div><img class="lgi4-cat" src="images/taeri/${cat}.webp" alt="" width="112" height="131" draggable="false" aria-hidden="true"></div>
-    <p class="phi-line">${esc(T(line))}</p>
-    <ul class="lgi4-list">${rows.map(([e, b, sm], i) => `<li style="--i:${i}"><span class="lgi4-e emo" aria-hidden="true">${e}</span><span><b>${esc(T(b))}</b><small>${esc(T(sm))}</small></span></li>`).join('')}</ul>
-    <button class="candy lgi4-go pxb" data-action="wsClose" aria-label="${esc(T('Got it'))}">${pxLbl('Got it')}</button></div>`;
-}
 // ---------- matcha phone (5 Dec 2026, her ask): once a day per page, a light matcha-green phone rises behind the tab bar
 // and its little screen says the one most important thing for that page ----------
 function phoneMsg(k) {
@@ -3470,11 +3462,48 @@ function lotusPoster(info) {
   const k = lpKey(info), p = k && LPOST[k]; if (!p) return '';
   return `<img class="pond-poster pp-${lotusIn()}" src="${p.url}" data-k="${k}" data-w="${p.w}" data-h="${p.h}" data-t="${p.t}" alt="" aria-hidden="true" draggable="false">`;
 }
+// "New here" on the matcha Nokia (5 Dec 2026, her ask): the first time she opens a page, the phone rises and its little
+// screen pages through what she can do there, like a phone menu: the page first, then each thing, one screen at a time.
+// It moves on by itself (or with a tap on the phone or "Next"); "Exit" closes it at any time.
+function phoneHi(k) {
+  const [t, line, rows] = PAGE_HI[k], cat = PAGE_HI_CAT[Object.keys(PAGE_HI).indexOf(k) % PAGE_HI_CAT.length];
+  const scr = [[`✦ ${T('New here')}`, T(t), T(line), ''], ...rows.map(([e, b, sm], i) => [`${i + 1}/${rows.length}`, T(b), T(sm), e])];
+  let tries = 0; const unsee = () => { if (state?.pageHi) { delete state.pageHi[k]; save(true); } }; // not shown: it comes next visit
+  const show = () => {
+    if (route().name !== k || route().id) return unsee();
+    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone')) { if (++tries < 14) setTimeout(show, 700); else unsee(); return; }
+    try { const seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; seen[k] = todayISO(); localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {} // no second phone on this page today
+    const host = document.getElementById('app') || document.body, el = document.createElement('div');
+    const tm = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    el.className = 'mphone mp-hi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T(t));
+    el.innerHTML = `<img class="mp-cat" src="images/taeri/${cat}.webp" alt="" width="112" height="131" draggable="false" aria-hidden="true">
+      <div class="mp-body"><i class="mp-ear" aria-hidden="true"><b></b><b></b><b></b></i><span class="mp-brand" aria-hidden="true" translate="no">UNDERSKIN</span>
+      <div class="mp-lcd"><div class="mp-top" aria-hidden="true"><span translate="no">${tm}</span><span class="mp-sig"><i></i><i></i><i></i><i></i><em></em></span></div>
+        <div class="mp-scr" aria-live="polite"></div><div class="mp-dots" aria-hidden="true">${scr.map(() => '<i></i>').join('')}</div>
+        <div class="mp-keys"><button data-mp="next"></button><button data-mp="x">${esc(T('Exit'))}</button></div></div>
+      <div class="mp-pad" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
+    let n = 0, auto = null;
+    const paint = () => {
+      const [eye, b, sm, e] = scr[n], s = el.querySelector('.mp-scr');
+      s.innerHTML = `<small>${esc(eye)}</small>${e ? `<span class="mp-e" aria-hidden="true">${esc(e)}</span>` : ''}<b>${esc(b)}</b><span>${esc(sm)}</span>`;
+      s.classList.remove('flip'); void s.offsetWidth; s.classList.add('flip');
+      el.querySelectorAll('.mp-dots i').forEach((d, i) => d.classList.toggle('on', i === n));
+      el.querySelector('[data-mp="next"]').textContent = n === scr.length - 1 ? 'OK' : T('Next');
+      clearTimeout(auto); auto = setTimeout(next, n === 0 ? 5200 : n === scr.length - 1 ? 7000 : 4200);
+    };
+    const close = () => { clearTimeout(auto); if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 520); };
+    const next = () => { if (n >= scr.length - 1) return close(); n++; buzz('tick'); paint(); };
+    el.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-mp="x"]')) return close(); next(); });
+    paint(); host.appendChild(el); buzz('tick'); requestAnimationFrame(() => el.classList.add('in'));
+    window.addEventListener('hashchange', close, { once: true });
+  };
+  setTimeout(show, 700);
+}
 function pageHiMaybe(r) {
   const k = r.name; if (r.id || !PAGE_HI[k] || !state?.onboarded || ui.tourDue || tour.on || locked()) return;
   const seen = state.pageHi = state.pageHi && typeof state.pageHi === 'object' ? state.pageHi : {}; if (seen[k]) return;
   seen[k] = 1; save();
-  setTimeout(() => { if (route().name !== k || route().id || document.querySelector('.ws, .arrive, #splash:not(.out), #tour')) { delete seen[k]; save(); return; } wsOpen(pageHiSheet(k), 'ws-ty ws-short'); }, 600);
+  phoneHi(k);
 }
 function viewLog() {
   if (state.onboarded && !state.profile.logIntro) { state.profile.logIntro = 1; save(); setTimeout(() => { if (route().name === 'log') wsOpen(logIntroSheet(), 'ws-ty ws-short'); }, 450); }

@@ -20503,3 +20503,18 @@ a.upd-go { display: flex; align-items: center; justify-content: center; width: 1
 .busy-x { display: block; margin: 8px auto 0; padding: 8px 16px; border: 0; background: none; font: 400 14px 'Outfit', sans-serif; color: #5d6683; text-decoration: underline; text-underline-offset: 3px; animation: busyXIn .4s ease both; }
 @keyframes busyXIn { from { opacity: 0; transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .busy-x { animation: none; } }
+
+/* "New here" on the matcha Nokia (5 Dec 2026): a phone menu that pages through what she can do on the page */
+.mphone.mp-hi { width: 226px; height: 372px; }
+.mp-hi .mp-lcd { height: 190px; }
+.mp-scr { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; text-align: center; min-height: 0; overflow: hidden; }
+.mp-scr small { font: 700 10px/1 'Doto', monospace; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.mp-scr b { font: 900 15px/1.1 'Doto', monospace; text-transform: uppercase; letter-spacing: -.01em; }
+.mp-scr span { font: 700 12px/1.2 'Doto', monospace; }
+.mp-scr .mp-e { font: 24px/1 sans-serif; filter: grayscale(1) contrast(1.6) brightness(.55); margin: 2px 0; }
+.mp-scr.flip { animation: mpFlip .32s steps(4) both; }
+@keyframes mpFlip { from { opacity: 0; transform: translateY(4px); } }
+.mp-dots { display: flex; justify-content: center; gap: 5px; margin: 4px 0 5px; }
+.mp-dots i { width: 5px; height: 5px; background: #1d2416; opacity: .25; } .mp-dots i.on { opacity: 1; }
+.mp-cat { position: absolute; right: -16px; top: -74px; width: 76px; height: auto; image-rendering: pixelated; pointer-events: none; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .mp-scr.flip { animation: none; } }
