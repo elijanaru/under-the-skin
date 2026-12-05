@@ -1649,7 +1649,7 @@ function o9Live(cd, L, P, you) {
 }
 // her answers, read once for "Making your app" and the analysis (js/onb-plan.js)
 function planCtx(keys) {
-  const o = ui.onb, L = o.unsure ? 28 : (+o.cycleLength || 28), P = +o.periodLength || 5, flat = !!o.noPeriod || hormonalBC(o.bc);
+  const o = ui.onb, L = o.unsure ? 28 : Math.min(45, Math.max(20, Math.round(+o.cycleLength) || 28)), P = Math.min(10, Math.max(2, Math.round(+o.periodLength) || 5)), flat = !!o.noPeriod || hormonalBC(o.bc);
   const ago = o.last ? C.diffDays(new Date(), C.parseISO(o.last)) : (+o.ago || 0), cd = flat ? 1 : ((ago % L) + L) % L + 1;
   const ranges = C.phaseRanges(L, P), ph = (ranges.find(r => cd >= r.from && cd <= r.to) || {}).key || 'menstrual';
   const goals = o.focus && o.focus.length ? o.focus : [];
@@ -1732,7 +1732,7 @@ const O9_GOAL_STK = { pms: ['rest', 'Cramp & PMS relief', 'for the days before']
   offpill: ['flowers', 'Off the pill', 'your cycle coming back'], comeback: ['love', 'Your period back', 'gentle, step by step'] };
 function o9Blueprint(keys) {
   // 4 Dec 2026 (her ask, Life OS reference): a clear little dashboard of what she gets, in labelled sections, with her stickers
-  const o = ui.onb, L = o.unsure ? 28 : (+o.cycleLength || 28), P = +o.periodLength || 5, flat = !!o.noPeriod || hormonalBC(o.bc);
+  const o = ui.onb, L = o.unsure ? 28 : Math.min(45, Math.max(20, Math.round(+o.cycleLength) || 28)), P = Math.min(10, Math.max(2, Math.round(+o.periodLength) || 5)), flat = !!o.noPeriod || hormonalBC(o.bc);
   const ago = o.last ? C.diffDays(new Date(), C.parseISO(o.last)) : (+o.ago || 0), cd = flat ? 1 : ((ago % L) + L) % L + 1;
   const ranges = C.phaseRanges(L, P), ph = (ranges.find(r => cd >= r.from && cd <= r.to) || {}).key || 'menstrual';
   const next = new Date(); next.setDate(next.getDate() + (L - cd + 1));
@@ -3414,11 +3414,11 @@ const PH_LEAVES = { menstrual: ['#e98aa6', '#f6b8cc', '#c9607f', '#fbd3df'], fol
   ovulatory: ['#f2c46b', '#f6b8cc', '#e9a84a', '#fbd3df'], luteal: ['#d9a066', '#c58a5a', '#b9a3dc', '#e8c08f'] };
 function phaseSeen(ph) {
   // the first time we only remember her phase; after that, a change melts in
-  if (!ph || !PH_LEAVES[ph] || ui.phasePreview || !state?.onboarded || locked()) return;
+  if (!ph || !Object.hasOwn(PH_LEAVES, ph) || ui.phasePreview || !state?.onboarded || locked()) return;
   let prev = ''; try { prev = localStorage.getItem('uts.phSeen') || ''; } catch {}
   if (prev === ph) return;
   try { localStorage.setItem('uts.phSeen', ph); } catch {}
-  if (!PH_LEAVES[prev] || ui.phaseHold) return;
+  if (!Object.hasOwn(PH_LEAVES, prev) || ui.phaseHold) return;
   // nothing pops up on this day: the flower, the number, the colours and the wind say it
   try { const seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; seen.today = todayISO(); localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {}
   ui.phaseHold = prev; afterSplash(() => phaseMelt(ph));
