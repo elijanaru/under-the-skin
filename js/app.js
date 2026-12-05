@@ -2053,14 +2053,16 @@ function burst(el) {
 // tap is felt. A finger that starts scrolling lets the key back up with no click. A redraw keeps it pressed (morphNode).
 // her button sound on every big pink button (5 Dec 2026); sfx.js loads right away so the first press already sounds
 let SFX = null; import('./sfx.js').then(S => { SFX = S; S.preloadPress(); }).catch(() => {});
+// every big pink button clicks (5 Dec 2026, her ask): the pixel keys wherever they sit, the blush main buttons, and a card that holds a pink key
+const SND_SEL = '.pxb, .btn-dark, .candy, .p9-cta, .ac-go, .tg-cta';
 const POP_SEL = 'button, a[href], [role="button"], [role="tab"], [data-action], label, summary, .cap, .chip, [class*="pill"]';
 let pressBuzz = 0;
 document.addEventListener('pointerdown', e => {
   if (e.button > 0 || e.target.matches?.('input, textarea, select, option')) return;
-  const el = e.target.closest?.(POP_SEL); if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
+  const el = e.target.closest?.('.pxb') || e.target.closest?.(POP_SEL); if (!el || el.disabled || el.closest('[disabled]') || el.getAttribute('aria-disabled') === 'true') return; // a pink pixel key inside a card sinks on its own
   const r = el.getBoundingClientRect(); if (!r.width || r.height > innerHeight * .5) return;
   const cls = el.classList.contains('pxb') ? 'pxd' : 'prs', t0 = Date.now(), x0 = e.clientX, y0 = e.clientY;
-  el.classList.add(cls); buzz(cls === 'pxd' ? 'firm' : 'tap'); pressBuzz = performance.now(); if (cls === 'pxd') SFX?.press();
+  el.classList.add(cls); buzz(cls === 'pxd' ? 'firm' : 'tap'); pressBuzz = performance.now(); if (el.matches(SND_SEL) || el.querySelector('.pxb')) SFX?.press();
   const off = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); removeEventListener('pointermove', move, true); };
   const lift = () => { const w = Math.max(0, 120 - (Date.now() - t0)); setTimeout(() => document.querySelectorAll('.' + cls).forEach(b => b.classList.remove(cls)), w); };
   const up = () => { off(); lift(); setTimeout(() => buzz('tick'), Math.max(0, 120 - (Date.now() - t0))); };
