@@ -1244,7 +1244,7 @@ function viewTrying() {
   <div class="pad tr ty">
     <section class="o3-note ty-note"><h2><span>Trying for</span> <em>a baby${DG_SWIRL}</em></h2>
       <p class="o3-sub">${st ? (st === 'tx' ? 'In fertility treatment' : st === 'new' ? 'Just starting' : `Month ${Math.floor(m) + 1} of trying`) + ' · ' : ''}${head[0]}</p>
-      <p class="o3-lead">${head[1]}</p><p class="o3-sign">with love, from our little team <i>♡</i></p></section>
+      <p class="o3-lead">${head[1]}</p><p class="o3-sign">with love, from Underskin <i>♡</i></p></section>
     <h4 class="gd-h">How long have you <span class="gd-hl">been trying?</span></h4>
     ${steps}
     ${ticket}
@@ -2313,11 +2313,11 @@ function onbAsk(o) {
       ${card('n', '<img src="images/stk/envelope.webp" alt="">', 'Letters from your body', 'A little note when to rest, when to shine, and when your period is near. Never spammy, pinky promise.', 'Yes, send me letters', o.askN === 'granted' && 'Letters on', o.askN === 'denied', o.askN === 'blocked')}
       ${card('g', sun, 'Your patch of sky', 'Your sunrise, sunset and UV. Only your area, never your street.', 'Yes, use my area', o.askG === 'granted' && 'Sunshine on', o.askG === 'denied', o.askG === 'blocked')}
       <p class="pa-promise">We don’t sell your data. We sweaaar 🤞<br>We just want to make it personal.</p>
-      <p class="o3-sign">with love, from our little team <i>♡</i></p></section>
+      <p class="o3-sign">with love, from Underskin… always <i>♡</i></p></section>
   </div>`;
 }
 function onbPromise() {
-  const no = [['card needed', 'Your free month asks for nothing'], ['ads', 'Never, not even small ones'], ['hidden fees', 'The price you see is all'], ['selling your data', 'It stays yours, always'], ['popups', 'No nagging to upgrade']];
+  const no = [['card needed', 'Your free month asks for nothing'], ['ads', 'Never, not even small ones'], ['hidden fees, no subscription trap', 'We hate subscriptions too, so there’s a lifetime plan: pay once, yours forever'], ['selling your data', 'It stays yours, always'], ['popups', 'No nagging to upgrade']];
   const due = C.addDays(C.startOfDay(new Date()), TRIAL_DAYS); // always a full 30 days, whatever period date she enters
   const steps = [['gift', 'Today', 'Full app, free'], ['calendar', fmt(due, { month: 'short', day: 'numeric' }), 'Choose a plan, or wait'], ['heart', 'Then', 'Monthly or lifetime']];
   const x = O3_X;
@@ -2325,9 +2325,9 @@ function onbPromise() {
     ${o3Hero()}
     <section class="o3-note" aria-label="Try it all, free">
       <h2><span>Try it all,</span> <em>free<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 40 9, 70 17, 104 11 S 170 8, 196 12"/></svg></em></h2>
-      <p class="o3-sub">A whole cycle, 30 days, on us.</p>
+      <p class="o3-sub">No commitment, no paying. A whole cycle, 30 days, on us.</p>
       <p class="o3-lead">We’re a <mark>small team</mark> and this is our <mark>passion project</mark>. Try everything free <mark>for 30 days</mark>, a whole cycle, so you see it all first. If you love it, pick a plan. <mark>Nothing is charged by itself.</mark></p>
-      <p class="o3-sign">with love, from our little team <i>♡</i></p>
+      <p class="o3-sign">with love, from Underskin <i>♡</i></p>
     </section>
     <section class="op-card o3-path">${steps.map(([ic, t, d], i) => `<div class="o3-st ${i === 0 ? 'now' : ''}"><span>${icon(ic, 18)}</span><b>${t}</b><small>${d}</small></div>`).join('')}
       <svg class="o3-trail" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M30 18 C 70 4, 100 28, 150 15 S 230 6, 270 18"/></svg></section>
@@ -13222,13 +13222,13 @@ function viewGate() {
     <div class="ul3 ul4 gx2-body">
       <div class="ul4-stage gx2-stage">
         <svg class="ul4-sp" viewBox="0 0 360 250" aria-hidden="true">${o3Spark('#f1d58a', 40, 40, 0)}${o3Spark('#fff', 322, 30, 1.1)}${o3Spark('#c9d6a8', 330, 206, 2)}${o3Spark('#fff', 26, 196, 1.6)}<circle class="o3-sp" style="--d:.6s" cx="292" cy="232" r="2.4" fill="#fff"/><circle class="o3-sp" style="--d:1.8s" cx="70" cy="12" r="2" fill="#fff"/></svg>
-        <div class="gx2-rose" aria-hidden="true"><img src="images/gate-rose.webp" alt="" decoding="async"></div>
+        <div class="gx2-rose gx2-lotus" aria-hidden="true"><img src="images/lotus-logo.webp" alt="" decoding="async"></div>
       </div>
-      <span class="ul3-days">Free · ready in <b class="dotnum">1</b> minute</span>
+      <span class="ul3-days">✿ Your lotus <b>bloomed</b> ✿</span>
       <section class="o3-note ul3-note ul4-note gx2-note">
-        <small class="ul4-eye">${nm ? `${nm}, before you start` : 'Before you start'}</small>
-        <h2 class="ul4-h">Keep your cycle<br><em>safe with you${swirl}</em></h2>
-        <p class="o3-lead">A free account keeps your logs <mark>safe on any phone</mark>.</p>
+        <small class="ul4-eye">${nm ? `${nm}, you did it` : 'You did it'}</small>
+        <h2 class="ul4-h">Your flower is<br><em>ready to grow${swirl}</em></h2>
+        <p class="o3-lead">Sign in so your lotus and your logs stay <mark>safe on any phone</mark>. Free, ready in 1 minute.</p>
         ${linking ? '<p class="o3-lead gx2-wait" role="status">Signed in. <mark>Opening your app…</mark></p>' : `<div class="gx-card gx2-auth">${socialAuth(true)}</div>`}
         <p class="o3-sign">locked to you, always <i>♡</i></p>
       </section>
@@ -13239,6 +13239,35 @@ function viewGate() {
     </div>
   </div>`;
 }
+// her lotus bloomed (her ask, 5 Dec 2026): right before she signs in, leaves and petals drift down once, then they're gone
+function leafFall() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelector('.leaf-fall')?.remove();
+  const box = document.createElement('div'); box.className = 'leaf-fall'; box.setAttribute('aria-hidden', 'true');
+  const LEAF = c => `<svg viewBox="0 0 20 32"><path d="M10 1 C 18 9, 18 23, 10 31 C 2 23, 2 9, 10 1Z" fill="${c}"/><path d="M10 4 V 29" stroke="rgba(255,255,255,.55)" stroke-width="1" fill="none"/></svg>`;
+  const PETAL = c => `<svg viewBox="0 0 20 24"><path d="M10 1 C 19 6, 18 18, 10 23 C 2 18, 1 6, 10 1Z" fill="${c}"/></svg>`;
+  const kinds = [LEAF('#a8c98a'), LEAF('#8fb56d'), LEAF('#c7dcae'), PETAL('#f6b8cc'), PETAL('#fbd3df'), PETAL('#efa3bd')];
+  box.innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="--x:${(Math.random() * 100).toFixed(1)}vw;--d:${(Math.random() * 1.6).toFixed(2)}s;--t:${(4 + Math.random() * 2.6).toFixed(2)}s;--s:${(.7 + Math.random() * .7).toFixed(2)};--w:${(Math.random() * 60 - 30).toFixed(0)}px;--r:${(Math.random() * 360).toFixed(0)}deg">${kinds[i % kinds.length]}</i>`).join('');
+  document.body.appendChild(box); setTimeout(() => box.remove(), 9000);
+}
+// day 28 of her free month (her ask, 5 Dec 2026): one sweet ask to rate the app, then Apple's own star sheet. Once ever.
+function rateDue() {
+  if (!UTSS || ui.rateShown || state.rateAsk || !state.onboarded || route().name !== 'today') return false;
+  return C.diffDays(C.startOfDay(new Date()), C.parseISO(trialStart())) >= 27;
+}
+function rateAsk() {
+  if (state.rateAsk) return; state.rateAsk = todayISO(); save();
+  const d = document.createElement('div');
+  d.className = 'gx-pop rt-pop'; d.setAttribute('role', 'dialog'); d.setAttribute('aria-modal', 'true'); d.setAttribute('aria-labelledby', 'rtp-h');
+  d.innerHTML = `<div class="gx-pop-bg" data-action="rateLater"></div><div class="gx-pop-card">
+    <span class="gx-pop-emo emo" aria-hidden="true">💌</span>
+    <h3 id="rtp-h">${esc(T('Would you rate Underskin?'))}</h3>
+    <p>${esc(T('We’re a tiny team and every rating means so, so much to us. It helps other women find their rhythm too.'))}</p>
+    <button class="candy gx-pop-yes pxb" data-action="rateYes" aria-label="${esc(T('Rate Underskin'))}">${pxLbl('Rate Underskin')}</button>
+    <button class="gx-pop-no" data-action="rateLater">${esc(T('Maybe later'))}</button></div>`;
+  document.body.appendChild(d); d.querySelectorAll('svg.pix-word').forEach(pixWord); buzz('tick');
+}
+function rateClose() { const p = document.querySelector('.rt-pop'); if (p) { p.classList.add('out'); setTimeout(() => p.remove(), 260); } }
 function gxPop(on) {
   const old = document.querySelector('.gx-pop');
   if (!on) { if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 260); } return; }
@@ -13640,6 +13669,8 @@ const actions = {
   // "Use without an account" first asks once (4 Dec 2026, her ask): her logs would live on this phone only
   gateSkip: () => { if (!termsTick()) return; gxPop(true); },
   gateSkipGo: () => { gxPop(false); onbFinish(); },
+  rateYes: () => { rateClose(); state.rated = todayISO(); save(); UTSS?.review?.().catch(() => {}); },
+  rateLater: () => rateClose(),
   gateSkipNo: () => { gxPop(false); document.querySelector('.gx2-auth')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   // Skip step (3 Dec 2026, her ask; it was "Skip setup", straight into the app, since 23 Nov): only this question is
   // passed over. What she didn't answer keeps its gentle default: no period date becomes "about 10 days ago", a cycle
@@ -15037,7 +15068,9 @@ function mountFigures() {
   document.querySelectorAll('svg.dot-word').forEach(dotWord);
   document.querySelectorAll('svg.pix-word').forEach(pixWord);
   PL.runMaking(document.querySelector('#view .mk'), () => { if (ui.onbStep !== 9 || !ui.onbMaking) return; ui.onbMaking = false; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); });
-  PL.runAnalysis(document.querySelector('#view .gf')); PL.runBlueprint(document.querySelector('#view .bp2'));
+  if (rateDue()) { ui.rateShown = true; setTimeout(() => { if (route().name === 'today' && !document.querySelector('.gx-pop')) rateAsk(); }, 3500); }
+  if (document.querySelector('#view .gx2-lotus') && !ui.gateParty) { ui.gateParty = true; leafFall(); buzz('done'); }
+  PL.runAnalysis(document.querySelector('#view .gf')); PL.runBlueprint(document.querySelector('#view .bp2'), () => buzz('tick'));
   document.querySelectorAll('canvas.welcome3d').forEach(c => {
     const wrap = c.closest('.onb-welcome');
     const fail = () => { if (!c.isConnected) return; const f = document.createElement('img'); f.className = 'welcome-still'; f.src = 'images/welcome-forest-bare.jpg'; f.alt = ''; c.replaceWith(f); wrap?.classList.add('arrived', 'no3d'); }; // no WebGL: the misty forest still, never a dark screen
@@ -15620,7 +15653,7 @@ function viewPaid() {
       <h2 class="ul4-h">You’re <em>in${PW_SWIRL}</em></h2>
       <p class="o3-lead">${sub ? `Your plan: <mark>${PLANS[p].name}</mark>. Every new feature is yours too.` : 'Underskin is yours for good, every update too.'} Thank you for supporting a <mark>small team</mark>.</p>
       ${sub && UTSS ? `<a class="pwl-manage" href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">Manage or cancel your plan</a>` : ''}
-      <p class="o3-sign">with love, from our little team <i>♡</i></p></section>
+      <p class="o3-sign">with love, from Underskin <i>♡</i></p></section>
     <section class="card ul3-keep"><h3>Everything is included</h3>
       ${PW_HAVE().map(([ic, s, t], i) => `<div class="ul3-r" style="--i:${i}"><span class="ul3-ic emo" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${s}</small></span><i class="ul3-tick">${O3_TICK}</i></div>`).join('')}</section>
   </div>`;

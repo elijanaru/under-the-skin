@@ -197,13 +197,18 @@ const HORM = [
   { k: 'fsh', n: 'FSH', c: '#6fa8e0', s: .55, w: 'wakes up a new egg' },
 ];
 const lvl = r => r < .2 ? 'low' : r < .45 ? 'moderate' : r < .8 ? 'high' : 'at its peak';
+const hy = (v, k) => 78 - v * HORM[k].s * 66;
+// a soft wave through the daily points (Catmull-Rom as cubic curves), so the hormones flow instead of zig-zag
+const smooth = P => P.map((p, i) => { if (!i) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
+  const a = P[i - 2] || P[i - 1], b = P[i - 1], d = P[i + 1] || p, f = x => x.toFixed(1);
+  return `C${f(b[0] + (p[0] - a[0]) / 6)} ${f(b[1] + (p[1] - a[1]) / 6)} ${f(p[0] - (d[0] - b[0]) / 6)} ${f(p[1] - (d[1] - b[1]) / 6)} ${f(p[0])} ${f(p[1])}`; }).join('');
 export function blueprintHTML(c) {
   const R = c.ranges, L = c.L, ring = (() => { let a0 = -90, out = '';
     for (const r of R) { const n = r.to - r.from + 1, a1 = a0 + n / L * 360, big = a1 - a0 > 180 ? 1 : 0, p = a => [60 + 46 * Math.cos(a * Math.PI / 180), 60 + 46 * Math.sin(a * Math.PI / 180)].map(x => x.toFixed(1));
       const [x0, y0] = p(a0 + 1.5), [x1, y1] = p(a1 - 1.5); out += `<path class="bp-seg ${r.key}" data-k="${r.key}" d="M${x0} ${y0} A46 46 0 ${big} 1 ${x1} ${y1}" stroke="${PH[r.key].c}"/>`; a0 = a1; }
     const ay = -90 + (c.cd - .5) / L * 360, [yx, yy] = [60 + 46 * Math.cos(ay * Math.PI / 180), 60 + 46 * Math.sin(ay * Math.PI / 180)];
     return `${out}<circle class="bp-you" cx="${yx.toFixed(1)}" cy="${yy.toFixed(1)}" r="7"/>`; })();
-  const hormPath = k => c.horm.map((h, i) => `${i ? 'L' : 'M'}${(i / (L - 1) * 280).toFixed(1)} ${(78 - h[k] * HORM[k].s * 66).toFixed(1)}`).join('');
+  const hormPath = k => smooth(c.horm.map((h, i) => [i / (L - 1) * 280, hy(h[k], k)]));
   const ph = PH[c.ph] || PH.follicular;
   return `<section class="bp2" aria-label="Your blueprint" data-h='${JSON.stringify(c.horm.map(h => h.map(v => +v.toFixed(2))))}' data-r='${JSON.stringify(R.map(r => [r.key, r.from, r.to]))}' data-cd="${c.cd}">
     <span class="gf-eye">✿ your blueprint ✿</span>
@@ -237,16 +242,20 @@ export function blueprintHTML(c) {
 
     <div class="gf-card bp-map">
       <span class="bp-k">🧬 Your live hormone map</span>
-      <p class="bp-read"><span class="bp-mood">🙂</span><span><b class="bp-day">Day ${c.cd}</b> · <span class="bp-ph">${ph.n}</span><small class="bp-feel">you feel steady</small></span></p>
-      <div class="bp-chart"><svg viewBox="0 0 280 84" preserveAspectRatio="none" aria-hidden="true">
-        ${HORM.map((x, k) => `<path class="bp-h ${x.k}" data-i="${k}" d="${hormPath(k)}" stroke="${x.c}"/>`).join('')}<line class="bp-cur" x1="0" x2="0" y1="0" y2="84"/></svg>
+      <div class="bp-read"><span class="bp-mood">🙂</span><b><span class="bp-day">Day ${c.cd}</span> · <span class="bp-ph">${ph.n}</span></b><small class="bp-feel">you feel steady</small></div>
+      <div class="bp-chart"><div class="bp-plot"><svg viewBox="0 0 280 84" preserveAspectRatio="none" aria-hidden="true">
+        <defs>${HORM.filter(x => x.s === 1).map(x => `<linearGradient id="bpg-${x.k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${x.c}" stop-opacity=".34"/><stop offset="1" stop-color="${x.c}" stop-opacity="0"/></linearGradient>`).join('')}</defs>
+        <line class="bp-base" x1="0" x2="280" y1="80" y2="80"/>
+        ${HORM.map((x, k) => `<g class="bp-h ${x.k}" data-i="${k}">${x.s === 1 ? `<path class="bp-fill" d="${hormPath(k)}L280 84L0 84Z" fill="url(#bpg-${x.k})"/>` : ''}<path class="bp-line" d="${hormPath(k)}" stroke="${x.c}"/></g>`).join('')}
+        <line class="bp-cur" x1="0" x2="0" y1="0" y2="84"/></svg>
+        ${HORM.map((x, k) => `<i class="bp-dot" data-i="${k}" style="--c:${x.c}"></i>`).join('')}</div>
         <input class="bp-scrub" type="range" min="1" max="${L}" value="${c.cd}" aria-label="Move through your cycle"></div>
-      <div class="bp-hks">${HORM.map((x, k) => `<button type="button" class="bp-hk" data-i="${k}" aria-pressed="false"><i style="background:${x.c}"></i>${x.n}</button>`).join('')}</div>
+      <div class="bp-hks">${[[0, 1], [2, 3, 4]].map(row => `<div>${row.map(k => `<button type="button" class="bp-hk" data-i="${k}" aria-pressed="false"><i style="background:${HORM[k].c}"></i>${HORM[k].n}</button>`).join('')}</div>`).join('')}</div>
       <p class="bp-hsay" aria-live="polite">Tap a hormone, drag through your cycle 👆</p>
     </div>
   </section>`;
 }
-export function runBlueprint(root) {
+export function runBlueprint(root, tick = () => {}) {
   if (!root || root.dataset.run) return; root.dataset.run = '1';
   let H = [], R = []; try { H = JSON.parse(root.dataset.h); R = JSON.parse(root.dataset.r); } catch { return; }
   const say = root.querySelector('.bp-here .bp-say'), chips = [...root.querySelectorAll('.bp-chip')], segs = [...root.querySelectorAll('.bp-seg')];
@@ -255,9 +264,11 @@ export function runBlueprint(root) {
   segs.forEach(s => s.addEventListener('click', () => pick(s.dataset.k)));
   const scrub = root.querySelector('.bp-scrub'); if (!scrub) return;
   const L = H.length, cur = root.querySelector('.bp-cur'), day = root.querySelector('.bp-day'), phn = root.querySelector('.bp-ph'), mood = root.querySelector('.bp-mood'), feel = root.querySelector('.bp-feel');
-  const hks = [...root.querySelectorAll('.bp-hk')], hps = [...root.querySelectorAll('.bp-h')], hsay = root.querySelector('.bp-hsay');
-  let focus = -1;
+  const hks = [...root.querySelectorAll('.bp-hk')], hps = [...root.querySelectorAll('.bp-h')], hsay = root.querySelector('.bp-hsay'), dots = [...root.querySelectorAll('.bp-dot')];
+  let focus = -1, last = 0;
   const show = d => { const v = H[d - 1] || [0, 0], [e, p] = v, x = ((d - 1) / Math.max(1, L - 1) * 280).toFixed(1); cur.setAttribute('x1', x); cur.setAttribute('x2', x);
+    dots.forEach(dt => { const k = +dt.dataset.i; dt.style.left = (x / 2.8) + '%'; dt.style.top = (hy(v[k] ?? 0, k) / .84) + '%'; dt.classList.toggle('dim', focus >= 0 && k !== focus); });
+    if (last && d !== last) tick(); last = d;
     const k = (R.find(r => d >= r[1] && d <= r[2]) || R[0])[0], m = MOODS.find(([w]) => e - p * .35 >= w) || MOODS[MOODS.length - 1];
     day.textContent = 'Day ' + d; phn.textContent = PH[k].n; mood.textContent = m[1]; feel.textContent = 'you feel ' + m[2];
     if (hsay && focus >= 0) { const h = HORM[focus]; hsay.innerHTML = `<b style="color:${h.c}">${h.n}</b> ${lvl(v[focus] ?? 0)} · ${h.w}`; } };

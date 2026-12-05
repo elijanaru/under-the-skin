@@ -91,6 +91,7 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "redeemCode", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "openSettings", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "trialDay", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "review", returnType: CAPPluginReturnPromise),
     ]
     private var updates: Task<Void, Never>?
 
@@ -202,6 +203,16 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
             try? await AppStore.sync()
             if let t = await entitlement(id) { call.resolve(["owned": true, "transactionId": String(t.id)]) }
             else { call.resolve(["owned": false]) }
+        }
+    }
+
+    // Apple's own star rating sheet (day 28 of her free month). Apple decides if it shows (at most 3 times a year).
+    @objc func review(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            if let scene = UIApplication.shared.connectedScenes.first(where: { $0.activationState == .foregroundActive }) as? UIWindowScene {
+                AppStore.requestReview(in: scene)
+            }
+            call.resolve()
         }
     }
 
