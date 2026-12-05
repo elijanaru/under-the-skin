@@ -20903,3 +20903,30 @@ html .mphone.nb-hi .mp-scr small { margin: 2px 0 1px; }
 html body .cal2 .cal-d.glow, html body .cal2 .cal-d.glow.today { background: linear-gradient(150deg, #fffaf0, #fbefd2) !important; box-shadow: none !important; color: var(--ck, #23335a) !important; }
 html body .cal2 .cal-d.glow > span { color: var(--ck, #23335a) !important; }
 html body .cal2 .cal-d .glw { text-shadow: 0 0 4px rgba(255,210,120,.7); }
+
+/* the day box actions, super clear (5 Dec 2026 evening, her ask): two full rows that say what they do.
+   1) a Yes/No switch "Bleeding on this day?"  2) "Add how you felt" (or "Change what you logged") that opens the check-in */
+html body .cdl.dp2 .dp-act { flex-direction: column; gap: 8px; }
+html body .cdl.dp2 .dp-act > .dp-row { flex: none; width: 100%; height: auto; min-height: 60px; padding: 10px 14px 10px 10px; gap: 12px; justify-content: flex-start; text-align: left; border-radius: 20px; }
+.dp-row .dp-ic { flex: none; width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 19px; line-height: 1; }
+.dp-row .dp-rt { flex: 1; min-width: 0; display: grid; gap: 3px; }
+html body .dp-row .dp-rt b, html body .dp-row .dp-rt small { white-space: normal; overflow: visible; }
+.dp-row .dp-rt b { font: 600 15px/1.2 var(--font); }
+.dp-row .dp-rt small { font: 400 12.5px/1.25 var(--font); opacity: .78; }
+/* bleeding: white row, a switch that turns red when she bled */
+html body .cdl.dp2 .dp-row.dp-bl { background: #fff; border: 1px solid rgba(212,42,64,.22); color: #6e1522; box-shadow: none; }
+.dp-row.dp-bl .dp-ic { background: #fde8ec; }
+.dp-sw { flex: none; position: relative; width: 48px; height: 28px; border-radius: 99px; background: #e9dfe3; box-shadow: inset 0 1px 2px rgba(0,0,0,.08); transition: background .3s ease; }
+.dp-sw em { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 2px 5px rgba(0,0,0,.2); transition: translate .3s cubic-bezier(.3,1.4,.5,1); }
+html body .cdl.dp2 .dp-row.dp-bl.on { background: #fff5f6; border-color: rgba(212,42,64,.45); color: #8a1a2a; }
+.dp-row.dp-bl.on .dp-ic { background: radial-gradient(120% 140% at 30% 15%, #ea5d70, #c41b33 60%, #8a0a1a); }
+.dp-row.dp-bl.on .dp-sw { background: #d42a40; }
+.dp-row.dp-bl.on .dp-sw em { translate: 20px 0; }
+/* log: the soft pink row with a + and an arrow, it opens the check-in */
+html body .cdl.dp2 .dp-row.cdl-go { background: #fbe1ea; color: #7a2f4f; border: 0; }
+.dp-row.cdl-go .dp-ic { background: #fff; color: #c0457a; }
+.dp-row.cdl-go > svg:last-child { flex: none; opacity: .6; }
+@media (prefers-reduced-motion: reduce) { .dp-sw, .dp-sw em { transition: none; } }
+html body .cdl.dp2 .dp-row .dp-ic { width: 38px; height: 38px; font-size: 19px; transform: none; }
+html body .cdl.dp2 .dp-row:focus:not(:focus-visible) { outline: none; }
+html body .cdl.dp2 .dp-row:focus-visible { outline: 2px solid #e8679a; outline-offset: 2px; }
