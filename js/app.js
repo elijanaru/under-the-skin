@@ -116,6 +116,23 @@ function mergeStates(a, b) {
   return { ...old, ...neu, logs: { ...old.logs, ...neu.logs }, logAt: at, aura: { ...old.aura, ...neu.aura }, events: byId(old.events, neu.events), partners: byId(old.partners, neu.partners), links: byId(old.links, neu.links).filter(x => ![...(old.linkOff || []), ...(neu.linkOff || [])].includes(x.id)), favorites: [...new Set([...(old.favorites || []), ...(neu.favorites || [])])] };
 }
 const sync = { busy: false, at: 0, err: '' };
+// Room for 10,000 women on the free server (5 Dec 2026):
+//  - each sync first asks only "when was her account last saved?" (a few bytes). The whole copy is downloaded only when
+//    another device changed it since this phone last saw it, so logging a day costs an upload, not a download.
+//  - the cloud copy carries a small profile photo (200 px, ~10 KB); the sharp one stays on this phone.
+const SEEN_K = 'uts.cloudSeen';
+const cloudSeen = uid => { try { const [id, t] = String(localStorage.getItem(SEEN_K) || '').split(':'); return id === uid ? +t || 0 : 0; } catch { return 0; } };
+const cloudMark = (uid, t) => { try { if (uid && +t) localStorage.setItem(SEEN_K, `${uid}:${+t}`); } catch {} };
+const CPH = new Map();
+function cloudPhoto(src) {
+  if (typeof src !== 'string' || !src.startsWith('data:image/') || src.length < 20000) return Promise.resolve(src);
+  if (!CPH.has(src)) CPH.set(src, new Promise(res => { const img = new Image();
+    img.onload = () => { const S = 200, c = document.createElement('canvas'); c.width = c.height = S; c.getContext('2d').drawImage(img, 0, 0, S, S); res(c.toDataURL('image/jpeg', .72)); };
+    img.onerror = () => res(undefined); img.src = src; }));
+  return CPH.get(src);
+}
+async function cloudCopy(s) { const ph = await cloudPhoto(s?.profile?.photo); return ph === s?.profile?.photo ? s : { ...s, profile: { ...s.profile, photo: ph } }; }
+async function cloudPush(s, uid) { await A.push(await cloudCopy(s)); cloudMark(uid, s.updatedAt); }
 function cloudSoon() { if (!A.currentUser() || !state?.onboarded) return; clearTimeout(cloudSoon.t); cloudSoon.t = setTimeout(cloudSync, 1500); }
 async function cloudSync() {
   const u = A.currentUser(); if (!u) return;
@@ -124,6 +141,13 @@ async function cloudSync() {
   const wasOn = !!state?.onboarded;
   let changed = false; // declared out here: the lines after the try read it (inside the try it was out of reach and every sync ended in an error)
   try {
+    // nothing new in her account since this phone last saw it: only upload what changed here (no download)
+    const seen = state?.onboarded && state.account === u.id ? cloudSeen(u.id) : 0, meta = seen ? await A.pullMeta() : null;
+    if (meta && +meta.updated_at === seen) {
+      ui.cloudRead = u.id;
+      if ((state.updatedAt || 0) > seen) await cloudPush(state, u.id);
+      sync.at = Date.now(); sync.err = '';
+    } else {
     const remote = await A.pull(), r = remote?.data; ui.cloudRead = u.id;
     const linked = state?.account === u.id, other = state?.account && !linked; // other = this phone belonged to another login
     let take = false, mine = null, pushBack = false; const local = state;
@@ -150,15 +174,18 @@ async function cloudSync() {
         if (md.diff) { state.logs = md.logs; state.logAt = md.at; state.updatedAt = Date.now(); changed = true; pushBack = true; }
         else if (md.stamped) state.logAt = md.at; }
     }
+    if (take && local?.profile?.photo && state?.profile && state.profile.photo !== local.profile.photo && state.profile.photo === await cloudPhoto(local.profile.photo)) state.profile = { ...state.profile, photo: local.profile.photo, thumb: local.profile.thumb };
     if (changed) logSnap(); // days that arrived from her account are not changes she made here
     if (state?.onboarded) {
       const firstLink = !linked && !take;
       state.account = u.id; delete state.fresh; state.consentAt = state.consentAt || +lsGet('uts.consentAt') || Date.now();
       if (firstLink) state.updatedAt = Date.now();
       save(true);
-      if (pushBack || (!take && (firstLink || !remote || (state.updatedAt || 0) > (remote.updated_at || 0)))) await A.push(state);
+      if (pushBack || (!take && (firstLink || !remote || (state.updatedAt || 0) > (remote.updated_at || 0)))) await cloudPush(state, u.id);
+      else cloudMark(u.id, remote?.updated_at);
     }
     sync.at = Date.now(); sync.err = '';
+    }
   } catch { sync.err = 'try again in a moment'; }
   sync.busy = false;
   if (sync.again) { sync.again = false; cloudSoon(); }

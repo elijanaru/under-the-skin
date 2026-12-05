@@ -168,6 +168,14 @@ export async function deleteAccount() {
   user = null; told = undefined;
 }
 
+// only the time of the last save (a few bytes): the whole copy is downloaded only when another device changed it
+export async function pullMeta() {
+  if (!user) return null;
+  const c = await client();
+  const { data, error } = await c.from(TABLE).select('updated_at').eq('user_id', user.id).maybeSingle();
+  fail(error);
+  return data;
+}
 export async function pull() {
   if (!user) return null;
   const c = await client();
