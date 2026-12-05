@@ -20937,3 +20937,20 @@ html body .cdl.dp2 .dp-row:focus-visible { outline: 2px solid #e8679a; outline-o
   background: radial-gradient(72% 64% at 50% 52%, rgba(253,251,246,.86), rgba(253,251,246,.55) 62%, rgba(253,251,246,.18) 100%); }
 .cph.has-cv .cph-c { text-shadow: 0 1px 12px rgba(255,255,255,.9); }
 .cph.has-cv .cph-cy { background: rgba(255,255,255,.82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+
+/* calmer calendar (5 Dec 2026 evening, her ask: "too many colors, nobody knows what's going on"): only two colours on the grid.
+   Red = period (logged and expected). Everything else is the calendar ink: a soft tint for the fertile window, the tiny
+   sparkle marks the best days inside it, the logged dot is ink, the weekday letters sit on no band, empty boxes have no fill */
+html body .cal-ink .cal2 .cal-w { background: none; box-shadow: none; padding: 2px 0 4px; }
+html body .cal-ink .cal2 .cal-w span { color: var(--ck); opacity: .7; }
+html body .cal-ink .cal2 .cal-x { background: transparent; }
+html body .cal-ink .cal2 .cal-x::after { opacity: .18; }
+html body .cal-ink .cal2 .cal-d.fertile:not(.period):not(.period-pred):not(.sx),
+html body .cal-ink .cal2 .cal-d.glow:not(.period):not(.period-pred):not(.sx) { background: color-mix(in srgb, var(--ck) 11%, #fff) !important; color: var(--ck) !important; box-shadow: none !important; }
+html body .cal-ink .cal2 .cal-d.glow > span { color: var(--ck) !important; }
+html body .cal-ink .cal2 .cal-d .glw { color: color-mix(in srgb, var(--ck) 70%, #fff); text-shadow: none; font-size: 11px; }
+html body .cal-ink .cal2 .cal-d:not(.period):not(.period-pred):not(.sx) .logdot { background: var(--ck); }
+html body .cal-ink .cal2-legend .lg-f { background: color-mix(in srgb, var(--ck) 16%, #fff) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ck) 30%, transparent) !important; }
+html body .cal-ink .cal2-legend .lg-g { background: none !important; box-shadow: none !important; width: auto !important; height: auto !important; font-style: normal; color: color-mix(in srgb, var(--ck) 70%, #fff); font-size: 12px; line-height: 1; }
+html body .cal-ink .cal2-legend .lg-g::before { content: '✦'; }
+html body .cal-ink .cal2-legend .lg-l { background: var(--ck) !important; }
