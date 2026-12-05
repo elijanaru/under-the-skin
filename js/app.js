@@ -2755,6 +2755,48 @@ function calTitle(m) {
 }
 // Her period is running: a day from its first day to its expected end counts as a period day until she says otherwise
 const periodRun = (d, lg) => { const i = M.info; return !!(i && i.isPeriod && !(lg && lg.flow) && d >= C.startOfDay(i.cycleStart) && d < C.addDays(i.cycleStart, i.P)); };
+// ---------- sticker calendar (5 Dec 2026, her CapLog reference): a big date card, little stickers on any day, her own ink colour ----------
+// stickers come only from this list (nothing typed or pasted is ever stored or shown)
+const STK_SETS = [['Food & drinks', ['☕', '🍵', '🧋', '🍓', '🥑', '🥗', '🍜', '🍕', '🍣', '🍰', '🍫', '🍷']],
+  ['Love', ['💗', '💌', '💋', '🫶', '👯‍♀️', '💐', '🎁', '🥂', '💍', '🧸']],
+  ['Self-care', ['🛁', '🧖‍♀️', '💅', '🧘‍♀️', '😴', '🕯️', '📖', '🎧', '🌙', '🫖']],
+  ['Out & about', ['✈️', '🏖️', '🎬', '🎤', '🛍️', '🚗', '🏔️', '🎡', '🏋️‍♀️', '🎨']],
+  ['Body & mood', ['🩸', '🌸', '😊', '🥰', '😢', '😤', '🤒', '💪', '🔥', '✨']],
+  ['Nature', ['🌿', '🌷', '🌞', '🌧️', '🦋', '🐚', '🍄', '⭐', '🌈', '🐈']]];
+const STK_ALL = new Set(STK_SETS.flatMap(([, l]) => l)), STK_MAX = 4;
+const CAL_INKS = [['cobalt', '#2244c4', 'Cobalt'], ['dusk', '#23335a', 'Dusk'], ['rose', '#c03d6c', 'Rose'], ['berry', '#8e3b8c', 'Berry'], ['sage', '#4d7a46', 'Sage'], ['honey', '#b06f12', 'Honey']];
+const calInk = () => (CAL_INKS.find(x => x[0] === state.profile.calInk) || CAL_INKS[0])[1];
+const dayStk = k => { const a = (state.stk || {})[k]; return Array.isArray(a) ? a.filter(e => STK_ALL.has(e)).slice(0, STK_MAX) : []; };
+// the date card on top: year, month, the day of the year and a huge day number, her stickers for that day around it
+function calHero(sd, si, inf) {
+  const k = C.iso(sd), st = dayStk(k), y0 = new Date(sd.getFullYear(), 0, 1), doy = C.diffDays(sd, y0) + 1, yl = C.diffDays(new Date(sd.getFullYear() + 1, 0, 1), y0);
+  const isT = k === todayISO(), wd = sd.toLocaleDateString(I18N.LOC || 'en-US', { weekday: 'short' }).replace(/\.$/, '').toUpperCase();
+  const cyc = !inf ? '' : inf.noPred ? 'On the pill' : inf.isPeriod ? `Day ${inf.cd} · on your period` : inf.anyDay ? `Day ${inf.cd} · due any day` : `Day ${inf.cd} · period in ${plural(Math.max(0, inf.daysToPeriod), 'day')}`;
+  const spots = ['ml', 'mr', 'bl', 'br'];
+  return `<section class="cal3 cph" aria-label="${esc(fmt(sd, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}">
+    ${st.map((e, i) => `<button class="cph-s ${spots[i]}" data-action="stkPick" aria-label="Stickers"><i class="se">${e}</i></button>`).join('')}
+    ${st.length < STK_MAX ? `<button class="cph-add ${spots[st.length]}" data-action="stkPick" aria-label="Add a sticker to this day">${icon('plus', 18, 2.2)}</button>` : ''}
+    <button class="cph-ink" data-action="calInkPick" aria-label="Calendar colour"><i class="se" aria-hidden="true">🎨</i></button>
+    <div class="cph-c"><b class="cph-y">${sd.getFullYear()}</b><b class="cph-m" translate="no">${esc(sd.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b>
+      <small class="cph-doy">${doy}/${yl} · ${esc(wd)}</small><b class="cph-n" translate="no">${sd.getDate()}</b>
+      ${isT && cyc ? `<span class="cph-cy">${cyc}</span>` : si && si.cd ? `<span class="cph-cy">Day ${si.cd}</span>` : ''}</div>
+  </section>`;
+}
+// the sticker row: All, add, and every sticker used this month (tap one to see only its days)
+function calStkRow(m) {
+  const pre = C.iso(m).slice(0, 7), used = [...new Set(Object.keys(state.stk || {}).filter(k => k.startsWith(pre)).flatMap(dayStk))];
+  if (ui.calStk && !used.includes(ui.calStk)) ui.calStk = null;
+  return `<div class="cph-f hscroll" role="toolbar" aria-label="Stickers this month"><button class="cph-all ${ui.calStk ? '' : 'on'}" data-action="calStkF" data-e="">All</button>
+    <button class="cph-plus" data-action="stkPick" aria-label="Add a sticker">${icon('plus', 16, 2.2)}</button>
+    ${used.map(e => `<button class="cph-ch ${ui.calStk === e ? 'on' : ''}" data-action="calStkF" data-e="${e}" aria-pressed="${ui.calStk === e}"><i class="se">${e}</i></button>`).join('')}</div>`;
+}
+function stkSheet() {
+  const k = ui.calSelected, st = dayStk(k), d = C.parseISO(k);
+  return `<div class="stks"><h2>Stickers for ${esc(fmt(d, { month: 'short', day: 'numeric' }))}</h2>
+    <div class="stks-on">${st.length ? st.map((e, i) => `<button class="stks-x" data-action="stkDel" data-i="${i}" aria-label="Remove sticker"><i class="se">${e}</i><b aria-hidden="true">×</b></button>`).join('') : '<p>Tap a sticker to put it on this day. Up to 4.</p>'}</div>
+    ${STK_SETS.map(([t, l]) => `<div class="stks-g"><small>${t}</small><div>${l.map(e => `<button class="stks-e" data-action="stkAdd" data-e="${e}" aria-label="${e}"><i class="se">${e}</i></button>`).join('')}</div></div>`).join('')}</div>`;
+}
+const stkSync = () => { const sh = document.querySelector('.ws .stks'); if (sh) { const t = document.createElement('div'); t.innerHTML = stkSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cph-f', '.cal']); };
 function viewCalendar() {
   const { stats, today } = M;
   const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(today.getFullYear(), today.getMonth(), 1);
@@ -2778,11 +2820,13 @@ function viewCalendar() {
       if (!stats.noOv && di.phase === 'ovulatory' && di.cd <= di.L && !cls.includes('period') && !cls.includes('period-pred')) cls.push('glow');
     }
     if (k === todayISO()) cls.push('today');
+    const stk = ui.calEdit || ui.calStart || ui.calAdd ? [] : dayStk(k), stkOn = stk.length && (!ui.calStk || stk.includes(ui.calStk));
+    if (stkOn) cls.push('stk');
     if ((ui.calEdit && k === ui.calFix) || (ui.calStart && k === ui.calStart)) cls.push('fixme');
     if (k === ui.calSelected && !ui.calEdit && !ui.calAdd) cls.push('sel');
     if (hadSex(lg) && !ui.calEdit && !ui.calStart && !ui.calAdd) cls.push('sx'); // the whole day turns into a little flame with its number
     if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
-    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, best day"` : ''}><span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${lg && (lg.symptoms || lg.moods || lg.notes || lg.cn) ? '<i class="logdot"></i>' : ''}${events().some(e => e.date === k) ? '<i class="evdot"></i>' : ''}</button>`;
+    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, best day"` : ''}><span>${n}</span>${stkOn ? `<i class="cstk" aria-hidden="true">${ui.calStk || stk[0]}</i>${stk.length > 1 && !ui.calStk ? `<b class="cstk-n" aria-hidden="true">${stk.length}</b>` : ''}` : ''}${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${lg && (lg.symptoms || lg.moods || lg.notes || lg.cn) ? '<i class="logdot"></i>' : ''}${events().some(e => e.date === k) ? '<i class="evdot"></i>' : ''}</button>`;
   }
   const sd = C.parseISO(ui.calSelected), si = C.dayInfo(sd, stats), slog = getLog(ui.calSelected);
   const isFuture = sd > today;
@@ -2798,8 +2842,9 @@ function viewCalendar() {
   const selLine = si ? (si.periodActual ? `Period · day ${si.cd}` : si.periodPredicted ? (si.predicted ? 'Period expected' : `Period · day ${si.cd}${C.diffDays(si.date, C.startOfDay(new Date())) > 0 ? ' · expected' : ''}`) : !stats.noOv && si.phase === 'ovulatory' && si.cd <= si.L ? 'Best days ✨ your social glow' : si.fertile || si.isOvulation ? `Fertile · ${PHASES[si.phase].name}` : `${PHASES[si.phase].name} · day ${si.cd}`) : '';
   const mph = M.info ? M.info.phase : 'follicular';
   return `${topbar('Calendar')}
-  <div class="pad">
-    ${answer}
+  <div class="pad cal-ink" style="--ck:${calInk()}">
+    ${si || inf ? calHero(sd, si, inf) : answer}
+    ${calStkRow(m)}
     <div class="cal-head"><button class="icon-btn" data-action="calMove" data-d="-1" aria-label="Previous month">${icon('chevL', 20)}</button>
       <h2><button class="cal-title" data-action="calPick" translate="no">${calTitle(m)}${icon('chevD', 16)}</button>${thisMonth ? '' : '<button class="cal-today" data-action="calToday">Today</button>'}</h2>
       <button class="icon-btn" data-action="calMove" data-d="1" aria-label="Next month">${icon('chevR', 20)}</button></div>
@@ -13401,7 +13446,7 @@ const actions = {
   },
   calMove: d => {
     const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date();
-    ui.calMonth = C.iso(new Date(m.getFullYear(), m.getMonth() + +d.d, 1)); ui.calSlide = +d.d; ui.calPick = null; calRefresh(['.cal-head', '.cal']);
+    ui.calMonth = C.iso(new Date(m.getFullYear(), m.getMonth() + +d.d, 1)); ui.calSlide = +d.d; ui.calPick = null; calRefresh(['.cal-head', '.cph-f', '.cal']);
   },
   skyNow: () => ui.skyNow && ui.skyNow(),
   calPick: () => { const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(); ui.calPick = ui.calPick ? null : m.getFullYear(); calRefresh(['.cal-head', '.cal']); },
@@ -13430,9 +13475,20 @@ const actions = {
     if (ui.calSelected === d.date) return;
     document.querySelectorAll('.cal-d.sel').forEach(x => x.classList.remove('sel')); el?.classList.add('sel');
     ui.calSelected = d.date; ui.planOpen = null;
-    nextFrame(() => calRefresh(['.day-panel']));
+    nextFrame(() => calRefresh(['.cal3', '.day-panel']));
   },
   // the 🩸 pill in the day box under the calendar: the same switch as a tap in Edit period days, for the day she picked
+  stkPick: () => { if (!isDay(ui.calSelected)) return; wsOpen(stkSheet(), 'stk-ws'); },
+  stkAdd: (d, el) => { const k = ui.calSelected, e = d.e; if (!isDay(k) || !STK_ALL.has(e)) return;
+    const st = dayStk(k); if (st.length >= STK_MAX) { buzz('tick'); return toast('Up to 4 stickers a day'); }
+    state.stk = state.stk || {}; state.stk[k] = [...st, e]; save(); buzz('done'); stkSync(); },
+  stkDel: d => { const k = ui.calSelected, i = +d.i; if (!isDay(k)) return; const st = dayStk(k); if (!(i >= 0 && i < st.length)) return;
+    st.splice(i, 1); if (st.length) state.stk[k] = st; else delete state.stk[k]; save(); buzz('tick'); stkSync(); },
+  calStkF: d => { ui.calStk = d.e && STK_ALL.has(d.e) ? d.e : null; calRefresh(['.cph-f', '.cal']); },
+  calInkPick: () => wsOpen(`<div class="inks"><h2>Calendar colour</h2><div class="inks-g">${CAL_INKS.map(([k, c, n]) => `<button class="inks-o ${calInk() === c ? 'on' : ''}" data-action="calInk" data-k="${k}" style="--c:${c}" aria-pressed="${calInk() === c}"><i></i><span>${n}</span></button>`).join('')}</div></div>`, 'ink-ws'),
+  calInk: d => { const x = CAL_INKS.find(i => i[0] === d.k); if (!x) return; state.profile.calInk = x[0]; save(); buzz('tick');
+    document.querySelectorAll('.cal-ink').forEach(e => e.style.setProperty('--ck', x[1]));
+    document.querySelectorAll('.inks-o').forEach(b => { const on = b.dataset.k === x[0]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
   calBleed: d => {
     if (!isDay(d.date) || C.parseISO(d.date) > M.today) return;
     const on = bleedFlip(d.date); if (on == null) return;

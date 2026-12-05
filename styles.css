@@ -20326,3 +20326,68 @@ html .cal2 .cal-d.glow.today { box-shadow: 0 0 0 1.5px #fff inset, 0 0 0 3px #e7
 @media (prefers-reduced-motion: no-preference) { .cal2 .cal-d .glw { animation: glwTw 2.6s ease-in-out infinite; } .cal2 .cal-d:nth-child(2n) .glw { animation-delay: -1.3s; } }
 @keyframes glwTw { 0%, 100% { opacity: .55; transform: scale(.85) rotate(0deg); } 50% { opacity: 1; transform: scale(1.15) rotate(20deg); } }
 .cal2-legend .lg-g { background: linear-gradient(150deg, #fff1bd, #eebf4f) !important; box-shadow: 0 0 0 1px #e7b948, 0 0 8px rgba(255,200,80,.6); }
+
+/* ---------- sticker calendar (5 Dec 2026, her CapLog reference): big date card, little stickers, her own ink colour ---------- */
+.cal-ink { --ck: #2244c4; }
+.cph { position: relative; min-height: 236px; padding: 22px 22px 20px; border-radius: 32px; background: #fdfbf6;
+  background-image: linear-gradient(color-mix(in srgb, var(--ck) 9%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--ck) 9%, transparent) 1px, transparent 1px);
+  background-size: 22px 22px; background-position: -1px -1px; box-shadow: 0 14px 34px rgba(35,51,90,.12), inset 0 0 0 1px rgba(255,255,255,.8); color: var(--ck); overflow: hidden; }
+.cph-c { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.cph-y { font: 500 15px/1 'Outfit', sans-serif; letter-spacing: .12em; opacity: .8; }
+.cph-m { margin-top: 4px; font: 500 34px/1 'Outfit', sans-serif; letter-spacing: .02em; }
+.cph-doy { margin-top: 6px; font: 500 12px/1 'Outfit', sans-serif; letter-spacing: .14em; opacity: .7; }
+.cph-n { margin-top: 4px; font: 900 112px/.9 'Doto', monospace; letter-spacing: -.02em; }
+.cph-cy { margin-top: 8px; padding: 6px 14px; border-radius: 99px; background: color-mix(in srgb, var(--ck) 10%, #fff); font: 500 13px/1.2 'Outfit', sans-serif; }
+.cph-s, .cph-add { position: absolute; z-index: 2; display: grid; place-items: center; border: 0; background: none; padding: 0; cursor: pointer; }
+.cph-s { width: 74px; height: 74px; font-size: 54px; line-height: 1; }
+.cph-s .se, .cal2 .cal-d .cstk, .cph-f .cph-ch .se, .stks-e .se, .stks-x .se { display: block; font-size: inherit; line-height: 1; margin: 0; }
+.cph-s .se { filter: drop-shadow(0 0 0 #fff) drop-shadow(2px 0 0 #fff) drop-shadow(-2px 0 0 #fff) drop-shadow(0 2px 0 #fff) drop-shadow(0 -2px 0 #fff) drop-shadow(0 6px 8px rgba(35,51,90,.22)); font-style: normal; }
+.cph-s.ml { left: 16px; top: 112px; rotate: -12deg; } .cph-s.mr { right: 16px; top: 112px; rotate: 10deg; }
+.cph-s.bl { left: 18px; bottom: 18px; rotate: 7deg; width: 60px; height: 60px; font-size: 42px; } .cph-s.br { right: 18px; bottom: 18px; rotate: -8deg; width: 60px; height: 60px; font-size: 42px; }
+.cph-add { width: 46px; height: 46px; border-radius: 50%; border: 1.6px dashed color-mix(in srgb, var(--ck) 55%, transparent); color: var(--ck); background: rgba(255,255,255,.6); }
+.cph-add.ml { left: 30px; top: 126px; } .cph-add.mr { right: 30px; top: 126px; } .cph-add.bl { left: 24px; bottom: 24px; } .cph-add.br { right: 24px; bottom: 24px; }
+.cph-ink { position: absolute; z-index: 3; right: 14px; top: 14px; width: 40px; height: 40px; border-radius: 50%; border: 0; display: grid; place-items: center; font-size: 19px;
+  background: #fff; box-shadow: 0 4px 12px rgba(35,51,90,.14), inset 0 0 0 2px color-mix(in srgb, var(--ck) 35%, #fff); cursor: pointer; }
+.cph-ink .se { font-style: normal; }
+.cph-f { display: flex; gap: 8px; margin: 12px 0 6px; padding: 2px 2px 6px; overflow-x: auto; scrollbar-width: none; }
+.cph-f::-webkit-scrollbar { display: none; }
+.cph-f button { flex: none; height: 40px; min-width: 40px; border-radius: 99px; border: 0; display: grid; place-items: center; font: 500 14px/1 'Outfit', sans-serif; cursor: pointer;
+  background: rgba(255,255,255,.88); color: var(--ck); box-shadow: 0 3px 10px rgba(35,51,90,.10); }
+.cph-f .cph-all { padding: 0 18px; }
+.cph-f .cph-all.on, .cph-f .cph-ch.on { background: var(--ck); color: #fff; }
+.cph-f .cph-plus { background: rgba(255,255,255,.5); box-shadow: inset 0 0 0 1.6px color-mix(in srgb, var(--ck) 50%, transparent); }
+.cph-f .cph-ch { font-size: 21px; } .cph-f .cph-ch .se { font-style: normal; }
+/* the grid becomes grid paper in her ink */
+html body .cal-ink .cal2.card { background-color: #fdfbf6 !important;
+  background-image: linear-gradient(color-mix(in srgb, var(--ck) 8%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--ck) 8%, transparent) 1px, transparent 1px) !important;
+  background-size: 22px 22px !important; border-color: color-mix(in srgb, var(--ck) 14%, #fff); }
+.cal-ink .cal2 .cal-w span, .cal-ink .cal-head h2, .cal-ink .cal-head .cal-title { color: var(--ck); }
+.cal-ink .cal2 .cal-d:not(.period):not(.period-pred):not(.fertile):not(.glow):not(.sx) { background: rgba(255,255,255,.55); color: var(--ck); }
+.cal-ink .cal2 .cal-d.sel { outline-color: var(--ck); }
+.cal2 .cal-d.stk { position: relative; overflow: visible; }
+.cal2 .cal-d.stk > span { position: absolute; left: 3px; top: 2px; font-size: 10px; font-weight: 600; line-height: 1; z-index: 2; text-shadow: none; }
+.cal2 .cal-d .cstk { position: absolute; inset: 0; display: grid; place-items: center; font-size: 25px; line-height: 1; font-style: normal; z-index: 1; pointer-events: none;
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 3px 4px rgba(35,51,90,.2)); rotate: -6deg; }
+.cal2 .cal-d:nth-child(even) .cstk { rotate: 7deg; }
+.cal2 .cal-d .cstk-n { position: absolute; right: -4px; top: -5px; z-index: 3; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 99px; background: var(--ck, #2244c4); color: #fff;
+  font: 600 10px/16px 'Outfit', sans-serif; text-align: center; box-shadow: 0 0 0 1.5px #fff; }
+/* sticker sheet */
+.ws.stk-ws .stks h2, .ws.ink-ws .inks h2 { margin: 2px 0 12px; font: 500 20px/1.2 'Outfit', sans-serif; color: #23335a; }
+.stks-on { display: flex; flex-wrap: wrap; gap: 10px; min-height: 58px; align-items: center; padding: 10px 12px; border-radius: 20px; background: #fdfbf6; box-shadow: inset 0 0 0 1px rgba(35,51,90,.08); }
+.stks-on p { margin: 0; font-size: 14px; color: rgba(35,51,90,.7); }
+.stks-x { position: relative; width: 50px; height: 50px; border: 0; background: none; font-size: 36px; display: grid; place-items: center; cursor: pointer; }
+.stks-x .se { font-style: normal; filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff); }
+.stks-x b { position: absolute; right: -2px; top: -2px; width: 20px; height: 20px; border-radius: 50%; background: #23335a; color: #fff; font: 600 14px/20px 'Outfit', sans-serif; }
+.stks-g { margin-top: 14px; }
+.stks-g small { display: block; margin-bottom: 6px; font: 500 12px/1 'Outfit', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: rgba(35,51,90,.7); }
+.stks-g > div { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.stks-e { aspect-ratio: 1; border: 0; border-radius: 16px; background: rgba(255,255,255,.75); font-size: 28px; display: grid; place-items: center; cursor: pointer; box-shadow: 0 2px 8px rgba(35,51,90,.07); }
+.stks-e .se { font-style: normal; }
+.stks-e:active { scale: .9; }
+/* colour sheet */
+.inks-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.inks-o { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 8px 12px; border-radius: 22px; border: 0; background: #fdfbf6; cursor: pointer; font: 500 14px/1 'Outfit', sans-serif; color: var(--c);
+  box-shadow: inset 0 0 0 1px rgba(35,51,90,.08); }
+.inks-o i { width: 40px; height: 40px; border-radius: 50%; background: var(--c); box-shadow: 0 4px 10px color-mix(in srgb, var(--c) 40%, transparent); }
+.inks-o.on { box-shadow: inset 0 0 0 2.5px var(--c); }
+@media (prefers-reduced-motion: reduce) { .stks-e:active { scale: none; } }
