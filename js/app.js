@@ -5800,7 +5800,7 @@ function dueReminders() {
     if (sl) { const pats = (() => { try { return patterns().list; } catch { return []; } })(), body = bodyNote(new Date(), sl[2], info, pats);
       if (body) out.push({ id: 'letter-' + sl[2], icon: 'mail', title: LETTER_TITLE[sl[2]], body, to: 'log' }); }
   }
-  if (!state.paid && trialLeft() === 1) out.push({ id: 'trial-last', icon: 'gift', title: 'Your last free day', body: `From tomorrow, keep everything open with ${PLANS.month.price} a month, no commitment, or ${PLANS.life.price} once and it’s yours forever. Everything you logged stays.`, to: 'unlock' });
+  if (!state.paid && trialLeft() === 1) out.push({ id: 'trial-last', icon: 'gift', title: 'Your last free day', body: 'From tomorrow, keep everything open with Monthly, no commitment, or Lifetime, yours forever. Everything you logged stays.', to: 'unlock' });
   if (postpartum()) out.push({ id: 'postpartum', icon: 'heart', title: 'Your cycle after birth', body: state.profile.bf
     ? 'While breastfeeding, periods can pause or come irregularly, and you can ovulate before your first period returns. Predictions stay rough until your cycle settles.'
     : 'In the first year after birth, cycles often run irregular. Your predictions sharpen with every period you log.' });
@@ -12109,7 +12109,7 @@ function viewProfile() {
     </section>
     <p class="fine">${A.currentUser() ? 'Stored on this device and privately in your account.' : 'Everything is stored privately on this device.'} Underskin gives wellbeing estimates based on your logs and on Traditional Chinese Medicine concepts; it is not medical advice and must not be used as contraception.</p>
     ${legalFoot()}`;
-  else body = `${state.paid ? '' : `<button class="card ul-pf" data-action="nav" data-to="unlock"><span class="ul-pf-n dotnum">${trialLeft()}</span><b>${trialLeft() === 1 ? 'free day left' : 'free days left'}<small>Free for 30 days, a full cycle, then ${PLANS.month.price} a month, no commitment</small></b><em>Unlock</em></button>`}
+  else body = `${state.paid ? '' : `<button class="card ul-pf" data-action="nav" data-to="unlock"><span class="ul-pf-n dotnum">${trialLeft()}</span><b>${trialLeft() === 1 ? 'free day left' : 'free days left'}<small>Free for 30 days, a full cycle, then <span class="notranslate" translate="no">${esc(PLANS.month.price)}</span> a month, no commitment</small></b><em>Unlock</em></button>`}
     ${sectionTitle('Why you’re here')}
     ${purposePicker(purpose(), 'setPurpose')}
     ${ttc() ? `${sectionTitle('How long you’ve been trying')}<section class="card glass pg-prof">${ttcPicker(state.profile, 'profile')}</section>` : ''}
@@ -15467,7 +15467,7 @@ function pwPage(k, lock) {
       <p class="o3-lead">You’ll know exactly where you are, <mark>plan big on your strong days</mark> and rest without guilt. Your rhythm finally works for you.</p></section>`;
   if (k === 1) return `<section class="o3-note ul4-note pwl-note"><small class="ul4-eye">The best version of you</small>
       <h2 class="ul4-h">Become the woman<br>who <em>knows herself${PW_SWIRL}</em></h2></section>
-    <section class="card pwl-know"><div class="pwl-kh"><span>Before</span><span>With Underskin</span></div>
+    <section class="card pwl-know"><div class="pwl-kh"><span>Until now</span><span>With Underskin</span></div>
       ${PW_KNOW.map(([a, b], j) => `<div class="pwl-kr" style="--i:${j}"><span class="pwl-ka"><span class="o3-x">${O3_X}</span>${a}</span><span class="pwl-kb"><i class="ul3-tick">${O3_TICK}</i>${b}</span></div>`).join('')}</section>
 `;
   if (k === 2) return `<section class="o3-note ul4-note pwl-note"><small class="ul4-eye">All in one app</small>
@@ -15478,7 +15478,7 @@ function pwPage(k, lock) {
   const sel = PLANS[ui.pwPlan] ? ui.pwPlan : 'life', lm = lifeMonths();
   const plan = (p, title, sub, per, badge) => `<button class="pwl-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
       <i class="pwl-radio" aria-hidden="true"></i><span class="pwl-pl"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
-      <span class="pwl-pr"><b class="notranslate" translate="no">${PLANS[p].price}</b><small>${per}</small></span>${badge ? `<em class="pwl-badge">${badge}</em>` : ''}</button>`;
+      <span class="pwl-pr"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b><small>${per}</small></span>${badge ? `<em class="pwl-badge">${badge}</em>` : ''}</button>`;
   return `<section class="o3-note ul4-note pwl-note"><small class="ul4-eye">${lock ? 'Your free cycle is over' : `${nm ? `${nm}, ` : ''}${left} free ${left === 1 ? 'day' : 'days'} left`}</small>
       <h2 class="ul4-h">Your best self<br><em>starts here${PW_SWIRL}</em></h2></section>
     <div class="pwl-plans" role="radiogroup" aria-label="Plans">
@@ -15487,7 +15487,7 @@ function pwPage(k, lock) {
     <ul class="pwl-trust">${['No ads, ever', 'Your data stays yours', 'Every update included'].map(t => `<li><i class="ul3-tick">${O3_TICK}</i>${t}</li>`).join('')}</ul>
     <div class="ul-links"><button data-action="creatorCode">Have a creator code?</button><button data-action="restoreUnlock">Restore purchase</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
     ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
-    <p class="fine center pwl-fine">Lifetime: ${PLANS.life.price} once, it never renews. Monthly: ${PLANS.month.price} a month, renews automatically at the same price unless you cancel at least 24 hours before the month ends; cancel anytime in your Apple ID settings. Payment is charged to your Apple ID when you confirm.${lock ? '' : ' Starting a plan now ends your free days.'} Your logs are never deleted.<br>
+    <p class="fine center pwl-fine">Lifetime: <span class="notranslate" translate="no">${esc(PLANS.life.price)}</span> once, it never renews. Monthly: <span class="notranslate" translate="no">${esc(PLANS.month.price)}</span> a month, renews automatically at the same price unless you cancel at least 24 hours before the month ends; cancel anytime in your Apple ID settings. Payment is charged to your Apple ID when you confirm.${lock ? '' : ' Starting a plan now ends your free days.'} Your logs are never deleted.<br>
       <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
 function viewPaywall(lock) {
@@ -15542,7 +15542,7 @@ function viewPaid() {
     <div class="pwl-lotus"><img src="images/pay/lotus-pink.webp" alt="" width="150" height="150" decoding="async"></div>
     <section class="o3-note ul3-note ul4-note"><small class="ul4-eye">Welcome home${nm ? `, ${nm}` : ''}</small>
       <h2 class="ul4-h">You’re <em>in${PW_SWIRL}</em></h2>
-      <p class="o3-lead">${sub ? `Your plan: <mark>${T(PLANS[p].name)}</mark>. Every new feature is yours too.` : 'Underskin is yours for good, every update too.'} Thank you for supporting a <mark>small team</mark>.</p>
+      <p class="o3-lead">${sub ? `Your plan: <mark>${PLANS[p].name}</mark>. Every new feature is yours too.` : 'Underskin is yours for good, every update too.'} Thank you for supporting a <mark>small team</mark>.</p>
       ${sub && UTSS ? `<a class="pwl-manage" href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">Manage or cancel your plan</a>` : ''}
       <p class="o3-sign">with love, from our little team <i>♡</i></p></section>
     <section class="card ul3-keep"><h3>Everything is included</h3>
