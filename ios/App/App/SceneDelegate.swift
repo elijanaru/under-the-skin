@@ -99,7 +99,8 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
             for await result in Transaction.updates {
                 guard case .verified(let t) = result else { continue }
                 await t.finish()
-                if t.revocationDate == nil {
+                // a refunded or ended plan never unlocks again
+                if t.revocationDate == nil, (t.expirationDate.map { $0 > Date() } ?? true) {
                     self?.notifyListeners("unlocked", data: ["productId": t.productID, "transactionId": String(t.id)], retainUntilConsumed: true)
                 }
             }
@@ -111,14 +112,15 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
     // seen is kept, and never a day after today.
     @objc func trialDay(_ call: CAPPluginCall) {
         let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: "uts.trial", kSecAttrAccount as String: "firstDay"]
+        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"
+        let real: (String) -> Bool = { v in v.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil && f.date(from: v).map { f.string(from: $0) } == v } // a day that exists
         var found: AnyObject?
         var kept: String? = nil
         if SecItemCopyMatching(q.merging([kSecReturnData as String: true, kSecMatchLimit as String: kSecMatchLimitOne]) { $1 } as CFDictionary, &found) == errSecSuccess,
-           let d = found as? Data, let v = String(data: d, encoding: .utf8), v.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) != nil { kept = v }
-        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"
+           let d = found as? Data, let v = String(data: d, encoding: .utf8), real(v) { kept = v }
         let today = f.string(from: Date())
         var given = call.getString("day") ?? today
-        if given.range(of: #"^\d{4}-\d{2}-\d{2}$"#, options: .regularExpression) == nil || given > today { given = today }
+        if !real(given) || given > today { given = today }
         let best = kept.map { min($0, given) } ?? given
         if best != kept {
             let data = Data(best.utf8)

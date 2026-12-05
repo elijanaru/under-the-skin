@@ -47,6 +47,8 @@ export const unb64 = s => { const t = atob(s), u = new Uint8Array(t.length); for
 // start() asks for the mic; onLevel(0..1) drives the little ring; resolves stop() with { bytes, sec }
 export async function record({ onLevel, onTick, maxSec = VOICE_MAX } = {}) {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
+  try { return start(stream); } catch (e) { stream.getTracks().forEach(t => t.stop()); throw e; } // the mic never stays open after an error
+  function start(stream) {
   const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
   const src = ctx.createMediaStreamSource(stream), node = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
   let done = false, resolveStop, t0 = performance.now();
@@ -56,9 +58,12 @@ export async function record({ onLevel, onTick, maxSec = VOICE_MAX } = {}) {
     let pk = 0; for (let i = 0; i < d.length; i += 16) pk = Math.max(pk, Math.abs(d[i])); onLevel && onLevel(Math.min(1, pk * 1.6));
     const sec = (performance.now() - t0) / 1000; onTick && onTick(sec); if (sec >= maxSec) stop();
   };
-  src.connect(node); node.connect(ctx.destination);
+  src.connect(node); node.connect(ctx.destination); try { ctx.resume?.()?.catch?.(() => {}); } catch {}
+  // a hard stop too, and when the app goes to the background: the mic never stays on
+  const cap = setTimeout(stop, maxSec * 1000 + 400), hide = () => { if (document.hidden) stop(); };
+  document.addEventListener('visibilitychange', hide);
   function stop() {
-    if (done) return finished; done = true;
+    if (done) return finished; done = true; clearTimeout(cap); document.removeEventListener('visibilitychange', hide);
     try { node.disconnect(); src.disconnect(); } catch {} stream.getTracks().forEach(t => t.stop());
     const sr = ctx.sampleRate; ctx.close().catch(() => {});
     const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n); let o = 0; chunks.forEach(c => { all.set(c, o); o += c.length; });
@@ -69,6 +74,7 @@ export async function record({ onLevel, onTick, maxSec = VOICE_MAX } = {}) {
     resolveStop({ bytes: adpcmEncode(pcm), sec: m / RATE }); return finished;
   }
   return { stop, finished };
+  }
 }
 // a voice note (base64 ADPCM) -> a playable URL; only plain base64 of a sane size is accepted
 export function voiceUrl(v) {

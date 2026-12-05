@@ -131,7 +131,9 @@ function cloudPhoto(src) {
     img.onerror = () => res(undefined); img.src = src; }));
   return CPH.get(src);
 }
-async function cloudCopy(s) { const ph = await cloudPhoto(s?.profile?.photo); return ph === s?.profile?.photo ? s : { ...s, profile: { ...s.profile, photo: ph } }; }
+// voice notes, drawings and unopened letters stay on this phone (security, 5 Dec 2026): they never go up to her account
+const PHONE_ONLY = ['att', 'attP', 'mailbox'];
+async function cloudCopy(s) { const ph = await cloudPhoto(s?.profile?.photo); const o = { ...s }; for (const k of PHONE_ONLY) delete o[k]; if (ph !== s?.profile?.photo) o.profile = { ...s.profile, photo: ph }; return o; }
 async function cloudPush(s, uid) { await A.push(await cloudCopy(s)); cloudMark(uid, s.updatedAt); }
 function cloudSoon() { if (!A.currentUser() || !state?.onboarded) return; clearTimeout(cloudSoon.t); cloudSoon.t = setTimeout(cloudSync, 1500); }
 async function cloudSync() {
@@ -149,8 +151,9 @@ async function cloudSync() {
       sync.at = Date.now(); sync.err = '';
     } else {
     const remote = await A.pull(), r = remote?.data; ui.cloudRead = u.id;
+    const oldPO = !!r && PHONE_ONLY.some(k => k in r); if (oldPO) for (const k of PHONE_ONLY) delete r[k]; // an older copy that still held them: cleaned and sent back up
     const linked = state?.account === u.id, other = state?.account && !linked; // other = this phone belonged to another login
-    let take = false, mine = null, pushBack = false; const local = state;
+    let take = false, mine = null, pushBack = oldPO; const local = state;
     // a brand-new account on a phone that holds someone else's data: keep a backup, start clean
     if (other && !r?.onboarded) { try { localStorage.setItem(KEY + '.backup', JSON.stringify(state)); } catch {} state = null; ui.onbStep = 0; changed = true; }
     if (r?.onboarded) {
@@ -160,7 +163,7 @@ async function cloudSync() {
       else if (!linked && state.fresh) { try { localStorage.setItem(KEY + '.backup', JSON.stringify(state)); } catch {} take = true; mine = state; } // what she did herself since then is kept (below)
       else if (!linked) { state = mergeStates(state, r); changed = true; }
       else if ((remote.updated_at || 0) > (state.updatedAt || 0)) take = true;
-      if (take) { const off = [...new Set([...(state?.linkOff || []), ...(r.linkOff || [])])].slice(-60); state = r; if (off.length) { state.linkOff = off; state.links = (state.links || []).filter(x => !off.includes(x.id)); }
+      if (take) { const keep = linked && local ? Object.fromEntries(PHONE_ONLY.filter(k => local[k] !== undefined).map(k => [k, local[k]])) : {}; const off = [...new Set([...(state?.linkOff || []), ...(r.linkOff || [])])].slice(-60); state = { ...r, ...keep }; if (off.length) { state.linkOff = off; state.links = (state.links || []).filter(x => !off.includes(x.id)); }
         if (mine) { // her own days (anything that differs from what setup filled in) and the people, events and favourites she added meanwhile
           const seed = mine.fresh && typeof mine.fresh === 'object' && !Array.isArray(mine.fresh) ? mine.fresh : {}, m = mergeStates(mine, r);
           const days = Object.fromEntries(Object.entries(mine.logs || {}).filter(([d, v]) => v && JSON.stringify(v) !== JSON.stringify(seed[d])));
@@ -10178,7 +10181,7 @@ async function handleSignal(m) {
 // wipes it, it waits for the opening splash, letters wait in a mailbox (kept on the phone) until she opens them, Later snoozes.
 const SIG_Q = [];
 const sigLayer = () => $app.parentElement || document.body;
-const mailSave = () => { if (!state) return; state.mailbox = SIG_Q.map(([it, f, pid, meta]) => [it, f, pid, { t: okPic(meta?.t) }]).slice(-12); save(); };
+const mailSave = () => { if (!state) return; state.mailbox = SIG_Q.map(([it, f, pid, meta]) => [it, f, pid, { t: okPic(meta?.t) }]).slice(-12); save(true); }; // kept on this phone only
 function showSignal(sig, name, from, x, meta) { if (sig.k === 'date' && x) return showTicket(name, from, x, meta); showLetter({ [sig.k]: 1 }, name, from, meta); }
 // Love on repeat (1 Dec 2026, her ask): a letter opens once. More from the same person slips into their envelope while it still
 // waits, and once she has read it, the same stickers again within 10 minutes only float by as hearts.
@@ -10333,6 +10336,7 @@ function afterSplash(fn) {
 const VN = () => import('./voicenote.js');
 const ATT_ID = /^[A-Za-z0-9_-]{8,16}$/, ATT_V = /^[A-Za-z0-9+/]+=*$/, ATT_D = /^([0-4]:[A-Za-z0-9+/]+=*)(,[0-4]:[A-Za-z0-9+/]+=*)*$/;
 let vtRecNow = null;
+addEventListener('hashchange', () => vtRecNow?.stop()); // leaving the page ends a recording: the mic never stays on
 function vtAttHtml(name) {
   const a = ui.vtAtt || {}, rec = !!vtRecNow;
   const voice = a.v ? `<span class="vt-chip vt-v"><button class="vt-play" data-action="vtPlay" aria-label="Play your voice note">▶</button><span class="vt-wave" aria-hidden="true">${'<i></i>'.repeat(9)}</span><b class="dotnum">0:0${Math.min(9, a.sec || 0)}</b><button class="vt-x" data-action="vtVoiceDel" aria-label="Delete the voice note">✕</button></span>`
@@ -10357,14 +10361,14 @@ let vtPad = null;
 // her side: pieces arrive one by one; when all are there they become one attachment for the ticket
 function attPart(d) {
   const a = String(d.a || ''), n = +d.n, i = +d.i, c = d.c;
-  if (!ATT_ID.test(a) || !Number.isInteger(n) || n < 1 || n > 18 || !Number.isInteger(i) || i < 0 || i >= n || typeof c !== 'string' || c.length > 2800) return;
+  if (!ATT_ID.test(a) || a in Object.prototype || !Number.isInteger(n) || n < 1 || n > 18 || !Number.isInteger(i) || i < 0 || i >= n || typeof c !== 'string' || c.length > 2800) return;
   const now = Date.now(), P = state.attP = Object.fromEntries(Object.entries(state.attP || {}).filter(([, x]) => now - x.at < 36 * 36e5).slice(-6));
-  const e = P[a] = P[a] || { n, at: now, c: [] }; if (e.n !== n) return; e.c[i] = c;
-  if (e.c.filter(x => typeof x === 'string').length < n) { save(); return; }
+  const e = P[a] = Object.hasOwn(P, a) ? P[a] : { n, at: now, c: [] }; if (e.n !== n) return; e.c[i] = c;
+  if (e.c.filter(x => typeof x === 'string').length < n) { save(true); return; }
   delete P[a]; let o = null; try { const t = e.c.join(''); if (t.length < 48000) o = JSON.parse(t); } catch {}
   const v = o && typeof o.v === 'string' && o.v.length < 40000 && ATT_V.test(o.v) ? o.v : undefined, dr = o && typeof o.d === 'string' && o.d.length < 6000 && ATT_D.test(o.d) ? o.d : undefined;
   if (v || dr) { state.att = Object.fromEntries([...Object.entries(state.att || {}), [a, { v, d: dr, at: now }]].sort((x, y) => x[1].at - y[1].at).slice(-5)); }
-  save(); dispatchEvent(new CustomEvent('uts-att', { detail: a }));
+  save(true); dispatchEvent(new CustomEvent('uts-att', { detail: a }));
 }
 function tkAttFill(box, a) {
   const at = state?.att?.[a];
@@ -13419,7 +13423,7 @@ function onbFinish() {
   if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
   const me = A.currentUser(); if (me && ui.cloudRead !== me.id) state.fresh = { ...logs }; // signed in, but her account hasn't been read yet (see cloudSync): these are the days setup itself filled in
   ui.onbStep = 0; ui.acStep = null;
-  ui.scrollMem = {}; ui.navStack = []; save(); go('today'); render(); toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 400); // she lands at the very top of Today
+  ui.scrollMem = {}; ui.navStack = []; save(); checkOwned(); go('today'); render(); toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 400); // she lands at the very top of Today
   if (o.askG === 'granted' && !o.geo) geoLocate(false).then(() => scheduleSunNative()); else if (o.askN === 'granted') setTimeout(() => scheduleSunNative(), 600);
 }
 const actions = {
@@ -14231,7 +14235,7 @@ const actions = {
   buyUnlock: () => buyUnlock(),
   pwCta: () => { const k = pwCur(); return k >= PW_N - 1 ? buyUnlock() : pwGo(k + 1); }, // the page on screen, not the last redraw
   pwGo: d => pwGo(d?.i),
-  pwPlan: d => { if (PLANS[d?.v]) { ui.pwPlan = d.v; buzz('tick'); render(); } },
+  pwPlan: d => { if (PLAN_KEYS.includes(d?.v)) { ui.pwPlan = d.v; buzz('tick'); render(); } },
   restoreUnlock: () => restoreUnlock(),
   creatorCode: () => creatorCode(),
   testCode: () => testCode(),
@@ -14410,9 +14414,10 @@ const actions = {
       const V = await VN(); ui.vtAtt = { ...(ui.vtAtt || {}), v: V.b64(bytes), sec: Math.round(sec) }; vtAttSync(); return; }
     if (!navigator.mediaDevices?.getUserMedia) { toast('This phone can’t record here'); return; }
     if (el.dataset.busy) return; el.dataset.busy = '1'; // the mic is still opening: a second tap must not start a second recording
-    try { const V = await VN(); vtRecNow = await V.record({ onLevel: l => document.querySelector('.vt-rec')?.style.setProperty('--lv', l.toFixed(2)),
+    try { const V = await VN(), h0 = location.hash; const rec = await V.record({ onLevel: l => document.querySelector('.vt-rec')?.style.setProperty('--lv', l.toFixed(2)),
         onTick: t => { const e = document.querySelector('.vt-rec .vt-time'); if (e) e.textContent = `0:0${Math.min(V.VOICE_MAX, Math.floor(t))} · tap to stop`; } });
-      vtAttSync(); vtRecNow.finished.then(r => { if (vtRecNow) { vtRecNow = null; ui.vtAtt = { ...(ui.vtAtt || {}), v: V.b64(r.bytes), sec: Math.round(r.sec) }; vtAttSync(); } });
+      if (location.hash !== h0 || document.hidden) { rec.stop(); delete el.dataset.busy; return; } // she left while the mic was opening
+      vtRecNow = rec; vtAttSync(); vtRecNow.finished.then(r => { if (vtRecNow) { vtRecNow = null; ui.vtAtt = { ...(ui.vtAtt || {}), v: V.b64(r.bytes), sec: Math.round(r.sec) }; vtAttSync(); } });
     } catch { vtRecNow = null; toast('The mic is off. Allow it in Settings to send a voice note'); vtAttSync(); } },
   vtPlay: async (d, el) => { const V = await VN(), u = V.voiceUrl(ui.vtAtt?.v); if (u) vtPlayUrl(u, el.closest('.vt-chip')); },
   vtVoiceDel: () => { if (ui.vtAtt) delete ui.vtAtt.v; vtAttSync(); },
@@ -15137,7 +15142,8 @@ const PLANS = { life: { id: UNLOCK_ID, price: '€39.99', amt: 39.99, name: 'Lif
 const PLAN_KEYS = ['life', 'month'], PLAN_IDS = [PLANS.life.id, PLANS.month.id];
 const planOf = id => id === PLANS.month.id ? 'month' : id === UNLOCK_ID ? 'life' : '';
 // a start day after today (typed into the cloud copy or a moved clock) never adds free days (security, 29 Nov 2026)
-function trialStart() { const t = todayISO(); if (!state.trialStart || state.trialStart > t) { state.trialStart = t; save(true); trialKeep(); } return state.trialStart; }
+const realDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && C.iso(C.parseISO(v)) === v; // a day that exists on the calendar
+function trialStart() { const t = todayISO(); if (!realDay(state.trialStart) || state.trialStart > t) { state.trialStart = t; save(true); trialKeep(); } return state.trialStart; }
 // on iPhone the first day also lives in the Keychain, so deleting and reinstalling the app can't start the 30 days again
 function trialKeep() {
   let u; try { u = UTSS; } catch { return; } // UTSS is declared further down; an early render must not trip on it
@@ -15145,7 +15151,7 @@ function trialKeep() {
   u.trialDay({ day: state.trialStart || todayISO() }).then(r => {
     const d = String(r?.day || ''), sn = String(r?.seen || '');
     if (/^\d{4}-\d{2}-\d{2}$/.test(sn) && sn !== ui.trialSeen) { ui.trialSeen = sn; render(); }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && (!state.trialStart || d < state.trialStart)) { state.trialStart = d; save(true); render(); }
+    if (realDay(d) && (!realDay(state.trialStart) || d < state.trialStart)) { state.trialStart = d; save(true); render(); }
   }).catch(() => {});
 }
 function trialEnd() { return C.addDays(C.parseISO(trialStart()), TRIAL_DAYS); }
@@ -15242,7 +15248,11 @@ if (UTSS) {
   const tf = UTSS.isTestFlight().then(r => { TEST_BUILD = !!r?.value; }).catch(() => {});
   // a code redeemed in Apple's sheet (or a purchase approved later) arrives here
   // (a plan renewing arrives here too: she already has it, so nothing shows)
-  UTSS.addListener('unlocked', d => { const p = planOf(d?.productId); if (p && !state.paid) unlocked(d.transactionId, p); });
+  // Apple is asked once more before anything opens: an old or ended plan never unlocks (security, 5 Dec 2026)
+  // Apple can lag a moment right after a code or an approved purchase: ask again, then the full check (setup ends with one too)
+  const tryUnlock = (d, p, n) => ownedPlan().then(o => { if (!state || state.paid) return;
+    if (o === undefined || o?.plan) unlocked(d.transactionId, o?.plan || p); else if (n < 3) setTimeout(() => tryUnlock(d, p, n + 1), 2500 * (n + 1)); else checkOwned(); });
+  UTSS.addListener('unlocked', d => { const p = planOf(d?.productId); if (p && state && !state.paid) tryUnlock(d, p, 0); });
   // Apple's signed receipt is the only proof of payment in the App Store app (security, 24 Nov 2026): bought on another
   // device or reinstalled unlocks quietly, and a "paid" flag that Apple can't confirm (typed into the cloud copy, or a
   // refunded purchase) is taken back. TestFlight keeps its test unlocks. If StoreKit can't answer, nothing changes.
@@ -15958,7 +15968,7 @@ document.addEventListener('pointermove', e => { const t = e.target.closest?.('.t
 document.addEventListener('pointerout', e => { const t = e.target.closest?.('.tk3'); if (t && !t.contains(e.relatedTarget)) { t.style.setProperty('--px', 0); t.style.setProperty('--py', 0); } });
 window.addEventListener('hashchange', () => { wsClose(true); gxPop(false); if (route().name !== 'log') ui.logCopyFor = null; if (route().name !== 'calendar') { ui.calEdit = false; ui.calAdd = false; } render(); });
 setInterval(() => { const sb = document.querySelector('.statusbar span'); if (sb) sb.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, ''); }, 30000);
-performance.mark('uts-boot'); await I18N.ready(); await Promise.race([LP_READY, new Promise(r => setTimeout(r, 150))]); // the saved Home lotus picture, so even the first screen is instant performance.mark('uts-i18n'); I18N.watch(document.body);
+performance.mark('uts-boot'); await I18N.ready(); await Promise.race([LP_READY, new Promise(r => setTimeout(r, 150))]); performance.mark('uts-i18n'); I18N.watch(document.body); // the saved Home lotus picture first, so even the first screen is instant
 render(); performance.mark('uts-render');
 updCheck(); // a newer version in the App Store? (iPhone app only, at most every 12 hours)
 // first screen is drawn: lift the splash (rAF never fires in a background or prewarmed webview, so a timer backs it up instead of the 7 s cut-off)

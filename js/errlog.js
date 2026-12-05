@@ -26,7 +26,8 @@ function clean(s, n) {
     .replace(/\S+@\S+/g, '@')                                        // emails
     .replace(/\d{4}-\d{2}-\d{2}(T[\d:.]+Z?)?/g, '#date')             // dates
     .replace(/\d{3,}/g, '#')                                         // longer numbers (ids, amounts)
-    .replace(/["'`][^"'`]{25,}["'`]/g, '"…"')                        // long quoted text (could be her words)
+    .replace(/"[^"]*"|`[^`]*`|[“‘«][^”’»]*[”’»]/g, '"…"').replace(/'[^']*'/g, '"…"') // any quoted text (could be her words or name)
+    .replace(/["'`“”‘’«»].*$/, '…')                                  // and everything after a quote left open
     .replace(/\s+/g, ' ').trim().slice(0, n);
 }
 const where = (file, line, col) => { const f = String(file || '').split(/[/?#]/).filter(Boolean).find(x => /\.m?js$/.test(x)) || ''; return f ? `${f}:${line | 0}:${col | 0}`.slice(0, 120) : ''; };
