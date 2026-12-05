@@ -19621,14 +19621,14 @@ html .dk2 .dk-more img { width: 70px; height: 70px; filter: drop-shadow(0 8px 8p
 @media (max-height: 720px) { .wl6 .w6-vid { top: -64px; } }
 
 /* Home: her cycle lotus on a living 3D pond (js/lotus3d.js) fills the hero; photo, ring and bubble step aside once it is ready */
-.stage-scene canvas.pond3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.stage-scene :is(canvas.pond3d, img.pond-poster, i.pond-under) { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
 /* while the 3D pond is there, the old forest picture and bubble never show, not even for a moment while Home rebuilds
    (her ask 4 Dec 2026: no visible fade from the old look into the new one). The canvas carries the same pond photo as its
    CSS background until the 3D draws over it; if 3D fails the canvas is removed and the picture comes back. */
 .stage-scene:has(canvas.pond3d) :is(.stage-bg, .stage-orb, .stage-base, .stage-tint, .stage-light, .stage-vig) { opacity: 0 !important; transition: none !important; animation: none !important; pointer-events: none; }
 .stage-scene:has(canvas.pond3d)::before, .stage-scene:has(canvas.pond3d)::after { display: none !important; }
 .stage-scene:has(canvas.pond3d) { background: none !important; overflow: visible; }
-.stage-scene canvas.pond3d { -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 70%, transparent); }
+.stage-scene :is(canvas.pond3d, img.pond-poster, i.pond-under) { -webkit-mask-image: linear-gradient(transparent, #000 7%, #000 70%, transparent); mask-image: linear-gradient(transparent, #000 7%, #000 70%, transparent); }
 .stage-scene:has(canvas.pond3d) :is(.stage-phase b, .stage-day) { color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 14px rgba(30,45,55,.45); }
 
 /* Welcome Enter button (4 Dec 2026, her reference: a grainy, glassy, glowing pill; pastel, pixel lettering) */
@@ -19945,7 +19945,7 @@ html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-
 }
 /* the water runs on under the pills and "Push" and fades out at the meditating woman (4 Dec 2026, her ask);
    lotus3d.js reads --pond-ext and keeps the lotus and photo framed to the hero, so only more water appears below */
-.home .stage-scene canvas.pond3d { --pond-ext: 250px; top: calc(-1 * var(--sat, 0px)); bottom: auto; height: calc(100% + var(--sat, 0px) + var(--pond-ext));
+.home .stage-scene :is(canvas.pond3d, img.pond-poster, i.pond-under) { --pond-ext: 250px; top: calc(-1 * var(--sat, 0px)); bottom: auto; height: calc(100% + var(--sat, 0px) + var(--pond-ext));
   /* 5 Dec 2026: a long eased fade (no visible edge where the water starts to thin out) */
   -webkit-mask-image: linear-gradient(#000, #000 calc(100% - 340px), rgba(0,0,0,0.985) calc(100% - 299px), rgba(0,0,0,0.93) calc(100% - 255px), rgba(0,0,0,0.83) calc(100% - 211px), rgba(0,0,0,0.69) calc(100% - 170px), rgba(0,0,0,0.52) calc(100% - 129px), rgba(0,0,0,0.34) calc(100% - 88px), rgba(0,0,0,0.18) calc(100% - 51px), rgba(0,0,0,0.06) calc(100% - 20px), rgba(0,0,0,0) calc(100% - 0px)); mask-image: linear-gradient(#000, #000 calc(100% - 340px), rgba(0,0,0,0.985) calc(100% - 299px), rgba(0,0,0,0.93) calc(100% - 255px), rgba(0,0,0,0.83) calc(100% - 211px), rgba(0,0,0,0.69) calc(100% - 170px), rgba(0,0,0,0.52) calc(100% - 129px), rgba(0,0,0,0.34) calc(100% - 88px), rgba(0,0,0,0.18) calc(100% - 51px), rgba(0,0,0,0.06) calc(100% - 20px), rgba(0,0,0,0) calc(100% - 0px)); }
 /* the three pills under the day pop in one after another as the app opens; the lotus is already there */
@@ -19963,7 +19963,7 @@ html body #app .topbar-title { color: var(--title-ink) !important; -webkit-text-
   @keyframes phiIn { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
 }
 /* 4 Dec 2026: a partner's or friend's page shows her 3D lotus too; inside the rounded card the pond fills edge to edge (no fade to white) */
-.pt-stage .stage-scene canvas.pond3d { -webkit-mask-image: none; mask-image: none; }
+.pt-stage .stage-scene :is(canvas.pond3d, img.pond-poster, i.pond-under) { -webkit-mask-image: none; mask-image: none; }
 .pt-stage .stage-scene:has(canvas.pond3d) { overflow: hidden; border-radius: inherit; }
 .pt-stage .stage-scene:has(canvas.pond3d) .cap small { color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 10px rgba(20,35,45,.55); }
 /* 4 Dec 2026, her ask: "Connect with somebody" = the intro's Enter button (pastel glass pill, grain, soft breathing glow, pixel letters) */
@@ -20392,31 +20392,14 @@ html body .cal-ink .cal2.card { background-color: #fdfbf6 !important;
 .inks-o.on { box-shadow: inset 0 0 0 2.5px var(--c); }
 @media (prefers-reduced-motion: reduce) { .stks-e:active { scale: none; } }
 
-/* ---------- Explore folders (5 Dec 2026, her ask): glossy pink folders, open, with a pixelated picture inside ---------- */
-.xb-o.xfd { width: min(150px, 84%); aspect-ratio: 1.12; animation: xbFloat 7s ease-in-out infinite; filter: drop-shadow(0 12px 14px rgba(60,40,60,.16)); }
-.xb:last-child:nth-child(odd) .xb-o.xfd { width: min(150px, calc(42% - 6px)); }
-.xfd > * { position: absolute; display: block; }
-/* the back of the folder: a pale grey sheet with its tab, leaning away */
-.xfd-back { left: 8%; top: 2%; width: 74%; height: 74%; border-radius: 3px 6px 3px 3px;
-  background: linear-gradient(180deg, #fbfbfb 0%, #e6e6e9 55%, #cfd0d5 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), 0 0 0 1px rgba(120,120,130,.18);
-  transform: skewY(9deg); transform-origin: left top; }
-.xfd-back::before { content: ''; position: absolute; left: 0; top: -9%; width: 34%; height: 12%; border-radius: 3px 8px 0 0; background: #f6f6f7; box-shadow: 0 0 0 1px rgba(120,120,130,.14); }
-/* the picture: pixelated, white border, tilted out of the folder */
-.xfd-pic { left: 26%; top: 24%; width: 70%; height: 62%; padding: 3px; background: #fff; border-radius: 2px;
-  box-shadow: 0 6px 12px rgba(40,30,40,.22), 0 0 0 1px rgba(0,0,0,.06); transform: perspective(260px) rotateY(-16deg) skewY(7deg); transform-origin: left center; }
-.xfd-pic img { position: static; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; filter: none; border-radius: 1px; }
-/* the front flap: translucent glossy pink, opened to the left */
-.xfd-front { left: 2%; top: 7%; width: 30%; height: 86%; border-radius: 3px 2px 4px 6px;
-  background: linear-gradient(90deg, rgba(247,170,206,.92) 0%, rgba(240,150,192,.86) 30%, rgba(250,196,222,.78) 31%, rgba(236,140,186,.84) 62%, rgba(228,126,176,.9) 100%);
-  box-shadow: inset 0 0 0 1.5px rgba(210,96,150,.75), inset 2px 0 0 3px rgba(255,236,246,.55), 2px 4px 10px rgba(150,60,100,.22);
-  transform: skewY(22deg); transform-origin: left top; backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px); }
-/* gloss on the flap and the little lip where it would close */
-.xfd-front::before { content: ''; position: absolute; left: 14%; right: 18%; top: 4%; bottom: 46%; border-radius: 2px; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0)); }
-.xfd-front::after { content: ''; position: absolute; right: -9%; top: 30%; width: 14%; height: 62%; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, rgba(232,128,178,.9), rgba(246,180,212,.85)); box-shadow: inset -1px 0 0 1px rgba(210,96,150,.6); }
+/* ---------- Explore + Food folders (5 Dec 2026, her ask): old-Windows pink folders, drawn small and blown up so the edges are
+   pixelated; a grey back sheet, a pixelated picture inside, a see-through pink front flap (images/xb/fold-*, images/fx/fold-*) ---------- */
+.xb-o.xfd { width: min(158px, 88%); aspect-ratio: 79 / 71; animation: xbFloat 7s ease-in-out infinite; }
+.xb:last-child:nth-child(odd) .xb-o.xfd { width: min(158px, calc(44% - 6px)); }
+.xb-o.xfd img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 10px 12px rgba(70,40,60,.16)); }
 .xb:active .xb-o.xfd { transform: scale(.95); }
-.xb:active .xfd-pic { transform: perspective(260px) rotateY(-8deg) skewY(5deg) translateX(4px); }
-.xfd-pic { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
-
+html .fx-c span.fx-fold { width: 79px; height: 71px; }
+html .fx-c span.fx-fold img { width: 79px; height: 71px; max-width: none; max-height: none; object-fit: contain; filter: drop-shadow(0 5px 6px rgba(70,40,60,.14)); }
 /* ---------- patterned paper calendar (5 Dec 2026, her illustrated-calendar reference): hand-drawn day boxes with curls and a star, a sage weekday band, pink filler boxes, a flower flourish ---------- */
 .cal-ink { --cal-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='3.2' d='M14 5C36 3 64 8 86 5C94 4 96 9 95 17C93 38 97 60 94 79C93 87 88 89 80 89C62 91 44 87 26 90'/%3E%3Cpath stroke-width='3.2' d='M14 5C7 6 5 11 6 19C8 40 4 60 7 76C8 86 12 93 19 93C25 93 27 87 23 84C19 82 15 86 18 89'/%3E%3Cpath stroke-width='1.7' d='M17 11C38 9 64 13 85 10C89 11 90 14 89 21C88 40 91 60 89 76M17 11C12 12 11 16 12 22C13 40 11 58 13 72'/%3E%3Cpath stroke-width='2.2' d='M30 90C36 95 44 93 44 88'/%3E%3Cpath stroke-width='2.2' d='M66 90C70 95 78 94 80 89'/%3E%3C/g%3E%3Cpath d='M84 72l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z'/%3E%3C/svg%3E"); }
 .cal-ink .cal2 .cal-orn { height: 22px; margin: -4px 4px 8px; background: var(--ck); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 28'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6 16C40 8 70 24 104 14C120 9 130 12 138 16'/%3E%3Cpath d='M314 16C280 8 250 24 216 14C200 9 190 12 182 16'/%3E%3Cpath d='M30 13C26 6 34 2 37 8C39 12 34 14 32 11'/%3E%3Cpath d='M290 13C294 6 286 2 283 8C281 12 286 14 288 11'/%3E%3Cpath d='M70 17C68 24 76 26 77 20'/%3E%3Cpath d='M250 17C252 24 244 26 243 20'/%3E%3Cpath d='M104 14C102 6 112 4 113 10'/%3E%3Cpath d='M216 14C218 6 208 4 207 10'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='160' cy='14' r='3.2'/%3E%3Ccircle cx='160' cy='6.5' r='3.6'/%3E%3Ccircle cx='167.5' cy='14' r='3.6'/%3E%3Ccircle cx='160' cy='21.5' r='3.6'/%3E%3Ccircle cx='152.5' cy='14' r='3.6'/%3E%3Ccircle cx='50' cy='12' r='2'/%3E%3Ccircle cx='270' cy='12' r='2'/%3E%3Ccircle cx='88' cy='20' r='1.6'/%3E%3Ccircle cx='232' cy='20' r='1.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 28'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6 16C40 8 70 24 104 14C120 9 130 12 138 16'/%3E%3Cpath d='M314 16C280 8 250 24 216 14C200 9 190 12 182 16'/%3E%3Cpath d='M30 13C26 6 34 2 37 8C39 12 34 14 32 11'/%3E%3Cpath d='M290 13C294 6 286 2 283 8C281 12 286 14 288 11'/%3E%3Cpath d='M70 17C68 24 76 26 77 20'/%3E%3Cpath d='M250 17C252 24 244 26 243 20'/%3E%3Cpath d='M104 14C102 6 112 4 113 10'/%3E%3Cpath d='M216 14C218 6 208 4 207 10'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='160' cy='14' r='3.2'/%3E%3Ccircle cx='160' cy='6.5' r='3.6'/%3E%3Ccircle cx='167.5' cy='14' r='3.6'/%3E%3Ccircle cx='160' cy='21.5' r='3.6'/%3E%3Ccircle cx='152.5' cy='14' r='3.6'/%3E%3Ccircle cx='50' cy='12' r='2'/%3E%3Ccircle cx='270' cy='12' r='2'/%3E%3Ccircle cx='88' cy='20' r='1.6'/%3E%3Ccircle cx='232' cy='20' r='1.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; opacity: .75; }
@@ -20464,3 +20447,30 @@ html body .cal-ink .cal2.card { background-color: #fdfbf6 !important;
 @media (prefers-reduced-motion: reduce) { .mphone, .mphone.out { transition: opacity .3s; } .mphone { translate: -50% 0; opacity: 0; } .mphone.in { opacity: 1; } .mphone.out { opacity: 0; } }
 /* the little messages (saved, copied…) read like the phone's screen too */
 html #toast { background: linear-gradient(180deg, #eef1e4, #e1e6d2); color: #1d2416; border-radius: 14px; box-shadow: 0 0 0 4px #b9d09a, 0 0 0 5.5px rgba(255,255,255,.7), inset 0 2px 5px rgba(40,50,30,.22), 0 10px 24px rgba(80,110,50,.22); font: 700 14px/1.2 'Doto', monospace; }
+
+/* ---------- instant Home lotus (5 Dec 2026, her ask: "load instantly, with a nice animation when you hop back in") ----------
+   a picture of the finished 3D pond lies over the canvas the moment Home is drawn, then the live 3D takes over underneath */
+.stage-scene img.pond-poster { z-index: 0; object-fit: fill; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+@property --ppr { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
+:is(.pond-poster, canvas.pond3d).pp-fade { animation: ppFade .55s ease-out both; }
+:is(.pond-poster, canvas.pond3d).pp-mist { animation: ppMist .8s cubic-bezier(.2,.7,.2,1) both; }
+:is(.pond-poster, canvas.pond3d).pp-glow { animation: ppGlow 1s cubic-bezier(.2,.7,.2,1) both; }
+:is(.pond-poster, canvas.pond3d).pp-ripple { -webkit-mask-image: radial-gradient(circle at 50% var(--ppy, 30%), #000 var(--ppr), transparent calc(var(--ppr) + 14%)) !important; mask-image: radial-gradient(circle at 50% var(--ppy, 30%), #000 var(--ppr), transparent calc(var(--ppr) + 14%)) !important; animation: ppRipple .9s cubic-bezier(.3,.6,.3,1) both; }
+@keyframes ppFade { from { opacity: 0; } }
+@keyframes ppMist { from { opacity: 0; filter: blur(14px) brightness(1.18); } 60% { opacity: 1; } }
+@keyframes ppGlow { from { opacity: 0; filter: brightness(1.7) saturate(.6); } 45% { opacity: 1; filter: brightness(1.25) saturate(.9); } }
+@keyframes ppRipple { from { --ppr: 0%; } to { --ppr: 120%; } }
+@media (prefers-reduced-motion: reduce) { .pond-poster[class*='pp-'] { animation: none !important; -webkit-mask-image: none !important; mask-image: none !important; } }
+
+.stage-scene i.pond-under { z-index: 0; pointer-events: none; } /* the bare water under the live lotus while it takes its entrance again (back in the app) */
+/* her calendar cover (5 Dec 2026): her own photo or one of ours on top of the paper calendar, like a wall calendar */
+.cal-ink .cal2 .cal-cover { display: block; width: 100%; height: 172px; margin: 0 0 12px; padding: 0; border: 0; border-radius: 20px 20px 10px 10px; overflow: hidden; cursor: pointer;
+  box-shadow: 0 0 0 4px #fff, 0 0 0 5px color-mix(in srgb, var(--ck) 22%, transparent), 0 8px 18px rgba(35,51,90,.14); }
+.cal-ink .cal2 .cal-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.inks-k { display: block; margin: 14px 0 8px; font: 500 12px/1 'Outfit', sans-serif; letter-spacing: .1em; text-transform: uppercase; color: rgba(35,51,90,.7); }
+.inks-k:first-of-type { margin-top: 0; }
+.cvs-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.cvs-o { position: relative; display: flex; flex-direction: column; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 12.5px/1.2 'Outfit', sans-serif; color: #23335a; text-align: center; }
+.cvs-o img, .cvs-o > i { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: grid; place-items: center; font-style: normal; box-shadow: inset 0 0 0 1px rgba(35,51,90,.1); }
+.cvs-o > i { background: #fdfbf6; border: 1.6px dashed rgba(35,51,90,.35); color: #23335a; font-size: 18px; }
+.cvs-o.on img, .cvs-o.on > i { outline: 3px solid #23335a; outline-offset: 2px; }

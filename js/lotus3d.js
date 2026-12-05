@@ -33,15 +33,9 @@ export function webglOK() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-// 0 = tight bud, 1 = full bloom. cd = cycle day, L = cycle length, P = period length, ov = ovulation day.
-export function openness(cd, L, P, ov) {
-  if (!(cd > 0) || !(L > 0)) return 0;
-  if (cd <= P) return 0;
-  if (cd >= ov - 1 && cd <= ov + 1) return 1;
-  if (cd < ov - 1) { const a = P + 1, b = Math.max(a + 1, ov - 2); return Math.min(.85, .15 + .7 * (cd - a) / (b - a)); }
-  const a = ov + 2, b = Math.max(a, L); return Math.max(0, 1 - (cd - a + 1) / (b - a + 1)) * .85;
-}
-export const stageOf = o => o >= .95 ? 4 : o >= .62 ? 3 : o >= .38 ? 2 : o >= .12 ? 1 : 0;
+// 0 = tight bud, 1 = full bloom (the maths lives in cycle.js, so Home knows the stage before 3D has loaded)
+import { lotusOpen as openness, lotusStage as stageOf } from './cycle.js';
+export { openness, stageOf };
 
 function canvasTex(size, draw) {
   const c = document.createElement('canvas'); c.width = c.height = size; draw(c.getContext('2d'), size);
@@ -128,7 +122,9 @@ function makeButterfly(aniso) {
   const o = new THREE.Group(); o.add(g); o.userData.wings = wings; o.visible = false; return o;
 }
 
-export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail, start, butterfly, onButterfly } = {}) { // start: a promise, the flower waits for it (the opening splash)
+// poster: { t0, el } when a saved picture of this very scene already lies over the canvas (it is removed once the live 3D
+// has drawn the same frame). onPoster(blob, t): called once with a picture of the finished scene, for the next visit.
+export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail, start, butterfly, onButterfly, poster = null, onPoster = null, onFirst = null } = {}) { // start: a promise, the flower waits for it (the opening splash)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
   const stage = fixed != null ? fixed : stageOf(openness(cd, L, P, ov)), open = stage / 4; // fixed: on the pill without a pack, a calm pink bud
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -206,7 +202,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
       if (!alive) return;
       try { fadeIn(newG, .001); newG.traverse(o => { if (o.isMesh) [o.material.map, o.material.normalMap, o.material.roughnessMap, o.material.emissiveMap].forEach(t => t && renderer.initTexture(t)); });
         if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch {}
-      if (alive) { born = performance.now(); quick = lifted && !reduce && !played; played = true; }
+      if (alive) { born = performance.now(); quick = lifted && !reduce && !played && !poster; played = true; }
     });
   }).catch(() => { if (alive) onFail && onFail(); });
 
@@ -277,13 +273,13 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     else { bfly.visible = false; return; }
     W.forEach(w => { w.rotation.z = w.userData.side * flap; });
   }
-  const clock = new THREE.Clock();
+  const T0 = poster ? poster.t0 || 0 : 0; let shot = false, drawn = false;
   const fadeIn = (g, k) => g.traverse(o => { if (o.isMesh) { o.material.opacity = k * (o.renderOrder === 2 ? 1 : .26); o.material.transparent = k < .999 || o.renderOrder !== 2; } });
   function frame() {
     if (!alive) return;
     raf = requestAnimationFrame(frame);
     if (!visible || document.hidden) return;
-    const t = reduce ? 0 : clock.getElapsedTime();
+    const t = reduce ? 0 : born ? T0 + (performance.now() - born) / 1000 : T0; // by the flower's own clock, so a saved picture and the live scene match
     if (born && (fade < 1 || oldG)) { // by the clock, so a busy phone never leaves it half faded
       const s = (performance.now() - born) / 1000;
       if (!oldG) { const k = quick ? Math.min(1, s / .4) : 1; fade = k * k * (3 - 2 * k); fadeIn(newG, fade); newG.scale.setScalar(.985 + .015 * fade); } // whole at once; a short fade only if it came after the splash; back on Home it is simply there
@@ -320,6 +316,11 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     }
     if (bfly && born && !oldG) flyButterfly(t);
     renderer.render(scene, camera);
+    if (born && fade >= 1 && !drawn) { drawn = true; onFirst && onFirst(); }
+    // the first finished frame becomes the picture shown instantly on her next visit (copied now, encoded later)
+    if (born && fade >= 1 && !shot && onPoster && !oldG) { shot = true;
+      try { const c2 = document.createElement('canvas'); c2.width = canvas.width; c2.height = canvas.height; c2.getContext('2d').drawImage(canvas, 0, 0);
+        const tt = t; setTimeout(() => c2.toBlob(b => { if (b) onPoster(b, tt); }, 'image/jpeg', .9), 1200); } catch {} }
   }
   frame();
 

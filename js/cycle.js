@@ -246,3 +246,14 @@ export function energyAt(cd, L, P) {
   if (late) e -= 0.06 * (cd - (L - 4)) / 4 + 0.04; // premenstrual dip
   return clamp(e, 0.35, 0.92);
 }
+
+// ---- Home lotus: how open her flower is today (used by js/lotus3d.js and the instant Home picture) ----
+// 0 = tight bud, 1 = full bloom. cd = cycle day, L = cycle length, P = period length, ov = ovulation day.
+export function lotusOpen(cd, L, P, ov) {
+  if (!(cd > 0) || !(L > 0)) return 0;
+  if (cd <= P) return 0;
+  if (cd >= ov - 1 && cd <= ov + 1) return 1;
+  if (cd < ov - 1) { const a = P + 1, b = Math.max(a + 1, ov - 2); return Math.min(.85, .15 + .7 * (cd - a) / (b - a)); }
+  const a = ov + 2, b = Math.max(a, L); return Math.max(0, 1 - (cd - a + 1) / (b - a + 1)) * .85;
+}
+export const lotusStage = o => o >= .95 ? 4 : o >= .62 ? 3 : o >= .38 ? 2 : o >= .12 ? 1 : 0;

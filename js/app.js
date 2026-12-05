@@ -2562,7 +2562,7 @@ function exploreGrid(info) {
   const dot = ['#f2552c', '#e01e5f', '#f0185a', '#ea7a14', '#b393f7', '#7f9f55']; // Glass aura orbs (23 Nov 2026, her pick)
   // each orb's painted rim colour, which also glows softly around it
   const glow = ['#ff8a3d', '#f2477a', '#f0185a', '#f6a12e', '#c9b0ff', '#c9b8f0'];
-  const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xfd" aria-hidden="true"><i class="xfd-back"></i><span class="xfd-pic"><img src="images/xb/fold-${to}.webp" alt="" loading="lazy" decoding="async"></span><i class="xfd-front"></i></span><span class="xb-t">${t}</span></button>`;
+  const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xfd" aria-hidden="true"><img src="images/xb/fold-${to}.webp" alt="" loading="lazy" decoding="async"></span><span class="xb-t">${t}</span></button>`;
   return `<div class="xp3">${tiles.filter(x => x[0] !== 'quiet' || qpOK()).map(bub).join('')}</div>`;
 }
 // Home: today's habits as a cute tick list; her phase's habits first, a little sprout that grows leaves as she ticks.
@@ -2766,6 +2766,35 @@ const STK_SETS = [['Food & drinks', ['☕', '🍵', '🧋', '🍓', '🥑', '�
   ['Nature', ['🌿', '🌷', '🌞', '🌧️', '🦋', '🐚', '🍄', '⭐', '🌈', '🐈']]];
 const STK_ALL = new Set(STK_SETS.flatMap(([, l]) => l)), STK_MAX = 4;
 const CAL_INKS = [['cobalt', '#2244c4', 'Cobalt'], ['dusk', '#23335a', 'Dusk'], ['rose', '#c03d6c', 'Rose'], ['berry', '#8e3b8c', 'Berry'], ['sage', '#4d7a46', 'Sage'], ['honey', '#b06f12', 'Honey']];
+// her calendar cover (5 Dec 2026, her ask): her own photo, kept only on this phone (IndexedDB, re-drawn as a fresh JPEG), or one of ours
+const CAL_COVERS = [['pond', 'images/pond-dusk.webp', 'Pond'], ['mist', 'images/forest-calm.jpg', 'Pink forest'], ['lily', 'images/welcome-pond.jpg', 'Lily bud', '50% 18%'], ['garden', 'images/season-spring.jpg', 'Garden'],
+  ['autumn', 'images/season-autumn.jpg', 'Autumn'], ['snow', 'images/season-winter.jpg', 'Snow'], ['sunset', 'images/partner-sunset.jpg', 'Golden hour'], ['sky', 'images/bg/mist-blue.webp', 'Blush sky']];
+let CAL_OWN = null; // object URL of her own cover
+function mediaDB() { return mediaDB.p || (mediaDB.p = new Promise((res, rej) => { try { const r = indexedDB.open('uts-media', 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } })); }
+const calOwnLoad = () => mediaDB().then(db => new Promise(done => { const q = db.transaction('m').objectStore('m').get('calCover'); q.onsuccess = () => { if (q.result instanceof Blob) CAL_OWN = URL.createObjectURL(q.result); done(); }; q.onerror = done; })).catch(() => {});
+const calCover = () => { const k = state.profile.calCover; if (k === 'own') return CAL_OWN; const x = CAL_COVERS.find(c => c[0] === k); return x ? x[1] : null; };
+// her photo: decoded as a picture (or refused), drawn fresh at most 1400 px wide as a JPEG; nothing else from the file is kept
+function calCoverSave(f, input) {
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const W = Math.min(1400, img.width), H = Math.round(img.height * W / img.width), c = document.createElement('canvas'); c.width = W; c.height = Math.min(H, Math.round(W * 1.2));
+    c.getContext('2d').drawImage(img, 0, (H - c.height) / 2 * (img.height / H), img.width, c.height * img.height / H, 0, 0, W, c.height); URL.revokeObjectURL(url); input.value = '';
+    c.toBlob(b => { if (!b) return toast('Couldn’t read that photo');
+      mediaDB().then(db => new Promise((ok, no) => { const t = db.transaction('m', 'readwrite'); t.objectStore('m').put(b, 'calCover'); t.oncomplete = ok; t.onerror = no; })).then(() => {
+        if (CAL_OWN) URL.revokeObjectURL(CAL_OWN); CAL_OWN = URL.createObjectURL(b); state.profile.calCover = 'own'; save(); buzz('done'); calCoverSync(); toast('Cover saved on this phone');
+      }).catch(() => toast('Not enough space on this phone for the photo')); }, 'image/jpeg', .86);
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); input.value = ''; toast('Couldn’t read that photo'); }; img.src = url;
+}
+const calCoverSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal']); };
+function calStyleSheet() {
+  const cur = state.profile.calCover || '';
+  return `<div class="inks"><h2>Make it yours</h2><small class="inks-k">Cover picture</small>
+    <div class="cvs-g"><label class="cvs-o cvs-up ${cur === 'own' ? 'on' : ''}">${cur === 'own' && CAL_OWN ? `<img src="${CAL_OWN}" alt="">` : `<i>${icon('plus', 20, 2.2)}</i>`}<span>Your photo</span><input type="file" accept="image/*" data-photo="cal" hidden></label>
+      ${CAL_COVERS.map(([k, src, n]) => `<button class="cvs-o ${cur === k ? 'on' : ''}" data-action="calCoverSet" data-k="${k}" aria-pressed="${cur === k}"><img src="${src}" alt="" loading="lazy"><span>${n}</span></button>`).join('')}
+      <button class="cvs-o cvs-none ${!cur ? 'on' : ''}" data-action="calCoverSet" data-k="" aria-pressed="${!cur}"><i>✕</i><span>No picture</span></button></div>
+    <small class="inks-k">Ink colour</small><div class="inks-g">${CAL_INKS.map(([k, c, n]) => `<button class="inks-o ${calInk() === c ? 'on' : ''}" data-action="calInk" data-k="${k}" style="--c:${c}" aria-pressed="${calInk() === c}"><i></i><span>${n}</span></button>`).join('')}</div></div>`;
+}
 const calInk = () => (CAL_INKS.find(x => x[0] === state.profile.calInk) || CAL_INKS[0])[1];
 const dayStk = k => { const a = (state.stk || {})[k]; return Array.isArray(a) ? a.filter(e => STK_ALL.has(e)).slice(0, STK_MAX) : []; };
 // the date card on top: year, month, the day of the year and a huge day number, her stickers for that day around it
@@ -2777,7 +2806,7 @@ function calHero(sd, si, inf) {
   return `<section class="cal3 cph" aria-label="${esc(fmt(sd, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}">
     ${st.map((e, i) => `<button class="cph-s ${spots[i]}" data-action="stkPick" aria-label="Stickers"><i class="se">${e}</i></button>`).join('')}
     ${st.length < STK_MAX ? `<button class="cph-add ${spots[st.length]}" data-action="stkPick" aria-label="Add a sticker to this day">${icon('plus', 18, 2.2)}</button>` : ''}
-    <button class="cph-ink" data-action="calInkPick" aria-label="Calendar colour"><i class="se" aria-hidden="true">🎨</i></button>
+    <button class="cph-ink" data-action="calInkPick" aria-label="Cover picture and colour"><i class="se" aria-hidden="true">🎨</i></button>
     <div class="cph-c"><b class="cph-y">${sd.getFullYear()}</b><b class="cph-m" translate="no">${esc(sd.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b>
       <small class="cph-doy">${doy}/${yl} · ${esc(wd)}</small><b class="cph-n" translate="no">${sd.getDate()}</b>
       ${isT && cyc ? `<span class="cph-cy">${cyc}</span>` : si && si.cd ? `<span class="cph-cy">Day ${si.cd}</span>` : ''}</div>
@@ -2851,6 +2880,7 @@ function viewCalendar() {
       <h2><button class="cal-title" data-action="calPick" translate="no">${calTitle(m)}${icon('chevD', 16)}</button>${thisMonth ? '' : '<button class="cal-today" data-action="calToday">Today</button>'}</h2>
       <button class="icon-btn" data-action="calMove" data-d="1" aria-label="Next month">${icon('chevR', 20)}</button></div>
     <section class="card glass cal cal2 ${ui.calEdit || ui.calStart || ui.calAdd ? 'editing' : ''}">
+      ${calCover() && !ui.calPick ? `<button class="cal-cover" data-action="calInkPick" aria-label="Change the cover picture"><img src="${calCover()}" alt="" decoding="async" style="object-position:${(CAL_COVERS.find(c => c[0] === state.profile.calCover) || [])[3] || '50% 50%'}"></button>` : ''}
       <div class="cal-orn" aria-hidden="true"></div>
       <div class="cal-w">${wdLetters().map(x => `<span>${x}</span>`).join('')}</div>
       ${ui.calPick ? `<div class="cal-pick"><div class="cp-y"><button class="icon-btn" data-action="calYear" data-d="-1" aria-label="Previous year">${icon('chevL', 18)}</button><b>${ui.calPick}</b><button class="icon-btn" data-action="calYear" data-d="1" aria-label="Next year">${icon('chevR', 18)}</button></div>
@@ -3311,6 +3341,37 @@ function phonePop(r) {
   };
   setTimeout(show, 900);
 }
+// ---------- instant Home lotus (5 Dec 2026, her ask: Home has to load instantly, with a nice animation as she hops back in) ----------
+// The first time a flower stage is drawn, a picture of the finished scene is kept on the phone (IndexedDB, never sent anywhere).
+// Every later visit shows that picture at once, with a short entrance (her pick of the variations), and the live 3D takes over
+// underneath when it has drawn the same frame.
+const LPOST = {}, LPOST_V = 2;
+const LOTUS_INS = ['mist', 'fade', 'glow', 'ripple'];
+const lotusIn = () => LOTUS_INS.includes(state?.profile?.lotusIn) ? state.profile.lotusIn : 'mist';
+function lpDB() { return lpDB.p || (lpDB.p = new Promise((res, rej) => { try { const r = indexedDB.open('uts-lotus', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } })); }
+function lpLoad() {
+  return lpDB().then(db => new Promise(done => { const q = db.transaction('p').objectStore('p').openCursor(); q.onerror = done; q.onsuccess = () => { const c = q.result; if (!c) return done(); const v = c.value;
+    if (v && v.blob instanceof Blob && v.v === LPOST_V && !LPOST[c.key]) LPOST[c.key] = { url: URL.createObjectURL(v.blob), w: +v.w, h: +v.h, t: +v.t || 0 }; c.continue(); }; })).catch(() => {});
+}
+function lpSave(k, blob, w, h, t) {
+  if (LPOST[k]) URL.revokeObjectURL(LPOST[k].url); LPOST[k] = { url: URL.createObjectURL(blob), w, h, t };
+  lpDB().then(db => db.transaction('p', 'readwrite').objectStore('p').put({ v: LPOST_V, blob, w, h, t }, k)).catch(() => {});
+}
+const lpKey = info => { try { return 's' + (info.noPred ? 2 : C.lotusStage(C.lotusOpen(info.cd, info.L, info.P, info.ov))); } catch { return null; } };
+let lpHidAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { lpHidAt = Date.now(); return; }
+  const c = document.querySelector('.home canvas.pond3d'); if (!c || Date.now() - lpHidAt < 8000 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // the bare water stays put underneath (same photo, same place) while the flower takes its entrance again
+  if (c.previousElementSibling?.classList.contains('pond-under')) return;
+  const u = document.createElement('i'); u.className = 'pond-under'; ['backgroundImage', 'backgroundSize', 'backgroundPosition', 'backgroundRepeat'].forEach(k => { u.style[k] = c.style[k]; }); c.before(u);
+  const cls = 'pp-' + lotusIn(); c.classList.add(cls);
+  const end = () => { c.classList.remove(cls); u.remove(); }; c.addEventListener('animationend', end, { once: true }); setTimeout(end, 1600);
+});
+function lotusPoster(info) {
+  const k = lpKey(info), p = k && LPOST[k]; if (!p) return '';
+  return `<img class="pond-poster pp-${lotusIn()}" src="${p.url}" data-k="${k}" data-w="${p.w}" data-h="${p.h}" data-t="${p.t}" alt="" aria-hidden="true" draggable="false">`;
+}
 function pageHiMaybe(r) {
   const k = r.name; if (r.id || !PAGE_HI[k] || !state?.onboarded || ui.tourDue || tour.on || locked()) return;
   const seen = state.pageHi = state.pageHi && typeof state.pageHi === 'object' ? state.pageHi : {}; if (seen[k]) return;
@@ -3700,7 +3761,7 @@ function foodExplore(phase, info) {
       <ol class="fx-bs-s">${[['leaf', 'Veg first', 'Eat the vegetables before the rest'], ['drop', 'Add protein and fat', 'Eggs, meat, butter or nuts with every carb'], ['walk', 'Walk 10 minutes', 'Right after you eat']].map(([ic, t, d], i) => `<li><b class="fx-bs-n">${i + 1}</b><span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ol></div>`;
   }
   const cat = CATS.find(c => c[0] === k);
-  return `<div class="fx-cats" role="tablist">${CATS.map(([id, t, img]) => `<button class="fx-c ${id === k ? 'on' : ''}" role="tab" aria-selected="${id === k}" data-action="fxCat" data-v="${id}"><span><img src="${img}" alt="" loading="lazy" decoding="async"></span><b>${t}</b></button>`).join('')}</div>
+  return `<div class="fx-cats" role="tablist">${CATS.map(([id, t, img]) => `<button class="fx-c ${id === k ? 'on' : ''}" role="tab" aria-selected="${id === k}" data-action="fxCat" data-v="${id}"><span class="fx-fold"><img src="${id === 'guide' ? img.replace('fx/guide-', 'fx/fold-guide-') : `images/fx/fold-${id}.webp`}" alt="" loading="lazy" decoding="async"></span><b>${t}</b></button>`).join('')}</div>
     ${k === 'guide' || k === 'rituals' || k === 'loss' ? `<section class="fx-p fx-guide ${k === 'rituals' ? 'fx-rit' : ''}">${body}</section>` : `<section class="fx-p"><h3>${cat[1]} in <em style="color:color-mix(in srgb, ${PH_HEX[phase]} 70%, #20301a)">${name}</em></h3><p class="fx-lead">${lead}</p>${body}
       <button class="fx-all" data-action="nav" data-to="plan/${k}">See all ${cat[1].toLowerCase()} ${icon('chevR', 14)}</button></section>`}`;
 }
@@ -7679,7 +7740,7 @@ function stageHero(info, energy, o = {}) {
   const lw = nav && lossCare() ? lossDays() : null; // in recovery after a loss: her week of healing instead of fertile yes/no
   const fertCap = lw != null ? cap('heart', `${Math.floor(lw / 7) + 1}w`, Math.min(100, lw / 42 * 100), 'Healing', 'loss') : cap('heart', info.fertile ? 'Yes' : 'No', info.fertile ? 100 : 0, 'Fertile', 'guide');
   return `<div class="opal">
-    <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${!info.away && (o.id === 'pt' || o.id === 'with' || nav && !o.id) ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}"${info.noPred ? ' data-stage="2"' : ''}${nav ? '' : ' data-guest="1"'} role="img" aria-label="${nav ? 'Your' : 'Her'} lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
+    <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${!info.away && (o.id === 'pt' || o.id === 'with' || nav && !o.id) ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}"${info.noPred ? ' data-stage="2"' : ''}${nav ? '' : ' data-guest="1"'} role="img" aria-label="${nav ? 'Your' : 'Her'} lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>${nav && !o.id ? lotusPoster(info) : ''}` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
       ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="guide" aria-label="${esc(T(ph.name))}"><b class="px-ph">${pxLbl(ph.name)}</b></button>` : `<span class="stage-phase" role="img" aria-label="${esc(T(ph.name))}"><b class="px-ph">${pxLbl(ph.name)}</b></span>`}
       <div class="stage-orb">${flowRing(info, o.id || 'today', true)}
         <span class="bubble ${info.phase}" title="${FLOWER[info.phase].n}">${flowerImg(info.phase)}<i class="bubble-glass"></i></span></div>
@@ -11839,6 +11900,7 @@ document.addEventListener('change', e => {
   // as an image, and only a fresh 480px JPEG drawn from it is kept, so nothing hidden inside the original file is ever stored or sent.
   if (f.type && !/^image\//.test(f.type)) { t.value = ''; return toast('Couldn’t read that photo'); }
   if (f.size > 40 * 1024 * 1024) { t.value = ''; return toast('That photo is too big. Pick a smaller one'); }
+  if (scope === 'cal') return calCoverSave(f, t);
   readPhoto(f).then(d => {
     if (scope.startsWith('ba-')) { const ba = baGet(); ba[scope.slice(3)] = { d: Date.now(), img: d.full }; if (!baSet(ba)) return toast('Not enough space on this phone for the photo'); toast('Photo saved on this phone'); }
     else if (scope === 'him') { if (!himP().at) { ui.hobA = { ...(ui.hobA || {}), n: (document.getElementById('hob-n')?.value || ui.hobA?.n || '').trim(), ph: d.thumb }; } else { himSave({ ...himP(), ph: d.thumb }); toast('Photo saved on this phone'); } }
@@ -13540,7 +13602,8 @@ const actions = {
   stkDel: d => { const k = ui.calSelected, i = +d.i; if (!isDay(k)) return; const st = dayStk(k); if (!(i >= 0 && i < st.length)) return;
     st.splice(i, 1); if (st.length) state.stk[k] = st; else delete state.stk[k]; save(); buzz('tick'); stkSync(); },
   calStkF: d => { ui.calStk = d.e && STK_ALL.has(d.e) ? d.e : null; calRefresh(['.cph-f', '.cal']); },
-  calInkPick: () => wsOpen(`<div class="inks"><h2>Calendar colour</h2><div class="inks-g">${CAL_INKS.map(([k, c, n]) => `<button class="inks-o ${calInk() === c ? 'on' : ''}" data-action="calInk" data-k="${k}" style="--c:${c}" aria-pressed="${calInk() === c}"><i></i><span>${n}</span></button>`).join('')}</div></div>`, 'ink-ws'),
+  calInkPick: () => wsOpen(calStyleSheet(), 'ink-ws'),
+  calCoverSet: d => { const k = d.k || ''; if (k && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverSync(); },
   calInk: d => { const x = CAL_INKS.find(i => i[0] === d.k); if (!x) return; state.profile.calInk = x[0]; save(); buzz('tick');
     document.querySelectorAll('.cal-ink').forEach(e => e.style.setProperty('--ck', x[1]));
     document.querySelectorAll('.inks-o').forEach(b => { const on = b.dataset.k === x[0]; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
@@ -14793,9 +14856,18 @@ function mountFigures() {
     // 4 Dec 2026, her ask: Home never falls back to the flat picture. Low battery or Low Power Mode only stop the motion
     // (lotus3d checks lowpower); the 2D picture is kept only for a phone that can't draw 3D at all.
     const guest = c.dataset.guest === '1'; // a partner's or friend's rhythm: her flower, no splash wait, no butterfly
+    // her saved picture of this scene (instant Home): kept only if it was taken at this exact size
+    let pp = guest ? null : c.parentElement.querySelector('img.pond-poster'), first = false, animDone = true;
+    if (pp && (Math.abs(+pp.dataset.w - c.clientWidth) > 2 || Math.abs(+pp.dataset.h - c.clientHeight) > 2)) { pp.remove(); pp = null; }
+    const ppGone = () => { if (pp && first && animDone) { pp.remove(); pp = null; } };
+    if (pp && document.querySelector('#splash:not(.out)')) { pp.style.animationPlayState = 'paused'; afterSplash(() => { if (pp) pp.style.animationPlayState = 'running'; }); } // at launch it plays as the splash lifts
+    if (pp) { animDone = getComputedStyle(pp).animationName === 'none'; pp.addEventListener('animationend', () => { if (!pp) return; pp.className = 'pond-poster'; animDone = true; ppGone(); }, { once: true }); }
+    const cw = c.clientWidth, ch = c.clientHeight;
     import('./lotus3d.js').then(m => {
       if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
-      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: guest ? null : new Promise(r => afterSplash(r)), butterfly: !guest && butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail }));
+      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: guest ? null : new Promise(r => afterSplash(r)), butterfly: !guest && butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail,
+        poster: pp ? { t0: +pp.dataset.t || 0 } : null, onFirst: () => { first = true; ppGone(); },
+        onPoster: guest || pp ? null : (blob, t) => { const k = lpKey({ cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, noPred: c.dataset.stage != null }); if (k && cw && ch) lpSave(k, blob, cw, ch, t); } }));
     }).catch(fail);
   });
   // the Moon page: the 3D moon lit to tonight's phase; the flat moon stays if 3D can't run
@@ -15682,6 +15754,7 @@ function render() {
 }
 
 lateTapInit();
+const LP_READY = Promise.all([lpLoad(), calOwnLoad()]);
 setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(foodWarm, { timeout: 6000 }) : foodWarm()), 4000);
 setTimeout(() => { startSignals(); scheduleSunNative(); scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); geoAuto(); }, 800);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { startSignals(); calSoon(); if (A.currentUser() && state?.onboarded && Date.now() - sync.at > 60000) cloudSync(); } }); // back in the app: what another device logged meanwhile arrives
@@ -15703,7 +15776,7 @@ document.addEventListener('pointermove', e => { const t = e.target.closest?.('.t
 document.addEventListener('pointerout', e => { const t = e.target.closest?.('.tk3'); if (t && !t.contains(e.relatedTarget)) { t.style.setProperty('--px', 0); t.style.setProperty('--py', 0); } });
 window.addEventListener('hashchange', () => { wsClose(true); gxPop(false); if (route().name !== 'log') ui.logCopyFor = null; if (route().name !== 'calendar') { ui.calEdit = false; ui.calAdd = false; } render(); });
 setInterval(() => { const sb = document.querySelector('.statusbar span'); if (sb) sb.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, ''); }, 30000);
-performance.mark('uts-boot'); await I18N.ready(); performance.mark('uts-i18n'); I18N.watch(document.body);
+performance.mark('uts-boot'); await I18N.ready(); await Promise.race([LP_READY, new Promise(r => setTimeout(r, 150))]); // the saved Home lotus picture, so even the first screen is instant performance.mark('uts-i18n'); I18N.watch(document.body);
 render(); performance.mark('uts-render');
 // first screen is drawn: lift the splash (rAF never fires in a background or prewarmed webview, so a timer backs it up instead of the 7 s cut-off)
 { const ready = () => window.__appReady && window.__appReady(); requestAnimationFrame(ready); setTimeout(ready, 120); }
