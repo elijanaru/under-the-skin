@@ -1,160 +1,242 @@
-// Onboarding, after her goals (5 Dec 2026, her ask, references: "find your flat spot" life wheel + a facial-analysis page):
-// 1. "Making your app": a short loading screen that ticks off what is being built from her own answers.
-// 2. "Your cycle analysis": her balance wheel (where she starts, where her plan aims in 90 days, the flat spot to start
-//    with) and analysis cards (cycle length on the bell curve, her four phases in days, today's energy map, how well the
-//    app knows her rhythm, her flat spot at today / day 30 / day 90). Every number comes from her answers; projections are
-//    labelled as aims, never as promises.
+// Onboarding, after her goals (5 Dec 2026, her asks):
+// 1. "Making your app": a cute watering can waters a little pot, a sprout grows, buds and blooms into her pink lotus while
+//    the app is built from her answers (status lines say what is being made, a progress bar counts to 100).
+// 2. "Your glow-up forecast": one simple before/after. Grey is her today, pink is her on day 90 with her plan, on a radar
+//    of eight areas; a slider (it plays once by itself) morphs one into the other and her glow score counts up. Then her
+//    three biggest glow-ups. Every "today" comes from her answers; day 90 is shown as her plan's aim.
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const TICK = '<svg viewBox="0 0 7 6" aria-hidden="true"><path d="M0 3h1v1h1v1h1V4h1V3h1V2h1V1h1v1H6v1H5v1H4v1H3v1H2V5H1V4H0z"/></svg>';
 
-// ---------- the wheel ----------
-// eight areas of her life the app works on; a goal she picked starts lower (that is why she is here)
+// ---------- her areas ----------
 const AREAS = [
-  { k: 'energy', t: 'Energy', g: ['energy'] },
-  { k: 'mood', t: 'Mood', g: ['mood', 'pms'] },
-  { k: 'sleep', t: 'Sleep', g: ['sleep'] },
-  { k: 'skin', t: 'Skin', g: ['skin'] },
-  { k: 'body', t: 'Body', g: ['body'] },
-  { k: 'gut', t: 'Digestion', g: ['bloat'] },
-  { k: 'food', t: 'Nourish', g: ['eat', 'tcm'] },
-  { k: 'cycle', t: 'Cycle', g: ['regular', 'pms', 'hormones', 'offpill', 'comeback'] },
+  { k: 'energy', t: 'Energy', e: '⚡', g: ['energy'], w: 'steady energy, no afternoon crash' },
+  { k: 'mood', t: 'Mood', e: '☁️', g: ['mood', 'pms'], w: 'calmer, kinder days' },
+  { k: 'sleep', t: 'Sleep', e: '🌙', g: ['sleep'], w: 'deeper, easier sleep' },
+  { k: 'skin', t: 'Skin', e: '✨', g: ['skin'], w: 'clearer, calmer skin' },
+  { k: 'body', t: 'Body', e: '💪', g: ['body'], w: 'toned with your cycle' },
+  { k: 'gut', t: 'Digestion', e: '🫧', g: ['bloat'], w: 'less bloating' },
+  { k: 'food', t: 'Nourish', e: '🥗', g: ['eat', 'tcm'], w: 'meals that love you back' },
+  { k: 'cycle', t: 'Cycle', e: '🌸', g: ['regular', 'pms', 'hormones', 'offpill', 'comeback'], w: 'a cycle you can read' },
 ];
-// a small steady wobble from her name, so two women never get the same wheel (and hers never changes between visits)
+// a small steady wobble from her name, so two women never get the same chart (and hers never changes between visits)
 function seed(str) { let h = 2166136261; for (const ch of String(str || 'you')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return () => ((h = Math.imul(h ^ (h >>> 13), 1274126177)) >>> 0) / 4294967296; }
-export function wheelScores(c) {
+export function areaScores(c) {
   const rnd = seed(c.name + c.L), goals = new Set(c.goals || []);
   return AREAS.map(a => {
     const picked = a.g.some(g => goals.has(g));
-    let now = picked ? 4 + rnd() * 1.2 : 5.6 + rnd() * 1.6;
+    let now = picked ? 3.6 + rnd() * 1.2 : 5 + rnd() * 1.6;
     if (a.k === 'cycle' && (c.flat || c.unsure)) now -= .8;
     if (a.k === 'mood' && goals.has('pms')) now -= .4;
-    now = clamp(Math.round(now * 2) / 2, 3, 7.5);
-    const aim = clamp(Math.round((now + (picked ? 3.5 : 2)) * 2) / 2, now + 1.5, 9.5);
+    now = clamp(Math.round(now * 2) / 2, 3, 7);
+    const aim = clamp(Math.round((now + (picked ? 4.5 : 3)) * 2) / 2, now + 2, 9.5);
     return { ...a, now, aim, picked };
   });
 }
-const pol = (r, a) => [150 + r * Math.sin(a), 150 - r * Math.cos(a)];
-const wedge = (r, a0, a1) => { const [x0, y0] = pol(r, a0), [x1, y1] = pol(r, a1); return `M150 150L${x0.toFixed(1)} ${y0.toFixed(1)}A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}Z`; };
-function wheelSVG(S) {
-  const R = 104, n = S.length, step = 2 * Math.PI / n, flat = S.reduce((m, s, i) => s.now < S[m].now ? i : m, 0);
-  const rings = [2, 4, 6, 8, 10].map(v => `<circle cx="150" cy="150" r="${R * v / 10}" class="${v === 10 ? 'rim' : ''}"/>`).join('');
-  const spokes = S.map((s, i) => { const [x, y] = pol(R, i * step); return `<line x1="150" y1="150" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join('');
-  const now = S.map((s, i) => `<path class="${i === flat ? 'flat' : ''}" style="--i:${i}" d="${wedge(R * s.now / 10, i * step + .015, (i + 1) * step - .015)}"/>`).join('');
-  const aim = S.map((s, i) => `<path style="--i:${i}" d="${wedge(R * s.aim / 10, i * step + .015, (i + 1) * step - .015)}"/>`).join('');
-  const labels = S.map((s, i) => { const [x, y] = pol(R + 19, (i + .5) * step); return `<text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}" class="${i === flat ? 'flat' : ''}">${esc(s.t)}</text>`; }).join('');
-  const [fx, fy] = pol(R * .5, (flat + .5) * step);
-  return { flat, svg: `<svg class="an-wh" viewBox="-6 -6 312 312" role="img" aria-label="Your balance wheel">
-    <g class="an-grid-l">${rings}${spokes}</g>
-    <g class="an-aim">${aim}</g><g class="an-now">${now}</g>
-    <circle class="an-pin" cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="4"/>
-    <g class="an-lab">${labels}</g></svg>` };
-}
 
-// ---------- the cards ----------
-const ord = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
-const erf = x => { const t = 1 / (1 + .3275911 * Math.abs(x)), y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - .284496736) * t + .254829592) * t * Math.exp(-x * x); return x < 0 ? -y : y; };
-function bellCard(c) {
-  const mu = 29.3, sd = 4, lo = 20, hi = 39, X = v => 6 + (v - lo) / (hi - lo) * 148, Y = v => 66 - 54 * Math.exp(-((v - mu) ** 2) / (2 * sd * sd));
-  let d = ''; for (let v = lo; v <= hi; v += .5) d += `${d ? 'L' : 'M'}${X(v).toFixed(1)} ${Y(v).toFixed(1)}`;
-  const known = !c.flat && !c.unsure, L = clamp(c.L, lo, hi), pct = clamp(Math.round(50 * (1 + erf((c.L - mu) / (sd * Math.SQRT2)))), 1, 99);
-  const shade = known ? (() => { let s = `M${X(lo)} 66`; for (let v = lo; v <= L; v += .5) s += `L${X(v).toFixed(1)} ${Y(v).toFixed(1)}`; return s + `L${X(L).toFixed(1)} 66Z`; })() : '';
-  return `<div class="an-c an-bell" style="--i:0"><span class="an-k">Cycle length</span>
-    <svg viewBox="0 0 160 78" aria-hidden="true"><path class="ln" d="${d}"/>${known ? `<path class="sh" d="${shade}"/><line class="mkr" x1="${X(L).toFixed(1)}" x2="${X(L).toFixed(1)}" y1="6" y2="66"/><circle class="dt" cx="${X(L).toFixed(1)}" cy="${Y(L).toFixed(1)}" r="3"/>` : ''}
-      <line class="ax" x1="6" x2="154" y1="66" y2="66"/></svg>
-    <div class="an-ax"><span>Short</span><span>Typical</span><span>Long</span></div>
-    <p class="an-tag">${known ? `Your <b class="an-n">${c.L}</b>-day cycle sits in the <b>${ord(pct)}</b> percentile` : 'We learn your real length from your next period'}</p></div>`;
+// ---------- the glow-up forecast ----------
+const CX = 160, CY = 150, R = 96;
+const pt = (i, n, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n, r = R * v / 10; return [CX + r * Math.cos(a), CY + r * Math.sin(a)]; };
+const poly = (S, t) => S.map((s, i) => pt(i, S.length, s.now + (s.aim - s.now) * t).map(x => x.toFixed(1)).join(',')).join(' ');
+const score = (S, t) => Math.round(S.reduce((a, s) => a + s.now + (s.aim - s.now) * t, 0) / S.length * 10);
+function radar(S) {
+  const n = S.length, rings = [2.5, 5, 7.5, 10].map(v => `<polygon class="ring" points="${S.map((_, i) => pt(i, n, v).join(',')).join(' ')}"/>`).join('');
+  const axes = S.map((_, i) => { const [x, y] = pt(i, n, 10); return `<line x1="${CX}" y1="${CY}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join('');
+  const labels = S.map((s, i) => { const [x, y] = pt(i, n, 12.6); return `<g class="lb" transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><text class="em" y="-3">${s.e}</text><text y="11">${esc(s.t)}</text></g>`; }).join('');
+  const dots = S.map((s, i) => { const [x, y] = pt(i, n, s.now); return `<circle class="gf-dot" data-i="${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6"/>`; }).join('');
+  return `<svg class="gf-radar" viewBox="0 0 320 300" role="img" aria-label="Your areas today in grey and on day 90 in pink">
+    <defs><linearGradient id="gfG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9fc2"/><stop offset=".55" stop-color="#ffb59a"/><stop offset="1" stop-color="#c9a8ff"/></linearGradient>
+      <radialGradient id="gfBg"><stop offset="0" stop-color="#fff4f8"/><stop offset="1" stop-color="#fde6ef"/></radialGradient></defs>
+    <polygon class="bg" points="${S.map((_, i) => pt(i, n, 10).join(',')).join(' ')}" fill="url(#gfBg)"/>
+    <g class="grid">${rings}${axes}</g>
+    <polygon class="gf-today" points="${poly(S, 0)}"/>
+    <polygon class="gf-you" points="${poly(S, 0)}" fill="url(#gfG)" style="opacity:0"/>
+    <polygon class="gf-line" points="${poly(S, 0)}"/>
+    <g class="gf-dots">${dots}</g>
+    <g class="gf-lbs">${labels}</g></svg>`;
 }
-function splitCard(c) {
-  const R = c.ranges, names = { menstrual: 'Period', follicular: 'Rise', ovulatory: 'Peak', luteal: 'Nest' };
-  if (c.flat) return `<div class="an-c an-split" style="--i:1"><span class="an-k">Your four phases</span><p class="an-tag">Your phases appear here as soon as you log a bleed</p></div>`;
-  return `<div class="an-c an-split" style="--i:1"><span class="an-k">Your four phases</span>
-    <div class="an-bar" style="--you:${((c.cd - .5) / c.L * 100).toFixed(1)}%">${R.map(r => `<i class="${r.key}" style="flex:${r.to - r.from + 1}"></i>`).join('')}<b class="an-you"></b></div>
-    <ul class="an-ph">${R.map(r => `<li class="${r.key === c.ph ? 'on' : ''}"><b class="an-n">${r.to - r.from + 1}</b><small>${names[r.key]}</small></li>`).join('')}</ul>
-    <p class="an-tag">You are on day <b class="an-n">${c.cd}</b> of <b class="an-n">${c.L}</b></p></div>`;
-}
-const LEAN = { menstrual: [.25, .2, 'Today you lean inward: rest is your edge'], follicular: [.62, .66, 'Today you are rising: start something new'],
-  ovulatory: [.86, .84, 'Today you shine outward: speak, pitch, connect'], luteal: [.34, .46, 'Today you turn inward: finish and nest'] };
-function mapCard(c) {
-  const [ox, oy, line] = c.flat ? [.5, .5, 'Your energy map fills in as you log'] : LEAN[c.ph] || LEAN.follicular, W = 9, H = 7;
-  let dots = '';
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const d = Math.hypot(x / (W - 1) - ox, (1 - y / (H - 1)) - oy), o = c.flat ? .16 : clamp(1 - d * 3.1, .1, 1);
-    dots += `<i style="--o:${o.toFixed(2)}${o > .9 ? ';--s:1' : ''}"></i>`;
-  }
-  return `<div class="an-c an-map" style="--i:2"><span class="an-k">Today’s energy</span>
-    <div class="an-mapw"><small class="t">Bright</small><div class="an-dots" style="--w:${W}">${dots}</div><small class="b">Quiet</small>
-      <small class="l">Inward</small><small class="r">Outward</small></div>
-    <p class="an-tag">${line}</p></div>`;
-}
-function knowCard(c) {
-  const now = clamp(34 + (c.unsure || c.flat ? 0 : 12) + (c.lastKnown ? 8 : 0) + Math.min(3, (c.goals || []).length) * 2 + (c.diet ? 2 : 0), 30, 64);
-  return `<div class="an-c an-know" style="--i:3"><span class="an-k">How well we know you</span>
-    <p class="an-big"><b class="an-n" data-to="${now}">${now}</b><small>%</small></p>
-    <div class="an-meter" style="--now:${now}%;--aim:92%"><i class="aim"></i><i class="now"></i><span class="tg" style="left:${now}%">You</span><span class="tg g" style="left:92%">1 cycle</span></div>
-    <p class="an-tag">Grows every time you log. After one cycle your plan fits you like a glove.</p></div>`;
-}
-function stepsCard(s) {
-  const row = (lbl, v, cls) => `<li class="${cls}"><span class="an-tr"><i style="width:${v * 10}%"></i></span><span class="tg" style="left:${v * 10}%">${lbl}</span></li>`;
-  const mid = Math.round((s.now + (s.aim - s.now) * .45) * 2) / 2;
-  return `<div class="an-c an-steps" style="--i:4"><span class="an-k">${esc(s.t)}, step by step</span>
-    <ul class="an-rows">${row('Today', s.now, 'a')}${row('Day 30', mid, 'b')}${row('Day 90', s.aim, 'c')}</ul>
-    <div class="an-ax"><span>Low</span><span>Thriving</span></div>
-    <p class="an-tag">Your flat spot today. Your plan starts here, so it rises first.</p></div>`;
-}
-
-// ---------- the analysis ----------
 export function analysisHTML(c) {
-  const S = wheelScores(c), W = wheelSVG(S), f = S[W.flat], markers = 40 + (c.goals || []).length * 6 + (c.flat ? 0 : 28) + (c.diet ? 9 : 0);
-  return `<section class="an" aria-label="Your cycle analysis">
-    <span class="an-eye">Personalized analysis</span>
-    <h2 class="an-h">Your complete <span>cycle analysis</span></h2>
-    <p class="an-sub">We read <b class="an-n">${markers}</b> markers from your answers to map where you are today, and where you are headed.</p>
-    <div class="an-c an-wheel">
-      <div class="an-wh-head"><span class="an-k">Your balance wheel</span><span class="an-key"><i class="now"></i>Today<i class="aim"></i>Day 90</span></div>
-      ${W.svg}
-      <p class="an-flat"><b>Start here: ${esc(f.t)}</b><span>Your flat spot. Lift it and the whole wheel rolls smoother.</span></p>
+  const S = areaScores(c), top = [...S].sort((a, b) => (b.aim - b.now) / b.now - (a.aim - a.now) / a.now).slice(0, 3);
+  return `<section class="gf" aria-label="Your glow-up forecast" data-s='${esc(JSON.stringify(S.map(s => [s.now, s.aim])))}'>
+    <span class="gf-eye">✿ your glow-up forecast ✿</span>
+    <h2 class="gf-h">${c.name ? `${esc(c.name)}, this` : 'This'} is you <em>with Underskin</em></h2>
+    <div class="gf-card">
+      <div class="gf-score"><span class="gf-lbl">Glow score</span><b class="gf-num">${score(S, 0)}</b><span class="gf-was">today <b>${score(S, 0)}</b></span></div>
+      ${radar(S)}
+      <div class="gf-key"><span><i class="g"></i>You today</span><span><i class="p"></i>You on day 90</span></div>
+      <label class="gf-slide"><span class="gf-end">Today</span>
+        <input class="gf-range" type="range" min="0" max="100" value="0" aria-label="Slide from today to day 90">
+        <span class="gf-end p">Day 90 ✿</span></label>
+      <p class="gf-hint">Slide to see your glow-up</p>
     </div>
-    <div class="an-cards">${bellCard(c)}${splitCard(c)}${mapCard(c)}${knowCard(c)}${stepsCard(f)}</div>
+    <div class="gf-card gf-ups">
+      <h3>Your biggest glow-ups</h3>
+      <ul>${top.map((s, i) => `<li style="--i:${i}"><span class="gf-ic">${s.e}</span><div><b>${esc(s.t)}</b><small>${esc(s.w)}</small>
+        <span class="gf-bar"><i class="aim" style="width:${s.aim * 10}%"></i><i class="now" style="width:${s.now * 10}%"></i></span></div>
+        <span class="gf-up">+${Math.round((s.aim - s.now) / s.now * 100)}%</span></li>`).join('')}</ul>
+      <p class="gf-note">Your plan learns you every day, so the more you use it, the faster you get there.</p>
+    </div>
   </section>`;
 }
+// the slider morphs grey today into pink day 90; it plays once by itself when the page appears
+export function runAnalysis(root) {
+  if (!root || root.dataset.run) return; root.dataset.run = '1';
+  let S; try { S = JSON.parse(root.dataset.s).map(([now, aim]) => ({ now, aim })); } catch { return; }
+  const you = root.querySelector('.gf-you'), line = root.querySelector('.gf-line'), dots = [...root.querySelectorAll('.gf-dot')], num = root.querySelector('.gf-num'),
+    range = root.querySelector('.gf-range'), card = root.querySelector('.gf-card');
+  const set = t => { const p = poly(S, t); you.setAttribute('points', p); line.setAttribute('points', p); you.style.opacity = (.25 + .75 * t).toFixed(2);
+    line.style.stroke = t > .5 ? '#ec6f9c' : '#a7a6b4'; card.style.setProperty('--t', t.toFixed(3)); card.classList.toggle('glow', t > .98);
+    dots.forEach((d, i) => { const [x, y] = pt(i, S.length, S[i].now + (S[i].aim - S[i].now) * t); d.setAttribute('cx', x.toFixed(1)); d.setAttribute('cy', y.toFixed(1)); });
+    num.textContent = score(S, t); range.value = Math.round(t * 100); };
+  let raf = 0, user = false;
+  range.addEventListener('input', () => { user = true; cancelAnimationFrame(raf); set(range.value / 100); });
+  if (reduce()) { set(1); return; }
+  set(0);
+  setTimeout(() => { if (user || !root.isConnected) return; const t0 = performance.now(), dur = 2400, ease = x => x < .5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
+    const f = now => { if (user || !root.isConnected) return; const p = Math.min(1, (now - t0) / dur); set(ease(p)); if (p < 1) raf = requestAnimationFrame(f); };
+    raf = requestAnimationFrame(f); }, 1100);
+}
 
-// ---------- "Making your app" ----------
+// ---------- "Making your app": water → sprout → bud → lotus ----------
+const CAN = `<g class="mk-can"><g class="mk-can-in">
+    <path class="cb" d="M150 40 h44 a6 6 0 0 1 6 6 v34 a10 10 0 0 1 -10 10 h-36 a10 10 0 0 1 -10 -10 v-34 a6 6 0 0 1 6 -6z"/>
+    <path class="ch" d="M158 40 c0 -20 34 -20 34 0" fill="none"/>
+    <path class="cs" d="M146 66 L112 52 l-4 -8 l10 -3 l3 6 l29 9z"/>
+    <ellipse class="cr" cx="113" cy="46" rx="6" ry="9" transform="rotate(-25 113 46)"/>
+    <path class="cbl" d="M156 54 h30"/><circle class="ce" cx="166" cy="64" r="2.2"/><circle class="ce" cx="182" cy="64" r="2.2"/>
+    <path class="cm" d="M170 70 q4 4 8 0" fill="none"/><ellipse class="ck" cx="160" cy="71" rx="4" ry="2.5"/><ellipse class="ck" cx="188" cy="71" rx="4" ry="2.5"/>
+  </g></g>`;
+const DROPS = [0, 1, 2, 3, 4, 5].map(i => `<path class="mk-drop" style="--i:${i};--x:${[-8, 2, -2, 8, -5, 5][i]}px" d="M110 58 q-3 5 0 7 q3 -2 0 -7z"/>`).join('');
+const SPARK = [[70, 64], [176, 112], [84, 132], [160, 52], [118, 40]].map(([x, y], i) => `<path class="mk-spark" style="--i:${i}" transform="translate(${x} ${y})" d="M0 -7 Q1 -1 7 0 Q1 1 0 7 Q-1 1 -7 0 Q-1 -1 0 -7z"/>`).join('');
+function plantSVG() {
+  return `<svg class="mk-art" viewBox="0 0 240 240" aria-hidden="true">
+    <ellipse class="mk-sh" cx="118" cy="226" rx="48" ry="6"/>
+    ${SPARK}
+    <g class="mk-plant">
+      <path class="mk-stem" d="M118 186 C116 168 122 150 118 128 C116 116 118 108 118 100" pathLength="100"/>
+      <path class="mk-leaf l" d="M118 160 C104 150 92 154 88 162 C98 168 110 166 118 160z"/>
+      <path class="mk-leaf r" d="M119 146 C132 134 146 136 150 144 C140 152 128 152 119 146z"/>
+      <ellipse class="mk-bud" cx="118" cy="98" rx="9" ry="13"/>
+      <image class="mk-lotus" href="images/lotus-logo.webp" x="78" y="56" width="80" height="80"/>
+    </g>
+    <g class="mk-pot">
+      <path class="pt" d="M84 186 h68 l-8 40 h-52z"/><rect class="pr" x="80" y="178" width="76" height="12" rx="6"/>
+      <ellipse class="ps" cx="118" cy="180" rx="32" ry="4"/>
+      <g class="pf"><path class="pe c" d="M104 204 q3 -3 6 0 M126 204 q3 -3 6 0" fill="none"/><path class="pe o" d="M104 202 q3 4 6 0 M126 202 q3 4 6 0" fill="none"/>
+        <ellipse class="pk" cx="100" cy="210" rx="4.5" ry="2.6"/><ellipse class="pk" cx="136" cy="210" rx="4.5" ry="2.6"/><path class="pm" d="M114 209 q4 4 8 0" fill="none"/></g>
+    </g>
+    <g class="mk-drops">${DROPS}</g>
+    ${CAN}
+  </svg>`;
+}
 export function makingHTML(c) {
-  const steps = [
-    ['Reading your cycle', c.flat ? 'ready for your first logged bleed' : c.unsure ? 'starting at 28 days, learning yours' : `${c.L} days, today is day ${c.cd}`],
-    ['Mapping your hormones', c.flat ? 'your live hormone map' : `${c.phaseName} phase, ${c.lean}`],
-    ['Choosing your food', `${c.meals} meals${c.dietName ? `, ${c.dietName.toLowerCase()}` : ''}`],
-    ['Brewing your teas', `${c.teas} teas, one for each phase`],
-    ['Setting your goals', (c.goalNames || []).slice(0, 3).join(', ') || 'balance, energy and glow'],
-    ['Writing your first letter', c.name ? `for you, ${c.name}` : 'from your body, to you'],
+  // what the status line says while it grows: [from %, title, her detail]
+  const lines = [
+    [0, 'Planting your little seed', 'just for you, ' + (c.name || 'lovely')],
+    [14, 'Watering it with your answers', 'every answer helps it grow'],
+    [32, 'Your cycle is taking root', c.flat ? 'ready for your first logged bleed' : c.unsure ? 'starting at 28 days, then learning yours' : `${c.L} days, today is day ${c.cd}`],
+    [50, 'Mapping your hormones', c.flat ? 'your live hormone map' : `${c.phaseName} phase, ${c.lean}`],
+    [64, 'Growing your meals and teas', `${c.meals} meals${c.dietName ? ` (${c.dietName.toLowerCase()})` : ''} and ${c.teas} teas`],
+    [78, 'Writing your first letter', 'from your body, to you'],
+    [90, 'Almost blooming…', (c.goalNames || []).slice(0, 2).join(' & ') || 'your glow-up plan'],
   ];
-  return `<div class="mk" role="status" aria-live="polite">
+  const chips = [['🌱', 'Cycle'], ['🧬', 'Hormones'], ['🥗', 'Food'], ['🍵', 'Teas'], ['🎯', 'Goals'], ['💌', 'Letters']];
+  return `<div class="mk" role="status" aria-live="polite" data-lines='${esc(JSON.stringify(lines.map(([p, t, d]) => [p, t, d])))}'>
     <h2 class="onb-title">Making <span>your app</span></h2>
-    <div class="mk-ring" aria-hidden="true"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52"/><circle class="p" cx="60" cy="60" r="52" pathLength="100"/></svg>
-      <p><b class="mk-pct">0</b><small>%</small></p></div>
-    <ol class="mk-steps">${steps.map(([t, s], i) => `<li style="--i:${i}"><i class="mk-box">${TICK}</i><div><b>${esc(t)}</b><small>${esc(s)}</small></div></li>`).join('')}</ol>
+    <div class="mk-stage">${plantSVG()}</div>
+    <div class="mk-say"><b class="mk-t">${esc(lines[0][1])}</b><small class="mk-d">${esc(lines[0][2])}</small></div>
+    <div class="mk-prog"><div class="mk-bar"><i></i><span class="mk-bub">✿</span></div><b class="mk-pct">0%</b></div>
+    <ul class="mk-chips">${chips.map(([e, t], i) => `<li style="--i:${i}"><span>${e}</span>${t}</li>`).join('')}</ul>
   </div>`;
 }
-// counts to 100 and ticks the steps off one by one; done() runs once at the end (also if the page is left)
+// grows the plant in step with the bar; done() runs once at the end
 export function runMaking(root, done) {
   if (!root || root.dataset.run) return; root.dataset.run = '1';
-  const pct = root.querySelector('.mk-pct'), ring = root.querySelector('.mk-ring .p'), lis = [...root.querySelectorAll('.mk-steps li')];
-  const dur = reduce() ? 1400 : 6200, t0 = performance.now(), ease = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2;
-  let fin = false;
+  let lines = []; try { lines = JSON.parse(root.dataset.lines); } catch {}
+  const pct = root.querySelector('.mk-pct'), bar = root.querySelector('.mk-bar'), t = root.querySelector('.mk-t'), d = root.querySelector('.mk-d'), chips = [...root.querySelectorAll('.mk-chips li')];
+  const STAGES = [[4, 'water'], [24, 'sprout'], [42, 'leaves'], [62, 'bud'], [86, 'bloom'], [99, 'ready']];
+  const dur = reduce() ? 1600 : 7800, t0 = performance.now(), ease = x => 1 - Math.pow(1 - x, 1.7);
+  let fin = false, shown = -1;
   const step = now => {
     if (!root.isConnected) return;
     const p = Math.min(1, (now - t0) / dur), v = Math.round(ease(p) * 100);
-    pct.textContent = v; ring.style.strokeDashoffset = 100 - v;
-    lis.forEach((li, i) => { const at = (i + 1) / (lis.length + .4); li.classList.toggle('go', p > at - .16); li.classList.toggle('done', p >= at); });
-    if (p < 1) requestAnimationFrame(step); else if (!fin) { fin = true; root.classList.add('ok'); setTimeout(done, reduce() ? 200 : 750); }
+    pct.textContent = v + '%'; bar.style.setProperty('--p', v + '%');
+    STAGES.forEach(([at, k]) => root.classList.toggle(k, v >= at));
+    chips.forEach((li, i) => li.classList.toggle('on', v >= 16 + i * 14));
+    let li = 0; lines.forEach(([at], i) => { if (v >= at) li = i; });
+    if (v >= 100) li = -2;
+    if (li !== shown) { shown = li; root.classList.remove('swap'); void root.offsetWidth; root.classList.add('swap');
+      if (li === -2) { t.textContent = 'Your lotus is ready ✿'; d.textContent = 'and so is your app'; } else { t.textContent = lines[li][1]; d.textContent = lines[li][2]; } }
+    if (p < 1) requestAnimationFrame(step); else if (!fin) { fin = true; setTimeout(done, reduce() ? 300 : 1500); }
   };
   requestAnimationFrame(step);
 }
-// the analysis numbers count up once when it appears
-export function runAnalysis(root) {
-  if (!root || root.dataset.run || reduce()) return; root.dataset.run = '1';
-  root.querySelectorAll('.an-big .an-n[data-to]').forEach(el => { const to = +el.dataset.to, t0 = performance.now();
-    const f = now => { const p = Math.min(1, (now - t0 - 900) / 1100); el.textContent = Math.round(to * Math.max(0, 1 - (1 - Math.max(0, p)) ** 3)); if (p < 1) requestAnimationFrame(f); }; el.textContent = 0; requestAnimationFrame(f); });
+
+// ---------- "Your blueprint" (her ask, 5 Dec 2026): super simple and playful, a taste of the app before she is in it ----------
+// The patterns the best plan-reveal screens share (Flo's cycle forecast, Finch's cute companion, Noom's "you by day X"):
+// one fact per card, her own numbers big, something to touch on every card, no paragraphs.
+const PH = {
+  menstrual: { n: 'Period', e: '🩸', c: '#f4a7bf', s: 'Rest is your superpower. Warm food, slow days.' },
+  follicular: { n: 'Follicular', e: '🌱', c: '#a8d5a2', s: 'Energy rising. Start new things, try new plans.' },
+  ovulatory: { n: 'Ovulation', e: '☀️', c: '#ffd27a', s: 'You glow. Talk, pitch, connect, be seen.' },
+  luteal: { n: 'Luteal', e: '🌙', c: '#c8b5f0', s: 'Turn inward. Finish, nest, be gentle with you.' },
+};
+const MOODS = [[.75, '🤩', 'sparkly'], [.55, '😊', 'bright'], [.38, '🙂', 'steady'], [.22, '😌', 'soft'], [0, '🥱', 'cosy']];
+export function blueprintHTML(c) {
+  const R = c.ranges, L = c.L, ring = (() => { let a0 = -90, out = '';
+    for (const r of R) { const n = r.to - r.from + 1, a1 = a0 + n / L * 360, big = a1 - a0 > 180 ? 1 : 0, p = a => [60 + 46 * Math.cos(a * Math.PI / 180), 60 + 46 * Math.sin(a * Math.PI / 180)].map(x => x.toFixed(1));
+      const [x0, y0] = p(a0 + 1.5), [x1, y1] = p(a1 - 1.5); out += `<path class="bp-seg ${r.key}" data-k="${r.key}" d="M${x0} ${y0} A46 46 0 ${big} 1 ${x1} ${y1}" stroke="${PH[r.key].c}"/>`; a0 = a1; }
+    const ay = -90 + (c.cd - .5) / L * 360, [yx, yy] = [60 + 46 * Math.cos(ay * Math.PI / 180), 60 + 46 * Math.sin(ay * Math.PI / 180)];
+    return `${out}<circle class="bp-you" cx="${yx.toFixed(1)}" cy="${yy.toFixed(1)}" r="7"/>`; })();
+  const hormPath = k => c.horm.map((h, i) => `${i ? 'L' : 'M'}${(i / (L - 1) * 280).toFixed(1)} ${(78 - h[k] * 66).toFixed(1)}`).join('');
+  const ph = PH[c.ph] || PH.follicular;
+  return `<section class="bp2" aria-label="Your blueprint" data-h='${JSON.stringify(c.horm.map(h => [+h[0].toFixed(2), +h[1].toFixed(2)]))}' data-r='${JSON.stringify(R.map(r => [r.key, r.from, r.to]))}' data-cd="${c.cd}">
+    <span class="gf-eye">✿ your blueprint ✿</span>
+    <h2 class="gf-h">Your plan is <em>ready</em></h2>
+
+    <div class="gf-card bp-here">
+      <span class="bp-k">📍 You are here</span>
+      ${c.flat ? `<p class="bp-big">Day 1 of your plan</p><p class="bp-say">Log your next bleed and your cycle map fills in.</p>` : `
+      <div class="bp-hr"><svg class="bp-ring" viewBox="0 0 120 120">${ring}</svg>
+        <div class="bp-mid"><small>Day</small><b>${c.cd}</b><span>${ph.e} ${ph.n}</span></div></div>
+      <div class="bp-chips" role="tablist">${R.map(r => `<button class="bp-chip ${r.key === c.ph ? 'on' : ''}" data-k="${r.key}" role="tab" style="--c:${PH[r.key].c}">${PH[r.key].e} ${PH[r.key].n}</button>`).join('')}</div>
+      <p class="bp-say" aria-live="polite">${ph.s}</p>`}
+    </div>
+
+    <div class="bp-row">
+      <div class="gf-card bp-next">
+        <span class="bp-k">🗓️ Next period</span>
+        ${c.flat ? '<p class="bp-say">We’ll predict it as soon as you log one.</p>' : `<div class="bp-leaf"><small>${esc(c.nextMon)}</small><b>${c.nextDay}</b></div>
+        <span class="bp-pill">in ${c.inDays} days</span>`}
+      </div>
+      <div class="gf-card bp-wid">
+        <span class="bp-k">📱 Your widget</span>
+        <div class="bp-w"><img src="images/lotus-logo.webp" alt=""><b>Day ${c.flat ? 1 : c.cd}</b><small>${c.flat ? 'your plan' : ph.n}</small>${c.flat ? '' : `<i>period in ${c.inDays}d</i>`}</div>
+      </div>
+    </div>
+
+    <div class="gf-card bp-map">
+      <span class="bp-k">🧬 Your live hormone map</span>
+      <p class="bp-read"><span class="bp-mood">🙂</span><span><b class="bp-day">Day ${c.cd}</b> · <span class="bp-ph">${ph.n}</span><small class="bp-feel">you feel steady</small></span></p>
+      <div class="bp-chart"><svg viewBox="0 0 280 84" preserveAspectRatio="none" aria-hidden="true">
+        <path class="e" d="${hormPath(0)}"/><path class="p" d="${hormPath(1)}"/><line class="bp-cur" x1="0" x2="0" y1="0" y2="84"/></svg>
+        <input class="bp-scrub" type="range" min="1" max="${L}" value="${c.cd}" aria-label="Move through your cycle"></div>
+      <div class="gf-key"><span><i style="background:#ff8fb3"></i>Estrogen</span><span><i style="background:#a68be8"></i>Progesterone</span></div>
+      <p class="gf-hint">Drag through your cycle 👆</p>
+    </div>
+  </section>`;
+}
+export function runBlueprint(root) {
+  if (!root || root.dataset.run) return; root.dataset.run = '1';
+  let H = [], R = []; try { H = JSON.parse(root.dataset.h); R = JSON.parse(root.dataset.r); } catch { return; }
+  const say = root.querySelector('.bp-here .bp-say'), chips = [...root.querySelectorAll('.bp-chip')], segs = [...root.querySelectorAll('.bp-seg')];
+  const pick = k => { chips.forEach(b => b.classList.toggle('on', b.dataset.k === k)); segs.forEach(s => s.classList.toggle('dim', s.dataset.k !== k)); if (say && PH[k]) say.textContent = PH[k].s; };
+  chips.forEach(b => b.addEventListener('click', () => pick(b.dataset.k)));
+  segs.forEach(s => s.addEventListener('click', () => pick(s.dataset.k)));
+  const scrub = root.querySelector('.bp-scrub'); if (!scrub) return;
+  const L = H.length, cur = root.querySelector('.bp-cur'), day = root.querySelector('.bp-day'), phn = root.querySelector('.bp-ph'), mood = root.querySelector('.bp-mood'), feel = root.querySelector('.bp-feel');
+  const show = d => { const [e, p] = H[d - 1] || [0, 0], x = ((d - 1) / Math.max(1, L - 1) * 280).toFixed(1); cur.setAttribute('x1', x); cur.setAttribute('x2', x);
+    const k = (R.find(r => d >= r[1] && d <= r[2]) || R[0])[0], m = MOODS.find(([v]) => e - p * .35 >= v) || MOODS[MOODS.length - 1];
+    day.textContent = 'Day ' + d; phn.textContent = PH[k].n; mood.textContent = m[1]; feel.textContent = 'you feel ' + m[2]; };
+  scrub.addEventListener('input', () => show(+scrub.value)); show(+scrub.value);
 }

@@ -1657,12 +1657,13 @@ function planCtx(keys) {
     goalNames: [...new Set(keys.filter(k => ROADMAP[k]).map(k => ROADMAP[k].o))], phaseName: PHASES[ph].name,
     lean: { menstrual: 'time to rest', follicular: 'energy rising', ovulatory: 'your brightest days', luteal: 'turning inward' }[ph],
     meals: RECIPES.filter(r => fitsDiet(r, o.diet || 'all')).length, teas: Object.keys(TEA_PROFILES).length,
+    horm: Array.from({ length: L }, (_, i) => { const h = C.hormonesRel(i + 1, L, P); return [h.estrogen, h.progesterone]; }),
+    ...(() => { const n = new Date(); n.setDate(n.getDate() + (L - cd + 1)); return { inDays: L - cd + 1, nextDay: n.getDate(), nextMon: fmt(n, { month: 'short' }).toUpperCase() }; })(),
     diet: o.diet && o.diet !== 'all' ? o.diet : '', dietName: o.diet && o.diet !== 'all' ? (DIETS.find(d => d.k === o.diet) || {}).t || '' : '' };
 }
 function onbPlanHTML(keys, name) {
   const badges = O9_JOURNALS.map(j => `<span class="o9-j">${laurel('l')}<b>${j}</b>${laurel('r')}</span>`).join('');
   return `<div class="o9">
-    ${PL.analysisHTML(planCtx(keys))}
     <section class="o9-hero">
       <h2>${name ? `${esc(name)}, your plan` : 'Your plan'}<br>is <em>ready</em></h2>
       <p>Built around your goals and your own cycle.</p>
@@ -2432,7 +2433,7 @@ function viewOnboarding() {
     8: `<h2 class="onb-title">What are <span>your goals?</span></h2>
         <p class="muted">Pick as many as you like. We build your plan around them.</p>
         ${focusTiles(o.focus || [], 'onbFocus')}`,
-    9: ui.onbMaking ? PL.makingHTML(planCtx(planKeys(o))) : onbPlanHTML(planKeys(o), o.name.trim()),
+    9: ui.onbMaking ? PL.makingHTML(planCtx(planKeys(o))) : (c => `<div class="o9 o9s">${PL.analysisHTML(c)}${PL.blueprintHTML(c)}</div>`)(planCtx(planKeys(o))), // simple and playful (her ask, 5 Dec 2026); onbPlanHTML is the older long page
     10: onbPromise(),
     11: ui.onbWhere ? `<h2 class="onb-title">Where do <span>you live?</span></h2>
         <p class="gx-sub">We only ask so we can suggest seasonal food, remind you of sunrise and sunset, and tell you when the sun is strong enough for vitamin D. That’s it.</p>
@@ -2448,7 +2449,7 @@ function viewOnboarding() {
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}<span class="snd-sp" aria-hidden="true"></span></div>
     <div class="onb-body">${page}</div>
     <div class="onb-foot" ${s === 9 && ui.onbMaking ? 'hidden' : ''}>
-      ${(l => `<button class="candy pxb onb-go" data-action="onbNext" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue')}
+      ${(l => `<button class="candy pxb onb-go" data-action="onbNext" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : s === 9 ? 'Start my glow-up' : 'Continue')}
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : (s < 10 && s !== 9) || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : '<span class="onb-skip onb-skip-sp" aria-hidden="true"></span>'}
     </div>
   </div>`;
@@ -15003,7 +15004,7 @@ function mountFigures() {
   document.querySelectorAll('svg.dot-word').forEach(dotWord);
   document.querySelectorAll('svg.pix-word').forEach(pixWord);
   PL.runMaking(document.querySelector('#view .mk'), () => { if (ui.onbStep !== 9 || !ui.onbMaking) return; ui.onbMaking = false; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); });
-  PL.runAnalysis(document.querySelector('#view .an'));
+  PL.runAnalysis(document.querySelector('#view .gf')); PL.runBlueprint(document.querySelector('#view .bp2'));
   document.querySelectorAll('canvas.welcome3d').forEach(c => {
     const wrap = c.closest('.onb-welcome');
     const fail = () => { if (!c.isConnected) return; const f = document.createElement('img'); f.className = 'welcome-still'; f.src = 'images/welcome-forest-bare.jpg'; f.alt = ''; c.replaceWith(f); wrap?.classList.add('arrived', 'no3d'); }; // no WebGL: the misty forest still, never a dark screen
