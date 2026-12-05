@@ -3404,6 +3404,53 @@ function phoneMsg(k) {
   if (k === 'insights') return i.noPred ? ['Your rhythm', 'Keep logging daily.'] : ['Your rhythm', `A ${i.L} day cycle.`];
   return null;
 }
+// a normal notification banner (5 Dec 2026, her ask: the matcha Nokia is gone): it slides down from the top; a flick up closes it
+function nbSwipe(el, close) {
+  let y0 = null;
+  el.addEventListener('pointerdown', e => { y0 = e.clientY; }, { passive: true });
+  el.addEventListener('pointermove', e => { if (y0 != null && y0 - e.clientY > 24) { y0 = null; close(); } }, { passive: true });
+  el.addEventListener('pointerup', () => { y0 = null; }, { passive: true });
+}
+// ---------- a new phase (5 Dec 2026, her ask): no sudden colour jump. The old colours stay until a soft welcome fades in,
+// then the whole app melts into the new phase's colours behind it, like finishing a level ----------
+const PHW = {
+  menstrual: ['❄️', 'Your inner winter is here', 'Time to rest, stay warm and be extra soft with yourself. You earned it.', 'Let’s rest'],
+  follicular: ['🌱', 'Your inner spring has begun', 'Fresh energy is rising. The perfect days to start something new.', 'Let’s bloom'],
+  ovulatory: ['☀️', 'Your inner summer is here', 'You’re glowing. Say yes to plans, people and big moments.', 'Let’s shine'],
+  luteal: ['🍂', 'Your inner autumn has arrived', 'Time to slow down, finish what you started and get cosy.', 'Let’s get cosy'],
+};
+function phaseSeen(ph) {
+  // the first time we only remember her phase; after that, a change is a little celebration
+  if (!ph || !PHW[ph] || ui.phasePreview || !state?.onboarded || locked()) return;
+  let prev = ''; try { prev = localStorage.getItem('uts.phSeen') || ''; } catch {}
+  if (prev === ph) return;
+  try { localStorage.setItem('uts.phSeen', ph); } catch {}
+  if (!PHW[prev] || ui.phaseHold) return;
+  ui.phaseHold = prev; afterSplash(() => setTimeout(() => phaseWelcome(prev, ph), 300));
+}
+function phaseWelcome(from, ph) {
+  let tries = 0;
+  const show = () => {
+    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .phw, .upd-gate')) { if (++tries < 40) return setTimeout(show, 800); }
+    const [e, h, line, go] = PHW[ph], P_ = PHASES[ph], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const el = document.createElement('div'); el.className = 'phw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'phw-h');
+    el.innerHTML = `<div class="phw-veil"></div><div class="phw-card">
+      <div class="phw-art" aria-hidden="true"><i class="phw-halo"></i><img src="images/lotus-${ph}.webp" alt=""><span class="phw-e">${e}</span></div>
+      <small class="phw-eye">✿ ${esc(T('you just entered a new phase'))} ✿</small>
+      <h2 id="phw-h" aria-label="${esc(T(P_.name))}"><svg class="pix-word" data-word="${esc(T(P_.name))}" data-solid="1" aria-hidden="true"></svg></h2>
+      <p class="phw-h">${esc(T(h))}</p><p class="phw-p">${esc(T(line))}</p>
+      <button class="candy pxb phw-go" aria-label="${esc(T(go))}">${pxLbl(go)}</button></div>`;
+    I18N.tr(el); ($app.parentElement || document.body).appendChild(el); el.querySelectorAll('svg.pix-word').forEach(pixWord); // outside #app: a render would wipe it
+    requestAnimationFrame(() => el.classList.add('in'));
+    // the colours melt from the old phase into the new one behind the veil
+    setTimeout(() => { const R = document.documentElement; if (!still) R.classList.add('ph-morph'); ui.phaseHold = null; R.dataset.phase = ph;
+      setTimeout(() => R.classList.remove('ph-morph'), 2800); }, still ? 0 : 650);
+    setTimeout(() => { buzz('done'); SFX?.bowl?.({ notes: [523.25, 659.25, 783.99], gap: .16, vol: .05 }); if (!still) leafFall(); }, 500);
+    const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 600); };
+    el.addEventListener('click', e => { if (e.target.closest('.phw-go') || e.target.classList.contains('phw-veil')) close(); });
+  };
+  show();
+}
 function phonePop(r) {
   const k = r.name; if (r.id || !["today", "calendar", "plan", "insights"].includes(k) || !state?.onboarded || ui.tourDue || tour.on || locked()) return;
   if (PAGE_HI[k] && !(state.pageHi || {})[k]) return; // her first visit shows the page hello instead
@@ -3414,19 +3461,16 @@ function phonePop(r) {
   const show = () => {
     if (route().name !== k || route().id) return;
     // wait for the opening splash, the welcome and any open sheet to finish first
-    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone')) { if (++tries < 14) setTimeout(show, 700); return; }
+    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone, .phw')) { if (++tries < 14) setTimeout(show, 700); return; }
     try { seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; } catch { seen = {}; } if (seen[k] === day) return; // another render already showed it
     seen[k] = day; try { localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {}
     const host = document.getElementById('app') || document.body, el = document.createElement('div');
-    const tm = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    el.className = 'mphone'; el.setAttribute('role', 'status');
-    el.innerHTML = `<div class="mp-body"><i class="mp-ear" aria-hidden="true"><b></b><b></b><b></b></i><span class="mp-brand" aria-hidden="true" translate="no">UNDERSKIN</span>
-      <div class="mp-lcd"><div class="mp-top" aria-hidden="true"><span translate="no">${tm}</span><span class="mp-sig"><i></i><i></i><i></i><i></i><em></em></span></div>
-        <p>${esc(msg[0])}<b>${esc(msg[1])}</b></p><div class="mp-keys"><button data-mp="1">OK</button><button data-mp="1">Exit</button></div></div>
-      <div class="mp-pad" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
+    el.className = 'mphone nbar'; el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="nb-in"><img class="nb-ic" src="images/lotus-logo.webp" alt="" aria-hidden="true"><div class="nb-tx">
+      <div class="nb-hd"><span translate="no">UNDERSKIN</span><time>${esc(T('now'))}</time></div><b>${esc(msg[0])}</b><p>${esc(msg[1])}</p></div></div>`;
     I18N.tr(el); host.appendChild(el); buzz('tick');
     const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 520); };
-    el.addEventListener('click', close); requestAnimationFrame(() => el.classList.add('in'));
+    el.addEventListener('click', close); nbSwipe(el, close); requestAnimationFrame(() => el.classList.add('in'));
     setTimeout(close, 6500); window.addEventListener('hashchange', close, { once: true });
   };
   setTimeout(show, 900);
@@ -3540,21 +3584,18 @@ function phoneHi(k) {
   let tries = 0; const unsee = () => { if (state?.pageHi) { delete state.pageHi[k]; save(true); } }; // not shown: it comes next visit
   const show = () => {
     if (route().name !== k || route().id) return unsee();
-    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone')) { if (++tries < 14) setTimeout(show, 700); else unsee(); return; }
+    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone, .phw')) { if (++tries < 14) setTimeout(show, 700); else unsee(); return; }
     try { const seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; seen[k] = todayISO(); localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {} // no second phone on this page today
     const host = document.getElementById('app') || document.body, el = document.createElement('div');
-    const tm = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-    el.className = 'mphone mp-hi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T(t));
-    el.innerHTML = `<img class="mp-cat" src="images/taeri/${cat}.webp" alt="" width="112" height="131" draggable="false" aria-hidden="true">
-      <div class="mp-body"><i class="mp-ear" aria-hidden="true"><b></b><b></b><b></b></i><span class="mp-brand" aria-hidden="true" translate="no">UNDERSKIN</span>
-      <div class="mp-lcd"><div class="mp-top" aria-hidden="true"><span translate="no">${tm}</span><span class="mp-sig"><i></i><i></i><i></i><i></i><em></em></span></div>
-        <div class="mp-scr" aria-live="polite"></div><div class="mp-dots" aria-hidden="true">${scr.map(() => '<i></i>').join('')}</div>
-        <div class="mp-keys"><button data-mp="next"></button><button data-mp="x">${esc(T('Exit'))}</button></div></div>
-      <div class="mp-pad" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
+    el.className = 'mphone nbar nb-hi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T(t));
+    el.innerHTML = `<div class="nb-in"><img class="nb-ic" src="images/taeri/${cat}.webp" alt="" aria-hidden="true"><div class="nb-tx">
+      <div class="nb-hd"><span translate="no">UNDERSKIN</span><time>${esc(T('now'))}</time></div><div class="mp-scr" aria-live="polite"></div>
+      <div class="nb-ft"><div class="mp-dots" aria-hidden="true">${scr.map(() => '<i></i>').join('')}</div>
+        <div class="nb-keys"><button data-mp="x">${esc(T('Close'))}</button><button data-mp="next"></button></div></div></div></div>`;
     let n = 0, auto = null;
     const paint = () => {
       const [eye, b, sm, e] = scr[n], s = el.querySelector('.mp-scr');
-      s.innerHTML = `<small>${esc(eye)}</small>${e ? `<span class="mp-e" aria-hidden="true">${esc(e)}</span>` : ''}<b>${esc(b)}</b><span>${esc(sm)}</span>`;
+      s.innerHTML = `<small>${esc(eye)}</small><b>${e ? `<span class="mp-e" aria-hidden="true">${esc(e)}</span> ` : ''}${esc(b)}</b><span>${esc(sm)}</span>`;
       s.classList.remove('flip'); void s.offsetWidth; s.classList.add('flip');
       el.querySelectorAll('.mp-dots i').forEach((d, i) => d.classList.toggle('on', i === n));
       el.querySelector('[data-mp="next"]').textContent = n === scr.length - 1 ? 'OK' : T('Next');
@@ -3563,7 +3604,7 @@ function phoneHi(k) {
     const close = () => { clearTimeout(auto); if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 520); };
     const next = () => { if (n >= scr.length - 1) return close(); n++; buzz('tick'); paint(); };
     el.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-mp="x"]')) return close(); next(); });
-    paint(); host.appendChild(el); buzz('tick'); requestAnimationFrame(() => el.classList.add('in'));
+    paint(); host.appendChild(el); buzz('tick'); nbSwipe(el, close); requestAnimationFrame(() => el.classList.add('in'));
     window.addEventListener('hashchange', close, { once: true });
   };
   setTimeout(show, 700);
@@ -15999,7 +16040,7 @@ function render() {
   M = model();
   // her 3D lotus starts loading right away (during the splash), so Home shows it without waiting (4 Dec 2026)
   if (!render.lotusWarm && M.info && !M.info.away) { render.lotusWarm = true; const i = M.info; import('./lotus3d.js').then(m => m.preload(i.cd, i.L, i.P, i.ov, i.noPred ? 2 : null)).catch(() => {}); }
-  const ph = (ui.phasePreview || M.info?.phase) || '';
+  const ph0 = (ui.phasePreview || M.info?.phase) || ''; phaseSeen(ph0); const ph = ui.phaseHold || ph0;
   if (locked() && !['account', 'privacy', 'terms', 'imprint'].includes(r.name)) { // trial over: the unlock page is the whole app
     if (document.documentElement.dataset.phase !== ph) document.documentElement.dataset.phase = ph;
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${viewUnlock()}</div>`;
