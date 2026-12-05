@@ -3346,8 +3346,8 @@ function phonePop(r) {
 // Every later visit shows that picture at once, with a short entrance (her pick of the variations), and the live 3D takes over
 // underneath when it has drawn the same frame.
 const LPOST = {}, LPOST_V = 2;
-const LOTUS_INS = ['mist', 'fade', 'glow', 'ripple'];
-const lotusIn = () => LOTUS_INS.includes(state?.profile?.lotusIn) ? state.profile.lotusIn : 'mist';
+const LOTUS_INS = ['glow', 'mist', 'fade', 'ripple']; // her pick 5 Dec 2026: 3, Glow
+const lotusIn = () => LOTUS_INS.includes(state?.profile?.lotusIn) ? state.profile.lotusIn : 'glow';
 function lpDB() { return lpDB.p || (lpDB.p = new Promise((res, rej) => { try { const r = indexedDB.open('uts-lotus', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } })); }
 function lpLoad() {
   return lpDB().then(db => new Promise(done => { const q = db.transaction('p').objectStore('p').openCursor(); q.onerror = done; q.onsuccess = () => { const c = q.result; if (!c) return done(); const v = c.value;
