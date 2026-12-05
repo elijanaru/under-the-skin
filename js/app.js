@@ -2557,11 +2557,12 @@ function exploreGrid(info) {
     ['relief', 'heart', 'Balance hormones', 'Step by step, fundamentals first', 'images/xb/aura-relief.webp'],
     ['tea', 'cup', 'Tea guide', 'For every need', 'images/xb/aura-tea.webp'], ['breathe', 'leaf', 'Breathe', 'Meditate & breathe', 'images/xb/aura-breathe.webp'],
     ['quiet', 'moon', 'Quiet phone', 'Pause the apps that pull you in', 'images/xb/aura-quiet.webp']];
+  // 5 Dec 2026 (her ask): each one is a glossy pink folder, open, with a pixelated picture sliding out of it
   // her painted orbs, whole and frameless, in an aligned two-column grid (the fifth centred); the name sits under each in a white pill with a colour dot
   const dot = ['#f2552c', '#e01e5f', '#f0185a', '#ea7a14', '#b393f7', '#7f9f55']; // Glass aura orbs (23 Nov 2026, her pick)
   // each orb's painted rim colour, which also glows softly around it
   const glow = ['#ff8a3d', '#f2477a', '#f0185a', '#f6a12e', '#c9b0ff', '#c9b8f0'];
-  const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o">${vid ? `<video class="dpt-vid" src="${vid}" poster="${img}" muted loop playsinline preload="none" aria-hidden="true"></video>` : `<img src="${img}" alt="" loading="lazy">`}</span><span class="xb-t">${t}</span></button>`;
+  const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xfd" aria-hidden="true"><i class="xfd-back"></i><span class="xfd-pic"><img src="images/xb/fold-${to}.webp" alt="" loading="lazy" decoding="async"></span><i class="xfd-front"></i></span><span class="xb-t">${t}</span></button>`;
   return `<div class="xp3">${tiles.filter(x => x[0] !== 'quiet' || qpOK()).map(bub).join('')}</div>`;
 }
 // Home: today's habits as a cute tick list; her phase's habits first, a little sprout that grows leaves as she ticks.
@@ -2804,7 +2805,7 @@ function viewCalendar() {
   const offset = (first.getDay() + 6) % 7;
   const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
   let cells = '';
-  for (let i = 0; i < offset; i++) cells += '<span></span>';
+  for (let i = 0; i < offset; i++) cells += '<span class="cal-x" aria-hidden="true"></span>';
   for (let n = 1; n <= days; n++) {
     const d = new Date(m.getFullYear(), m.getMonth(), n), k = C.iso(d), di = C.dayInfo(d, stats), lg = state.logs[k];
     const cls = ['cal-d'];
@@ -2828,6 +2829,7 @@ function viewCalendar() {
     if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
     cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, best day"` : ''}><span>${n}</span>${stkOn ? `<i class="cstk" aria-hidden="true">${ui.calStk || stk[0]}</i>${stk.length > 1 && !ui.calStk ? `<b class="cstk-n" aria-hidden="true">${stk.length}</b>` : ''}` : ''}${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${lg && (lg.symptoms || lg.moods || lg.notes || lg.cn) ? '<i class="logdot"></i>' : ''}${events().some(e => e.date === k) ? '<i class="evdot"></i>' : ''}</button>`;
   }
+  for (let i = 0; i < (7 - (offset + days) % 7) % 7; i++) cells += '<span class="cal-x" aria-hidden="true"></span>'; // pink filler boxes, like a paper calendar
   const sd = C.parseISO(ui.calSelected), si = C.dayInfo(sd, stats), slog = getLog(ui.calSelected);
   const isFuture = sd > today;
   const hasFlow = PERIOD_FLOWS.includes(slog.flow);
@@ -2849,6 +2851,7 @@ function viewCalendar() {
       <h2><button class="cal-title" data-action="calPick" translate="no">${calTitle(m)}${icon('chevD', 16)}</button>${thisMonth ? '' : '<button class="cal-today" data-action="calToday">Today</button>'}</h2>
       <button class="icon-btn" data-action="calMove" data-d="1" aria-label="Next month">${icon('chevR', 20)}</button></div>
     <section class="card glass cal cal2 ${ui.calEdit || ui.calStart || ui.calAdd ? 'editing' : ''}">
+      <div class="cal-orn" aria-hidden="true"></div>
       <div class="cal-w">${wdLetters().map(x => `<span>${x}</span>`).join('')}</div>
       ${ui.calPick ? `<div class="cal-pick"><div class="cp-y"><button class="icon-btn" data-action="calYear" data-d="-1" aria-label="Previous year">${icon('chevL', 18)}</button><b>${ui.calPick}</b><button class="icon-btn" data-action="calYear" data-d="1" aria-label="Next year">${icon('chevR', 18)}</button></div>
         <div class="cp-m">${Array.from({ length: 12 }, (_, i) => `<button class="${ui.calPick === m.getFullYear() && i === m.getMonth() ? 'on' : ''} ${ui.calPick === today.getFullYear() && i === today.getMonth() ? 'now' : ''}" data-action="calSetMonth" data-m="${i}">${fmt(new Date(2000, i, 1), { month: 'short' })}</button>`).join('')}</div></div>`
@@ -3255,6 +3258,58 @@ function pageHiSheet(k) {
     <p class="phi-line">${esc(T(line))}</p>
     <ul class="lgi4-list">${rows.map(([e, b, sm], i) => `<li style="--i:${i}"><span class="lgi4-e emo" aria-hidden="true">${e}</span><span><b>${esc(T(b))}</b><small>${esc(T(sm))}</small></span></li>`).join('')}</ul>
     <button class="candy lgi4-go pxb" data-action="wsClose" aria-label="${esc(T('Got it'))}">${pxLbl('Got it')}</button></div>`;
+}
+// ---------- matcha phone (5 Dec 2026, her ask): once a day per page, a light matcha-green phone rises behind the tab bar
+// and its little screen says the one most important thing for that page ----------
+function phoneMsg(k) {
+  const i = M.info; if (!i) return null; const ph = i.phase, near = i.isPeriod || (!i.noPred && i.daysToPeriod <= 3);
+  const ins = n => plural(Math.max(1, n), 'day');
+  if (k === 'today') {
+    if (i.noPred) return [`Day ${i.cd}`, 'Listen to your body.'];
+    const t = { menstrual: 'Go gently today.', follicular: 'Start something new.', ovulatory: 'Say yes to plans.', luteal: i.daysToPeriod <= 5 ? 'Slow down. Rest more.' : 'Finish, don’t start.' };
+    return [`Day ${i.cd} · ${PHASES[ph]?.name || ''}`, t[ph] || 'Breathe. You’re doing well.'];
+  }
+  if (k === 'calendar') {
+    if (i.noPred) return ['Your calendar', 'Add a sticker today.'];
+    if (i.isPeriod) return [`Day ${i.cd} of your period`, 'Log your flow.'];
+    if (i.late || i.anyDay) return ['Your period', 'Could come any day.'];
+    if (!i.noOv && ph === 'ovulatory') return ['Your best days', 'Are right now.'];
+    if (!i.noOv && i.daysToOv > 0 && i.daysToOv < i.daysToPeriod) return [`Best days in ${ins(i.daysToOv)}`, `Period in ${ins(i.daysToPeriod)}.`];
+    return ['Your next period', `Comes in ${ins(i.daysToPeriod)}.`];
+  }
+  if (k === 'plan') {
+    if (near) return ['Food today', 'Warm & cooked only.'];
+    return ['Food today', { follicular: 'Fresh, light & green.', ovulatory: 'Raw, bright & colourful.', luteal: 'Warm roots & good fats.' }[ph] || 'Warm & simple.'];
+  }
+  if (k === 'insights') return i.noPred ? ['Your rhythm', 'Keep logging daily.'] : ['Your rhythm', `A ${i.L} day cycle.`];
+  return null;
+}
+function phonePop(r) {
+  const k = r.name; if (r.id || !["today", "calendar", "plan", "insights"].includes(k) || !state?.onboarded || ui.tourDue || tour.on || locked()) return;
+  if (PAGE_HI[k] && !(state.pageHi || {})[k]) return; // her first visit shows the page hello instead
+  let seen = {}; try { seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; } catch {}
+  const day = todayISO(); if (seen[k] === day) return;
+  const msg = phoneMsg(k); if (!msg) return;
+  let tries = 0;
+  const show = () => {
+    if (route().name !== k || route().id) return;
+    // wait for the opening splash, the welcome and any open sheet to finish first
+    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone')) { if (++tries < 14) setTimeout(show, 700); return; }
+    try { seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; } catch { seen = {}; } if (seen[k] === day) return; // another render already showed it
+    seen[k] = day; try { localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {}
+    const host = document.getElementById('app') || document.body, el = document.createElement('div');
+    const tm = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+    el.className = 'mphone'; el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="mp-body"><i class="mp-ear" aria-hidden="true"><b></b><b></b><b></b></i><span class="mp-brand" aria-hidden="true" translate="no">UNDERSKIN</span>
+      <div class="mp-lcd"><div class="mp-top" aria-hidden="true"><span translate="no">${tm}</span><span class="mp-sig"><i></i><i></i><i></i><i></i><em></em></span></div>
+        <p>${esc(msg[0])}<b>${esc(msg[1])}</b></p><div class="mp-keys"><button data-mp="1">OK</button><button data-mp="1">Exit</button></div></div>
+      <div class="mp-pad" aria-hidden="true"><i></i><i></i><i></i></div></div>`;
+    I18N.tr(el); host.appendChild(el); buzz('tick');
+    const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 520); };
+    el.addEventListener('click', close); requestAnimationFrame(() => el.classList.add('in'));
+    setTimeout(close, 6500); window.addEventListener('hashchange', close, { once: true });
+  };
+  setTimeout(show, 900);
 }
 function pageHiMaybe(r) {
   const k = r.name; if (r.id || !PAGE_HI[k] || !state?.onboarded || ui.tourDue || tour.on || locked()) return;
@@ -15613,6 +15668,7 @@ function render() {
   decorateStudies(v);
   if (r.name === 'today') { capsIntro(); dayRoll(); tourMaybe(); }
   else pageHiMaybe(r);
+  phonePop(r);
   if ((state?.links || []).length) publishLive();
   priceFix($app);
   bindCharts();

@@ -20391,3 +20391,76 @@ html body .cal-ink .cal2.card { background-color: #fdfbf6 !important;
 .inks-o i { width: 40px; height: 40px; border-radius: 50%; background: var(--c); box-shadow: 0 4px 10px color-mix(in srgb, var(--c) 40%, transparent); }
 .inks-o.on { box-shadow: inset 0 0 0 2.5px var(--c); }
 @media (prefers-reduced-motion: reduce) { .stks-e:active { scale: none; } }
+
+/* ---------- Explore folders (5 Dec 2026, her ask): glossy pink folders, open, with a pixelated picture inside ---------- */
+.xb-o.xfd { width: min(150px, 84%); aspect-ratio: 1.12; animation: xbFloat 7s ease-in-out infinite; filter: drop-shadow(0 12px 14px rgba(60,40,60,.16)); }
+.xb:last-child:nth-child(odd) .xb-o.xfd { width: min(150px, calc(42% - 6px)); }
+.xfd > * { position: absolute; display: block; }
+/* the back of the folder: a pale grey sheet with its tab, leaning away */
+.xfd-back { left: 8%; top: 2%; width: 74%; height: 74%; border-radius: 3px 6px 3px 3px;
+  background: linear-gradient(180deg, #fbfbfb 0%, #e6e6e9 55%, #cfd0d5 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), 0 0 0 1px rgba(120,120,130,.18);
+  transform: skewY(9deg); transform-origin: left top; }
+.xfd-back::before { content: ''; position: absolute; left: 0; top: -9%; width: 34%; height: 12%; border-radius: 3px 8px 0 0; background: #f6f6f7; box-shadow: 0 0 0 1px rgba(120,120,130,.14); }
+/* the picture: pixelated, white border, tilted out of the folder */
+.xfd-pic { left: 26%; top: 24%; width: 70%; height: 62%; padding: 3px; background: #fff; border-radius: 2px;
+  box-shadow: 0 6px 12px rgba(40,30,40,.22), 0 0 0 1px rgba(0,0,0,.06); transform: perspective(260px) rotateY(-16deg) skewY(7deg); transform-origin: left center; }
+.xfd-pic img { position: static; width: 100%; height: 100%; object-fit: cover; image-rendering: pixelated; filter: none; border-radius: 1px; }
+/* the front flap: translucent glossy pink, opened to the left */
+.xfd-front { left: 2%; top: 7%; width: 30%; height: 86%; border-radius: 3px 2px 4px 6px;
+  background: linear-gradient(90deg, rgba(247,170,206,.92) 0%, rgba(240,150,192,.86) 30%, rgba(250,196,222,.78) 31%, rgba(236,140,186,.84) 62%, rgba(228,126,176,.9) 100%);
+  box-shadow: inset 0 0 0 1.5px rgba(210,96,150,.75), inset 2px 0 0 3px rgba(255,236,246,.55), 2px 4px 10px rgba(150,60,100,.22);
+  transform: skewY(22deg); transform-origin: left top; backdrop-filter: blur(1.5px); -webkit-backdrop-filter: blur(1.5px); }
+/* gloss on the flap and the little lip where it would close */
+.xfd-front::before { content: ''; position: absolute; left: 14%; right: 18%; top: 4%; bottom: 46%; border-radius: 2px; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,0)); }
+.xfd-front::after { content: ''; position: absolute; right: -9%; top: 30%; width: 14%; height: 62%; border-radius: 0 4px 4px 0; background: linear-gradient(90deg, rgba(232,128,178,.9), rgba(246,180,212,.85)); box-shadow: inset -1px 0 0 1px rgba(210,96,150,.6); }
+.xb:active .xb-o.xfd { transform: scale(.95); }
+.xb:active .xfd-pic { transform: perspective(260px) rotateY(-8deg) skewY(5deg) translateX(4px); }
+.xfd-pic { transition: transform .35s cubic-bezier(.2,.8,.2,1); }
+
+/* ---------- patterned paper calendar (5 Dec 2026, her illustrated-calendar reference): hand-drawn day boxes with curls and a star, a sage weekday band, pink filler boxes, a flower flourish ---------- */
+.cal-ink { --cal-frame: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath stroke-width='3.2' d='M14 5C36 3 64 8 86 5C94 4 96 9 95 17C93 38 97 60 94 79C93 87 88 89 80 89C62 91 44 87 26 90'/%3E%3Cpath stroke-width='3.2' d='M14 5C7 6 5 11 6 19C8 40 4 60 7 76C8 86 12 93 19 93C25 93 27 87 23 84C19 82 15 86 18 89'/%3E%3Cpath stroke-width='1.7' d='M17 11C38 9 64 13 85 10C89 11 90 14 89 21C88 40 91 60 89 76M17 11C12 12 11 16 12 22C13 40 11 58 13 72'/%3E%3Cpath stroke-width='2.2' d='M30 90C36 95 44 93 44 88'/%3E%3Cpath stroke-width='2.2' d='M66 90C70 95 78 94 80 89'/%3E%3C/g%3E%3Cpath d='M84 72l1.6 3.6 3.6 1.6-3.6 1.6-1.6 3.6-1.6-3.6-3.6-1.6 3.6-1.6z'/%3E%3C/svg%3E"); }
+.cal-ink .cal2 .cal-orn { height: 22px; margin: -4px 4px 8px; background: var(--ck); -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 28'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6 16C40 8 70 24 104 14C120 9 130 12 138 16'/%3E%3Cpath d='M314 16C280 8 250 24 216 14C200 9 190 12 182 16'/%3E%3Cpath d='M30 13C26 6 34 2 37 8C39 12 34 14 32 11'/%3E%3Cpath d='M290 13C294 6 286 2 283 8C281 12 286 14 288 11'/%3E%3Cpath d='M70 17C68 24 76 26 77 20'/%3E%3Cpath d='M250 17C252 24 244 26 243 20'/%3E%3Cpath d='M104 14C102 6 112 4 113 10'/%3E%3Cpath d='M216 14C218 6 208 4 207 10'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='160' cy='14' r='3.2'/%3E%3Ccircle cx='160' cy='6.5' r='3.6'/%3E%3Ccircle cx='167.5' cy='14' r='3.6'/%3E%3Ccircle cx='160' cy='21.5' r='3.6'/%3E%3Ccircle cx='152.5' cy='14' r='3.6'/%3E%3Ccircle cx='50' cy='12' r='2'/%3E%3Ccircle cx='270' cy='12' r='2'/%3E%3Ccircle cx='88' cy='20' r='1.6'/%3E%3Ccircle cx='232' cy='20' r='1.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 28'%3E%3Cg fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'%3E%3Cpath d='M6 16C40 8 70 24 104 14C120 9 130 12 138 16'/%3E%3Cpath d='M314 16C280 8 250 24 216 14C200 9 190 12 182 16'/%3E%3Cpath d='M30 13C26 6 34 2 37 8C39 12 34 14 32 11'/%3E%3Cpath d='M290 13C294 6 286 2 283 8C281 12 286 14 288 11'/%3E%3Cpath d='M70 17C68 24 76 26 77 20'/%3E%3Cpath d='M250 17C252 24 244 26 243 20'/%3E%3Cpath d='M104 14C102 6 112 4 113 10'/%3E%3Cpath d='M216 14C218 6 208 4 207 10'/%3E%3C/g%3E%3Cg%3E%3Ccircle cx='160' cy='14' r='3.2'/%3E%3Ccircle cx='160' cy='6.5' r='3.6'/%3E%3Ccircle cx='167.5' cy='14' r='3.6'/%3E%3Ccircle cx='160' cy='21.5' r='3.6'/%3E%3Ccircle cx='152.5' cy='14' r='3.6'/%3E%3Ccircle cx='50' cy='12' r='2'/%3E%3Ccircle cx='270' cy='12' r='2'/%3E%3Ccircle cx='88' cy='20' r='1.6'/%3E%3Ccircle cx='232' cy='20' r='1.6'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; opacity: .75; }
+.cal-ink .cal2:has(.cal-pick) .cal-orn { display: none; }
+.cal-ink .cal2 .cal-w { margin: 0 0 6px; padding: 5px 0 4px; border-radius: 6px 9px 7px 5px; background: #c3cfae; box-shadow: inset 0 -1.5px 0 rgba(80,100,60,.18); }
+.cal-ink .cal2 .cal-w span { padding: 0; font: 600 10.5px/1.2 'Outfit', sans-serif; letter-spacing: .08em; color: color-mix(in srgb, var(--ck) 80%, #2c3a20); }
+.cal-ink .cal2 .cal-grid { gap: 3px 3px; }
+.cal-ink .cal2 .cal-d { position: relative; }
+.cal-ink .cal2 .cal-d:not(.period):not(.period-pred):not(.sx), .cal-ink .cal2 .cal-x { border-radius: 10px; }
+.cal-ink .cal2 .cal-d:not(.period):not(.period-pred):not(.sx)::after, .cal-ink .cal2 .cal-x::after { content: ''; display: block; position: absolute; inset: -1px; z-index: 0; pointer-events: none; border-radius: 0; width: auto; height: auto; bottom: -1px;
+  background: var(--ck); opacity: .78; -webkit-mask: var(--cal-frame) center / 100% 100% no-repeat; mask: var(--cal-frame) center / 100% 100% no-repeat; }
+.cal-ink .cal2 .cal-d:not(.period):not(.period-pred):not(.sx):not(.fertile):not(.glow) { background: rgba(255,255,255,.6) !important; box-shadow: none; }
+.cal-ink .cal2 .cal-d > span { position: relative; z-index: 1; }
+.cal-ink .cal2 .cal-x { position: relative; display: block; aspect-ratio: 1 / 1.05; background: #f5a8c4; }
+.cal-ink .cal2 .cal-x::after { opacity: .6; }
+.cal-ink .cal2 .cal-d.sel:not(.period):not(.period-pred):not(.sx) { outline: 0; background: color-mix(in srgb, var(--ck) 14%, #fff) !important; }
+.cal-ink .cal2 .cal-d.sel:not(.period):not(.period-pred):not(.sx)::after { opacity: 1; }
+.cal-ink .cal2 .cal-d.today:not(.period):not(.period-pred):not(.sx) { box-shadow: none; }
+.cal-ink .cal2 .cal-d.today:not(.period):not(.period-pred):not(.sx) > span { font-weight: 600; text-decoration: underline 2px; text-underline-offset: 3px; }
+
+/* ---------- matcha phone pop-up (5 Dec 2026, her pink Nokia reference, in light matcha green) ---------- */
+.mphone { position: absolute; left: 50%; bottom: 0; z-index: 9; width: 216px; height: 330px; translate: -50% 105%; transition: translate .62s cubic-bezier(.22,1.25,.36,1); pointer-events: auto; cursor: pointer; }
+.mphone.in { translate: -50% 0; }
+.mphone.out { translate: -50% 105%; transition: translate .45s cubic-bezier(.5,0,.75,.4); }
+.mp-body { position: absolute; inset: 0; border-radius: 74px 74px 30px 30px / 48px 48px 30px 30px; padding: 14px 16px 0;
+  background: radial-gradient(120% 60% at 30% 0%, #f2f8e6 0%, rgba(242,248,230,0) 55%), linear-gradient(180deg, #dbe9c4 0%, #c6dca6 45%, #b2cc8e 100%);
+  box-shadow: inset 0 2px 1px rgba(255,255,255,.9), inset 0 -6px 14px rgba(95,125,60,.25), inset 3px 0 6px rgba(255,255,255,.5), 0 -6px 24px rgba(80,110,50,.25); }
+.mp-ear { display: flex; justify-content: center; gap: 9px; margin-top: 2px; }
+.mp-ear b { width: 11px; height: 6px; border-radius: 6px; background: #3c4a2c; box-shadow: inset 0 1px 1px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.7); }
+.mp-brand { display: block; margin: 8px 0 8px; text-align: center; font: 600 13px/1 'Outfit', sans-serif; letter-spacing: .14em; color: #a3bd80; text-shadow: 0 1px 0 rgba(255,255,255,.8), 0 -1px 0 rgba(90,120,55,.35); }
+.mp-lcd { position: relative; height: 148px; padding: 8px 10px 6px; border-radius: 14px 14px 18px 18px; display: flex; flex-direction: column;
+  background: linear-gradient(180deg, #eef1e4, #e1e6d2); color: #1d2416;
+  box-shadow: 0 0 0 5px #8fa96d, 0 0 0 7px rgba(255,255,255,.55), inset 0 3px 8px rgba(40,50,30,.28); }
+.mp-top { display: flex; justify-content: space-between; align-items: center; font: 700 11px/1 'Doto', monospace; }
+.mp-sig { display: flex; align-items: flex-end; gap: 1.5px; } .mp-sig i { width: 2.5px; background: #1d2416; }
+.mp-sig i:nth-child(1) { height: 3px; } .mp-sig i:nth-child(2) { height: 5px; } .mp-sig i:nth-child(3) { height: 7px; } .mp-sig i:nth-child(4) { height: 9px; }
+.mp-sig em { width: 14px; height: 7px; margin-left: 5px; border: 1.5px solid #1d2416; border-radius: 1.5px; background: linear-gradient(90deg, #1d2416 70%, transparent 70%); background-clip: content-box; padding: 1px; }
+.mphone p { flex: 1; margin: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; text-align: center; font: 700 13px/1.15 'Doto', monospace; letter-spacing: -.01em; }
+.mphone p b { font: 900 16px/1.1 'Doto', monospace; text-transform: uppercase; }
+.mp-keys { display: flex; justify-content: space-between; }
+.mp-keys button { padding: 0; border: 0; background: none; color: #1d2416; font: 900 13px/1 'Doto', monospace; cursor: pointer; }
+.mp-pad { display: flex; justify-content: center; align-items: center; gap: 10px; margin-top: 16px; }
+.mp-pad i { width: 48px; height: 20px; border-radius: 40% 40% 50% 50%; background: linear-gradient(180deg, #e3eed1, #bcd39c); box-shadow: inset 0 1px 1px #fff, 0 2px 4px rgba(80,110,50,.3); }
+.mp-pad i:nth-child(2) { width: 56px; height: 26px; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { .mphone, .mphone.out { transition: opacity .3s; } .mphone { translate: -50% 0; opacity: 0; } .mphone.in { opacity: 1; } .mphone.out { opacity: 0; } }
+/* the little messages (saved, copied…) read like the phone's screen too */
+html #toast { background: linear-gradient(180deg, #eef1e4, #e1e6d2); color: #1d2416; border-radius: 14px; box-shadow: 0 0 0 4px #b9d09a, 0 0 0 5.5px rgba(255,255,255,.7), inset 0 2px 5px rgba(40,50,30,.22), 0 10px 24px rgba(80,110,50,.22); font: 700 14px/1.2 'Doto', monospace; }
