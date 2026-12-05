@@ -1959,7 +1959,7 @@ function pearlWord(g, word) {
   g.dataset.box = `${x0} ${y0} ${x1 - x0} ${y1 - y0}`; // exact crystal bounds, so the word sits dead centre
   g.innerHTML = placed.sort((a, b) => a[0] - b[0]).map(([i, j, r]) => `<use class="p-bead" href="#crys" style="--d:${(i / W * 1.8).toFixed(2)}s" x="${(i - r).toFixed(1)}" y="${(j - r).toFixed(1)}" width="${(r * 2).toFixed(1)}" height="${(r * 2).toFixed(1)}" transform="rotate(${Math.round(rnd() * 45)} ${i} ${j})"/>`).join('') + big.map(star).join('');
 }
-// A tiny pearl pet with a leaf sprout, waving and hugging a heart: the face of "no subscriptions".
+// A tiny pearl pet with a leaf sprout, waving and hugging a heart.
 function promisePet() {
   return `<svg class="op-pet" viewBox="14 8 136 140" aria-hidden="true"><defs>
       <radialGradient id="opp-b" cx="38%" cy="30%" r="78%"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fdeef3"/><stop offset="1" stop-color="#f1c3d3"/></radialGradient>
@@ -2265,16 +2265,16 @@ function onbAsk(o) {
   </div>`;
 }
 function onbPromise() {
-  const no = [['subscriptions', 'One payment, yours for good'], ['ads', 'Never, not even small ones'], ['hidden fees', 'The price you see is all'], ['selling your data', 'It stays yours, always'], ['popups', 'No nagging to upgrade']];
+  const no = [['card needed', 'Your free month asks for nothing'], ['ads', 'Never, not even small ones'], ['hidden fees', 'The price you see is all'], ['selling your data', 'It stays yours, always'], ['popups', 'No nagging to upgrade']];
   const due = C.addDays(C.startOfDay(new Date()), TRIAL_DAYS); // always a full 30 days, whatever period date she enters
-  const steps = [['gift', 'Today', 'Full app, free'], ['calendar', fmt(due, { month: 'short', day: 'numeric' }), 'Decide, no charge before'], ['heart', 'Forever', 'One payment']];
+  const steps = [['gift', 'Today', 'Full app, free'], ['calendar', fmt(due, { month: 'short', day: 'numeric' }), 'Choose a plan, or wait'], ['heart', 'Then', 'Yearly or monthly']];
   const x = O3_X;
   return `<div class="op op2 op3">
     ${o3Hero()}
-    <section class="o3-note" aria-label="We hate subscriptions">
-      <h2><span>We hate</span> <em>subscriptions<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 40 9, 70 17, 104 11 S 170 8, 196 12"/></svg></em></h2>
-      <p class="o3-sub">One payment, yours for good.</p>
-      <p class="o3-lead">We’re a <mark>small team</mark> and this is our <mark>passion project</mark>. Try everything free <mark>for 30 days</mark>, a whole cycle, so you see it all first. If you love it, unlock the full app with one payment.</p>
+    <section class="o3-note" aria-label="Try it all, free">
+      <h2><span>Try it all,</span> <em>free<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 40 9, 70 17, 104 11 S 170 8, 196 12"/></svg></em></h2>
+      <p class="o3-sub">A whole cycle, 30 days, on us.</p>
+      <p class="o3-lead">We’re a <mark>small team</mark> and this is our <mark>passion project</mark>. Try everything free <mark>for 30 days</mark>, a whole cycle, so you see it all first. If you love it, pick a plan. <mark>Nothing is charged by itself.</mark></p>
       <p class="o3-sign">with love, from our little team <i>♡</i></p>
     </section>
     <section class="op-card o3-path">${steps.map(([ic, t, d], i) => `<div class="o3-st ${i === 0 ? 'now' : ''}"><span>${icon(ic, 18)}</span><b>${t}</b><small>${d}</small></div>`).join('')}
@@ -5800,7 +5800,7 @@ function dueReminders() {
     if (sl) { const pats = (() => { try { return patterns().list; } catch { return []; } })(), body = bodyNote(new Date(), sl[2], info, pats);
       if (body) out.push({ id: 'letter-' + sl[2], icon: 'mail', title: LETTER_TITLE[sl[2]], body, to: 'log' }); }
   }
-  if (!state.paid && trialLeft() === 1) out.push({ id: 'trial-last', icon: 'gift', title: 'Your last free day', body: `From tomorrow Under the Skin asks for one payment of €${PRICE}. No subscription, and everything you logged stays.`, to: 'unlock' });
+  if (!state.paid && trialLeft() === 1) out.push({ id: 'trial-last', icon: 'gift', title: 'Your last free day', body: `From tomorrow, choose a plan to keep everything open: ${PLANS.year.price} a year or ${PLANS.month.price} a month. Everything you logged stays.`, to: 'unlock' });
   if (postpartum()) out.push({ id: 'postpartum', icon: 'heart', title: 'Your cycle after birth', body: state.profile.bf
     ? 'While breastfeeding, periods can pause or come irregularly, and you can ovulate before your first period returns. Predictions stay rough until your cycle settles.'
     : 'In the first year after birth, cycles often run irregular. Your predictions sharpen with every period you log.' });
@@ -12109,7 +12109,7 @@ function viewProfile() {
     </section>
     <p class="fine">${A.currentUser() ? 'Stored on this device and privately in your account.' : 'Everything is stored privately on this device.'} Underskin gives wellbeing estimates based on your logs and on Traditional Chinese Medicine concepts; it is not medical advice and must not be used as contraception.</p>
     ${legalFoot()}`;
-  else body = `${state.paid ? '' : `<button class="card ul-pf" data-action="nav" data-to="unlock"><span class="ul-pf-n dotnum">${trialLeft()}</span><b>${trialLeft() === 1 ? 'free day left' : 'free days left'}<small>Free for 30 days, a full cycle, then one payment of €${PRICE}, yours for good</small></b><em>Unlock</em></button>`}
+  else body = `${state.paid ? '' : `<button class="card ul-pf" data-action="nav" data-to="unlock"><span class="ul-pf-n dotnum">${trialLeft()}</span><b>${trialLeft() === 1 ? 'free day left' : 'free days left'}<small>Free for 30 days, a full cycle, then a plan from ${perMonth() || PLANS.month.price} a month</small></b><em>Unlock</em></button>`}
     ${sectionTitle('Why you’re here')}
     ${purposePicker(purpose(), 'setPurpose')}
     ${ttc() ? `${sectionTitle('How long you’ve been trying')}<section class="card glass pg-prof">${ttcPicker(state.profile, 'profile')}</section>` : ''}
@@ -14221,6 +14221,9 @@ const actions = {
   uvSkin: d => { state.profile.skin = +d.v; save(); uvRefresh(); },
   remToggle: d => { const r = rem(); r[d.k] = !r[d.k]; save(); render(); if (d.k === 'sunAm' || d.k === 'sunPm') scheduleSunNative(r[d.k]); if (d.k === 'letters') scheduleLettersNative(r[d.k]); },
   buyUnlock: () => buyUnlock(),
+  pwCta: () => (ui.pw >= PW_N - 1 ? buyUnlock() : pwGo((ui.pw || 0) + 1)),
+  pwGo: d => pwGo(d?.i),
+  pwPlan: d => { if (PLANS[d?.v]) { ui.pwPlan = d.v; buzz('tick'); render(); } },
   restoreUnlock: () => restoreUnlock(),
   creatorCode: () => creatorCode(),
   testCode: () => testCode(),
@@ -15011,7 +15014,7 @@ function mountFigures() {
   document.querySelectorAll('.mn-pg').forEach(row => { const on = row.querySelector('.on'); if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; });
   // today's tea as a turning 3D cup; the tea photo stays if 3D can't run
   // The 3D cup only loads once its card is on screen and the phone is idle, so the app opens fast.
-  document.querySelectorAll('.ul4 .tk4:not(.tkp)').forEach(tkPlay);
+  pwBind();
   document.querySelectorAll('canvas.teacup3d').forEach(c => {
     const hero = c.closest('.tg-hero, .cup3d-w'), fail = () => { hero?.classList.remove('tg-3d', 'tg-ready'); c.remove(); };
     const start = () => import('./teacup3d.js').then(m => {
@@ -15112,12 +15115,18 @@ function playArrival(view) {
 // the very top of the page: the app view and the window (onboarding scrolls the window)
 function toTop() { try { window.scrollTo(0, 0); document.scrollingElement && (document.scrollingElement.scrollTop = 0); const v = document.getElementById('view'); if (v) v.scrollTop = 0; } catch {} }
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-// ---------- one payment after the free trial ----------
-// Free for 30 days from her first day in the app (a full cycle), then one payment of €24.99 unlocks everything for good.
+// ---------- a plan after the free trial ----------
+// Free for 30 days from her first day in the app (a full cycle), then a yearly or monthly plan (6 Dec 2026, her call:
+// one payment didn't carry the app long term). Nothing is charged by itself when the free days end: she chooses a plan.
 // Always 30 days, never tied to the period date she enters: a wrong or old date used to cut the trial short (23 Nov 2026, her ask).
-// Store apps: an in-app purchase (non-consumable, id below) through StoreKit 2 (UTSStore plugin in ios/App/App/SceneDelegate.swift).
+// Store apps: two auto-renewable subscriptions in one group through StoreKit 2 (UTSStore plugin in ios/App/App/SceneDelegate.swift).
+// The old one-time unlock still counts for anyone who has it (testers, early creator codes).
 // Website: a payment link (PAY_LINK in js/config.js). On the local dev server the gate stays off (add ?paywall=1 to see it).
-const TRIAL_DAYS = 30, PRICE = '24.99', UNLOCK_ID = 'underskin_unlock';
+const TRIAL_DAYS = 30, UNLOCK_ID = 'underskin_unlock';
+// the prices are the App Store's own once it answers (her currency); these are only the first guess
+const PLANS = { year: { id: 'underskin_year', price: '€49.99', amt: 49.99, name: 'Yearly' }, month: { id: 'underskin_month', price: '€9.99', amt: 9.99, name: 'Monthly' } };
+const PLAN_IDS = [PLANS.year.id, PLANS.month.id, UNLOCK_ID];
+const planOf = id => id === PLANS.year.id ? 'year' : id === PLANS.month.id ? 'month' : id === UNLOCK_ID ? 'life' : '';
 // a start day after today (typed into the cloud copy or a moved clock) never adds free days (security, 29 Nov 2026)
 function trialStart() { const t = todayISO(); if (!state.trialStart || state.trialStart > t) { state.trialStart = t; save(true); trialKeep(); } return state.trialStart; }
 // on iPhone the first day also lives in the Keychain, so deleting and reinstalling the app can't start the 30 days again
@@ -15140,21 +15149,21 @@ function locked() {
 }
 // the native bridge exposes our StoreKit plugin as Capacitor.Plugins.UTSStore (there is no registerPlugin without @capacitor/core)
 const UTSS = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.UTSStore || (CAP.registerPlugin ? CAP.registerPlugin('UTSStore') : null)) : null;
-// The price she sees is the App Store's own, in her currency (2 Dec 2026): the pages are written with €24.99, and where the
-// store answers with another price (dollars, won, pounds) every place that shows it is swapped after the page is drawn,
-// so the app never names a different price than the payment sheet. The last answer is kept for the next start.
-const storePrice = { text: (() => { const t = lsGet('uts.price') || ''; return /^[^<>&"']{1,24}$/.test(t) ? t : ''; })() };
-const PRICE_RE = /€\s?24[.,]99|24[.,]99\s?€/g;
-const priceOther = () => !!storePrice.text && !/€/.test(storePrice.text);
-function priceFix(root) {
-  if (!root || !priceOther()) return;
-  root.querySelectorAll('.tk4-p em').forEach(em => { if (em.textContent !== storePrice.text) em.textContent = storePrice.text; });
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
-  while ((n = w.nextNode())) { if (n.nodeValue.includes('24')) { const v = n.nodeValue.replace(PRICE_RE, storePrice.text); if (v !== n.nodeValue) n.nodeValue = v; } }
-  root.querySelectorAll('[aria-label*="24"]').forEach(el => { const a = el.getAttribute('aria-label'), v = a.replace(PRICE_RE, storePrice.text); if (v !== a) el.setAttribute('aria-label', v); });
-}
-if (UTSS) UTSS.price({ productId: 'underskin_unlock' }).then(r => { const t = String(r?.price || '').trim(); if (!/^[^<>&"']{1,24}$/.test(t) || t === storePrice.text) return;
-  storePrice.text = t; try { localStorage.setItem('uts.price', t); } catch {} if (state?.onboarded) render(); }).catch(() => {});
+// The prices she sees are the App Store's own, in her currency (2 Dec 2026): the app never names a different price than
+// the payment sheet. The last answer is kept for the next start. amt is the plain number (for "a month" on the yearly plan).
+const priceOK = t => /^[^<>&"']{1,24}$/.test(t);
+try { const k = JSON.parse(lsGet('uts.prices') || '{}'); for (const p of ['year', 'month']) { const x = k[p]; if (x && priceOK(String(x.price)) && +x.amt > 0) Object.assign(PLANS[p], { price: String(x.price), amt: +x.amt, cur: String(x.cur || '').slice(0, 3) }); } } catch {}
+// a price in her currency for any amount (the yearly plan per month), only when the store told us the currency
+const money = (amt, cur) => { try { return new Intl.NumberFormat(I18N.LANG || 'en', { style: 'currency', currency: cur || 'EUR' }).format(amt); } catch { return ''; } };
+const perMonth = () => PLANS.year.cur || /€/.test(PLANS.year.price) ? money(Math.floor(PLANS.year.amt / 12 * 100) / 100, PLANS.year.cur || 'EUR') : '';
+const yearSave = () => { const y = PLANS.year.amt, m = PLANS.month.amt * 12; return m > y && y > 0 ? Math.round((1 - y / m) * 100) : 0; };
+if (UTSS) Promise.all(['year', 'month'].map(p => UTSS.price({ productId: PLANS[p].id }).then(r => [p, r]).catch(() => [p, null]))).then(list => {
+  let ch = false;
+  for (const [p, r] of list) { const t = String(r?.price || '').trim(), a = +r?.amount; if (!priceOK(t)) continue;
+    if (t !== PLANS[p].price) ch = true; Object.assign(PLANS[p], { price: t, amt: a > 0 ? a : PLANS[p].amt, cur: String(r?.currency || '').slice(0, 3) }); }
+  try { localStorage.setItem('uts.prices', JSON.stringify({ year: PLANS.year, month: PLANS.month })); } catch {}
+  if (ch && state?.onboarded) render();
+});
 let TEST_BUILD = DEV_HOST; // TestFlight, Xcode or the dev server
 // ---------- home screen widget (28 Nov 2026): the next 14 days go to the native widget, already in her language ----------
 const UTSW = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.UTSWidget || (CAP.registerPlugin ? CAP.registerPlugin('UTSWidget') : null)) : null;
@@ -15225,21 +15234,32 @@ async function healthImport() {
 if (UTSS) {
   const tf = UTSS.isTestFlight().then(r => { TEST_BUILD = !!r?.value; }).catch(() => {});
   // a code redeemed in Apple's sheet (or a purchase approved later) arrives here
-  UTSS.addListener('unlocked', d => { if (d?.productId === UNLOCK_ID && !state.paid) unlocked(d.transactionId); });
+  // (a plan renewing arrives here too: she already has it, so nothing shows)
+  UTSS.addListener('unlocked', d => { const p = planOf(d?.productId); if (p && !state.paid) unlocked(d.transactionId, p); });
   // Apple's signed receipt is the only proof of payment in the App Store app (security, 24 Nov 2026): bought on another
   // device or reinstalled unlocks quietly, and a "paid" flag that Apple can't confirm (typed into the cloud copy, or a
   // refunded purchase) is taken back. TestFlight keeps its test unlocks. If StoreKit can't answer, nothing changes.
   tf.then(checkOwned);
 }
+// which plan Apple says she has right now (a yearly or monthly plan only while it runs), or null; undefined if StoreKit can't answer
+async function ownedPlan() {
+  let answered = false;
+  for (const id of PLAN_IDS) {
+    try { const r = await UTSS.owned({ productId: id }); if (typeof r?.owned !== 'boolean') continue; answered = true; if (r.owned) return { plan: planOf(id), ref: String(r.transactionId || 'owned') }; } catch {}
+  }
+  return answered ? null : undefined;
+}
 function checkOwned() {
   if (!UTSS) return;
-  trialKeep();
-  UTSS.owned({ productId: UNLOCK_ID }).then(r => {
-    if (!state?.onboarded || typeof r?.owned !== 'boolean') return;
-    if (r.owned && !state.paid) { state.paid = { at: todayISO(), ref: String(r.transactionId || 'owned') }; save(true); render(); }
-    else if (!r.owned && state.paid && !TEST_BUILD) { delete state.paid; save(true); render(); }
-  }).catch(() => {});
+  trialKeep(); checkOwned.at = Date.now();
+  ownedPlan().then(o => {
+    if (!state?.onboarded || o === undefined) return;
+    if (o && (!state.paid || state.paid.plan !== o.plan)) { state.paid = { at: state.paid?.at || todayISO(), ref: o.ref.slice(0, 80), plan: o.plan }; save(true); render(); }
+    else if (!o && state.paid && !TEST_BUILD) { delete state.paid; save(true); render(); } // a plan that ended or was refunded
+  });
 }
+// a plan can end while the app sleeps in the background: ask again when she comes back, at most every 6 hours
+document.addEventListener('visibilitychange', () => { if (!document.hidden && UTSS && Date.now() - (checkOwned.at || 0) > 216e5) checkOwned(); });
 // back from the Settings app on the "Two tiny favours" page: pick up what she switched on
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden || !ui.onbSettings) return; ui.onbSettings = false;
@@ -15251,8 +15271,9 @@ document.addEventListener('visibilitychange', async () => {
   ui.onbStill = true; render();
 });
 async function buyUnlock() {
+  const p = PLANS[ui.pwPlan] ? ui.pwPlan : 'year';
   if (UTSS) {
-    try { ui.paying = true; render(); const r = await UTSS.buy({ productId: UNLOCK_ID }); return unlocked(r?.transactionId); }
+    try { ui.paying = true; render(); const r = await UTSS.buy({ productId: PLANS[p].id }); return unlocked(r?.transactionId, p); }
     catch (e) { const c = e?.code || ''; if (ui.paying) toast(c === 'cancelled' ? 'Payment cancelled' : c === 'notfound' ? 'The App Store can’t be reached right now. Please try again in a moment.' : c === 'pending' ? 'Waiting for approval. It unlocks as soon as it goes through.' : 'The payment didn’t go through. Please try again.'); }
     ui.paying = false; render(); return;
   }
@@ -15262,8 +15283,9 @@ async function buyUnlock() {
 }
 async function restoreUnlock() {
   if (!UTSS) return toast(A.currentUser() ? 'No purchase found on this account yet' : 'Sign in with the account you paid with to restore it');
-  try { const r = await UTSS.restore({ productId: UNLOCK_ID }); if (r?.owned) return unlocked(r.transactionId || 'restored');
-    toast('No purchase found for this Apple account'); }
+  try { const r = await UTSS.restore({ productId: PLANS.year.id }); if (r?.owned) return unlocked(r.transactionId || 'restored', 'year'); // syncs with Apple once
+    const o = await ownedPlan(); if (o) return unlocked(o.ref, o.plan);
+    toast('No plan found for this Apple account'); }
   catch { toast('Couldn’t reach the store. Please try again.'); }
 }
 // Creator codes. In the App Store build "Have a creator code?" opens Apple's offer-code sheet: codes like GEMMA are made in
@@ -15273,7 +15295,7 @@ async function restoreUnlock() {
 const CREATOR_CODES = ['GEMMA'];
 function creatorCode() {
   if (UTSS && !TEST_BUILD) return UTSS.redeemCode()
-    .then(() => UTSS.owned({ productId: UNLOCK_ID })).then(r => { if (r?.owned && !state.paid) unlocked(r.transactionId); })
+    .then(() => ownedPlan()).then(o => { if (o && !state.paid) unlocked(o.ref, o.plan); })
     .catch(() => toast('Couldn’t open the code sheet. Please try again.'));
   if (!TEST_BUILD) return toast('Creator codes work in the Underskin iPhone app'); // never on the public website
   ui.codeOpen = !ui.codeOpen; render();
@@ -15286,7 +15308,7 @@ function testCode() {
   if (CREATOR_CODES.includes(v)) { ui.codeOpen = false; return unlocked('creator-' + v); }
   toast('That code doesn’t work. Check the spelling?');
 }
-function unlocked(ref) { state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80) }; ui.paying = false; save(true); location.hash = '#/today'; render(); try { receiptShow(); } catch { toast('Unlocked. It’s yours for good'); } } // the receipt is a treat: it can never make a finished payment look failed
+function unlocked(ref, plan) { state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80), plan: ['year', 'month', 'life'].includes(plan) ? plan : 'life' }; ui.paying = false; save(true); location.hash = '#/today'; render(); try { receiptShow(); } catch { toast('Unlocked. Welcome in'); } } // the receipt is a treat: it can never make a finished payment look failed
 // The one big celebration (2 Dec 2026): when Underskin becomes hers for good, lotus petals in the app's own colours drift
 // down once. Nothing else in the app does this, so it stays special. Rests with Reduce Motion and Low Power Mode.
 function petalFall() {
@@ -15302,7 +15324,8 @@ function petalFall() {
 // The receipt (3 Dec 2026, from her "app animations" reel): the moment Underskin becomes hers, a small paper receipt prints
 // out of a pearl slot line by line, tears off with a soft buzz and can be kept as a picture. It shows no price: Apple
 // sets the price in her currency and a creator code pays nothing. Reduce Motion and Low Power Mode get it already printed.
-const RCPT_ROWS = [['Full version', '1'], ['Subscription', 'never'], ['Ads', 'none'], ['Every update', 'included']];
+const RCPT_ROWS = () => [['Plan', ({ year: 'Yearly', month: 'Monthly' })[state.paid?.plan] || 'Full version'], ['Ads', 'none'], ['Every update', 'included'], ...(['year', 'month'].includes(state.paid?.plan) ? [['Cancel', 'any time']] : [])];
+const RCPT_TOTAL = () => ['year', 'month'].includes(state.paid?.plan) ? 'all of it' : 'yours for good';
 const rcptDate = () => fmt(state.paid?.at ? C.parseISO(state.paid.at) : new Date(), { day: 'numeric', month: 'short', year: 'numeric' });
 const rcptName = () => Array.from(String(state.profile?.name || '').trim()).slice(0, 24).join('');
 function receiptShow() {
@@ -15316,9 +15339,9 @@ function receiptShow() {
       <img class="rcpt-logo" src="images/pay/lotus-pink.webp" alt="" width="84" height="84" draggable="false">
       <b class="rcpt-brand notranslate" translate="no">Underskin</b><small class="rcpt-tag">a ticket back to yourself</small>
       <i class="rcpt-rule"></i>
-      ${RCPT_ROWS.map(([a, b]) => `<p class="rcpt-row"><span>${a}</span><i></i><b>${b}</b></p>`).join('')}
+      ${RCPT_ROWS().map(([a, b]) => `<p class="rcpt-row"><span>${a}</span><i></i><b>${b}</b></p>`).join('')}
       <i class="rcpt-rule"></i>
-      <p class="rcpt-row rcpt-total"><span>Total</span><i></i><b>yours for good</b></p>
+      <p class="rcpt-row rcpt-total"><span>Included</span><i></i><b>${RCPT_TOTAL()}</b></p>
       <i class="rcpt-rule"></i>
       <p class="rcpt-meta"><span class="dotnum">${rcptDate()}</span><span class="dotnum notranslate" translate="no">${nm || 'No. 001'}</span></p>
       <svg class="rcpt-bar" viewBox="0 0 ${x} 30" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>
@@ -15361,7 +15384,7 @@ async function receiptSave() {
     const row = (a, b, bold) => { g.font = `${bold ? 500 : 300} 36px Outfit, sans-serif`; g.fillStyle = INK; sp('', 0); g.textAlign = 'left'; g.fillText(a, L, y); const wa = g.measureText(a).width;
       g.font = `500 36px Outfit, sans-serif`; g.fillStyle = bold ? MOSS : INK; g.textAlign = 'right'; g.fillText(b, R, y); const wb = g.measureText(b).width;
       g.save(); g.strokeStyle = 'rgba(48,64,35,.28)'; g.lineWidth = 3; g.setLineDash([3, 11]); g.lineCap = 'round'; g.beginPath(); g.moveTo(L + wa + 18, y - 4); g.lineTo(R - wb - 18, y - 4); g.stroke(); g.restore(); y += 66; };
-    rule(); RCPT_ROWS.forEach(([a, b]) => row(T(a), T(b))); y -= 16; rule(); row(T('Total').toUpperCase(), T('yours for good'), true); y -= 16; rule();
+    rule(); RCPT_ROWS().forEach(([a, b]) => row(T(a), T(b))); y -= 16; rule(); row(T('Included').toUpperCase(), T(RCPT_TOTAL()), true); y -= 16; rule();
     g.font = '800 34px Doto, Outfit, monospace'; g.fillStyle = INK; g.textAlign = 'left'; g.fillText(T(rcptDate()), L, y); g.textAlign = 'right'; g.fillText(rcptName() || 'No. 001', R, y, 290); y += 44;
     let bx = L; const unit = (R - L) / ([...TK3_BARS, ...TK3_BARS].reduce((a, w) => a + w + 1, 0)); g.fillStyle = INK;
     [...TK3_BARS, ...TK3_BARS].forEach((w, k) => { if (!(k % 2)) g.fillRect(bx, y, w * unit, 96); bx += (w + 1) * unit; }); y += 160;
@@ -15411,85 +15434,113 @@ function cycleShow(L, P) {
   cycleShow.t = setTimeout(cycleClose, still ? 5200 : 5600);
 }
 function cycleClose() { clearTimeout(cycleShow.t); const el = document.querySelector('.cyc'); if (!el || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 360); }
-const UNLOCK_KEEP = [['🗓️', 'Your cycle & predictions', 'Learns your rhythm with every period'], ['🧬', 'Hormones made simple', 'What they do, day by day'], ['🥗', 'Food & recipes for each phase', 'Warm, raw-first, real food'], ['🌿', 'Breathe, ground & move', 'Matched to how you feel'], ['💌', 'Letters from your body', 'Gentle check-ins every day'], ['💞', 'Partner view', 'They learn your cycle too']];
-// The price as a ticket, made like his date ticket: barcode stub, punched edges, serif and script title, typewriter lines,
-// the lotus collage and a round price stamp. It turns over from its "With love" back as the page opens.
-// The price as a museum ticket (her moodboard): a dusty rose stub with her name in script and a barcode, a big art panel
-// with a real lotus on the misty forest, serif type, notched corners. It tilts slowly in 3D with a soft holographic sheen,
-// and follows her finger a little.
+// ---------- The paywall (6 Dec 2026, her ask): four pages she swipes through ----------
+// It sells the outcome first: 1 her edge (her own cycle ring, "you are here"), 2 the woman who knows herself (guessing vs
+// knowing), 3 everything in one app, 4 the plans. Swipe, tap Continue or a dot. After the first time it opens on the plans.
 const TK3_BARS = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2];
-function ulTicket() {
-  const d = new Date(), nm = esc((state.profile.name || '').trim() || 'You');
-  const date = d.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
-  let y = 0; const bars = TK3_BARS.map((w, k) => { const r = k % 2 ? '' : `<rect x="0" y="${y}" width="40" height="${w}"/>`; y += w + 1; return r; }).join('');
-  return `<div class="tk3 tk4" aria-label="A ticket back to yourself: Under the Skin, €${PRICE}, one payment, yours forever"><i class="tk4-ground" aria-hidden="true"></i><div class="tk4-rot"><i class="tk4-edge e3" aria-hidden="true"></i><i class="tk4-edge e2" aria-hidden="true"></i><i class="tk4-edge e1" aria-hidden="true"></i><div class="tk3-in">
-    <div class="tk3-stub" aria-hidden="true"><small class="tk4-adm">admit one</small><span class="tk3-name">${nm}</span>
-      <svg class="tk3-bar" viewBox="0 0 40 ${y}" preserveAspectRatio="none">${bars}</svg><small class="tk4-d">${date}</small></div>
-    <div class="tk3-art">
-      <img class="tk3-bg" src="images/pay/ticket-art.webp" alt="" decoding="async">
-      <svg class="tk4-sp" viewBox="0 0 240 184" aria-hidden="true">${o3Spark('#fff', 196, 26, 0)}${o3Spark('#f1d58a', 222, 70, 1.3)}${o3Spark('#fff', 150, 14, 2.1)}<circle class="o3-sp" style="--d:.8s" cx="176" cy="48" r="2" fill="#fff"/></svg>
-      <span class="tk4-no">No. 001 · one way</span>
-      <div class="tk4-band"><div><b>Under the Skin</b><span>a ticket back to yourself</span></div><span class="tk4-p"><em><small>€</small>${PRICE}</em><i>once, forever</i></span></div>
-    </div>
-    <i class="tk3-holo" aria-hidden="true"></i></div></div></div>`;
+const PW_N = 4;
+const PW_KNOW = [['Pushing on empty, then blaming yourself', 'Big plans on your strongest days'], ['Moods that come out of nowhere', 'You see them coming and go easy'],
+  ['Food and workouts that fight your hormones', 'Food, movement and rest in sync'], ['Your period catching you off guard', 'Ready days before, every month']];
+const PW_HAVE = () => [['🗓️', 'Cycle & predictions', 'Learns your rhythm'], ['🧬', 'Balance hormones', 'Step by step'], ['🥗', 'Food for each phase', 'Real food, raw-first'],
+  ['🍵', 'Tea guide', 'A cup for every need'], ['🍯', 'Superfoods', 'Spices for your phase'], ['🧘‍♀️', 'Breathe & meditate', 'Calm in minutes'],
+  ['💌', 'Letters from your body', 'One each morning'], ['💞', 'Partner view', 'They get it too'], ...(qpOK() ? [['📵', 'Quiet phone', 'Rest from the scroll']] : [])];
+const PW_SWIRL = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
+// her cycle as four seasons with a glowing dot on today
+function pwRing() {
+  const i = M?.info || {}, L = i.L || 28, P = i.P || 5, cd = Math.max(1, Math.min(i.cd || 1, L));
+  const S = 260, c = S / 2, R = 92, ang = d => -90 + (d - 1) / L * 360, rad = a => a * Math.PI / 180;
+  const ranges = C.phaseRanges(L, P);
+  const arcs = ranges.map(r => `<path d="${arcPath(c, c, R, ang(r.from) + 2.4, ang(r.to + 1) - 2.4)}" stroke="${PHASE_COLOR.dark[r.key]}"/>`).join('');
+  const lbl = ranges.map(r => { const a = rad((ang(r.from) + ang(r.to + 1)) / 2), x = c + (R + 30) * Math.cos(a), y = c + (R + 30) * Math.sin(a);
+    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${esc(T(PHASES[r.key]?.season || ''))}</text>`; }).join('');
+  const a = rad(ang(cd + .5)), dx = c + R * Math.cos(a), dy = c + R * Math.sin(a), ph = PHASES[i.phase];
+  return `<div class="pwl-ring"><svg viewBox="0 0 ${S} ${S}" aria-hidden="true"><circle class="pwl-rtrack" cx="${c}" cy="${c}" r="${R}"/><g class="pwl-arcs">${arcs}</g><g class="pwl-lbl">${lbl}</g>
+    <circle class="pwl-here-g" cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="13"/><circle class="pwl-here" cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="6.5"/></svg>
+    <div class="pwl-mid"><small>${T('Day')}</small><b class="dotnum notranslate" translate="no">${cd}</b>${ph ? `<span>${esc(T(ph.name))}</span>` : ''}</div></div>`;
 }
-// The price ticket is a toy in her hand: drag it with a finger and it tilts and turns in 3D (the shine and the
-// ground shadow follow), let go and it springs back with a little wobble, then keeps its slow idle sway.
-function tkPlay(el) {
-  el.classList.add('tkp');
-  const still = matchMedia('(prefers-reduced-motion: reduce)').matches, rot = el.querySelector('.tk4-rot');
-  let rx = 0, ry = 0, vx = 0, vy = 0, grab = null, raf = 0, last = performance.now(), t0 = last;
-  const set = () => { el.style.setProperty('--rx', rx.toFixed(2)); el.style.setProperty('--ry', ry.toFixed(2)); };
-  const tick = now => {
-    if (!el.isConnected) return; raf = requestAnimationFrame(tick);
-    const dt = Math.min(.05, (now - last) / 1000); last = now; if (document.hidden || grab) return;
-    const t = (now - t0) / 1000, tx = still ? 0 : 6 * Math.sin(t * .62), ty = still ? 0 : 14 * Math.sin(t * .45);
-    vx += (90 * (tx - rx) - 9 * vx) * dt; vy += (90 * (ty - ry) - 9 * vy) * dt; rx += vx * dt; ry += vy * dt; set();
-  };
-  el.addEventListener('pointerdown', e => {
-    grab = { x: e.clientX, y: e.clientY, rx, ry, lx: e.clientX, ly: e.clientY, lt: performance.now() }; vx = vy = 0;
-    el.classList.add('grab'); el.setPointerCapture?.(e.pointerId);
-  });
-  el.addEventListener('pointermove', e => {
-    if (!grab) return; const now = performance.now(), dtm = Math.max(8, now - grab.lt);
-    const nry = Math.max(-62, Math.min(62, grab.ry + (e.clientX - grab.x) * .42)), nrx = Math.max(-42, Math.min(42, grab.rx - (e.clientY - grab.y) * .36));
-    vy = (nry - ry) / dtm * 1000; vx = (nrx - rx) / dtm * 1000; ry = nry; rx = nrx; grab.lt = now; set();
-  });
-  const up = () => { if (!grab) return; grab = null; el.classList.remove('grab'); vx = Math.max(-260, Math.min(260, vx)); vy = Math.max(-320, Math.min(320, vy)); last = performance.now(); };
-  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); el.addEventListener('lostpointercapture', up);
-  set(); raf = requestAnimationFrame(tick);
+function pwPage(k, lock) {
+  const nm = esc(rcptName()), left = trialLeft();
+  if (k === 0) return `${pwRing()}
+    <section class="o3-note ul4-note pwl-note"><small class="ul4-eye">${nm ? `${nm}, you are here` : 'You are here'}</small>
+      <h2 class="ul4-h">Your cycle isn’t in the way.<br><em>It’s your edge${PW_SWIRL}</em></h2>
+      <p class="o3-lead">Women live on a monthly rhythm in a world built for a daily one. Know where you are, and <mark>use every phase</mark>.</p></section>`;
+  if (k === 1) return `<section class="o3-note ul4-note pwl-note"><small class="ul4-eye">The best version of you</small>
+      <h2 class="ul4-h">Become the woman<br>who <em>knows herself${PW_SWIRL}</em></h2></section>
+    <section class="card pwl-know"><div class="pwl-kh"><span>Guessing</span><span>Knowing</span></div>
+      ${PW_KNOW.map(([a, b], j) => `<div class="pwl-kr" style="--i:${j}"><span class="pwl-ka"><span class="o3-x">${O3_X}</span>${a}</span><span class="pwl-kb"><i class="ul3-tick">${O3_TICK}</i>${b}</span></div>`).join('')}</section>
+`;
+  if (k === 2) return `<section class="o3-note ul4-note pwl-note"><small class="ul4-eye">All in one</small>
+      <h2 class="ul4-h">Everything you need,<br><em>in one app${PW_SWIRL}</em></h2>
+      <p class="o3-lead">Six apps that don’t know your cycle, or <mark>one that does</mark>.</p></section>
+    <div class="pwl-have">${PW_HAVE().map(([e, t, s], j) => `<div class="pwl-h" style="--i:${j}"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><small>${s}</small></div>`).join('')}</div>
+`;
+  const sel = PLANS[ui.pwPlan] ? ui.pwPlan : 'year', pm = perMonth(), sv = yearSave();
+  const plan = (p, title, sub, per, badge) => `<button class="pwl-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
+      <i class="pwl-radio" aria-hidden="true"></i><span class="pwl-pl"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
+      <span class="pwl-pr"><b class="notranslate" translate="no">${PLANS[p].price}</b><small>${per}</small></span>${badge ? `<em class="pwl-badge">${badge}</em>` : ''}</button>`;
+  return `<section class="o3-note ul4-note pwl-note"><small class="ul4-eye">${lock ? 'Your free cycle is over' : `${nm ? `${nm}, ` : ''}${left} free ${left === 1 ? 'day' : 'days'} left`}</small>
+      <h2 class="ul4-h">Choose <em>your plan${PW_SWIRL}</em></h2></section>
+    <div class="pwl-plans" role="radiogroup" aria-label="Plans">
+      ${plan('year', 'Yearly', pm ? `Just ${pm} a month` : 'Best value', 'a year', sv ? `Save ${sv}%` : 'Best value')}
+      ${plan('month', 'Monthly', 'Cancel any time', 'a month', '')}</div>
+    <ul class="pwl-trust">${['Cancel any time', 'No ads, ever', 'Your data stays yours'].map(t => `<li><i class="ul3-tick">${O3_TICK}</i>${t}</li>`).join('')}</ul>
+    <div class="ul-links"><button data-action="creatorCode">Have a creator code?</button><button data-action="restoreUnlock">Restore purchase</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
+    ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
+    <p class="fine center pwl-fine">${PLANS.year.price} a year or ${PLANS.month.price} a month. Payment is charged to your Apple ID when you confirm. Your plan renews automatically at the same price unless you cancel at least 24 hours before it ends. Cancel any time in your Apple ID settings.${lock ? '' : ' Starting a plan now ends your free days.'} Your logs are never deleted.<br>
+      <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
-// Unlock price comparison (16 Nov 2026, her wording): what each costs over five years. Other apps climb a pink step every
-// year (€40 to €90 a year, so €200 to €450 by year five); Under the Skin is one flat moss line at the price, paid once.
-// How the free cycle works, with her own dates (the trial timeline top apps use, but nothing renews or charges by itself).
-function ulHow() {
-  const end = trialEnd(), last = C.addDays(end, -1), today = C.startOfDay(new Date()), d = x => fmt(x, { month: 'short', day: 'numeric' });
-  const lastToday = C.diffDays(last, today) <= 0;
-  const rows = [['gift', 'Today', lastToday ? 'Your last free day, everything is still open' : 'Everything is open, nothing to pay'],
-    ...(lastToday ? [] : [['bell', d(last), 'Your last free day. A gentle heads-up in the app.']]),
-    ['heart', lastToday ? 'Tomorrow' : d(end), `Unlock once for €${PRICE}, or wait. Nothing is charged by itself and your logs stay.`]];
-  return `<section class="card ul-how"><h3>How your free cycle works</h3><ol>${rows.map(([ic, t, s], i) =>
-    `<li class="${i === 0 ? 'now' : ''}"><span class="ul-how-ic">${icon(ic, 15, 2)}</span><div><b>${t}</b><small>${s}</small></div></li>`).join('')}</ol></section>`;
+function viewPaywall(lock) {
+  if (ui.pw == null) ui.pw = lsGet('uts.pwSeen') ? PW_N - 1 : 0;
+  const k = Math.max(0, Math.min(PW_N - 1, ui.pw)), last = k === PW_N - 1;
+  const dots = Array.from({ length: PW_N }, (_, j) => `<button class="pwl-dot ${j === k ? 'on' : ''}" data-action="pwGo" data-i="${j}" aria-label="${T('Page')} ${j + 1}"${j === k ? ' aria-current="true"' : ''}></button>`).join('');
+  const cta = last ? (ui.paying ? 'Opening payment…' : 'Start my plan') : 'Continue';
+  return `${lock ? '' : topbar('Underskin', { back: true })}
+  <div class="pad ul ul3 ul4 pwl${lock ? ' pwl-lock' : ''}">
+    <div class="pwl-track" id="pwTrack">${Array.from({ length: PW_N }, (_, j) => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
+    <div class="pwl-foot"><div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div>${last ? '<span></span>' : `<button class="pwl-skip" data-action="pwGo" data-i="${PW_N - 1}">See plans</button>`}</div>
+      <button class="candy pxb pwl-cta" data-action="pwCta" ${ui.paying && last ? 'disabled' : ''} aria-label="${esc(T(cta))}">${pxLbl(cta)}</button>${ui.paying && last ? `<button class="busy-x" data-action="payStop">Cancel</button>` : ''}
+</div>
+  </div>`;
 }
-function ulCompare() {
-  const X0 = 16, YW = 58, B = 128, k = 112 / 450, y = v => +(B - v * k).toFixed(1), x = t => X0 + t * YW, n = 5, p = +PRICE;
-  const stepUp = c => { let d = `M${x(0)} ${B}`; for (let t = 0; t < n; t++) d += ` V${y(c * (t + 1))} H${x(t + 1)}`; return d; };
-  const lo = [], hi = [];
-  for (let t = 0; t < n; t++) { hi.push(`${x(t)},${y(90 * (t + 1))}`, `${x(t + 1)},${y(90 * (t + 1))}`); lo.push(`${x(t)},${y(40 * (t + 1))}`, `${x(t + 1)},${y(40 * (t + 1))}`); }
-  const band = [...hi, ...lo.reverse()].join(' ');
-  return `<section class="card ul-cmp" aria-label="Most cycle apps: €40 to 90, every year, so €200 to €450 after five years. Under the Skin: €${PRICE}, once. Yours for good.">
-    <ul class="ulc-key"><li class="them"><i></i><span><b>Most cycle apps:</b> <span class="dotnum">€40–90</span>, every year.</span></li>
-      <li class="us"><i></i><span><b>Under the Skin:</b> <span class="dotnum">€${PRICE}</span>, once. Yours for good.</span></li></ul>
-    <svg class="ulc-ch" viewBox="0 0 320 150" role="img" aria-hidden="true">
-      <line class="ulc-base" x1="${X0}" y1="${B}" x2="${x(n)}" y2="${B}"/>
-      ${Array.from({ length: n - 1 }, (_, t) => `<line class="ulc-tick" x1="${x(t + 1)}" y1="${B}" x2="${x(t + 1)}" y2="${B + 4}"/>`).join('')}
-      <g class="ulc-grow"><polygon class="ulc-band" points="${band}"/><path class="ulc-hi" d="${stepUp(90)}"/><path class="ulc-lo" d="${stepUp(40)}"/></g>
-      <path class="ulc-us" d="M${x(0)} ${y(p)} H${x(n)}"/><circle class="ulc-dot" cx="${x(n)}" cy="${y(p)}" r="4.5"/>
-      <text class="ulc-n them" x="${x(n) - 2}" y="${y(450) - 6}" text-anchor="end">€200–450</text>
-      <text class="ulc-n us" x="${x(n) - 2}" y="${y(p) - 9}" text-anchor="end">€${PRICE}</text>
-      ${Array.from({ length: n }, (_, t) => `<text class="ulc-yr" x="${x(t) + YW / 2}" y="${B + 16}" text-anchor="middle">year ${t + 1}</text>`).join('')}
-    </svg>
-  </section>`;
+// the track keeps its place when the page is redrawn; a swipe that settles on another page updates the dots and the button
+const PW_BOUND = new WeakSet(); // (a redraw keeps the element but drops unknown attributes, so a data- mark wouldn't hold)
+function pwBind() {
+  const tr = document.getElementById('pwTrack'); if (!tr || PW_BOUND.has(tr)) return; PW_BOUND.add(tr);
+  tr.scrollLeft = (ui.pw || 0) * tr.clientWidth;
+  let t = 0;
+  tr.addEventListener('scroll', () => {
+    const near = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); // the dots follow her finger at once
+    document.querySelectorAll('.pwl-dot').forEach((d, j) => d.classList.toggle('on', j === near));
+    clearTimeout(t); t = setTimeout(() => {
+    const k = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth));
+    if (k === ui.pw || k < 0 || k >= PW_N) return; ui.pw = k; if (k === PW_N - 1) { try { localStorage.setItem('uts.pwSeen', '1'); } catch {} } buzz('tick'); render();
+  }, 90); }, { passive: true });
+}
+function pwGo(i) {
+  const tr = document.getElementById('pwTrack'), k = Math.max(0, Math.min(PW_N - 1, +i || 0)); if (!tr) return;
+  // Own easing instead of smooth scrollTo: with scroll-snap, smooth scrolls stall after the first page in some WebKit builds.
+  const from = tr.scrollLeft, to = k * tr.clientWidth;
+  if (from === to) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { tr.scrollLeft = to; return; }
+  cancelAnimationFrame(pwGo.raf); tr.style.scrollSnapType = 'none';
+  const t0 = performance.now(), dur = 420, ease = x => 1 - Math.pow(1 - x, 3);
+  const step = now => { const p = Math.min(1, (now - t0) / dur); tr.scrollLeft = from + (to - from) * ease(p);
+    if (p < 1) pwGo.raf = requestAnimationFrame(step); else { tr.style.scrollSnapType = ''; tr.scrollLeft = to; } };
+  pwGo.raf = requestAnimationFrame(step);
+}
+function viewPaid() {
+  const p = state.paid?.plan, sub = p === 'year' || p === 'month', nm = esc(rcptName());
+  return `${topbar('Your plan', { back: true })}
+  <div class="pad ul ul3 ul4 pwl-paid">
+    <div class="pwl-lotus"><img src="images/pay/lotus-pink.webp" alt="" width="150" height="150" decoding="async"></div>
+    <section class="o3-note ul3-note ul4-note"><small class="ul4-eye">Welcome home${nm ? `, ${nm}` : ''}</small>
+      <h2 class="ul4-h">You’re <em>in${PW_SWIRL}</em></h2>
+      <p class="o3-lead">${sub ? `Your plan: <mark>${T(PLANS[p].name)}</mark>. Every new feature is yours too.` : 'Underskin is yours for good, every update too.'} Thank you for supporting a <mark>small team</mark>.</p>
+      ${sub && UTSS ? `<a class="pwl-manage" href="https://apps.apple.com/account/subscriptions" target="_blank" rel="noopener">Manage or cancel your plan</a>` : ''}
+      <p class="o3-sign">with love, from our little team <i>♡</i></p></section>
+    <section class="card ul3-keep"><h3>Everything is included</h3>
+      ${PW_HAVE().map(([ic, t, s], i) => `<div class="ul3-r" style="--i:${i}"><span class="ul3-ic emo" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${s}</small></span><i class="ul3-tick">${O3_TICK}</i></div>`).join('')}</section>
+  </div>`;
 }
 // ---------- Quiet phone (21 Nov 2026, her ask) ----------
 // Pauses the apps she picks with Apple's Screen Time: Pause now, a phone-free first hour, an evening wind-down and a
@@ -15581,33 +15632,7 @@ function viewQuiet() {
     <p class="fine center">Works with Apple Screen Time. Change or stop it here any time.</p>
   </div>`;
 }
-function viewUnlock() {
-  const left = trialLeft(), lock = locked(), paid = !!state.paid, nm = esc((state.profile.name || '').trim());
-  const swirl = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
-  return `${lock ? '' : topbar('Unlock', { back: true })}
-  <div class="pad ul ul3 ul4">
-    <div class="ul4-stage">
-      <svg class="ul4-sp" viewBox="0 0 360 250" aria-hidden="true">${o3Spark('#f1d58a', 26, 34, 0)}${o3Spark('#fff', 334, 22, 1.1)}${o3Spark('#c9d6a8', 344, 214, 2)}${o3Spark('#f6c6d4', 14, 222, 1.6)}<circle class="o3-sp" style="--d:.6s" cx="300" cy="236" r="2.4" fill="#fff"/><circle class="o3-sp" style="--d:1.8s" cx="58" cy="10" r="2" fill="#fff"/></svg>
-      ${ulTicket()}
-    </div>
-    <span class="ul3-days">${paid ? `${icon('heart', 13)} Unlocked` : lock ? 'Your free cycle is over' : `Free for a full cycle · <b class="dotnum">${left}</b> ${left === 1 ? 'day' : 'days'} left`}</span>
-    <section class="o3-note ul3-note ul4-note">
-      <small class="ul4-eye">${paid ? `Welcome home${nm ? `, ${nm}` : ''}` : `${nm ? `${nm}, your` : 'Your'} ticket is ready`}</small>
-      <h2 class="ul4-h">${paid ? `It’s yours,<br><em>for good${swirl}</em>` : `One ticket,<br><em>yours forever${swirl}</em>`}</h2>
-      <p class="o3-lead">${paid ? 'Thank you for supporting a <mark>small team</mark>. Every update is yours too, and part of what you paid helps fund new studies on women.' : 'One payment. <mark>No subscription</mark>, ever. Everything you’ve logged stays right here.'}</p>
-      ${paid ? '' : `<button class="ul3-cta" data-action="buyUnlock" ${ui.paying ? 'disabled' : ''}>${ui.paying ? 'Opening payment…' : `Unlock for €${PRICE}`}</button>`}${ui.paying ? `<button class="busy-x" data-action="payStop">Cancel</button>` : ''}
-      <p class="o3-sign">with love, from our little team <i>♡</i></p>
-    </section>
-    ${paid || lock ? '' : ulHow()}
-    ${paid ? '' : ulCompare()}
-    ${paid ? '' : `<ul class="ul3-no">${['No subscription', 'No ads', 'Data stays yours'].map((t, i) => `<li style="--r:${[-2, 1.5, -1][i]}deg"><span class="o3-x">${O3_X}</span>${t}</li>`).join('')}</ul>`}
-    <section class="card ul3-keep"><h3>Everything is included</h3>
-      ${UNLOCK_KEEP.map(([ic, t, sub], i) => `<div class="ul3-r" style="--i:${i}"><span class="ul3-ic emo" aria-hidden="true">${ic}</span><span><b>${t}</b><small>${sub}</small></span><i class="ul3-tick">${O3_TICK}</i></div>`).join('')}</section>
-    ${paid ? '' : `<div class="ul-links"><button data-action="creatorCode">Have a creator code?</button><button data-action="restoreUnlock">Restore purchase</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
-    ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
-    <p class="fine center ul-fine">${priceOther() ? `One-time payment of €${PRICE}. No renewal and nothing charged automatically. Your logs are never deleted, even if you wait.` : `One-time payment of €${PRICE}, VAT included. No renewal and nothing charged automatically. Your logs are never deleted, even if you wait.`}</p>`}
-  </div>`;
-}
+function viewUnlock() { return state.paid ? viewPaid() : viewPaywall(locked()); }
 // His page: a tap on a tile, a day or a tab swaps only the cards whose markup changed,
 // so the page keeps its place, the stage and 3D cups keep running and nothing replays its entrance.
 function softWith() {
@@ -15872,7 +15897,6 @@ function render() {
   else pageHiMaybe(r);
   phonePop(r);
   if ((state?.links || []).length) publishLive();
-  priceFix($app);
   bindCharts();
   bindGuide();
   bindSky();

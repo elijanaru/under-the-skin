@@ -75,8 +75,9 @@ class UTSBridgeViewController: CAPBridgeViewController {
     }
 }
 
-// The full version (one non-consumable in-app purchase) through StoreKit 2: buy, restore, check, and Apple's offer-code
-// sheet for creator codes. A code redeemed in that sheet arrives as a normal transaction on Transaction.updates.
+// The plans (a yearly and a monthly auto-renewable subscription, plus the old one-time unlock) through StoreKit 2: buy,
+// restore, check, and Apple's offer-code sheet for creator codes. A code redeemed in that sheet arrives as a normal
+// transaction on Transaction.updates. currentEntitlements only lists a subscription while it is running.
 @objc(UTSStorePlugin)
 public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "UTSStorePlugin"
@@ -171,7 +172,7 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
         let id = call.getString("productId") ?? ""
         Task {
             guard let product = try? await Product.products(for: [id]).first else { return call.resolve([:]) }
-            call.resolve(["price": product.displayPrice, "currency": product.priceFormatStyle.currencyCode])
+            call.resolve(["price": product.displayPrice, "currency": product.priceFormatStyle.currencyCode, "amount": NSDecimalNumber(decimal: product.price).doubleValue])
         }
     }
 
