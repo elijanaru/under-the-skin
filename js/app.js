@@ -22,6 +22,7 @@ import { sunTimes, sunAltitude, COUNTRY_GEO } from './sun.js';
 import * as A from './account.js';
 import * as I18N from './i18n.js';
 import * as E2E from './e2e.js';
+import * as PL from './onb-plan.js';
 const { T } = I18N;
 // One day number everywhere (25 Nov 2026): the flower on Today, the hormone pages and every card show the same day,
 // held at her cycle length while the period is late (the lateness is shown on its own).
@@ -1646,9 +1647,22 @@ function o9Live(cd, L, P, you) {
       return `<div class="o9-lr"><span class="o9-ln"><i style="background:${x.color}"></i>${x.name}</span><span class="o9-lb"><b style="width:${Math.max(4, Math.round(h[x.key] * 100))}%;background:${x.color}"></b></span><em>${lv}</em><small>${O9_HMEAN[x.key][m]}</small></div>`; }).join('')}</div>
     <p class="o9-feel"><b>${P_.superpower.title}.</b> ${P_.superpower.text}</p>`;
 }
+// her answers, read once for "Making your app" and the analysis (js/onb-plan.js)
+function planCtx(keys) {
+  const o = ui.onb, L = o.unsure ? 28 : (+o.cycleLength || 28), P = +o.periodLength || 5, flat = !!o.noPeriod || hormonalBC(o.bc);
+  const ago = o.last ? C.diffDays(new Date(), C.parseISO(o.last)) : (+o.ago || 0), cd = flat ? 1 : ((ago % L) + L) % L + 1;
+  const ranges = C.phaseRanges(L, P), ph = (ranges.find(r => cd >= r.from && cd <= r.to) || {}).key || 'menstrual';
+  const goals = o.focus && o.focus.length ? o.focus : [];
+  return { name: o.name.trim(), L, P, cd, ph, ranges, flat, unsure: !!o.unsure || !!o.lastUnknown, lastKnown: !!o.lastSet && !o.lastUnknown, goals,
+    goalNames: [...new Set(keys.filter(k => ROADMAP[k]).map(k => ROADMAP[k].o))], phaseName: PHASES[ph].name,
+    lean: { menstrual: 'time to rest', follicular: 'energy rising', ovulatory: 'your brightest days', luteal: 'turning inward' }[ph],
+    meals: RECIPES.filter(r => fitsDiet(r, o.diet || 'all')).length, teas: Object.keys(TEA_PROFILES).length,
+    diet: o.diet && o.diet !== 'all' ? o.diet : '', dietName: o.diet && o.diet !== 'all' ? (DIETS.find(d => d.k === o.diet) || {}).t || '' : '' };
+}
 function onbPlanHTML(keys, name) {
   const badges = O9_JOURNALS.map(j => `<span class="o9-j">${laurel('l')}<b>${j}</b>${laurel('r')}</span>`).join('');
   return `<div class="o9">
+    ${PL.analysisHTML(planCtx(keys))}
     <section class="o9-hero">
       <h2>${name ? `${esc(name)}, your plan` : 'Your plan'}<br>is <em>ready</em></h2>
       <p>Built around your goals and your own cycle.</p>
@@ -2325,6 +2339,7 @@ function onbCycleRing(L, P) {
 function viewOnboarding() {
   if (ui.onbStep === 12 && !ui.onbLink && !gateNext()) ui.onbStep = 11; // already signed in and nothing to wait for: the last question page opens her app
   const s = ui.onbStep, o = ui.onb;
+  if (s === 9 && !ui.onbMade) { ui.onbMade = true; ui.onbMaking = true; } // "Making your app" plays once, then her analysis
   const dots = s === 12 ? '' : onbBar(s);
   if (s === 0) {
     // welcome (4 Dec 2026, her asks): the app's features turn in a slow circle around her pink logo lotus (welcomeFx moves them on
@@ -2410,7 +2425,7 @@ function viewOnboarding() {
     8: `<h2 class="onb-title">What are <span>your goals?</span></h2>
         <p class="muted">Pick as many as you like. We build your plan around them.</p>
         ${focusTiles(o.focus || [], 'onbFocus')}`,
-    9: onbPlanHTML(planKeys(o), o.name.trim()),
+    9: ui.onbMaking ? PL.makingHTML(planCtx(planKeys(o))) : onbPlanHTML(planKeys(o), o.name.trim()),
     10: onbPromise(),
     11: ui.onbWhere ? `<h2 class="onb-title">Where do <span>you live?</span></h2>
         <p class="gx-sub">We only ask so we can suggest seasonal food, remind you of sunrise and sunset, and tell you when the sun is strong enough for vitamin D. That’s it.</p>
@@ -2425,7 +2440,7 @@ function viewOnboarding() {
   return `<div class="onb no-fig step-${s} ${s === 11 && ui.onbWhere ? 'where' : ''} ${anim} ${still}">${flash}
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}<span class="snd-sp" aria-hidden="true"></span></div>
     <div class="onb-body">${page}</div>
-    <div class="onb-foot">
+    <div class="onb-foot" ${s === 9 && ui.onbMaking ? 'hidden' : ''}>
       ${(l => `<button class="candy pxb onb-go" data-action="onbNext" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue')}
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : (s < 10 && s !== 9) || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : '<span class="onb-skip onb-skip-sp" aria-hidden="true"></span>'}
     </div>
@@ -14980,6 +14995,8 @@ function mountFigures() {
   document.querySelectorAll('svg.uts-hand').forEach(fitHand);
   document.querySelectorAll('svg.dot-word').forEach(dotWord);
   document.querySelectorAll('svg.pix-word').forEach(pixWord);
+  PL.runMaking(document.querySelector('#view .mk'), () => { if (ui.onbStep !== 9 || !ui.onbMaking) return; ui.onbMaking = false; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); });
+  PL.runAnalysis(document.querySelector('#view .an'));
   document.querySelectorAll('canvas.welcome3d').forEach(c => {
     const wrap = c.closest('.onb-welcome');
     const fail = () => { if (!c.isConnected) return; const f = document.createElement('img'); f.className = 'welcome-still'; f.src = 'images/welcome-forest-bare.jpg'; f.alt = ''; c.replaceWith(f); wrap?.classList.add('arrived', 'no3d'); }; // no WebGL: the misty forest still, never a dark screen
