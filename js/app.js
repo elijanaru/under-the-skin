@@ -2865,7 +2865,7 @@ const STK_SETS = [['Food & drinks', ['☕', '🍵', '🧋', '🍓', '🥑', '�
   ['Body & mood', ['🩸', '🌸', '😊', '🥰', '😢', '😤', '🤒', '💪', '🔥', '✨']],
   ['Nature', ['🌿', '🌷', '🌞', '🌧️', '🦋', '🐚', '🍄', '⭐', '🌈', '🐈']]];
 const STK_ALL = new Set(STK_SETS.flatMap(([, l]) => l)), STK_MAX = 4;
-const CAL_INKS = [['cobalt', '#2244c4', 'Cobalt'], ['dusk', '#23335a', 'Dusk'], ['rose', '#c03d6c', 'Rose'], ['berry', '#8e3b8c', 'Berry'], ['sage', '#4d7a46', 'Sage'], ['honey', '#b06f12', 'Honey']];
+const CAL_INKS = [['cobalt', '#2244c4', 'Cobalt'], ['dusk', '#23335a', 'Dusk'], ['rose', '#c03d6c', 'Rose'], ['berry', '#8e3b8c', 'Berry'], ['sage', '#4d7a46', 'Sage']]; // Honey removed 5 Dec 2026: too much gold
 // her calendar cover (5 Dec 2026, her ask): her own photo, kept only on this phone (IndexedDB, re-drawn as a fresh JPEG), or one of ours
 const CAL_COVERS = [['pond', 'images/pond-dusk.webp', 'Pond'], ['mist', 'images/forest-calm.jpg', 'Pink forest'], ['lily', 'images/welcome-pond.jpg', 'Lily bud', '50% 18%'], ['garden', 'images/season-spring.jpg', 'Garden'],
   ['autumn', 'images/season-autumn.jpg', 'Autumn'], ['snow', 'images/season-winter.jpg', 'Snow'], ['sunset', 'images/partner-sunset.jpg', 'Golden hour'], ['sky', 'images/bg/mist-blue.webp', 'Blush sky']];
