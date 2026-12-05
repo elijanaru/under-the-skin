@@ -17,6 +17,9 @@ create table public.cycle_data (
 alter table public.cycle_data enable row level security;
 create policy "each woman reads and writes only her own row" on public.cycle_data
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+-- size limit (5 Dec 2026 security review): nobody can fill the free database with one huge row.
+-- A real copy is a few dozen KB (voice notes and letters never go up); 400 KB is far above that.
+alter table public.cycle_data add constraint data_small check (pg_column_size(data) < 400000) not valid;
 
 -- in-app "Delete account" (required by Apple when an app lets people sign up)
 create function public.delete_my_account() returns void
@@ -93,15 +96,18 @@ grant insert (v, os, msg, src) on public.app_errors to anon, authenticated;
 create policy "anyone can add an error report" on public.app_errors
   for insert to anon, authenticated with check (true);
 
--- flood guard (max 200 a minute, 50 000 in all) and clean-up after 30 days
-create function public.app_errors_guard() returns trigger
+-- flood guard (max 200 a minute), clean-up after 30 days, and when the table is full the OLDEST reports make room
+-- (5 Dec 2026 security review: before, a flood could fill it and silence real reports for a month)
+create or replace function public.app_errors_guard() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
-  if (select count(*) from public.app_errors where at > now() - interval '1 minute') >= 200
-     or (select count(*) from public.app_errors) >= 50000 then
+  delete from public.app_errors where at < now() - interval '30 days';
+  if (select count(*) from public.app_errors where at > now() - interval '1 minute') >= 200 then
     return null; -- quietly dropped
   end if;
-  if random() < 0.02 then delete from public.app_errors where at < now() - interval '30 days'; end if;
+  if (select count(*) from public.app_errors) >= 50000 then
+    delete from public.app_errors where id in (select id from public.app_errors order by at limit 100);
+  end if;
   return new;
 end $$;
 revoke execute on function public.app_errors_guard() from public, anon, authenticated;
