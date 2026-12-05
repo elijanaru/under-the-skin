@@ -71,3 +71,41 @@ and aren't limited to a few per hour.
 - Native sign-in uses `@capgo/capacitor-social-login` + `signInWithIdToken` with a hashed nonce (`js/account.js`).
 - Android Google sign-in still needs an Android OAuth client (package + SHA-1).
 - Still to do: own SMTP sender (Supabase's built-in one is rate limited).
+
+## 5. Anonymous error reports (5 Dec 2026)
+The app (js/errlog.js) sends a short note when something breaks: error text, code location, app version, phone system.
+No logs, no account, no page. Paste this once in Supabase → SQL Editor → Run. The app can only ADD rows; nobody can read
+them through the app. You read them in Supabase → Table Editor → `app_errors`.
+
+```sql
+create table public.app_errors (
+  id  bigint generated always as identity primary key,
+  at  timestamptz not null default now(),
+  v   text not null default '' check (char_length(v)   <= 16),
+  os  text not null default '' check (char_length(os)  <= 16),
+  msg text not null            check (char_length(msg) between 1 and 300),
+  src text not null default '' check (char_length(src) <= 120)
+);
+create index app_errors_at on public.app_errors (at);
+alter table public.app_errors enable row level security;
+revoke all on public.app_errors from anon, authenticated;
+grant insert (v, os, msg, src) on public.app_errors to anon, authenticated;
+create policy "anyone can add an error report" on public.app_errors
+  for insert to anon, authenticated with check (true);
+
+-- flood guard (max 200 a minute, 50 000 in all) and clean-up after 30 days
+create function public.app_errors_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if (select count(*) from public.app_errors where at > now() - interval '1 minute') >= 200
+     or (select count(*) from public.app_errors) >= 50000 then
+    return null; -- quietly dropped
+  end if;
+  if random() < 0.02 then delete from public.app_errors where at < now() - interval '30 days'; end if;
+  return new;
+end $$;
+revoke execute on function public.app_errors_guard() from public, anon, authenticated;
+create trigger app_errors_guard before insert on public.app_errors
+  for each row execute function public.app_errors_guard();
+```
+App Store Connect → App Privacy: add **Diagnostics → Crash Data** (and Other Diagnostic Data): not linked to the user, not used for tracking, purpose App Functionality.
