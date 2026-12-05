@@ -1657,7 +1657,7 @@ function planCtx(keys) {
     goalNames: [...new Set(keys.filter(k => ROADMAP[k]).map(k => ROADMAP[k].o))], phaseName: PHASES[ph].name,
     lean: { menstrual: 'time to rest', follicular: 'energy rising', ovulatory: 'your brightest days', luteal: 'turning inward' }[ph],
     meals: RECIPES.filter(r => fitsDiet(r, o.diet || 'all')).length, teas: Object.keys(TEA_PROFILES).length,
-    horm: Array.from({ length: L }, (_, i) => { const h = C.hormonesRel(i + 1, L, P); return [h.estrogen, h.progesterone]; }),
+    horm: Array.from({ length: L }, (_, i) => { const h = C.hormonesRel(i + 1, L, P); return [h.estrogen, h.progesterone, h.testosterone, h.lh, h.fsh]; }),
     ...(() => { const n = new Date(); n.setDate(n.getDate() + (L - cd + 1)); return { inDays: L - cd + 1, nextDay: n.getDate(), nextMon: fmt(n, { month: 'short' }).toUpperCase() }; })(),
     diet: o.diet && o.diet !== 'all' ? o.diet : '', dietName: o.diet && o.diet !== 'all' ? (DIETS.find(d => d.k === o.diet) || {}).t || '' : '' };
 }

@@ -20778,7 +20778,15 @@ html body .onb:is(.fwd, .back) .onb-foot { animation: none !important; }
 .bp-chart { position: relative; height: 96px; padding: 0 4px; }
 .bp-chart svg { width: 100%; height: 84px; overflow: visible; }
 .bp-chart path { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.bp-chart path.e { stroke: #ff8fb3; } .bp-chart path.p { stroke: #a68be8; }
+.bp-chart path.bp-h { transition: opacity .25s ease, stroke-width .25s ease; }
+.bp-chart path.t, .bp-chart path.lh, .bp-chart path.fsh { stroke-width: 2; opacity: .8; }
+.bp-chart path.bp-h.dim { opacity: .14; }
+.bp-hks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 4px; }
+.bp-hk { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 99px; border: 1px solid rgba(35,51,90,.1); background: rgba(255,255,255,.7); font: 500 12px var(--font); color: rgba(35,51,90,.8); cursor: pointer; }
+.bp-hk i { width: 10px; height: 10px; border-radius: 3px; }
+.bp-hk.on { background: #fff; border-color: rgba(35,51,90,.3); color: #23335a; font-weight: 600; box-shadow: 0 3px 10px rgba(35,51,90,.12); }
+.bp-hsay { min-height: 18px; margin: 8px 0 0; text-align: center; font-size: 12.5px; color: rgba(35,51,90,.7); }
+.bp-hsay b { font-weight: 700; }
 .bp-cur { stroke: #23335a; stroke-width: 1.5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
 .bp-scrub { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 10px; }
 @media (prefers-reduced-motion: reduce) {
