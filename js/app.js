@@ -3413,43 +3413,67 @@ function nbSwipe(el, close) {
 }
 // ---------- a new phase (5 Dec 2026, her ask): no sudden colour jump. The old colours stay until a soft welcome fades in,
 // then the whole app melts into the new phase's colours behind it, like finishing a level ----------
-const PHW = {
-  menstrual: ['❄️', 'Your inner winter is here', 'Time to rest, stay warm and be extra soft with yourself. You earned it.', 'Let’s rest'],
-  follicular: ['🌱', 'Your inner spring has begun', 'Fresh energy is rising. The perfect days to start something new.', 'Let’s bloom'],
-  ovulatory: ['☀️', 'Your inner summer is here', 'You’re glowing. Say yes to plans, people and big moments.', 'Let’s shine'],
-  luteal: ['🍂', 'Your inner autumn has arrived', 'Time to slow down, finish what you started and get cosy.', 'Let’s get cosy'],
-};
+// A new phase (her ask, 5 Dec 2026 evening): no card and no notification. She opens the app, the flower grows from
+// yesterday's into today's and the day number rolls up (both already happen on every launch); in time with that, her
+// old phase colours melt slowly into the new ones and a gust of wind carries leaves in the new season's colours across.
+const PH_LEAVES = { menstrual: ['#e98aa6', '#f6b8cc', '#c9607f', '#fbd3df'], follicular: ['#a8c98a', '#8fb56d', '#c7dcae', '#f6b8cc'],
+  ovulatory: ['#f2c46b', '#f6b8cc', '#e9a84a', '#fbd3df'], luteal: ['#d9a066', '#c58a5a', '#b9a3dc', '#e8c08f'] };
 function phaseSeen(ph) {
-  // the first time we only remember her phase; after that, a change is a little celebration
-  if (!ph || !PHW[ph] || ui.phasePreview || !state?.onboarded || locked()) return;
+  // the first time we only remember her phase; after that, a change melts in
+  if (!ph || !PH_LEAVES[ph] || ui.phasePreview || !state?.onboarded || locked()) return;
   let prev = ''; try { prev = localStorage.getItem('uts.phSeen') || ''; } catch {}
   if (prev === ph) return;
   try { localStorage.setItem('uts.phSeen', ph); } catch {}
-  if (!PHW[prev] || ui.phaseHold) return;
-  ui.phaseHold = prev; afterSplash(() => setTimeout(() => phaseWelcome(prev, ph), 300));
+  if (!PH_LEAVES[prev] || ui.phaseHold) return;
+  // nothing pops up on this day: the flower, the number, the colours and the wind say it
+  try { const seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; seen.today = todayISO(); localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {}
+  ui.phaseHold = prev; afterSplash(() => phaseMelt(ph));
 }
-function phaseWelcome(from, ph) {
+function phaseMelt(ph) {
   let tries = 0;
-  const show = () => {
-    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .phw, .upd-gate')) { if (++tries < 40) return setTimeout(show, 800); }
-    const [e, h, line, go] = PHW[ph], P_ = PHASES[ph], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const el = document.createElement('div'); el.className = 'phw'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'phw-h');
-    el.innerHTML = `<div class="phw-veil"></div><div class="phw-card">
-      <div class="phw-art" aria-hidden="true"><i class="phw-halo"></i><img src="images/lotus-${ph}.webp" alt=""><span class="phw-e">${e}</span></div>
-      <small class="phw-eye">✿ ${esc(T('you just entered a new phase'))} ✿</small>
-      <h2 id="phw-h" aria-label="${esc(T(P_.name))}"><svg class="pix-word" data-word="${esc(T(P_.name))}" data-solid="1" aria-hidden="true"></svg></h2>
-      <p class="phw-h">${esc(T(h))}</p><p class="phw-p">${esc(T(line))}</p>
-      <button class="candy pxb phw-go" aria-label="${esc(T(go))}">${pxLbl(go)}</button></div>`;
-    I18N.tr(el); ($app.parentElement || document.body).appendChild(el); el.querySelectorAll('svg.pix-word').forEach(pixWord); // outside #app: a render would wipe it
-    requestAnimationFrame(() => el.classList.add('in'));
-    // the colours melt from the old phase into the new one behind the veil
-    setTimeout(() => { const R = document.documentElement; if (!still) R.classList.add('ph-morph'); ui.phaseHold = null; R.dataset.phase = ph;
-      setTimeout(() => R.classList.remove('ph-morph'), 2800); }, still ? 0 : 650);
-    setTimeout(() => { buzz('done'); SFX?.bowl?.({ notes: [523.25, 659.25, 783.99], gap: .16, vol: .05 }); if (!still) leafFall(); }, 500);
-    const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 600); };
-    el.addEventListener('click', e => { if (e.target.closest('.phw-go') || e.target.classList.contains('phw-veil')) close(); });
+  const go = () => {
+    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .upd-gate') && ++tries < 40) return setTimeout(go, 600);
+    const R = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) { ui.phaseHold = null; R.dataset.phase = ph; return; }
+    // the flower starts growing about 2 s after the splash lifts: the wind arrives just before it, the colours turn with it
+    setTimeout(() => { leafGust(ph); SFX?.breeze?.({ dur: 3.4, vol: .05, bright: .8 }); }, 1300);
+    setTimeout(() => { ui.phaseHold = null; phaseMorph(ph); }, 1600);
   };
-  show();
+  go();
+}
+// The phase colours are numbers (--hb hue base, --hk, --hs, --hs2) that CSS can glide between. The hue goes the short way
+// round the colour wheel (352 → 360 rather than 352 → 0 through every colour), held inline while it glides.
+const PH_VARS = ['--hb', '--hk', '--hs', '--hs2'];
+function phaseMorph(ph) {
+  const R = document.documentElement, cs = () => getComputedStyle(R), num = k => parseFloat(cs().getPropertyValue(k)) || 0;
+  const from = PH_VARS.map(num); R.dataset.phase = ph; const to = PH_VARS.map(num); // no transition class yet: read instantly, nothing painted between
+  let d = to[0] - from[0]; if (d > 180) to[0] -= 360; else if (d < -180) to[0] += 360;
+  PH_VARS.forEach((k, i) => R.style.setProperty(k, String(from[i]))); void cs().getPropertyValue('--hb');
+  R.classList.add('ph-morph'); void R.offsetWidth;
+  requestAnimationFrame(() => {
+    PH_VARS.forEach((k, i) => R.style.setProperty(k, String(to[i])));
+    setTimeout(() => { R.classList.remove('ph-morph'); PH_VARS.forEach(k => R.style.removeProperty(k)); }, 4000); // the same colours, now from the stylesheet
+  });
+}
+// a soft gust: leaves and petals ride in from the left on the wind, rise and dip, tumble and drift off to the right
+function leafGust(ph) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.querySelector('.leaf-gust')?.remove();
+  const C = PH_LEAVES[ph] || PH_LEAVES.follicular, W = innerWidth, H = innerHeight, rnd = (a, b) => a + Math.random() * (b - a);
+  const LEAF = c => `<svg viewBox="0 0 20 32"><path d="M10 1 C 18 9, 18 23, 10 31 C 2 23, 2 9, 10 1Z" fill="${c}"/><path d="M10 4 V 29" stroke="rgba(255,255,255,.55)" stroke-width="1" fill="none"/></svg>`;
+  const PETAL = c => `<svg viewBox="0 0 20 24"><path d="M10 1 C 19 6, 18 18, 10 23 C 2 18, 1 6, 10 1Z" fill="${c}"/></svg>`;
+  const box = document.createElement('div'); box.className = 'leaf-gust'; box.setAttribute('aria-hidden', 'true');
+  const n = 22;
+  box.innerHTML = Array.from({ length: n }, (_, i) => `<i>${(i % 3 === 2 ? PETAL : LEAF)(C[i % C.length])}</i>`).join('');
+  document.body.appendChild(box);
+  box.querySelectorAll('i').forEach((el, i) => {
+    const s = rnd(.6, 1.25), y0 = rnd(.12, .85) * H, lift = rnd(-.22, .08) * H, wave = rnd(25, 70), dur = rnd(2600, 4200), delay = (i / n) * 1500 + rnd(0, 300), r0 = rnd(0, 360), spin = rnd(260, 620) * (Math.random() < .5 ? -1 : 1);
+    el.style.cssText = `top:${y0.toFixed(0)}px;width:${(18 * s).toFixed(1)}px`;
+    const K = 7, frames = Array.from({ length: K }, (_, k) => { const u = k / (K - 1), x = -60 + u * (W + 120), y = lift * u + Math.sin(u * Math.PI * 2 + i) * wave * (1 - u * .3);
+      return { transform: `translate(${x.toFixed(0)}px, ${y.toFixed(0)}px) rotate(${(r0 + spin * u).toFixed(0)}deg) scale(${(1 - Math.abs(Math.sin(u * 9 + i)) * .35).toFixed(2)}, 1)`, opacity: u < .08 ? u / .08 : u > .85 ? (1 - u) / .15 : 1 }; });
+    el.animate(frames, { duration: dur, delay, easing: 'cubic-bezier(.3,.05,.6,1)', fill: 'both' });
+  });
+  setTimeout(() => box.remove(), 6500);
 }
 function phonePop(r) {
   const k = r.name; if (r.id || !["today", "calendar", "plan", "insights"].includes(k) || !state?.onboarded || ui.tourDue || tour.on || locked()) return;
@@ -3461,7 +3485,7 @@ function phonePop(r) {
   const show = () => {
     if (route().name !== k || route().id) return;
     // wait for the opening splash, the welcome and any open sheet to finish first
-    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone, .phw')) { if (++tries < 14) setTimeout(show, 700); return; }
+    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone')) { if (++tries < 14) setTimeout(show, 700); return; }
     try { seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; } catch { seen = {}; } if (seen[k] === day) return; // another render already showed it
     seen[k] = day; try { localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {}
     const host = document.getElementById('app') || document.body, el = document.createElement('div');
@@ -3584,7 +3608,7 @@ function phoneHi(k) {
   let tries = 0; const unsee = () => { if (state?.pageHi) { delete state.pageHi[k]; save(true); } }; // not shown: it comes next visit
   const show = () => {
     if (route().name !== k || route().id) return unsee();
-    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone, .phw')) { if (++tries < 14) setTimeout(show, 700); else unsee(); return; }
+    if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone')) { if (++tries < 14) setTimeout(show, 700); else unsee(); return; }
     try { const seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; seen[k] = todayISO(); localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {} // no second phone on this page today
     const host = document.getElementById('app') || document.body, el = document.createElement('div');
     el.className = 'mphone nbar nb-hi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T(t));
