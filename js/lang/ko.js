@@ -20706,4 +20706,9 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "Monthly or lifetime":"월간 또는 평생",
 "No card needed":"카드 필요 없음",
 "Your free month asks for nothing":"무료 한 달 동안은 아무것도 필요 없어요",
-"Until now":"지금까지"};
+"Until now":"지금까지",
+"What would help":"지금 가장",
+"most right now?":"도움이 될 건 뭘까요?",
+"Where are you":"임신 준비는",
+"with trying?":"지금 어디쯤이에요?",
+"Open my app":"내 앱 열기"};

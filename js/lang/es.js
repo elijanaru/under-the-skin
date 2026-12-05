@@ -20672,4 +20672,9 @@ export default {"+ Cayenne":"+ Cayena",
 "Monthly or lifetime":"Mensual o de por vida",
 "No card needed":"Sin tarjeta",
 "Your free month asks for nothing":"Tu mes gratis no te pide nada",
-"Until now":"Hasta ahora"};
+"Until now":"Hasta ahora",
+"What would help":"¿Qué te ayudaría",
+"most right now?":"más ahora mismo?",
+"Where are you":"¿Cómo vas",
+"with trying?":"con la búsqueda?",
+"Open my app":"Abrir mi app"};

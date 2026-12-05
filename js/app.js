@@ -2367,7 +2367,7 @@ function viewOnboarding() {
     1: `<h2 class="onb-title tw-title">What should we <span>call you?</span></h2>
         <input class="field big-in" data-input="onb.name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
         <p class="onb-greet ${o.name.trim() ? 'on' : ''}">Nice to meet you, <b>${esc(o.name.trim())}</b> ✦</p>
-        ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}"><i aria-hidden="true">${o.age16 ? icon('check', 15, 3) : ''}</i>I’m 16 or older</button>
+        ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age pxb ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}" aria-label="${esc(T('I’m 16 or older'))}"><i class="px-box" aria-hidden="true">${o.age16 ? PX_TICK : ''}</i>${pxLbl('I’m 16 or older')}</button>
         <button class="link onb-young" data-action="onbYoung">I’m younger than 16</button>`) : ''}`,
     2: `<h2 class="onb-title">How do <span>you eat?</span></h2>
         <p class="muted">Your recipes, food guide and supplements follow this. Change it anytime in Profile.</p>
@@ -2378,7 +2378,7 @@ function viewOnboarding() {
         <label class="gxp ${o.photo ? 'has' : ''}"><span class="gxp-ring"><span class="gxp-img">${o.photo ? `<img src="${esc(o.photo)}" alt="Your photo">` : AVATAR_SVG}</span></span>
           <span class="gxp-cam">${o.photo ? icon('check', 18, 2.6) : GX_IC.cam}</span><input type="file" accept="image/*" data-photo="onb" hidden></label>
         <p class="gxp-name">${esc(o.name.trim() || 'You')}</p>
-        <label class="gxp-btn">${o.photo && !o.photo.startsWith('images/pets/') ? 'Choose another photo' : 'Choose a photo'}<input type="file" accept="image/*" data-photo="onb" hidden></label>
+        ${(l => `<label class="gxp-btn pxb" aria-label="${esc(T(l))}">${pxLbl(l)}<input type="file" accept="image/*" data-photo="onb" hidden></label>`)(o.photo && !o.photo.startsWith('images/pets/') ? 'Choose another photo' : 'Choose a photo')}
         ${petRow('onb', o.photo)}
         `,
     4: `<h2 class="onb-title">When did your last <span>period start?</span></h2>
@@ -2417,17 +2417,25 @@ function viewOnboarding() {
 
   const flash = ui.flashOut ? '<div class="flash-out"></div>' : ''; ui.flashOut = false;
   const anim = ui.onbAnim || ''; ui.onbAnim = '';
+  const page = pxTitles(body || '');
   const sk = s + (ui.onbWhere ? 'w' : '') + (ui.onbPreg ? 'p' : '') + (ui.onbLoss ? 'l' : '') + (ui.onbTry ? 't' : ''), still = (ui.onbStill || (!anim && ui.onbLast === sk)) ? 'still' : ''; ui.onbStill = false; ui.onbLast = sk;
   return `<div class="onb no-fig step-${s} ${s === 11 && ui.onbWhere ? 'where' : ''} ${anim} ${still}">${flash}
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}<span class="snd-sp" aria-hidden="true"></span></div>
-    <div class="onb-body">${body}</div>
+    <div class="onb-body">${page}</div>
     <div class="onb-foot">
-      <button class="pearl-btn wide" data-action="onbNext"><span>${s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app ✦') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue'}</span></button>
+      ${(l => `<button class="candy pxb onb-go" data-action="onbNext" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : 'Continue')}
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : (s < 10 && s !== 9) || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : '<span class="onb-skip onb-skip-sp" aria-hidden="true"></span>'}
     </div>
   </div>`;
 }
 // onboarding progress bar (4 Dec 2026, her reel): never starts at zero, big early jumps, the finish (a lotus) always in sight, counts what is left
+// 5 Dec 2026 (her ask): onboarding titles in pixel letters, like the pixel buttons. The h2 keeps the words for screen readers.
+const PX_TICK = '<svg viewBox="0 0 7 6" aria-hidden="true"><path d="M0 3h1v1H0zM1 4h1v1H1zM2 5h1v1H2zM3 4h1v1H3zM4 3h1v1H4zM5 2h1v1H5zM6 1h1v1H6z"/></svg>';
+function pxTitles(html) {
+  return html.replace(/<h2 class="onb-title( tw-title)?">([^<]*)<span>([^<]*)<\/span><\/h2>/g, (m, tw, a, b) => {
+    const A = T(a.trim()), B = T(b.trim());
+    return `<h2 class="onb-title px-title" aria-label="${esc(A + ' ' + B)}"><svg class="pix-word px-t1" data-word="${esc(A)}" data-solid="1" aria-hidden="true"></svg><svg class="pix-word px-t2" data-word="${esc(B)}" data-solid="1" aria-hidden="true"></svg></h2>`; });
+}
 function onbBar(s) {
   // where-you-live and the favours share step 11: the favours count as one more, so the bar moves between them
   const tot = (gateNext() || s === 12 ? 12 : 11) + 1, p = st => Math.min(1, .18 + .82 * (1 - Math.pow(Math.max(0, 1 - st / tot), 1.35)));
@@ -2477,7 +2485,7 @@ function stepper(field, val, scope, big) {
   // the number rolls up or down when she changes it (2 Dec 2026)
   const r = ui.stepRoll, roll = r && r.f === field && r.s === scope && Date.now() - r.at < 400 ? (r.d > 0 ? ' roll-up' : ' roll-dn') : '';
   return `<div class="stepper ${big ? 'big' : ''}"><button data-action="step" data-field="${field}" data-d="-1" data-scope="${scope}">−</button>
-    <span class="num${roll}">${esc(val)}</span><button data-action="step" data-field="${field}" data-d="1" data-scope="${scope}">+</button></div>`;
+    ${scope === 'onb' ? `<span class="num px-num${roll}" aria-label="${esc(val)}">${pxLbl(String(val))}</span>` : `<span class="num${roll}">${esc(val)}</span>`}<button data-action="step" data-field="${field}" data-d="1" data-scope="${scope}">+</button></div>`;
 }
 
 // a soft, filled blood drop with a highlight for iron and period reminders
@@ -13683,7 +13691,7 @@ const actions = {
     if (d.scope === 'onb') { // in place (4 Dec 2026: tapping it sent her back to the top)
       const sp = el?.closest('.stepper'), num = sp?.querySelector('.num'), big = el?.closest('.big-stepper');
       if (num && !(d.field === 'cycleLength' && document.querySelector('.chip.unsure.on'))) {
-        num.textContent = tgt[d.field]; num.classList.remove('roll-up', 'roll-dn'); void num.offsetWidth; if (ui.stepRoll) num.classList.add(ui.stepRoll.d > 0 ? 'roll-up' : 'roll-dn'); big?.classList.remove('dim'); if (d.field === 'cycleLength') ringSync(tgt.cycleLength, tgt.periodLength || 5); return; }
+        if (num.classList.contains('px-num')) { num.innerHTML = pxLbl(String(tgt[d.field])); num.setAttribute('aria-label', tgt[d.field]); pixWord(num.firstElementChild); } else num.textContent = tgt[d.field]; num.classList.remove('roll-up', 'roll-dn'); void num.offsetWidth; if (ui.stepRoll) num.classList.add(ui.stepRoll.d > 0 ? 'roll-up' : 'roll-dn'); big?.classList.remove('dim'); if (d.field === 'cycleLength') ringSync(tgt.cycleLength, tgt.periodLength || 5); return; }
       ui.onbStill = true;
     }
     render();
@@ -15807,7 +15815,20 @@ function welcomeFx() {
   const up = () => { drag = null; }; ring.addEventListener('pointerup', up); ring.addEventListener('pointercancel', up); ring.addEventListener('pointerleave', up);
   place(); if (!still) requestAnimationFrame(tick);
 }
+// 5 Dec 2026 (her ask): onboarding pages slide like real pages. The page she leaves is copied, laid exactly over itself
+// and glides out (left going forward, right going back) while the new page slides in from the other side.
+function onbGhost() {
+  const dir = ui.onbAnim, old = (dir === 'fwd' || dir === 'back') && !matchMedia('(prefers-reduced-motion: reduce)').matches && document.querySelector('#view .onb .onb-body');
+  if (!old) return null;
+  const r = old.getBoundingClientRect(), g = old.cloneNode(true);
+  g.className = 'onb-body onb-ghost ' + dir; g.setAttribute('aria-hidden', 'true'); g.removeAttribute('id');
+  g.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); g.querySelectorAll('[data-action],input,label').forEach(e => { e.removeAttribute('data-action'); e.tabIndex = -1; });
+  Object.assign(g.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px' });
+  return () => { const host = document.querySelector('#view .onb'); if (!host) return; host.appendChild(g); setTimeout(() => g.remove(), 520); };
+}
 function render() {
+  const ghost = onbGhost();
+  if (ghost) queueMicrotask(ghost);
   // swipe back: the screen returns once this page is drawn; a drag whose touched card this draw replaces is put back
   if (backClear) requestAnimationFrame(() => backClear && backClear());
   if (backSwipe?.on) queueMicrotask(() => { if (backSwipe?.on && !backSwipe.t?.isConnected) backSwipeEnd(false); });
