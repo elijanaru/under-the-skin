@@ -20474,3 +20474,27 @@ html #toast { background: linear-gradient(180deg, #eef1e4, #e1e6d2); color: #1d2
 .cvs-o img, .cvs-o > i { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; display: grid; place-items: center; font-style: normal; box-shadow: inset 0 0 0 1px rgba(35,51,90,.1); }
 .cvs-o > i { background: #fdfbf6; border: 1.6px dashed rgba(35,51,90,.35); color: #23335a; font-size: 18px; }
 .cvs-o.on img, .cvs-o.on > i { outline: 3px solid #23335a; outline-offset: 2px; }
+
+/* ---------- update screen (5 Dec 2026): a newer version in the App Store ---------- */
+.upd { text-align: center; padding: 4px 6px 2px; }
+.upd-ic { position: relative; width: 108px; height: 108px; margin: 6px auto 16px; border-radius: 28px; display: grid; place-items: center;
+  background: radial-gradient(circle at 50% 72%, #fff7e8, #fbe3ea 58%, #f2cbd9); box-shadow: 0 14px 34px -16px rgba(184,88,125,.55), inset 0 0 0 1px rgba(255,255,255,.8); }
+.upd-ic img { width: 78%; height: auto; }
+.upd-ic b { position: absolute; top: -8px; right: -12px; font: 700 12px/1 var(--dot); letter-spacing: .08em; color: #8c3a5c; background: #f9cfdd; padding: 5px 7px 4px;
+  box-shadow: 0 0 0 2px #b8587d, 0 3px 0 2px #c96d91; image-rendering: pixelated; }
+@media (prefers-reduced-motion: no-preference) { .upd-ic { animation: updBreath 4.5s ease-in-out infinite; } }
+@keyframes updBreath { 50% { transform: translateY(-3px) scale(1.02); } }
+.upd h2 { margin: 0 0 4px; font: 400 25px/1.15 'Outfit', sans-serif; color: var(--title-ink, #23335a); }
+.upd-v { margin: 0 0 10px; font: 500 15px/1.2 var(--dot); letter-spacing: .06em; color: #8c3a5c; }
+.upd-v span { opacity: .6; margin: 0 4px; }
+.upd-t { margin: 0 auto 14px; max-width: 300px; font: 300 15px/1.45 'Outfit', sans-serif; color: #3d4766; }
+.upd-n { list-style: none; margin: 0 0 18px; padding: 12px 16px; text-align: left; border-radius: 20px; background: rgba(255,255,255,.66);
+  box-shadow: inset 0 0 0 1px rgba(35,51,90,.08); font: 300 14px/1.45 'Outfit', sans-serif; color: #3d4766; max-height: 132px; overflow: auto; }
+.upd-n li { position: relative; padding-left: 16px; } .upd-n li + li { margin-top: 6px; }
+.upd-n li::before { content: ''; position: absolute; left: 2px; top: .6em; width: 5px; height: 5px; background: #e6b1c4; }
+a.upd-go { display: flex; align-items: center; justify-content: center; width: 100%; text-decoration: none; }
+.upd-later { display: block; margin: 10px auto 0; padding: 10px 18px; border: 0; background: none; font: 400 15px 'Outfit', sans-serif; color: #5d6683; }
+.upd-gate { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 24px;
+  background: #f6eef0 url(images/bg/mist-blue.webp) center / cover no-repeat; }
+.upd-gate .upd { width: 100%; max-width: 360px; padding: 30px 22px 26px; border-radius: 32px; background: rgba(255,255,255,.74);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2); backdrop-filter: blur(18px) saturate(1.2); box-shadow: 0 24px 60px -30px rgba(35,51,90,.45), inset 0 0 0 1px rgba(255,255,255,.85); }

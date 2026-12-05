@@ -3341,6 +3341,61 @@ function phonePop(r) {
   };
   setTimeout(show, 900);
 }
+// ---------- update screen (5 Dec 2026, from a reel she sent: "people don't update their apps") ----------
+// iPhone app only. At most every 12 hours it asks Apple's public App Store lookup which version is live (only the app's own
+// id and a store country are sent, nothing about her). If the store has a newer one, a short sheet invites her to update;
+// "Later" quiets that version for 3 days. A newer MAJOR version (1.x -> 2.x) shows a page without "Later": bump the major
+// number only when old versions truly can't keep working. Everything she logged lives on the phone and stays through an update.
+const UPD_BUNDLE = 'com.elijanaru.undertheskin', UPD_KEY = 'uts.upd', UPD_VER = /^\d{1,4}(\.\d{1,4}){0,3}$/;
+const verParts = v => String(v).split('.').map(n => parseInt(n, 10) || 0);
+const verNewer = (a, b) => { const x = verParts(a), y = verParts(b); for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+const updGet = () => { try { const s = JSON.parse(localStorage.getItem(UPD_KEY)); return s && typeof s === 'object' ? s : {}; } catch { return {}; } };
+const updPut = s => { try { localStorage.setItem(UPD_KEY, JSON.stringify(s)); } catch {} };
+async function updLookup() { // -> { v, id, notes } from the App Store, or null
+  const cc = (navigator.language || '').split('-')[1], tries = [...new Set([/^[A-Za-z]{2}$/.test(cc || '') ? cc.toLowerCase() : null, 'de', 'us'].filter(Boolean))];
+  for (const c of tries) {
+    const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 6000);
+    try {
+      const r = await fetch(`https://itunes.apple.com/lookup?bundleId=${UPD_BUNDLE}&country=${c}&t=${Date.now()}`, { signal: ctl.signal, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer' });
+      const a = r.ok ? (await r.json())?.results?.[0] : null;
+      if (!a || a.bundleId !== UPD_BUNDLE || !UPD_VER.test(String(a.version)) || !/^\d{5,12}$/.test(String(a.trackId))) continue;
+      return { v: String(a.version), id: String(a.trackId), notes: typeof a.releaseNotes === 'string' ? a.releaseNotes.slice(0, 600) : '' };
+    } catch {} finally { clearTimeout(tm); }
+  }
+  return null;
+}
+async function updCheck(test) {
+  if (!test && (!NATIVE || CAP.getPlatform?.() !== 'ios' || !CAP.Plugins?.App?.getInfo)) return;
+  const st = updGet(); if (!test && Date.now() - (st.at || 0) < 12 * 3600e3 && !st.due) return;
+  const mine = test ? test.mine : String((await CAP.Plugins.App.getInfo().catch(() => null))?.version || '');
+  const got = test ? test.got : await updLookup(); if (!UPD_VER.test(mine) || !got) return;
+  const must = verParts(got.v)[0] > verParts(mine)[0];
+  updPut({ ...st, at: Date.now(), due: verNewer(got.v, mine) ? got : null });
+  if (!verNewer(got.v, mine) || (!must && st.skip === got.v && Date.now() - (st.skipAt || 0) < 3 * 864e5)) return;
+  let tries = 0;
+  const show = () => afterSplash(() => {
+    if (must) return updGate(mine, got);
+    if (!state?.onboarded || document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone, .upd-gate')) { if (++tries < 30) setTimeout(show, 1500); return; }
+    wsOpen(updBody(mine, got, false), 'ws-ty ws-short ws-upd'); buzz('tick');
+  });
+  show();
+}
+function updBody(mine, got, must) {
+  const notes = got.notes.split(/\n+/).map(s => s.replace(/^[\s•\-*]+/, '').trim()).filter(Boolean).slice(0, 4);
+  return `<div class="upd">
+    <div class="upd-ic" aria-hidden="true"><img src="images/lotus-logo.webp" alt=""><b translate="no">NEW</b></div>
+    <h2>${must ? 'Time for a fresh bloom' : 'A fresh bloom is ready'}</h2>
+    <p class="upd-v" translate="no">${esc(mine)} <span aria-hidden="true">→</span> ${esc(got.v)}</p>
+    <p class="upd-t">${must ? 'This version of Underskin is too old to keep working well. Update to carry on. Everything you logged stays on your phone.' : 'A new version of Underskin is in the App Store. Everything you logged stays.'}</p>
+    ${notes.length ? `<ul class="upd-n" translate="no">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : ''}
+    <a class="candy pxb upd-go" href="https://apps.apple.com/app/id${got.id}" target="_blank" rel="noopener" aria-label="${esc(T('Update'))}">${pxLbl('Update')}</a>
+    ${must ? '' : `<button class="upd-later" data-action="updLater" data-v="${esc(got.v)}">Later</button>`}</div>`;
+}
+function updGate(mine, got) {
+  if (document.querySelector('.upd-gate')) return;
+  const el = document.createElement('div'); el.className = 'upd-gate'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = updBody(mine, got, true); I18N.tr(el); document.body.appendChild(el); el.querySelectorAll('svg.pix-word').forEach(pixWord);
+}
 // ---------- instant Home lotus (5 Dec 2026, her ask: Home has to load instantly, with a nice animation as she hops back in) ----------
 // The first time a flower stage is drawn, a picture of the finished scene is kept on the phone (IndexedDB, never sent anywhere).
 // Every later visit shows that picture at once, with a short entrance (her pick of the variations), and the live 3D takes over
@@ -14188,6 +14243,7 @@ const actions = {
   teaMood: (d, el) => { const box = el.closest('.tmo'), det = box.querySelector('.tmo-d'); box.querySelectorAll('.tmo-p button').forEach(b => { b.classList.toggle('on', b === el); b.setAttribute('aria-pressed', b === el); }); det.innerHTML = teaMoodCard(+d.i); det.style.animation = 'none'; void det.offsetWidth; det.style.animation = ''; },
   ctPick: (d, el) => { const ph = el.closest('.t4').dataset.ph; wsOpen(teaSheet(ph, +d.i), 'ws-tea'); },
   wsClose: () => wsClose(),
+  updLater: d => { const v = d?.v; if (v && UPD_VER.test(v)) updPut({ ...updGet(), skip: v, skipAt: Date.now() }); wsClose(); },
   szClose: (d, el) => { const box = el.closest('.szp'); box.querySelector('.szp-det').hidden = true; box.querySelectorAll('.szp-i.on').forEach(b => b.classList.remove('on')); },
   seasonFood: d => { ui.seasonFood = ui.seasonFood === d.f ? null : d.f; render(); if (ui.seasonFood) document.querySelector('.sf-detail')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); },
   seasonFilter: d => { ui.seasonFilter = d.v; render(); },
@@ -15778,5 +15834,6 @@ window.addEventListener('hashchange', () => { wsClose(true); gxPop(false); if (r
 setInterval(() => { const sb = document.querySelector('.statusbar span'); if (sb) sb.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, ''); }, 30000);
 performance.mark('uts-boot'); await I18N.ready(); await Promise.race([LP_READY, new Promise(r => setTimeout(r, 150))]); // the saved Home lotus picture, so even the first screen is instant performance.mark('uts-i18n'); I18N.watch(document.body);
 render(); performance.mark('uts-render');
+updCheck(); // a newer version in the App Store? (iPhone app only, at most every 12 hours)
 // first screen is drawn: lift the splash (rAF never fires in a background or prewarmed webview, so a timer backs it up instead of the 7 s cut-off)
 { const ready = () => window.__appReady && window.__appReady(); requestAnimationFrame(ready); setTimeout(ready, 120); }
