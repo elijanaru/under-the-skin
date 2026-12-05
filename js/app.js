@@ -2051,6 +2051,8 @@ function burst(el) {
 // the moment her finger lands it sinks (pixel buttons onto their step, everything else into the page) with a firm
 // haptic click, and it comes back up with a softer one when she lets go. Held down at least a beat so even a quick
 // tap is felt. A finger that starts scrolling lets the key back up with no click. A redraw keeps it pressed (morphNode).
+// her button sound on every big pink button (5 Dec 2026); sfx.js loads right away so the first press already sounds
+let SFX = null; import('./sfx.js').then(S => { SFX = S; S.preloadPress(); }).catch(() => {});
 const POP_SEL = 'button, a[href], [role="button"], [role="tab"], [data-action], label, summary, .cap, .chip, [class*="pill"]';
 let pressBuzz = 0;
 document.addEventListener('pointerdown', e => {
@@ -2058,7 +2060,7 @@ document.addEventListener('pointerdown', e => {
   const el = e.target.closest?.(POP_SEL); if (!el || el.disabled || el.getAttribute('aria-disabled') === 'true') return;
   const r = el.getBoundingClientRect(); if (!r.width || r.height > innerHeight * .5) return;
   const cls = el.classList.contains('pxb') ? 'pxd' : 'prs', t0 = Date.now(), x0 = e.clientX, y0 = e.clientY;
-  el.classList.add(cls); buzz(cls === 'pxd' ? 'firm' : 'tap'); pressBuzz = performance.now();
+  el.classList.add(cls); buzz(cls === 'pxd' ? 'firm' : 'tap'); pressBuzz = performance.now(); if (cls === 'pxd') SFX?.press();
   const off = () => { removeEventListener('pointerup', up, true); removeEventListener('pointercancel', cancel, true); removeEventListener('pointermove', move, true); };
   const lift = () => { const w = Math.max(0, 120 - (Date.now() - t0)); setTimeout(() => document.querySelectorAll('.' + cls).forEach(b => b.classList.remove(cls)), w); };
   const up = () => { off(); lift(); setTimeout(() => buzz('tick'), Math.max(0, 120 - (Date.now() - t0))); };

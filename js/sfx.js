@@ -131,3 +131,21 @@ export function ambience(on, { vol = .32, fade = on ? 2.5 : 3.5 } = {}) {
   g.exponentialRampToValueAtTime(on ? vol : 0.0001, t + fade);
   if (!on) { const a = amb; setTimeout(() => { if (!ambWant && amb === a) { try { a.src.stop(); } catch {} amb = null; } }, fade * 1000 + 200); }
 }
+
+// Her own button sound (5 Dec 2026, recorded by her, pitched a little lower): plays the instant a big pink button goes down.
+// Decoded ahead of time so the very first press already sounds; an AudioBuffer works in any audio context.
+let pressBuf = null, pressLoad = null;
+export function preloadPress() {
+  if (pressBuf || pressLoad) return pressLoad;
+  const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  pressLoad = fetch('sounds/button-press.m4a').then(r => r.arrayBuffer())
+    .then(b => O ? new O(2, 1, 48000).decodeAudioData(b) : ac()?.decodeAudioData(b))
+    .then(buf => { pressBuf = buf || null; }).catch(() => { pressLoad = null; });
+  return pressLoad;
+}
+export function press({ vol = .75 } = {}) {
+  const c = ac(); if (!c) return;
+  if (!pressBuf) { preloadPress(); return; }
+  const s = c.createBufferSource(), g = c.createGain(); s.buffer = pressBuf; g.gain.value = vol;
+  s.connect(g); g.connect(out(c)); s.start();
+}
