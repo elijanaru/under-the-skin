@@ -1893,21 +1893,22 @@ const PIX_NARROW = new Set(['·', '.', ',', '’', "'", '!', ':']); // drawn 3 c
 // a pixel-letter label for the dark blue pixel buttons (5 Dec 2026, her pixel button reference); the button carries the aria-label
 const pxLbl = t => `<svg class="pix-word" data-word="${esc(T(t))}" data-solid="1" aria-hidden="true"></svg>`;
 const PX_DROP = `<svg class="pxb-ic" viewBox="0 0 7 9" aria-hidden="true" shape-rendering="crispEdges"><path fill="#ff8fb3" d="M3 0h1v1h1v2h1v2h1v3h-1v1h-5v-1h-1v-3h1v-2h1v-2h1z"/><path fill="#ffd0e0" d="M2 4h1v2h-1z"/><path fill="#c9466f" d="M5 6h1v2h-4v-1h3z"/></svg>`;
+// each word is ONE path (5 Dec 2026): a square per element made onboarding taps lag (hundreds of elements restyled per slide)
 function pixWord(svg) {
   const go = () => { if (!svg.isConnected || svg.childElementCount) return;
     const w = (svg.dataset.word || '').trim(), up = w.toUpperCase(), sq = [];
     if ([...up].every(ch => ch === ' ' || PIX5[ch])) { // crisp hand-made letters (solid squares on the pixel buttons, little gaps elsewhere)
       const q = svg.dataset.solid ? 1.02 : .86; let cx = 0; for (const ch of up) { if (ch === ' ') { cx += 3; continue; } const nw = PIX_NARROW.has(ch) ? 1 : 0;
-        [...PIX5[ch]].forEach((b, k) => { if (b === '1') sq.push(`<rect x="${cx + k % 5 - nw}" y="${(k / 5) | 0}" width="${q}" height="${q}"/>`); }); cx += nw ? 4 : 6; }
-      svg.setAttribute('viewBox', `-.5 -.5 ${cx}.36 7.86`); svg.innerHTML = sq.join(''); return; }
+        [...PIX5[ch]].forEach((b, k) => { if (b === '1') sq.push(`M${cx + k % 5 - nw} ${(k / 5) | 0}h${q}v${q}h-${q}z`); }); cx += nw ? 4 : 6; }
+      svg.setAttribute('viewBox', `-.5 -.5 ${cx}.36 7.86`); svg.innerHTML = `<path d="${sq.join('')}"/>`; return; }
     // any other script (Korean): written small in the app's font, every inked cell becomes one square
     const ko = /[\u3131-\uD79D]/.test(w), FS = ko ? 25 : 15, FONT = ko ? `400 ${FS}px 'Jua'` : `600 ${FS}px Outfit`;
     const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true }); x.font = FONT;
     const W = Math.ceil(x.measureText(w).width) + 4, H = Math.ceil(FS * 1.5); c.width = W; c.height = H; x.font = FONT; x.fillText(w, 2, Math.round(FS * 1.1));
     const px = x.getImageData(0, 0, W, H).data; let x0 = W, x1 = 0, y0 = H, y1 = 0;
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) if (px[(j * W + i) * 4 + 3] > 112) {
-      sq.push(`<rect x="${i}" y="${j}" width=".84" height=".84"/>`); x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
-    svg.setAttribute('viewBox', `${x0 - .5} ${y0 - .5} ${x1 - x0 + 1.84} ${y1 - y0 + 1.84}`); svg.innerHTML = sq.join(''); svg.classList.add('fine'); };
+      sq.push(`M${i} ${j}h.84v.84h-.84z`); x0 = Math.min(x0, i); x1 = Math.max(x1, i); y0 = Math.min(y0, j); y1 = Math.max(y1, j); }
+    svg.setAttribute('viewBox', `${x0 - .5} ${y0 - .5} ${x1 - x0 + 1.84} ${y1 - y0 + 1.84}`); svg.innerHTML = `<path d="${sq.join('')}"/>`; svg.classList.add('fine'); };
   (document.fonts?.load ? Promise.all([document.fonts.load("600 15px Outfit"), document.fonts.load("25px 'Jua'")]) : Promise.resolve()).then(go, go);
 }
 function fitHand(svg) {
@@ -2336,10 +2337,16 @@ function onbCycleRing(L, P) {
         <circle class="ocr-head" cx="${R}" cy="0" r="6.5"/></g></g>
     </svg></div>`;
 }
+// the pictures of the next setup pages are decoded while she answers the first one, so no slide waits for a picture (5 Dec 2026)
+function onbWarm() {
+  const srcs = [...DIETS.map(x => x.k === 'all' ? 'images/diet-all.webp' : DIET_PIC[x.k]?.()), ...PETS.map(([k]) => petSrc(k))].filter(Boolean);
+  let i = 0; const next = () => { if (i >= srcs.length) return; const im = new Image(); im.src = srcs[i++]; (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => setTimeout(next, 30)); }; next();
+}
 function viewOnboarding() {
   if (ui.onbStep === 12 && !ui.onbLink && !gateNext()) ui.onbStep = 11; // already signed in and nothing to wait for: the last question page opens her app
   const s = ui.onbStep, o = ui.onb;
-  if (s === 9 && !ui.onbMade) { ui.onbMade = true; ui.onbMaking = true; } // "Making your app" plays once, then her analysis
+  if (s === 9 && !ui.onbMade) { ui.onbMade = true; ui.onbMaking = true; }
+  if (s >= 1 && !onbWarm.done) { onbWarm.done = true; setTimeout(onbWarm, 300); } // "Making your app" plays once, then her analysis
   const dots = s === 12 ? '' : onbBar(s);
   if (s === 0) {
     // welcome (4 Dec 2026, her asks): the app's features turn in a slow circle around her pink logo lotus (welcomeFx moves them on
