@@ -10406,13 +10406,13 @@ async function handleSignal(m) {
   if (d.x != null) d.x = SAFE_TXT(String(d.x), 120);
   const ps = state.partners = state.partners || [], from = ps.find(x => x.pb === P);
   if (from) {
-    d.f = from.n; from.ack = 1; // her own name for them, never the one a message claims
+    d.f = SAFE_TXT(d.f, 40) || from.n; from.ack = 1; // 6 Dec 2026 (her ask): the name they gave themselves; the key proves it is them
     const mine = myLinks().find(x => x.to === from.id);
     if (!L.to && L.a === from.a) { L.to = from.id; delete L.re; if (mine && mine.id !== L.id) linkOff(mine.id, true); } // they moved to a fresh link of the same kind she sent
     else if (L.to !== from.id && Date.now() - (from.sat || 0) > 3 * 36e5) syncTo(from); // they still share another link: hand them their own again
   } else {
     if (d.k !== 'pair' && L.to) return; // this link belongs to one person: nobody else can write letters on it
-    d.f = SAFE_TXT(d.f, 40) || 'Someone'; if (ps.some(x => String(x.n).toLowerCase() === d.f.toLowerCase())) d.f = 'Someone'; // a stranger can't borrow a connected person's name
+    d.f = SAFE_TXT(d.f, 40) || 'Someone'; // the name they gave themselves (her ask, 6 Dec 2026); only the person she sent this link to can still write on it
     const rl = sigRate[L.id] = (sigRate[L.id] || []).filter(t => now - t < 36e5); if (rl.length >= 20) return; rl.push(now); // at most 20 an hour from people she hasn't connected
   }
   if (d.k === 'pair') { // she added you from your link: her rhythm arrives here on its own
@@ -10486,30 +10486,18 @@ function ltStickers(it) {
     return `<img src="${stk(l)}" alt="" style="left:${x}%;top:${y}%;--r:${(i * 47) % 25 - 12}deg;--d:${.15 + i * .16}s">`; }).join('')}</div>`;
 }
 function ltHead(it, name) { const ks = Object.keys(it), one = ks.length === 1 && SIGNALS.find(x => x.k === ks[0]); return one ? `${esc(name)} ${one.s}` : `${esc(name)} sent you love`; }
+// 6 Dec 2026 (her ask): love is just the animation of what they sent. No picture, nothing covering the page, no buttons:
+// their stickers pop in with hearts and a small line with the name they gave themselves, then it all fades on its own.
 function letterPop(it, name, from, meta) {
-  const care = Object.keys(it).every(k => CARE.some(c => c.k === k)), pic = (from && (from.t || ptPet(from))) || okPic(meta?.t);
-  const sparks = [[10, 18, 0], [86, 12, .7], [6, 58, 1.3], [92, 50, .4], [18, 88, 1], [80, 84, 1.6]].map(([l, t, d], i) => `<i style="left:${l}%;top:${t}%;--d:${d}s;--z:${i % 2 ? 11 : 15}px">${SPARK(i % 3 === 2 ? '#f6d77e' : '#ef9ab8')}</i>`).join('');
-  const el = document.createElement('div'); el.className = `sig-pop ltp ${care ? 'care' : ''}`; el.dataset.q = '1';
-  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
-  el.innerHTML = `<div class="ltp-paper" aria-hidden="true"></div><div class="ltp-spk" aria-hidden="true">${sparks}</div>
-    <div class="ltp-in">
-      <div class="ltp-ask">
-        <p class="ltp-h">You got a <u>secret message</u> from <mark>${esc(name)}</mark></p>
-        <button class="ltp-env" data-action="ltOpen" aria-label="Open the letter"><img src="images/stk/envelope.webp" alt=""><span class="ltp-av">${pic ? `<img src="${esc(pic)}" alt="">` : `<b>${esc((name || '?')[0])}</b>`}</span></button>
-        <div class="ltp-btns"><button class="ltp-b yes" data-action="ltOpen">${icon('heart', 16)} Open it</button><button class="ltp-b no" data-action="ltLater">Later</button></div>
-      </div>
-      <div class="ltp-open" hidden>
-        ${ltStickers(it)}
-        <h1>${ltHead(it, name)}</h1>
-        <div class="ltp-btns">${from ? `<button class="ltp-b yes" data-action="openLove" data-id="${esc(from.id)}">${icon('heart', 16)} Send love back</button>` : ''}<button class="ltp-b no" data-action="sigClose">Close</button></div>
-      </div>
-    </div>`;
+  const care = Object.keys(it).every(k => CARE.some(c => c.k === k)), reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const el = document.createElement('div'); el.className = `sig-pop ltp lvx opened ${care ? 'care' : ''}`; el.dataset.q = '1';
+  el.setAttribute('role', 'status'); el.setAttribute('aria-live', 'polite');
+  el.innerHTML = `<div class="ltp-in"><div class="ltp-open">${ltStickers(it)}<p class="lvx-who">${ltHead(it, name)}</p></div></div>`;
   I18N.tr(el); sigLayer().appendChild(el);
-  // 6 Dec 2026 (her ask): love is not a letter to open, the stickers and hearts play right away
-  el.classList.add('opened', 'direct'); el.querySelector('.ltp-ask').hidden = true; el.querySelector('.ltp-open').hidden = false;
   if (SIG_Q[0]) sigSaw(sigKey(SIG_Q[0][2], SIG_Q[0][1]), SIG_Q[0][0]);
   buzz?.('success');
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => { const s = el.isConnected && el.querySelector('.ltp-stk'); if (!s) return; const r = s.getBoundingClientRect(); heartBurst(r.left + r.width / 2, r.top + r.height / 2); }, 450);
+  if (!reduce) setTimeout(() => { const s = el.isConnected && el.querySelector('.ltp-stk'); if (!s) return; const r = s.getBoundingClientRect(); heartBurst(r.left + r.width / 2, r.top + r.height / 2); }, 450);
+  setTimeout(() => { if (el.isConnected && !el.classList.contains('out') && document.querySelector('.sig-pop') === el) sigDone(); }, reduce ? 3200 : 4600);
   import('./sfx.js').then(S => S.breeze({ dur: 1.4, vol: .12 })).catch(() => {});
 }
 function ltOpen(el) {
