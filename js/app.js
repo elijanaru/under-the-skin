@@ -3413,7 +3413,6 @@ const PAGE_HI = {
   comeback: ['Get your period back', 'Small steps that tell your body it’s safe.', [['🔎', 'Why it stopped', 'Pick what fits you'], ['🍳', 'Feed the signal', 'Real meals, every day'], ['🩸', 'When it comes', 'Tap to tell the app']]],
   roadmap: ['Your 90 days', 'Your plan from reset to glow, with the research behind it.', [['🗺️', 'Plan', 'Month by month'], ['🔬', 'Science', 'What studies show'], ['💬', 'Stories', 'Before and after']]],
 };
-const PAGE_HI_CAT = ['taeri-open', 'taeri-matcha', 'taeri-sleepy'];
 // ---------- matcha phone (5 Dec 2026, her ask): once a day per page, a light matcha-green phone rises behind the tab bar
 // and its little screen says the one most important thing for that page ----------
 function phoneMsg(k) {
@@ -3634,37 +3633,23 @@ function lotusPoster(info) {
   const k = lpKey(info), p = k && LPOST[k]; if (!p) return '';
   return `<img class="pond-poster pp-${lotusIn()}" src="${p.url}" data-k="${k}" data-w="${p.w}" data-h="${p.h}" data-t="${p.t}" alt="" aria-hidden="true" draggable="false">`;
 }
-// "New here" on the matcha Nokia (5 Dec 2026, her ask): the first time she opens a page, the phone rises and its little
-// screen pages through what she can do there, like a phone menu: the page first, then each thing, one screen at a time.
-// It moves on by itself (or with a tap on the phone or "Next"); "Exit" closes it at any time.
+// "New here" (6 Dec 2026, her ask: no more paging through screens): the first time she opens a page, one short sheet of
+// taped paper notes says the few things she needs to know there, all at once. The page itself is a piece of cardboard
+// with yellow tape, then one note per thing: kraft paper, a lined notebook page and a curled cream note. One "Got it".
+const PN_PAPER = ['kraft', 'lined', 'cream'], PN_TILT = [-2.4, 1.9, -1.1];
 function phoneHi(k) {
-  const [t, line, rows] = PAGE_HI[k], cat = PAGE_HI_CAT[Object.keys(PAGE_HI).indexOf(k) % PAGE_HI_CAT.length];
-  const scr = [[`✦ ${T('New here')}`, T(t), T(line), ''], ...rows.map(([e, b, sm], i) => [`${i + 1}/${rows.length}`, T(b), T(sm), e])];
+  const [t, line, rows] = PAGE_HI[k];
   let tries = 0; const unsee = () => { if (state?.pageHi) { delete state.pageHi[k]; save(true); } }; // not shown: it comes next visit
   const show = () => {
     if (route().name !== k || route().id) return unsee();
     if (document.querySelector('.ws, .arrive, #splash:not(.out), #tour, .mphone')) { if (++tries < 14) setTimeout(show, 700); else unsee(); return; }
-    try { const seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; seen[k] = todayISO(); localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {} // no second phone on this page today
-    const host = document.getElementById('app') || document.body, el = document.createElement('div');
-    el.className = 'mphone nbar nb-hi'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', T(t));
-    el.innerHTML = `<div class="nb-in"><img class="nb-ic" src="images/taeri/${cat}.webp" alt="" aria-hidden="true"><div class="nb-tx">
-      <div class="nb-hd"><span translate="no">UNDERSKIN</span><time>${esc(T('now'))}</time></div><div class="mp-scr" aria-live="polite"></div>
-      <div class="nb-ft"><div class="mp-dots" aria-hidden="true">${scr.map(() => '<i></i>').join('')}</div>
-        <div class="nb-keys"><button data-mp="x">${esc(T('Close'))}</button><button data-mp="next"></button></div></div></div></div>`;
-    let n = 0, auto = null;
-    const paint = () => {
-      const [eye, b, sm, e] = scr[n], s = el.querySelector('.mp-scr');
-      s.innerHTML = `<small>${esc(eye)}</small><b>${e ? `<span class="mp-e" aria-hidden="true">${esc(e)}</span> ` : ''}${esc(b)}</b><span>${esc(sm)}</span>`;
-      s.classList.remove('flip'); void s.offsetWidth; s.classList.add('flip');
-      el.querySelectorAll('.mp-dots i').forEach((d, i) => d.classList.toggle('on', i === n));
-      el.querySelector('[data-mp="next"]').textContent = n === scr.length - 1 ? 'OK' : T('Next');
-      clearTimeout(auto); auto = setTimeout(next, n === 0 ? 5200 : n === scr.length - 1 ? 7000 : 4200);
-    };
-    const close = () => { clearTimeout(auto); if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 520); };
-    const next = () => { if (n >= scr.length - 1) return close(); n++; buzz('tick'); paint(); };
-    el.addEventListener('click', e => { e.stopPropagation(); if (e.target.closest('[data-mp="x"]')) return close(); next(); });
-    paint(); host.appendChild(el); buzz('tick'); nbSwipe(el, close); requestAnimationFrame(() => el.classList.add('in'));
-    window.addEventListener('hashchange', close, { once: true });
+    try { const seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; seen[k] = todayISO(); localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {} // no matcha phone on this page today
+    const notes = rows.map(([e, b, sm], i) => `<div class="pn-note pn-${PN_PAPER[i % 3]}" style="--r:${PN_TILT[i % 3]}deg;--i:${i + 1}"><span class="pn-tape" aria-hidden="true"></span>
+      <span class="pn-e emo" aria-hidden="true">${esc(e)}</span><b>${esc(T(b))}</b><small>${esc(T(sm))}</small></div>`).join('');
+    wsOpen(`<div class="pn"><div class="pn-card"><span class="pn-tape" aria-hidden="true"></span><small>${esc(T('New here'))}</small><h2>${esc(T(t))}</h2><p>${esc(T(line))}</p></div>
+      <div class="pn-grid">${notes}</div>
+      <button class="candy pxb pn-go" data-action="wsClose" aria-label="${esc(T('Got it'))}">${pxLbl('Got it')}</button></div>`, 'ws-ty pn-ws');
+    buzz('tick');
   };
   setTimeout(show, 700);
 }
@@ -10574,25 +10559,67 @@ const VN = () => import('./voicenote.js');
 const ATT_ID = /^[A-Za-z0-9_-]{8,16}$/, ATT_V = /^[A-Za-z0-9+/]+=*$/, ATT_D = /^([0-4]:[A-Za-z0-9+/]+=*)(,[0-4]:[A-Za-z0-9+/]+=*)*$/;
 let vtRecNow = null;
 addEventListener('hashchange', () => vtRecNow?.stop()); // leaving the page ends a recording: the mic never stays on
-function vtAttHtml(name) {
+function vtAttHtml(name, mode) {
   const a = ui.vtAtt || {}, rec = !!vtRecNow;
   const voice = a.v ? `<span class="vt-chip vt-v"><button class="vt-play" data-action="vtPlay" aria-label="Play your voice note">▶</button><span class="vt-wave" aria-hidden="true">${'<i></i>'.repeat(9)}</span><b class="dotnum">0:0${Math.min(9, a.sec || 0)}</b><button class="vt-x" data-action="vtVoiceDel" aria-label="Delete the voice note">✕</button></span>`
     : `<button class="vt-btn vt-rec ${rec ? 'on' : ''}" data-action="vtRec" aria-label="${rec ? 'Stop recording' : 'Record a voice note'}"><span class="vt-mic" aria-hidden="true">${rec ? '■' : '🎙️'}</span><span><b>${rec ? 'Recording…' : 'Voice note'}</b><small class="vt-time">${rec ? 'tap to stop' : `${7} seconds for ${esc(name)}`}</small></span></button>`;
   const draw = a.d ? `<span class="vt-chip vt-d"><canvas class="vt-thumb" width="96" height="64" aria-label="Your drawing"></canvas><button class="vt-edit" data-action="vtDraw">Edit</button><button class="vt-x" data-action="vtDrawDel" aria-label="Delete the drawing">✕</button></span>`
     : `<button class="vt-btn vt-draw" data-action="vtDraw"><span class="vt-mic" aria-hidden="true">✏️</span><span><b>Draw something</b><small>A doodle on the ticket</small></span></button>`;
+  if (mode === 'v') return `<div class="vt-att-r one">${voice}</div>`;
   return `<p class="vt-att-h">Make it yours <span aria-hidden="true">✦</span></p><div class="vt-att-r">${voice}${draw}</div>`;
 }
 function vtAttSync() {
   const box = document.querySelector('.vt-att'); if (!box) return;
-  const name = pvSnap()?.n || 'her'; box.innerHTML = vtAttHtml(name);
+  const name = pvSnap()?.n || 'her'; box.innerHTML = vtAttHtml(name, box.dataset.m);
   const cv = box.querySelector('.vt-thumb'); if (cv && ui.vtAtt?.d) VN().then(V => V.paint(cv, V.unpackStrokes(ui.vtAtt.d), false));
 }
+// undo and clear (6 Dec 2026, her ask: the ↶ and ✕ glyphs looked off): drawn icons, a curved arrow back and a soft eraser
+const VTD_UNDO = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4.5 9.5 9 5"/><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/></svg>';
+const VTD_CLEAR = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 4.5 4 4L10 18H6l-2-2 11.5-11.5Z"/><path d="m9.5 10.5 4 4"/><path d="M13 20h7"/></svg>';
+const vtPadHtml = () => `<div class="vtd-paper"><canvas class="vtd-cv" aria-label="Drawing pad"></canvas><span class="vtd-full" hidden>That’s all the ink a ticket can carry</span></div>
+    <div class="vtd-inks">${['#23335a', '#e2537f', '#6f9ddb', '#e8a23c', '#5f9e6e'].map((c, i) => `<button class="vtd-ink ${i ? '' : 'on'}" style="--ink:${c}" data-action="vtInk" data-i="${i}" aria-label="Ink ${i + 1}"></button>`).join('')}
+      <span class="vtd-tools"><button class="vtd-tool" data-action="vtUndo" aria-label="Undo the last line">${VTD_UNDO}<small>Undo</small></button><button class="vtd-tool" data-action="vtClear" aria-label="Clear the drawing">${VTD_CLEAR}<small>Clear</small></button></span></div>`;
 function vtDrawSheet() {
   return `<div class="vtd"><div class="vtd-h"><b>Draw for ${esc(pvSnap()?.n || 'her')}</b><small>A heart, a map, a little you. It appears on the ticket line by line.</small></div>
-    <div class="vtd-paper"><canvas class="vtd-cv" aria-label="Drawing pad"></canvas><span class="vtd-full" hidden>That’s all the ink a ticket can carry</span></div>
-    <div class="vtd-inks">${['#23335a', '#e2537f', '#6f9ddb', '#e8a23c', '#5f9e6e'].map((c, i) => `<button class="vtd-ink ${i ? '' : 'on'}" style="--ink:${c}" data-action="vtInk" data-i="${i}" aria-label="Ink ${i + 1}"></button>`).join('')}
-      <button class="vtd-tool" data-action="vtUndo" aria-label="Undo">↶</button><button class="vtd-tool" data-action="vtClear" aria-label="Clear">✕</button></div>
+    ${vtPadHtml()}
     <button class="candy vtd-go pxb" data-action="vtDrawDone" aria-label="Pin it to the ticket">${pxLbl('Pin it to the ticket')}</button></div>`;
+}
+async function vtPadInit() {
+  const V = await VN(); requestAnimationFrame(() => { const cv = document.querySelector('.vtd-cv'); if (!cv) return;
+    vtPad = V.pad(cv, { onChange: (st, full) => { const f = document.querySelector('.vtd-full'); if (f) f.hidden = !full; } });
+    const old = ui.vtAtt?.d && V.unpackStrokes(ui.vtAtt.d); if (old) { vtPad.strokes.push(...old); vtPad.resize(); } });
+}
+async function vtPadSave() {
+  if (!vtPad) return; const V = await VN(), t = V.packStrokes(vtPad.strokes); ui.vtAtt = { ...(ui.vtAtt || {}) }; if (t) ui.vtAtt.d = t; else delete ui.vtAtt.d; vtPad = null;
+}
+// Ask her on a date (6 Dec 2026, her ask): one button on his page opens three small steps, the date ticket, a voice note
+// and a drawing. Each can be skipped with Next; the last screen shows the ticket and Send flies it to her phone.
+function dtTicketHtml(info, name, idea) {
+  const her = C.energyAt(info.cd, info.L, info.P, info.noOv), w = hisWake(), warm = info.isPeriod || info.cd > info.L - 4;
+  return vtTicket({ to: name, from: himP().n || 'Me', plan: idea[2], title: idea[1], ph: info.phase, when: warm ? 'Tonight, at home' : `Today, ${hLabel(her > .7 ? w + 7 : w + 11)}` });
+}
+function dtSheet() {
+  const snap = pvSnap(); if (!snap) return '';
+  const info = snapInfo(snap, C.startOfDay(new Date())), name = snap.n || 'her', st = ui.dt?.step || 0, ideas = dateIdeas(info, 3), i = Math.min(ui.dt?.i || 0, ideas.length - 1), a = ui.vtAtt || {};
+  const dots = st < 3 ? `<div class="dt-dots" role="img" aria-label="Step ${st + 1} of 3">${[0, 1, 2].map(k => `<i class="${k === st ? 'on' : k < st ? 'done' : ''}"></i>`).join('')}</div>` : '';
+  const back = st ? `<button class="dt-back" data-action="dtStep" data-s="${st - 1}">${icon('chevL', 15, 2.2)}<span>Back</span></button>` : '<span></span>';
+  const nav = (label, act) => `<div class="dt-nav">${back}<button class="candy pxb dt-next" data-action="${act}" aria-label="${esc(label)}">${pxLbl(label)}</button></div>`;
+  if (st === 0) return `<div class="dt">${dots}<h2 class="dt-hd">Pick your date</h2><p class="dt-sub">Chosen for where ${esc(name)} is in her cycle today.</p>
+    <div class="dt-picks" role="radiogroup">${ideas.map((d, k) => `<button class="dt-pick ${k === i ? 'on' : ''}" data-action="dtPick" data-i="${k}" role="radio" aria-checked="${k === i}"><span class="emo" aria-hidden="true">${d[0]}</span><b>${esc(d[1])}</b></button>`).join('')}</div>
+    <div class="dt-tk">${dtTicketHtml(info, name, ideas[i])}</div>${nav('Next', 'dtNext')}</div>`;
+  if (st === 1) return `<div class="dt">${dots}<h2 class="dt-hd">Say something?</h2><p class="dt-sub">Up to 7 seconds in your own voice. She hears it when the ticket lands.</p>
+    <div class="vt-att dt-att" data-m="v">${vtAttHtml(name, 'v')}</div>${nav(a.v ? 'Next' : 'Skip', 'dtNext')}</div>`;
+  if (st === 2) return `<div class="dt">${dots}<h2 class="dt-hd">Draw something?</h2><p class="dt-sub">A heart, a map, a little you. It appears on her ticket line by line.</p>
+    <div class="vtd dt-pad">${vtPadHtml()}</div>${nav('Next', 'dtNext')}</div>`;
+  const extra = [a.v && 'your voice note', a.d && 'your drawing'].filter(Boolean).join(' and ');
+  return `<div class="dt dt-ready"><h2 class="dt-hd">Ready to send</h2><p class="dt-sub">Send it and it flies to ${esc(name)}’s phone${extra ? `, with ${extra}` : ''}.</p>
+    <section class="pv2-vt dt-tk dt-fly">${dtTicketHtml(info, name, ideas[i])}</section>
+    <div class="dt-nav">${back}<button class="candy pxb dt-next" data-action="dtSend" aria-label="Send it">${pxLbl('Send it')}</button></div></div>`;
+}
+function dtShow() {
+  const inn = document.querySelector('.ws.dt-ws .ws-in'); if (!inn) return;
+  inn.innerHTML = dtSheet(); inn.scrollTop = 0; inn.querySelectorAll('svg.pix-word').forEach(pixWord);
+  if (ui.dt?.step === 2) vtPadInit();
 }
 let vtPad = null;
 // her side: pieces arrive one by one; when all are there they become one attachment for the ticket
@@ -12861,7 +12888,6 @@ const DATE_IDEAS = {
   ovulatory: [['🛍️', 'Gift Challenge', 'Fifteen minutes and a small budget in one shop. Buy each other something that feels like them, reveal it over dinner'], ['📸', 'Photo Walk', 'A golden-hour walk taking portraits of each other'], ['🌅', 'Golden Hour', 'A sunset picnic somewhere with a view'], ['🎤', 'Karaoke Night', 'A private karaoke room or your living room. Duets are compulsory'], ['💃', 'Salsa Class', 'A beginner salsa or swing class, then stay for the social dance after'], ['🎷', 'Jazz Bar Front Row', 'Find a small jazz bar or gig you have never been to and stand right at the front'], ['🥂', 'Gala for Two', 'Dress up like it’s a gala, book somewhere a little fancy and order the dish you can’t pronounce'], ['🏮', 'Night Market', 'Each of you buys three things you have never tried and scores them on a napkin'], ['🎳', 'Bowling with Bets', 'Bowling with a tiny bet on every frame. The winner plans the next date'], ['🎭', 'Comedy Night', 'An open-mic comedy night. Whoever laughs first buys the drinks'], ['👯', 'Potluck Double Date', 'Invite the couple you both like most for dinner, and everyone brings one dish'], ['🎡', 'Ferris Wheel at Dusk', 'A fair or a Ferris wheel at dusk, and you try to win her something at the stands'], ['♨️', 'Thermal Baths', 'A morning at a thermal spa, then a long lunch somewhere close'], ['🪩', 'Dance Till Late', 'Go out dancing until your feet hurt, with a playlist you made for the walk home']],
   luteal: [['👩‍🍳', 'Cook-Off', 'Same ingredients, two warm dishes and a blind taste test. The loser does the dishes'], ['🕯️', 'Candle Dinner', 'Her favourite warm dish, candles, phones away'], ['🫙', 'Date Jar', 'Write twenty date ideas together, fold them into a jar and pull one each week'], ['🌌', 'Stargazing Drive', 'Blankets, a flask of warm tea and a playlist you made each other'], ['🎧', 'Playlist Swap', 'Make each other a playlist and listen to it on a slow walk'], ['🍂', 'Three Leaves Walk', 'A slow forest walk where you each collect three leaves, then something warm in a café'], ['🍲', 'Three-Hour Stew', 'Cook a slow stew together all afternoon until home smells like it, then eat it on the sofa'], ['🖼️', 'Our Little Gallery', 'Print six photos of the two of you and hang a small gallery wall together'], ['🍞', 'First Loaf', 'Bake a loaf of bread from scratch, knead it together and eat it warm with butter'], ['🧖', 'Sauna Evening', 'A quiet sauna, then a warm dinner and an early night'], ['♟️', 'Chess and Cocoa', 'Learn chess or a card game she loves, slow rounds with warm cocoa'], ['💐', 'Bedside Flowers', 'Buy two bunches of seasonal flowers and each arrange a vase for the other’s side of the bed'], ['✈️', 'Dream Trip on Paper', 'Plan a dream trip on paper: the route, the food and one thing each of you must do there'], ['🧦', 'Cosy Sock Exchange', 'Buy each other the softest socks you can find, then a warm drink and a long talk on the sofa']],
 };
-const dateIdea = info => dateIdeas(info, 1)[0];
 // three different ideas for today, rotating daily (the first is the one on his ticket)
 const dateIdeas = (info, n = 3) => { const L = DATE_IDEAS[info.phase] || DATE_IDEAS.follicular, k = dayNum(new Date()) % L.length; return Array.from({ length: Math.min(n, L.length) }, (_, i) => L[(k + i) % L.length]); };
 const DTI_TINT = ['#fde9ee', '#eef3e2', '#f3ece4'];
@@ -13006,7 +13032,8 @@ function pvToday(info, name, sup, snap) {
   const when = warm ? 'Tonight, at home' : her > .7 ? `From ${hLabel(w + 7)}, your strongest hours` : `From ${hLabel(w + 11)}, when you’re calmer`;
   return `${duoBring(info)}
     ${cuddleCard(info, name)}
-    ${dateSentToday() ? '' : (([, dt, dp]) => `<section class="pv2-vt" role="button" tabindex="0" data-action="pvDateSend" aria-label="Send ${name} this date">${vtTicket({ to: name, from: himP().n || 'Me', plan: dp, title: dt, ph, when: warm ? 'Tonight, at home' : `Today, ${hLabel(her > .7 ? w + 7 : w + 11)}`, note: `*Tap the ticket and it flies to ${esc(name)}’s phone.` })}</section><div class="vt-att">${vtAttHtml(name)}</div>`)(dateIdea(info))}
+    ${dateSentToday() ? '' : `<section class="dt-ask"><span class="dt-ask-tk" aria-hidden="true">🎟️</span><div class="dt-ask-t"><b>Ask ${esc(name)} on a date</b><small>A ticket, a voice note and a little drawing. Skip any step.</small></div>
+      <button class="candy pxb dt-ask-go" data-action="dtOpen" aria-label="Ask ${esc(name)} on a date">${pxLbl('Ask her on a date')}</button></section>`}
     ${(st => dateCards(dateIdeas(info, st ? 3 : 4).slice(st ? 0 : 1), 'More date ideas', st ? 'Tonight' : 'Or try'))(dateSentToday())}
     ${snap && (snap.a || 'partner') === 'partner' ? `<button class="lb2 lbw dt-send" data-action="pvLove" aria-label="Send ${name} love">
       <span class="lb2-hearts" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i style="--d:${i * .9}s;--x:${[18, 38, 62, 80][i]}%">${HEART(i % 2 ? '#f4c6d6' : '#e6809c')}</i>`).join('')}</span>
@@ -14698,7 +14725,7 @@ const actions = {
   pvDay: d => { ui.pvDay = +d.v; softWith(); },
   pvDateSend: async (d, el) => { // the ticket lifts, folds into flight and flies off to her phone
     const snap = pvSnap(); if (!snap || el.classList.contains('flying')) return;
-    const info = snapInfo(snap, C.startOfDay(new Date())), [emo, title, plan] = dateIdea(info);
+    const info = snapInfo(snap, C.startOfDay(new Date())), ideas = dateIdeas(info, 3), [emo, title, plan] = ideas[Math.min(ui.dt?.i || 0, ideas.length - 1)];
     if (!snap.ky) { toast(`This link is an older one. Ask ${snap.n || 'her'} for her new link, then this can reach her`); return; }
     const me = himP().n || (state && state.profile && state.profile.name) || 'Your partner', x = `${emo} ${plan}`;
     const att = ui.vtAtt && (ui.vtAtt.v || ui.vtAtt.d) ? JSON.stringify({ v: ui.vtAtt.v, d: ui.vtAtt.d }) : '';
@@ -14707,7 +14734,8 @@ const actions = {
         for (let i = 0; i < parts.length; i++) if (!await relayTo(snap.ky, snap.pb, { k: 'part', a, i, n: parts.length, c: parts[i] })) return false; }
       return relayTo(snap.ky, snap.pb, { k: 'date', f: me, x, t: title, ph: info.phase, ...(a ? { a } : {}) }); })();
     const ok = await ticketFly(el);
-    if (await send) { try { localStorage.setItem(dateSentKey(), todayISO()); } catch {} ui.vtAtt = null; ticketGone(el); document.querySelector('.vt-att')?.remove(); oakDo('love', true); } else { el.classList.remove('flying', 'gone'); el.animate([{ opacity: 0, transform: 'translateY(-14px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); toast('Couldn’t send: check your connection'); }
+    if (await send) { try { localStorage.setItem(dateSentKey(), todayISO()); } catch {} ui.vtAtt = null; ticketGone(el); document.querySelector('.vt-att')?.remove(); oakDo('love', true);
+      if (el.closest('.ws')) { ui.dt = null; toast('Sent. It’s on its way to her'); setTimeout(() => { wsClose(); render(); }, 250); } } else { el.classList.remove('flying', 'gone'); el.animate([{ opacity: 0, transform: 'translateY(-14px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); toast('Couldn’t send: check your connection'); }
     return ok;
   },
   vtRec: async (d, el) => {
@@ -14723,12 +14751,15 @@ const actions = {
   vtPlay: async (d, el) => { const V = await VN(), u = V.voiceUrl(ui.vtAtt?.v); if (u) vtPlayUrl(u, el.closest('.vt-chip')); },
   vtVoiceDel: () => { if (ui.vtAtt) delete ui.vtAtt.v; vtAttSync(); },
   vtDrawDel: () => { if (ui.vtAtt) delete ui.vtAtt.d; vtAttSync(); },
-  vtDraw: async () => { wsOpen(vtDrawSheet(), 'ws-ty'); const V = await VN(); requestAnimationFrame(() => { const cv = document.querySelector('.vtd-cv'); if (!cv) return;
-      vtPad = V.pad(cv, { onChange: (st, full) => { const f = document.querySelector('.vtd-full'); if (f) f.hidden = !full; } });
-      const old = ui.vtAtt?.d && V.unpackStrokes(ui.vtAtt.d); if (old) { vtPad.strokes.push(...old); vtPad.resize(); } }); },
+  vtDraw: () => { wsOpen(vtDrawSheet(), 'ws-ty'); vtPadInit(); },
+  dtOpen: () => { ui.dt = { step: 0, i: 0 }; const el = wsOpen(dtSheet(), 'ws-ty dt-ws'); if (el) el._onClose = () => { if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } vtPad = null; }; },
+  dtPick: d => { if (!ui.dt) return; ui.dt.i = +d.i || 0; dtShow(); },
+  dtNext: async (d, el) => { if (!ui.dt) return; if (vtRecNow) await actions.vtRec(d, el); await vtPadSave(); ui.dt.step = Math.min(3, (ui.dt.step || 0) + 1); dtShow(); },
+  dtStep: async d => { if (!ui.dt) return; if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } await vtPadSave(); ui.dt.step = Math.max(0, Math.min(3, +d.s || 0)); dtShow(); },
+  dtSend: async () => { const tk = document.querySelector('.ws .dt-fly'); if (!tk || tk.classList.contains('flying')) return; document.querySelector('.ws .dt-nav')?.classList.add('busy'); return actions.pvDateSend({}, tk); },
   vtInk: (d, el) => { vtPad?.ink(+d.i); document.querySelectorAll('.vtd-ink').forEach(b => b.classList.toggle('on', b === el)); },
   vtUndo: () => vtPad?.undo(), vtClear: () => vtPad?.clear(),
-  vtDrawDone: async () => { const V = await VN(), t = vtPad ? V.packStrokes(vtPad.strokes) : ''; ui.vtAtt = { ...(ui.vtAtt || {}) }; if (t) ui.vtAtt.d = t; else delete ui.vtAtt.d; vtPad = null; wsClose(); setTimeout(vtAttSync, 60); },
+  vtDrawDone: async () => { await vtPadSave(); wsClose(); setTimeout(vtAttSync, 60); },
   tkVoice: async (d, el) => { const V = await VN(), u = V.voiceUrl(state?.att?.[d.a]?.v); if (u) vtPlayUrl(u, el); },
   pvLove: () => { // the little love tiles, sent live to her phone
     const snap = pvSnap(); if (!snap) return;
