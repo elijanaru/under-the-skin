@@ -1672,7 +1672,7 @@ function onbHormones() {
   const cd = o.noPeriod ? 1 : ((ago % L) + L) % L + 1, ph = (C.phaseRanges(L, P).find(r => cd >= r.from && cd <= r.to) || {}).key || 'menstrual';
   return `<section class="o9-card o9-hp">
       <h3>Your <em>hormones</em></h3>
-      <p class="o9-sub">${o.noPeriod ? 'How a natural cycle moves. Your plan follows it as soon as your period is back.' : `Your ${L}-day cycle. You’re on day ${cd}, in your ${PHASES[ph].name.toLowerCase()} phase.`}</p>
+      <p class="o9-sub">${o.noPeriod ? 'How a natural cycle moves. Your plan follows it as soon as your period is back.' : (o.bc === 'pill' || o.bc === 'other') && o.bcPlan !== 'stop' ? 'How a natural cycle moves. On your birth control your own hormones stay low and steady, without this wave.' : `Your ${L}-day cycle. You’re on day ${cd}, in your ${PHASES[ph].name.toLowerCase()} phase.`}</p>
       ${cycleChart({ L, P, cd, phase: ph }, { id: 'onb9', compact: true })}
       <div class="o9-sl"><input type="range" class="o9-day" min="1" max="${L}" value="${cd}" data-l="${L}" data-p="${P}" data-you="${cd}" style="--p:${((cd - 1) / (L - 1) * 100).toFixed(1)}%" aria-label="Slide through your cycle, day by day">
         <div class="o9-sl-ends"><span>Day 1</span><span>Drag YOU through your cycle</span><span>Day ${L}</span></div></div>
@@ -2641,7 +2641,7 @@ function viewToday() {
 
   // 7-day energy bars for the tile
   let bars = '';
-  for (let i = 0; i < 7; i++) { const di = C.dayInfo(C.addDays(today, i), stats); if (di) bars += `<b style="height:${Math.round(C.energyAt(di.cd, di.L, di.P) * 100)}%;background:${PHASE_COLOR.dark[di.phase]}"></b>`; }
+  for (let i = 0; i < 7; i++) { const di = C.dayInfo(C.addDays(today, i), stats); if (di) bars += `<b style="height:${Math.round(C.energyAt(di.cd, di.L, di.P, di.noOv) * 100)}%;background:${PHASE_COLOR.dark[di.phase]}"></b>`; }
   const warm = warmWindow(info);
   const topNeed = N.needs.find(n => n.ev !== 'tcm');
   const recipe = pick(recipesFor(info.phase, info), seed);
@@ -3150,8 +3150,8 @@ function calDayCard(sd, si, slog, selLine, isFuture, hasFlow) {
   const head = `<div class="cd-h"><div><small>${fmt(sd, { weekday: 'long', month: 'long', day: 'numeric' })}</small><b>${selLine || 'No cycle data yet'}</b></div>
     ${isFuture ? '' : `<button class="cal2-btn ${hasFlow ? 'on' : ''}" data-action="togglePeriod">${icon('drop', 14)} ${hasFlow ? 'Bled' : 'Bled?'}</button>`}</div>`;
   if (!si) return `<div class="cal2-sel cd day-panel">${head}</div>`;
-  const { cd, L, P } = si, rel = C.hormonesRel(cd, L, P), c = COMPASS[dayWindow(si)];
-  const rings = [['Estrogen', rel.estrogen], ['Progest.', rel.progesterone], ['Testost.', rel.testosterone], ['Energy', C.energyAt(cd, L, P)]].map(([n, v], i) => {
+  const { cd, L, P } = si, rel = C.hormonesRel(cd, L, P, si.noOv), c = COMPASS[dayWindow(si)];
+  const rings = [['Estrogen', rel.estrogen], ['Progest.', rel.progesterone], ['Testost.', rel.testosterone], ['Energy', C.energyAt(cd, L, P, si.noOv)]].map(([n, v], i) => {
     const R = 22, len = 2 * Math.PI * R, lvl = i === 3 ? (v < .5 ? 'Low' : v < .7 ? 'Steady' : 'High') : C.hormoneLevel(v);
     return `<div class="cd-r"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="${R}" class="cd-bg"/>${v > .02 ? `<circle cx="27" cy="27" r="${R}" class="cd-fg" stroke-dasharray="${(v * len).toFixed(1)} ${len.toFixed(1)}" transform="rotate(-90 27 27)"/>` : ''}</svg>
       <span class="cd-n">${Math.round(v * 100)}</span><small>${n}</small><em>${lvl}</em></div>`;
@@ -3792,9 +3792,9 @@ function brainRead(k) {
   const note = (emo, t, p, ev, tone = 'info') => notes.push({ emo, t, p, ev, tone });
   // signs from down there
   if (l.fluid === 'Egg white') {
-    const Pd = M.stats.avgPeriod, base = Math.max(Pd + 3, Math.min(L - 5, L - (M.stats.ovSeen.luteal || 14))), diff = di.cd - base;
+    const Pd = M.stats.avgPeriod, base = Math.max(Pd + 3, Math.min(L - 5, L - (M.stats.ovSeen.luteal || 13))), diff = di.cd + 1 - base; // egg release usually follows the last egg-white day by about a day
     Math.abs(diff) <= 1 ? note('🥚', 'Your fertile sign', `Stretchy, clear discharge is estrogen at its peak, right on time for egg release around day ${ov}.`, 'strong', 'good')
-      : note('🥚', `Egg release moved to day ${ov}`, `Your egg-white sign came ${Math.abs(diff)} ${Math.abs(diff) === 1 ? 'day' : 'days'} ${diff < 0 ? 'earlier' : 'later'} than I predicted, so I moved this cycle’s egg release and fertile days to match your body.`, 'strong', 'good');
+      : note('🥚', `Your egg release is ${diff < 0 ? 'early' : 'late'} this cycle`, `Your egg-white sign came ${Math.abs(diff)} ${Math.abs(diff) === 1 ? 'day' : 'days'} ${diff < 0 ? 'earlier' : 'later'} than I predicted. Egg release usually follows the last egg-white day, so once it eases I move this cycle’s egg release and your next period to match your body.`, 'strong', 'good');
   }
   if (l.fluid === 'Clumpy' || (l.down || []).some(x => ['Unusual colour', 'Strong smell', 'Itching', 'Burning'].includes(x)))
     note('🌸', 'Your intimate balance', 'Clumpy discharge, a new colour or smell, itching or burning can mean a yeast or bacterial imbalance. If it lasts more than a few days, see a doctor or pharmacist.', 'strong', 'warn');
@@ -6944,7 +6944,7 @@ function upcomingPatterns(P) {
 }
 // Personal energy: blends the hormone model with what you actually log (1–5) once there's data for that day.
 function myEnergy(info) {
-  const base = C.energyAt(dayPos(info), info.L, info.P);
+  const base = C.energyAt(dayPos(info), info.L, info.P, info.noOv);
   const P = patterns(), v = P.eAvg[dayPos(info)];
   return v == null ? base : Math.max(.3, Math.min(.95, base * .5 + (.3 + (v - 1) / 4 * .62) * .5));
 }
@@ -7544,8 +7544,8 @@ function moonIcon(moon, size = 18) {
 }
 function alignmentCard(info) {
   const ph = PHASES[info.phase], tcm = TCM[info.phase], moon = Z.moonPhase(new Date()), cp = cosmicProfile();
-  const h = C.hormonesRel(dayPos(info), info.L, info.P);
-  const hs = HORMONES.filter(x => x.key !== 'fsh').map(x => ({ ...x, v: h[x.key], tr: C.hormoneTrend(dayPos(info), info.L, info.P, x.key) })).sort((a, b) => b.v - a.v).slice(0, 2);
+  const h = C.hormonesRel(dayPos(info), info.L, info.P, info.noOv);
+  const hs = HORMONES.filter(x => x.key !== 'fsh').map(x => ({ ...x, v: h[x.key], tr: C.hormoneTrend(dayPos(info), info.L, info.P, x.key, info.noOv) })).sort((a, b) => b.v - a.v).slice(0, 2);
   const hLine = hs.map(x => `${x.name} ${trLevel(C.hormoneLevel(x.v), x.tr).toLowerCase()}${x.tr === 'rising' ? ' and rising' : x.tr === 'falling' ? ' and falling' : ''}`).join(' · ');
   const waxing = moon.age < 14.77, building = info.phase === 'follicular' || info.phase === 'ovulatory';
   const moonSync = waxing === building ? (waxing ? 'In sync: moon and hormones are both building.' : 'In sync: moon and body are both turning inward.') : (waxing ? 'The moon is building while your body turns inward. Honour your body first.' : 'The moon is releasing while your energy rises. Use both: let go and begin.');
@@ -7584,7 +7584,7 @@ const SLEEP_PLAN = {
 const PEOPLE_PLAN = { menstrual: ['Cosy & close', 'Cuddles, a quiet night in'], follicular: ['Say yes', 'New plans, new people'], ovulatory: ['Go out', 'Your most social days'], luteal: ['Small & warm', 'Close friends, cuddles'] };
 function dayPlan(info) {
   const w = dayWindow(info), [lvl] = CALM[w], ph = info.phase, warm = warmWindow(info);
-  const energy = Math.round(C.energyAt(info.cd, info.L, info.P) * 100), sl = SLEEP_PLAN[w], pp = PEOPLE_PLAN[ph], sp = PHASES[ph].superpower;
+  const energy = Math.round(C.energyAt(info.cd, info.L, info.P, info.noOv) * 100), sl = SLEEP_PLAN[w], pp = PEOPLE_PLAN[ph], sp = PHASES[ph].superpower;
   const tile = (cls, to, g_, k, t, s) => `<button class="dpt ${cls}" data-action="nav" data-to="${to}"><span class="dpt-g">${g_}</span><span class="dpt-k">${k}</span><b>${t}</b><small>${s}</small></button>`;
   return `<div class="dplan">
     <div class="dplan-h"><span>What to do</span><div class="dplan-en"><i><b style="width:${energy}%"></b></i><em>Energy ${energy}%</em></div></div>
@@ -9269,11 +9269,11 @@ function bindGuide() {
 
 // ---------- hormone explainer: small personal tiles, tap one for the full story ----------
 // Typical amounts, mapped from the curve model onto standard lab ranges (an estimate for her cycle day, not a lab value).
-const H_AMT = { estrogen: ['pg/mL', .12, 30, .95, 300], progesterone: ['ng/mL', .07, .3, .85, 14], lh: ['IU/L', .1, 4, 1.25, 45], fsh: ['IU/L', .08, 2.5, .35, 13], testosterone: ['ng/dL', .06, 20, .13, 40] };
+const H_AMT = { estrogen: ['pg/mL', .12, 30, .95, 300], progesterone: ['ng/mL', .07, .3, .85, 14], lh: ['IU/L', .1, 4, 1.25, 45], fsh: ['IU/L', .08, 2.5, .35, 13], testosterone: ['ng/dL', .06, 25, .13, 32] };
 const HX_KEY = { Oestrogen: 'estrogen', Progesterone: 'progesterone', FSH: 'fsh', LH: 'lh', Testosterone: 'testosterone' };
-const hAmtV = (k, cd, L, P) => { const [, r0, v0, r1, v1] = H_AMT[k], r = C.hormonesAt(cd, L, P)[k]; return Math.max(v0 * .8, v0 + (r - r0) / (r1 - r0) * (v1 - v0)); };
-function hAmount(k, cd, L, P) {
-  const u = H_AMT[k][0], v = hAmtV(k, cd, L, P);
+const hAmtV = (k, cd, L, P, flat) => { const [, r0, v0, r1, v1] = H_AMT[k], r = C.hormonesAt(cd, L, P, flat)[k]; return Math.max(v0 * .8, v0 + (r - r0) / (r1 - r0) * (v1 - v0)); };
+function hAmount(k, cd, L, P, flat) {
+  const u = H_AMT[k][0], v = hAmtV(k, cd, L, P, flat);
   return `${v < 2 ? v.toFixed(1) : v < 20 ? Math.round(v) : Math.round(v / 5) * 5} ${u}`;
 }
 const LV_WORD = r => C.hormoneLevel(r);
@@ -9281,7 +9281,10 @@ const LV_WORD = r => C.hormoneLevel(r);
 function hxNow(x, info) {
   const L = info.L, P = info.P, cd = Math.min(info.cd, L), k = HX_KEY[x.n], ph = info.phase, w = dayWindow(info), h = nowH();
   if (k) {
-    const r = C.hormonesRel(cd, L, P)[k], tr = C.hormoneTrend(cd, L, P, k);
+    const fl = !!info.noOv, r = C.hormonesRel(cd, L, P, fl)[k], tr = C.hormoneTrend(cd, L, P, k, fl);
+    if (fl) return { r, word: 'Low', tr, amt: '≈ ' + hAmount(k, cd, L, P, true), note: 'Steady · your birth control holds it low' };
+    // a late period means this cycle ran longer than any model can place: no made-up numbers (6 Dec 2026 audit)
+    if (info.late || info.away) return { r: .5, word: 'Paused', tr: 'steady', amt: 'While you’re late', note: 'Your period is late, so today can’t be estimated' };
     let pk = 1; for (let d = 1; d <= L; d++) if (C.hormonesRel(d, L, P)[k] > C.hormonesRel(pk, L, P)[k]) pk = d;
     const when = Math.abs(pk - cd) <= 1 ? 'At its peak around now' : `Peaks around day ${pk} of your cycle`;
     return { r, word: trLevel(LV_WORD(r), tr), tr, amt: '≈ ' + hAmount(k, cd, L, P), note: `${{ rising: 'Rising', falling: 'Falling', steady: 'Steady' }[tr]} · ${when}` };
@@ -9348,7 +9351,7 @@ function hormoneGrids(info) {
     <div class="hx-grid">${cyc.map(([x, i]) => tile(x, i)).join('')}</div>
     ${sectionTitle('Your body’s other messengers')}
     <div class="hx-grid">${rest.map(([x, i]) => tile(x, i)).join('')}</div>
-    <p class="fine center">Amounts are typical values for day ${dayNo(info)} of your ${info.L}-day cycle, based on standard lab ranges. A guide, not your blood test. Labs differ slightly.</p>`;
+    <p class="fine center">${info.noOv ? 'Amounts are typical values on birth control that stops egg release, based on standard lab ranges.' : `Amounts are typical values for day ${dayNo(info)} of your ${info.L}-day cycle, based on standard lab ranges.`} A guide, not your blood test. Labs differ slightly.</p>`;
 }
 function viewHormones() {
   const { info } = M; if (!info) return viewToday();
@@ -9357,10 +9360,12 @@ function viewHormones() {
   return `${topbar('Hormones', { back: true })}
   <div class="pad">
     <h1 class="page-h">The role of <span>your hormones</span></h1>
-    <p class="hs-sub">Messengers from your brain and ovaries. They take turns over the month, so your energy and mood change.</p>
-    ${hormoneRelay(info)}
+    ${info.late || info.away ? `<p class="hs-sub">Your period is late, so your cycle ran longer than usual and today’s hormone levels can’t be estimated. The estimate starts again with your next period.</p>` : ''}
+    ${info.noOv ? `<p class="hs-sub">Your birth control stops egg release, so your own estrogen and progesterone stay low and steady all month, without the rise and fall of a natural cycle.${state.profile?.pillKind === 'cont' ? ' On the mini pill, egg release can still happen in some cycles.' : ''}</p>`
+      : `<p class="hs-sub">Messengers from your brain and ovaries. They take turns over the month, so your energy and mood change.</p>
+    ${hormoneRelay(info)}`}
     <section class="card glass chart-card">${cycleChart(info, { id: 'hx', compact: true })}
-      <details class="sf-more hx-more"><summary>What day ${dayNo(info)} means ${icon('chevD', 13)}</summary><p>${ph.name} phase. ${ph.hormones}</p></details></section>
+      ${info.noOv ? '' : `<details class="sf-more hx-more"><summary>What day ${dayNo(info)} means ${icon('chevD', 13)}</summary><p>${ph.name} phase. ${ph.hormones}</p></details>`}</section>
     ${hormoneGrids(info)}
   </div>`;
 }
@@ -9400,7 +9405,7 @@ function viewHormone(i) {
   // her month for this hormone: a small curve with today marked
   let curve = '';
   if (k) {
-    const W = 320, H = 80, X = d => 6 + (d - 1) / L * (W - 12), rel = d => C.hormonesRel(d, L, P)[k], Y = v => H - 10 - v * (H - 22);
+    const W = 320, H = 80, X = d => 6 + (d - 1) / L * (W - 12), rel = d => C.hormonesRel(d, L, P, info.noOv)[k], Y = v => H - 10 - v * (H - 22);
     let d_ = ''; for (let t = 1; t <= L; t += .25) d_ += `${d_ ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(rel(t)).toFixed(1)}`;
     const col = (HORMONES.find(h => h.key === k) || FULL_H.find(h => h.key === k) || {}).color || 'hsl(calc(var(--hb) + 79 * var(--hk)) calc(73% * var(--hs)) 77%)';
     curve = `<div class="hxd-curve hs-curve">
@@ -9412,7 +9417,7 @@ function viewHormone(i) {
   const fun = HORMONE_FUN[x.n] || {}, col = (HORMONES.find(h => h.key === k) || FULL_H.find(h => h.key === k) || {}).color || '#8c9768';
   const swirl = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
   const like = (sm.like || x.s).split(' '), last = like.pop();
-  let pct = null; if (k) { let pk = 0; for (let d = 1; d <= L; d++) pk = Math.max(pk, hAmtV(k, d, L, P)); pct = Math.max(1, Math.round(100 * Math.min(1, hAmtV(k, cd, L, P) / (pk || 1)))); }
+  let pct = null; if (k) { let pk = 0; for (let d = 1; d <= L; d++) pk = Math.max(pk, hAmtV(k, d, L, P)); pct = Math.max(1, Math.round(100 * Math.min(1, hAmtV(k, cd, L, P, info.noOv) / (pk || 1)))); }
   const feel = fun.feel || [];
   const mol = MOL_BALL[x.n] || protBall(x.n), nm = x.n === 'Thyroid hormones' ? 'your thyroid' : /^[A-Z]{2}/.test(name) ? name : name[0].toLowerCase() + name.slice(1);
   return `${topbar(name, { back: true })}
@@ -10222,11 +10227,11 @@ function partnersCard(info) {
         <span class="pc-tags"><i class="you">Your phase</i><i class="them">Their energy</i><i class="both">Best days together</i></span>
         <span class="pc-go pc-enter pxb" aria-label="${esc(T('Connect with somebody'))}"><svg class="pix-word" data-word="${esc(T('Connect'))}" data-solid="1" aria-hidden="true"></svg></span></span></button></div>`; /* 4 Dec 2026, her ask: the same pastel glass pill with pixel letters as the intro's Enter button */
   if (ps.length > 1) return `${sectionTitle('Your people', ['All', 'partners'])}
-    <div class="pt-split n${Math.min(4, ps.length)}">${ps.slice(0, 4).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P) * 100);
+    <div class="pt-split n${Math.min(4, ps.length)}">${ps.slice(0, 4).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100);
       return `<button class="card glass pt-tile" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p)}<b>${esc(p.n)}</b><small>${ph.name} · day ${pi.cd}</small>${fertPill(pi, p)}
         <span class="pt-meter"><b style="width:${en}%"></b></span><small class="pt-st">${partnerStatus(pi, p)}</small></button>`; }).join('')}</div>${ptAddBtn(ps)}`;
   return `${sectionTitle('Your partner', ['All', 'partners'])}
-    ${ps.slice(0, 1).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P) * 100);
+    ${ps.slice(0, 1).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100);
       return `<button class="card glass partner" data-action="nav" data-to="partners/${p.id}">
         ${ptAvatar(p)}
         <span class="pt-b"><span class="eyebrow">${esc(p.n)} · day ${pi.cd} of ${pi.L}</span><b>${ph.name} · ${ph.season}</b>${fertPill(pi, p)}
@@ -10252,9 +10257,9 @@ function partnerStatus(pi, p) {
 }
 // What she probably feels, built from her hormones, energy and where she is heading.
 function partnerRead(pi, p) {
-  const h = C.hormonesRel(pi.cd, pi.L, pi.P), lv = k => C.hormoneLevel(h[k]).toLowerCase(), en = C.energyAt(pi.cd, pi.L, pi.P);
+  const h = C.hormonesRel(pi.cd, pi.L, pi.P, pi.noOv), lv = k => C.hormoneLevel(h[k]).toLowerCase(), en = C.energyAt(pi.cd, pi.L, pi.P, pi.noOv);
   const out = [];
-  out.push(`Estrogen is ${lv('estrogen')}, progesterone ${lv('progesterone')}, testosterone ${lv('testosterone')}.`);
+  out.push(pi.noOv ? 'Her birth control keeps her own hormones low and steady, so her days stay more even across the month.' : `Estrogen is ${lv('estrogen')}, progesterone ${lv('progesterone')}, testosterone ${lv('testosterone')}.`);
   if (pi.isPeriod) out.push(pi.cd <= 2 ? 'The first days of bleeding are the heaviest. Warmth, rest and fewer plans help most.' : 'Bleeding is easing and her energy is slowly coming back.');
   else if (pi.cd > pi.L - 4) out.push('Hormones are dropping before her period. She may feel tired, sensitive or bloated. Extra patience goes a long way.');
   else if (pi.phase === 'ovulatory') out.push('Her energy is often at its peak. Many women feel most social and chatty now. Great time for a date.');
@@ -10911,8 +10916,8 @@ function moodDesire(pi, p) {
 // the best day to meet marked, and a plan that fits her phase. No desire, fertility or love notes for friends.
 const FD_BAT = [['🥳', 'Full', 'Up for plans and people'], ['😊', 'Good', 'A catch-up works well'], ['🫖', 'Half', 'Keep it cosy and close'], ['🌙', 'Low', 'A kind text is enough today']];
 function friendDash(p, info, name, sup) {
-  const today = C.startOfDay(new Date()), logged = p.md === todayISO() && +p.e >= 1 && +p.e <= 5 ? [15, 35, 55, 75, 92][p.e - 1] : 0, en = logged || Math.round(C.energyAt(info.cd, info.L, info.P) * 100);
-  const wk = Array.from({ length: 7 }, (_, i) => { const d = C.addDays(today, i), di = snapInfo(p, d); return { d, di, v: Math.max(.12, C.energyAt(di.cd, di.L, di.P) - (di.isPeriod ? .12 : 0)) }; });
+  const today = C.startOfDay(new Date()), logged = p.md === todayISO() && +p.e >= 1 && +p.e <= 5 ? [15, 35, 55, 75, 92][p.e - 1] : 0, en = logged || Math.round(C.energyAt(info.cd, info.L, info.P, info.noOv) * 100);
+  const wk = Array.from({ length: 7 }, (_, i) => { const d = C.addDays(today, i), di = snapInfo(p, d); return { d, di, v: Math.max(.12, C.energyAt(di.cd, di.L, di.P, di.noOv) - (di.isPeriod ? .12 : 0)) }; });
   const best = wk.slice(1).reduce((a, b) => b.v > a.v ? b : a, wk[1]);
   const lv = en >= 75 ? 0 : en >= 55 ? 1 : en >= 40 ? 2 : 3, [emo, word, line] = FD_BAT[lv], col = ['#a9c27a', '#c7d07e', '#f3cd6e', '#ef9db1'][lv];
   const plan = sup.plan || (sup.do || [])[0] || '';
@@ -10985,14 +10990,14 @@ function herCheckin(p, fr) {
 }
 function viewPartner(p) {
   const today = C.startOfDay(new Date()), pi = snapInfo(p, today), ph = PHASES[pi.phase], tcm = TCM[pi.phase], fr = isFr(p), fert = !!p.f;
-  const S = SUPPORT[pi.phase], sup = S[p.a === 'friend' ? 'friend' : 'partner'], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P) * 100);
+  const S = SUPPORT[pi.phase], sup = S[p.a === 'friend' ? 'friend' : 'partner'], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100);
   const mv = MOVE_GUIDE[dayWindow(pi)], rec = pick(recipesFor(pi.phase, pi), dayNum(today) + 3);
   // next 14 days for both of you; best shared day = highest combined energy
   const me = M.stats, days = [];
   for (let i = 0; i < 14; i++) {
     const d = C.addDays(today, i), hi = snapInfo(p, d), yi = C.dayInfo(d, me);
     const low = hi.isPeriod || hi.cd > hi.L - 4 || (yi && (yi.isPeriod || yi.cd > yi.L - 4));
-    days.push({ d, hi, yi, score: 1.4 * C.energyAt(hi.cd, hi.L, hi.P) + (yi ? C.energyAt(Math.min(yi.cd, yi.L), yi.L, yi.P) : .5) - (low ? 1 : 0) });
+    days.push({ d, hi, yi, score: 1.4 * C.energyAt(hi.cd, hi.L, hi.P, hi.noOv) + (yi ? C.energyAt(Math.min(yi.cd, yi.L), yi.L, yi.P) : .5) - (low ? 1 : 0) });
   }
   const best = days.slice(1).reduce((a, b) => b.score > a.score ? b : a, days[1]);
   const strip = (who, f) => `<div class="sx-row"><span class="sx-n">${who}</span>${days.map(x => { const i = f(x); return `<i style="background:${i ? PHASE_COLOR.dark[i.phase] : 'rgba(255,255,255,.06)'}" class="${i && i.isPeriod ? 'per' : ''} ${x === best ? 'best' : ''}"></i>`; }).join('')}</div>`;
@@ -12997,7 +13002,7 @@ function duoBring(info) {
 }
 function pvToday(info, name, sup, snap) {
   const warm = info.isPeriod || info.cd > info.L - 4, sn = SZ.seasonName(myCountry(), new Date().getMonth() + 1), snacks = (PV_SNACK[sn] || PV_SNACK.Autumn)[warm ? 'warm' : info.phase], ph = info.phase, w = hisWake(), dw = dayWindow(info);
-  const day = dayNum(C.startOfDay(new Date())), her = C.energyAt(info.cd, info.L, info.P);
+  const day = dayNum(C.startOfDay(new Date())), her = C.energyAt(info.cd, info.L, info.P, info.noOv);
   const when = warm ? 'Tonight, at home' : her > .7 ? `From ${hLabel(w + 7)}, your strongest hours` : `From ${hLabel(w + 11)}, when you’re calmer`;
   return `${duoBring(info)}
     ${cuddleCard(info, name)}
@@ -13196,7 +13201,7 @@ function hisDay(info, name) {
   const tAt = t => .5 + .42 * Math.cos(2 * Math.PI * (t - 1) / 24), pct = Math.round(tAt(since) / .92 * 100);
   const W = 320, H = 104, X = t => 8 + t / 24 * (W - 16), Y = v => H - 22 - v * (H - 36);
   let d = ''; for (let t = 0; t <= 24; t += .25) d += `${d ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(tAt(t)).toFixed(1)}`;
-  const her = Math.round(C.energyAt(info.cd, info.L, info.P) * 100), low = info.isPeriod || info.cd > info.L - 4;
+  const her = Math.round(C.energyAt(info.cd, info.L, info.P, info.noOv) * 100), low = info.isPeriod || info.cd > info.L - 4;
   // the sun dial: his drive follows the sun, highest after waking. Five parts of his day, tap one and the sun moves there.
   const R = 128, CX = 160, CY = 150, AW = 16, pos = t => { const a = Math.PI - Math.min(t, AW) / AW * Math.PI; return [CX + R * Math.cos(a), CY - R * Math.sin(a)]; };
   const parts = HIS_BLOCKS.map(([a, z, n, txt, ic], i) => { const t = i === bi ? since : (a + Math.min(z, AW)) / 2, night = i === HIS_BLOCKS.length - 1;
@@ -13318,7 +13323,7 @@ const RD_WORD = ['Low', 'Low', 'Medium', 'High', 'Max'];
 function pvRead(snap, info, name) {
   const { cd, L } = info, now = readFor(cd, L, info.P), ph = PHASES[now.phase], r = now.r, g = HIM_GAIN[r[0]];
   const read = ((oakS().days || {})[C.iso(C.startOfDay(new Date()))] || []).includes('read');
-  const h = C.hormonesRel(cd, L, info.P);
+  const h = C.hormonesRel(cd, L, info.P, info.noOv);
   const track = C.phaseRanges(L, info.P).map(x => `<i style="flex:${x.to - x.from + 1};background:${PH_HEX[x.key]}" class="${x.key === now.phase ? 'on' : ''}"></i>`).join('');
   const stats = RD_STAT.map(([k, n, e, what, c]) => {
     const p = Math.max(1, Math.round(h[k] * 4) + 1);
@@ -13369,7 +13374,7 @@ function viewWith(q) {
   <div class="pad pv-page">
     <div class="pv-top">${back}${seg}</div>
     ${him && ui.hisTab === 'read' ? `${pvRead(snap, info, name)}</div>` : him && ui.hisTab === 'his' ? `<div class="pv2-title"><small>${himP().n ? `${esc(himP().n)}’s day` : 'Your day'} · ${fmt(today, { weekday: 'long', month: 'short', day: 'numeric' })}</small><h1>Your <b>24-hour drive</b></h1><p>Testosterone runs on a daily clock. Use it, and see what raises it.</p></div>${oakCard()}${snap.g ? `<section class="pv2-card pv2-warn">${icon('heart', 16)}<p><b>Trying for a baby?</b> Never take testosterone or “T boosters”. Extra testosterone shuts down your sperm. Sleep, lifting and food below are the safe way.</p></section>` : ''}${hisDay(info, name)}</div>` : `
-    <section class="hub pt-stage pv-hero">${stageHero(info, Math.round(C.energyAt(info.cd, info.L, info.P) * 100), { nav: false, id: 'with', fert: !!snap.f, mood: snap.f ? null : moodOf(snap, info, role === 'friend'), title: `${name} is in her` })}</section>
+    <section class="hub pt-stage pv-hero">${stageHero(info, Math.round(C.energyAt(info.cd, info.L, info.P, info.noOv) * 100), { nav: false, id: 'with', fert: !!snap.f, mood: snap.f ? null : moodOf(snap, info, role === 'friend'), title: `${name} is in her` })}</section>
     ${herCheckin(snap, role === 'friend')}
     ${pvHerDay(info, S, sup)}
     ${role === 'partner' ? pvReadTeaser(info, him) : ''}

@@ -67,7 +67,7 @@ export function mountTeaCup(canvas, { onReady, onFail, model = MODEL_URL, elev: 
   });
   let top = 0.5;
 
-  let alive = true, raf = 0, ready = false, visible = true;
+  let alive = true, raf = 0, ready = false, visible = true, compiling = null;
   loadModel(model)
     .then(async gl => {
       if (!alive) return;
@@ -77,7 +77,8 @@ export function mountTeaCup(canvas, { onReady, onFail, model = MODEL_URL, elev: 
       m.scale.setScalar(s); m.position.set(-c.x * s, -box.min.y * s, -c.z * s);
       cup.add(m); top = size.y * s;
       // compile the shaders before the cup fades in, so it appears already turning, with no stall on its first frame
-      try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch {}
+      try { if (renderer.compileAsync) await (compiling = renderer.compileAsync(scene, camera)); else renderer.compile(scene, camera); } catch {}
+      compiling = null;
       if (!alive) return;
       ready = true; frame.now = 1; onReady && onReady();
     })
@@ -136,7 +137,9 @@ export function mountTeaCup(canvas, { onReady, onFail, model = MODEL_URL, elev: 
     alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('scroll', onScroll, { capture: true });
     canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
     canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up);
-    scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.dispose(); }); });
-    pmrem.dispose(); renderer.dispose();
+    // a shader compile still running would read the freed renderer and throw: free it once the compile is done
+    const free = () => { scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.dispose(); }); });
+      pmrem.dispose(); renderer.dispose(); };
+    if (compiling) compiling.then(free, free); else free();
   };
 }

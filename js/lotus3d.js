@@ -193,7 +193,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   // Later on 4 Dec 2026, her ask: when the app opens the flower is simply there. It loads behind the opening splash and is whole
   // the moment the splash lifts; only if the phone was slower than the splash does it take a short, soft fade.
   const from = -1;
-  let oldG = null, newG = null, lifted = !start, liftedAt = start ? 0 : performance.now(), quick = false;
+  let compiling = null, oldG = null, newG = null, lifted = !start, liftedAt = start ? 0 : performance.now(), quick = false;
   if (start) Promise.resolve(start).then(() => { lifted = true; liftedAt = performance.now(); });
   get(stage).then(gl => {
     if (!alive) return;
@@ -201,7 +201,8 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     return pondReady.then(async () => {
       if (!alive) return;
       try { fadeIn(newG, .001); newG.traverse(o => { if (o.isMesh) [o.material.map, o.material.normalMap, o.material.roughnessMap, o.material.emissiveMap].forEach(t => t && renderer.initTexture(t)); });
-        if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch {}
+        if (renderer.compileAsync) await (compiling = renderer.compileAsync(scene, camera)); else renderer.compile(scene, camera); } catch {}
+      compiling = null;
       if (alive) { born = performance.now(); quick = lifted && !reduce && !played && !poster; played = true; }
     });
   }).catch(() => { if (alive) onFail && onFail(); });
@@ -327,7 +328,8 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   return function destroy() {
     alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
     document.removeEventListener('pointerdown', askTilt); window.removeEventListener('pointermove', onPointer); window.removeEventListener('deviceorientation', onTilt);
-    scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); }); });
-    pmrem.dispose(); renderer.dispose();
+    const free = () => { scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); }); });
+      pmrem.dispose(); renderer.dispose(); };
+    if (compiling) compiling.then(free, free); else free(); // a running shader compile would read the freed renderer
   };
 }

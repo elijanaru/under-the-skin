@@ -199,6 +199,6 @@ export function lutealFromTemp(hk, periods, C) {
   const t = Array.from({ length: L }, (_, i) => hk[C.iso(C.addDays(a, i))]?.wt ?? null);
   if (t.filter(x => x != null).length < L * .6) return null;
   const m = (i, j) => avg(t.slice(i, j));
-  for (let i = 8; i <= L - 5; i++) { const pre = m(i - 6, i), post = m(i, i + 3); if (pre != null && post != null && post - pre >= .2) { const lu = L - i; return lu >= 7 && lu <= 18 ? lu : null; } }
+  for (let i = 8; i <= L - 5; i++) { const pre = m(i - 6, i), post = m(i, i + 3); if (pre != null && post != null && post - pre >= .2) { const lu = L - i; return lu >= 9 && lu <= 18 ? lu : null; } } // first warm day is about a day after egg release (cycle day i), same count as cycle.js
   return null;
 }

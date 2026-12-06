@@ -71,25 +71,31 @@ export function cycleStats(state) {
   return { logs, periods, lengths: clean, learning, avgCycle: pill ? 28 : avgCycle, avgPeriod: pill ? pill.to - pill.from + 1 : avgPeriod, variation, ovSeen, pill, noOv, noPred };
 }
 
-// Egg-white discharge is the peak fertile sign: the last egg-white day of a cycle is taken as her egg release.
-// From those days we learn her own luteal length (egg release to next period, 14 by default), and an
-// egg-white day in the current cycle moves this cycle's egg release straight to it.
-let LUTEAL = 14;
+// Egg-white discharge is the peak fertile sign. Her last egg-white day in a cycle is the "peak day", and egg release
+// most often follows within a day of it, so egg release is taken as the day after (6 Dec 2026 audit; it was the peak day).
+// From past cycles we learn her own luteal length (the days from the day after egg release up to her next period,
+// 13 by default: large cycle studies find about 12 to 13). In the current cycle the peak only counts once it is over:
+// a drier day logged after it, or 3 days without egg-white since. Then this cycle's egg release and next period move
+// to her real body, and only this cycle: past and future cycles keep her usual pattern.
+let LUTEAL = 13;
 function learnLuteal(logs, periods, L) {
   const egg = Object.keys(logs).filter(k => logs[k].fluid === 'Egg white').sort().map(parseISO);
-  const seen = [], past = [];
+  const seen = [], past = [], today = startOfDay(new Date());
   periods.forEach((p, i) => {
     const next = periods[i + 1], end = next ? next.start : addDays(p.start, 60);
     const ds = egg.filter(d => d >= addDays(p.start, p.length + 2) && d < end);
     if (!ds.length) return;
-    const cd = diffDays(ds[ds.length - 1], p.start) + 1;
-    if (next) { const lut = diffDays(next.start, p.start) - cd + 1; if (lut >= 9 && lut <= 18) past.push(lut); }
-    seen.push({ start: p.start, cd, current: !next });
+    const peak = ds[ds.length - 1], cd = diffDays(peak, p.start) + 2; // egg release: the day after the peak day
+    if (next) { const lut = diffDays(next.start, p.start) - cd; if (lut >= 9 && lut <= 18) past.push(lut); seen.push({ start: p.start, cd, current: false }); return; }
+    const drier = Object.keys(logs).some(k => logs[k].fluid && logs[k].fluid !== 'Egg white' && parseISO(k) > peak);
+    if (drier || diffDays(today, peak) >= 3) seen.push({ start: p.start, cd, current: true });
   });
   const cur = seen.find(x => x.current);
   const learned = past.length ? Math.round(mean(past.slice(-4))) : null;
-  LUTEAL = cur && cur.cd < L - 3 ? L - cur.cd : learned || 14;
-  return { cycles: seen.length, cd: cur ? cur.cd : null, luteal: learned };
+  LUTEAL = learned || 13;
+  // this cycle's length from her own egg release, kept to a real cycle (21 to 60 days)
+  const curL = cur ? clamp(cur.cd + LUTEAL, 21, 60) : null;
+  return { cycles: seen.length, cd: cur ? cur.cd : null, luteal: learned, curL };
 }
 
 export function ovulationDay(L, P) { return clamp(L - LUTEAL, P + 3, L - 5); }
@@ -126,7 +132,9 @@ export function dayInfo(date, stats) {
   if (!startP) return null;
 
   const last = periods[periods.length - 1];
-  const nextRaw = addDays(last.start, L);
+  // the current cycle: her own egg release this cycle (if she logged it) sets when the next period is due
+  const Lcur = !stats.noOv && stats.ovSeen?.curL ? stats.ovSeen.curL : L;
+  const nextRaw = addDays(last.start, Lcur);
   const lateBy = diffDays(today, nextRaw); // >0 → late, 0 → due today
   const anchor = lateBy >= 0 ? addDays(today, 1) : nextRaw;
   const away = !stats.pill && !stats.noOv && !stats.noPred && lateBy >= AWAY_AFTER;
@@ -142,7 +150,7 @@ export function dayInfo(date, stats) {
   // length before that bleed. Under 21 days was most likely spotting or an early bleed, so no fertile days are drawn.
   const nextP = predicted ? null : periods[periods.indexOf(startP) + 1];
   const Lc = nextP ? diffDays(nextP.start, startP.start) : 0;
-  const Lx = Lc >= 21 && Lc <= 60 ? Lc : L, tooShort = Lc > 0 && Lc < 21;
+  const Lx = Lc >= 21 && Lc <= 60 ? Lc : startP === last && !predicted ? Lcur : L, tooShort = Lc > 0 && Lc < 21;
   const ov = ovulationDay(Lx, P);
   let phase = cd > Lx ? 'luteal' : tooShort && cd > P ? 'follicular' : phaseFor(cd, Lx, P);
   // on the pill her "cycle day" counts from the start of the last pill-break bleed (pack day `from`), so the ring,
@@ -199,17 +207,24 @@ export function dayInfo(date, stats) {
 const g = (x, mu, s) => Math.exp(-((x - mu) ** 2) / (2 * s * s));
 const ga = (x, mu, sl, sr) => g(x, mu, x < mu ? sl : sr); // asymmetric bell
 function raw(cd, L, P) {
-  const ov = ovulationDay(L, P), f = (ov - 1) / 13; // stretch follicular shapes to her follicular length
+  // A long or short cycle is mostly a longer or shorter quiet start: the leading follicle grows over about the same
+  // week before egg release in any cycle, and FSH rises right as the period begins. So these shapes keep their width
+  // and sit relative to egg release (estrogen) or day 1 (early FSH and LH), never stretched with her cycle length.
+  const ov = ovulationDay(L, P);
   return {
-    estrogen: 0.12 + 0.83 * ga(cd, ov - 1.6, 3.4 * f, 1.6) + 0.42 * ga(cd, ov + 7, 3.6, 2.6),
+    estrogen: 0.12 + 0.83 * ga(cd, ov - 1.6, 3.4, 1.6) + 0.42 * ga(cd, ov + 7, 3.6, 2.6),
     progesterone: 0.07 + 0.78 * ga(cd, ov + 7.5, 3.4, 2.7),
-    lh: 0.1 + 0.04 * g(cd, 3, 3 * f) + 1.15 * ga(cd, ov - 0.8, 0.7, 1.15) + 0.03 * g(cd, ov + 5, 4),
-    fsh: 0.08 + 0.17 * g(cd, 4 * f + 1, 3.3 * f) + 0.27 * ga(cd, ov - 0.7, 0.8, 1.3) + 0.12 * g(cd, L + 1.5, 1.8),
+    lh: 0.1 + 0.04 * g(cd, 3, 3) + 1.15 * ga(cd, ov - 0.8, 0.7, 1.15) + 0.03 * g(cd, ov + 5, 4),
+    fsh: 0.08 + 0.17 * g(cd, 3, 2.8) + 0.27 * ga(cd, ov - 0.7, 0.8, 1.3) + 0.12 * g(cd, L + 1.5, 1.8),
     testosterone: 0.06 + 0.07 * g(cd, ov - 0.5, 2.2),
   };
 }
 // Shared-scale levels for drawing the curves (estrogen peak ≈ 0.95, LH surge ≈ 1.25).
-export function hormonesAt(cd, L, P) { return raw(clamp(cd, 1, L + 1), L, P); }
+// flat: a method that stops egg release (combined pill, ring, patch, implant, shot). Her own estrogen and progesterone
+// stay at early-follicular levels, LH and FSH are held down with no surge, testosterone is a little lower
+// (more SHBG binds it): low and steady all month, whatever her pack day.
+const FLAT = { estrogen: .15, progesterone: .09, lh: .09, fsh: .1, testosterone: .05 };
+export function hormonesAt(cd, L, P, flat) { return flat ? { ...FLAT } : raw(clamp(cd, 1, L + 1), L, P); }
 const cache = {};
 function range(L, P) {
   const k = L + ':' + P;
@@ -221,8 +236,8 @@ function range(L, P) {
   return cache[k];
 }
 // 0–1 position of each hormone within its own monthly range — used for labels, bars and energy.
-export function hormonesRel(cd, L, P) {
-  const r = hormonesAt(cd, L, P), { lo, hi } = range(L, P), out = {};
+export function hormonesRel(cd, L, P, flat) {
+  const r = hormonesAt(cd, L, P, flat), { lo, hi } = range(L, P), out = {};
   for (const h in r) out[h] = clamp((r[h] - lo[h]) / (hi[h] - lo[h]), 0, 1);
   return out;
 }
@@ -233,13 +248,15 @@ export function trendOf(prev, today, next) {
   if ((today >= prev && today >= next) || (today <= prev && today <= next)) return 'steady';
   return next - today > 0.03 ? 'rising' : today - next > 0.03 ? 'falling' : 'steady';
 }
-export function hormoneTrend(cd, L, P, h) {
+export function hormoneTrend(cd, L, P, h, flat) {
+  if (flat) return 'steady';
   const r = d => hormonesRel(d, L, P)[h];
   return trendOf(r(cd - 1), r(cd), r(cd + 1));
 }
 // Typical energy (0–1). Changes across the cycle are real but moderate: lowest in the days before and the first
 // days of the period, rising with estrogen, highest around ovulation, steady in the early/mid luteal phase.
-export function energyAt(cd, L, P) {
+export function energyAt(cd, L, P, flat) {
+  if (flat) return 0.62; // steady hormones, steady energy: no cycle swing to draw
   const h = hormonesRel(cd, L, P), late = cd > L - 4;
   let e = 0.48 + 0.34 * h.estrogen + 0.08 * h.testosterone + (late ? 0 : 0.06 * h.progesterone);
   if (cd <= 2) e -= 0.06;       // heaviest bleeding days
