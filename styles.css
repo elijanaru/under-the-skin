@@ -21245,3 +21245,46 @@ html body #app .gr3 .section-title h3 { color: #fff !important; -webkit-text-fil
 .sig-pop.ltp.lvx { pointer-events: none; background: none; }
 .ltp.lvx .ltp-open { animation: none; }
 .lvx-who { display: inline-block; margin: 6px 0 0; padding: 9px 18px; border-radius: 999px; background: rgba(255,255,255,.82); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); box-shadow: 0 0 0 1px rgba(255,255,255,.9) inset, 0 8px 22px rgba(35,51,90,.14); font: 500 15px/1.3 var(--font); color: #23335a; text-wrap: balance; overflow-wrap: anywhere; animation: sgpIn .5s ease .35s both; }
+
+/* "Making your app" as one clear card (6 Dec 2026, her ask: more contrast, real, professional and cute) */
+.mk { padding: 4px 0 0; }
+.mk-card { width: 100%; max-width: 360px; margin: 0 auto; padding: 18px 18px 14px; border-radius: 32px; background: rgba(255,255,255,.94); border: 1px solid #fff;
+  -webkit-backdrop-filter: blur(20px) saturate(1.3); backdrop-filter: blur(20px) saturate(1.3); box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 22px 50px rgba(80,40,70,.22), 0 2px 8px rgba(80,40,70,.08);
+  display: flex; flex-direction: column; align-items: center; animation: stepRise .8s cubic-bezier(.22,1,.36,1) both; }
+.mk .mk-stage { width: 168px; height: 168px; margin: -2px 0 4px; background: radial-gradient(circle at 50% 56%, #fff3f7 0, #fde4ee 62%, rgba(253,228,238,0) 71%); }
+.onb .mk .onb-title.px-title { margin-top: 2px; gap: 9px; }
+.onb .mk .onb-title.px-title::before { display: none; }
+.mk .px-title .pix-word { fill: #23335a; filter: none; }
+.mk .px-title .px-t2 { fill: #e05d8f; }
+.mk-sub { margin: 10px 0 14px; font: 400 14px/1.3 'Outfit', sans-serif; color: #5b6478; }
+.mk .mk-prog { max-width: none; gap: 12px; }
+.mk .mk-bar { height: 6px; background: #f1e9ee; box-shadow: none; overflow: hidden; }
+.mk .mk-bar i { background: linear-gradient(90deg, #f7a1c0, #e8679a); transition: width .2s linear; }
+.mk .mk-pct { min-width: 44px; font-size: 16px; color: #23335a; }
+.mk-list { list-style: none; width: 100%; margin: 12px 0 0; padding: 0; text-align: left; }
+.mk-list li { display: flex; align-items: center; gap: 12px; padding: 9px 2px; border-top: 1px solid rgba(35,51,90,.07); opacity: .42; transition: opacity .35s; }
+.mk-list li:first-child { border-top: 0; }
+.mk-list li.on, .mk-list li.ok { opacity: 1; }
+.mk-ic { flex: none; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; font-size: 17px; background: #fbf1f5; }
+.mk-list li > div { flex: 1; min-width: 0; }
+.mk-list b { display: block; font: 600 15px/1.25 'Outfit', sans-serif; color: #23335a; letter-spacing: -.01em; }
+.mk-list small { display: block; margin-top: 1px; font: 400 12.5px/1.3 'Outfit', sans-serif; color: #6b7387; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mk-st { flex: none; position: relative; width: 22px; height: 22px; border-radius: 50%; box-shadow: inset 0 0 0 1.6px rgba(35,51,90,.18); }
+.mk-list li.on .mk-st { box-shadow: none; border: 2px solid #f6d3e0; border-top-color: #e8679a; animation: mkSpin .8s linear infinite; }
+.mk-list li.ok .mk-st { box-shadow: none; background: #e8679a; animation: mkPop .45s cubic-bezier(.34,1.56,.64,1); }
+.mk-list li.ok .mk-st::after { content: ''; position: absolute; left: 7.5px; top: 4px; width: 5px; height: 10px; border: solid #fff; border-width: 0 2.2px 2.2px 0; transform: rotate(45deg); }
+@keyframes mkSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mk-list li.on .mk-st { animation: none; } }
+
+/* "What your plan does for you" (6 Dec 2026, her ask: very professional, very specific) */
+.gf-ups { padding: 18px 18px 16px; text-align: left; }
+.gu-eye { display: block; font: 500 12.5px/1 'Outfit', sans-serif; letter-spacing: .02em; color: #e05d8f; }
+.gf-ups h3 { margin: 6px 0 8px; font-size: 20px; line-height: 1.2; letter-spacing: -.025em; }
+.gf-ups ul { gap: 0; }
+.gf-ups li { align-items: flex-start; gap: 12px; padding: 13px 0; border-top: 1px solid rgba(35,51,90,.08); animation: stepRise .7s cubic-bezier(.22,1,.36,1) both; animation-delay: calc(.15s + var(--i) * .1s); }
+.gf-ups li:first-child { border-top: 0; }
+.gf-ups .gf-ic { width: 38px; height: 38px; border-radius: 11px; font-size: 19px; }
+.gf-ups b { font-size: 15.5px; line-height: 1.25; letter-spacing: -.01em; color: #23335a; }
+.gf-ups small { margin-top: 3px; font-size: 13px; line-height: 1.38; color: #5b6478; }
+.gf-ups .gf-up { margin-top: 1px; padding: 5px 10px; background: #fdebf2; color: #c2416f; font: 600 12px/1.2 'Outfit', sans-serif; white-space: nowrap; letter-spacing: 0; }
+.gf-ups .gf-note { margin: 4px 0 0; padding-top: 12px; border-top: 1px solid rgba(35,51,90,.08); font-size: 13px; color: #5b6478; text-align: center; }

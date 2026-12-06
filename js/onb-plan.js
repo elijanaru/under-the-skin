@@ -55,16 +55,39 @@ function radar(S) {
     <g class="gf-dots">${dots}</g>
     <g class="gf-lbs">${labels}</g></svg>`;
 }
-// her three biggest glow-ups, today vs day 90 (kept on its own when the radar was removed, 5 Dec 2026)
+// What her plan does for her (6 Dec 2026, her ask: "very professional, very specific, what you can do"): her three areas,
+// each with one real thing the app does and her own cycle days. No made-up percentages.
+const TINT = { energy: '#fff4d6', mood: '#eef0ff', sleep: '#e9efff', skin: '#fff0f6', body: '#e9f7ef', gut: '#eaf6fb', food: '#eef8e6', cycle: '#ffeef3' };
+function planDoes(k, c) {
+  const r = key => (c.ranges || []).find(x => x.key === key), fol = r('follicular'), ov = r('ovulatory'), lut = r('luteal'), L = c.L;
+  const days = !c.flat && fol && ov && lut, hi = days ? `${fol.from}–${ov.to}` : '', lo = days ? `${Math.max(lut.from, L - 5)}–${L}` : '';
+  switch (k) {
+    case 'energy': return days ? ['Plan your big days', 'Your energy runs highest on these days. Slower days are marked before they come.', 'Days ' + hi]
+      : ['A steady plan every day', 'Sleep, food and movement tuned to you, so your energy stays even.', 'Daily'];
+    case 'mood': return days ? ['A heads-up before tender days', 'A letter each morning says what to expect, with calming food and tea.', 'Days ' + lo]
+      : ['A letter every morning', 'What to expect today, with calming food and tea.', 'Daily'];
+    case 'sleep': return ['Sleep you can see', 'Log your night in one tap and see what helps you rest. An evening tea for your phase.', '1 tap'];
+    case 'skin': return days ? ['Skin care for each phase', `Extra care on days ${lo}, when breakouts are most likely.`, '4 phases']
+      : ['Skin care that fits you', 'Simple daily care and foods for calmer, clearer skin.', 'Daily'];
+    case 'body': return days ? ['Movement that fits your energy', `Strength when it’s high (days ${hi}), walks and stretching on days ${lo}.`, 'Days ' + hi]
+      : ['Movement that fits your day', 'Strength, walks and stretching, picked for how you feel.', 'Daily'];
+    case 'gut': return ['Easier digestion', `Warm, gentle meals in the days before your period, from ${c.meals} recipes.`, c.meals + ' meals'];
+    case 'food': return ['Meals made for your phase', `${c.meals} meals and ${c.teas} teas, picked for your phase${c.dietName ? ' and ' + c.dietName.toLowerCase() : ''}.`, c.meals + ' meals'];
+    default: return c.flat ? ['Your cycle map', 'It fills in from your first logged bleed.', 'Day 1']
+      : c.unsure ? ['Your real cycle length', 'It starts at 28 days, then learns yours from what you log.', 'Learns']
+      : [`Next period: ${c.nextMon.charAt(0) + c.nextMon.slice(1).toLowerCase()} ${c.nextDay}`, 'Predicted from your answers, and sharper with every cycle you log.', `in ${c.inDays} days`];
+  }
+}
 export function glowUpsHTML(c) {
-  const S = areaScores(c), top = [...S].sort((a, b) => (b.aim - b.now) / b.now - (a.aim - a.now) / a.now).slice(0, 3);
-  return `<section class="gf gf-only" aria-label="Your biggest glow-ups">
+  const S = areaScores(c), picked = S.filter(s => s.picked), rest = ['energy', 'cycle', 'mood'].map(k => S.find(s => s.k === k));
+  const top = [...picked, ...rest].filter((s, i, a) => a.indexOf(s) === i).slice(0, 3);
+  return `<section class="gf gf-only" aria-label="What your plan does for you">
     <div class="gf-card gf-ups">
-      <h3>Your biggest glow-ups</h3>
-      <ul>${top.map((s, i) => `<li style="--i:${i}"><span class="gf-ic">${s.e}</span><div><b>${esc(s.t)}</b><small>${esc(s.w)}</small>
-        <span class="gf-bar"><i class="aim" style="width:${s.aim * 10}%"></i><i class="now" style="width:${s.now * 10}%"></i></span></div>
-        <span class="gf-up">+${Math.round((s.aim - s.now) / s.now * 100)}%</span></li>`).join('')}</ul>
-      <p class="gf-note">Your plan learns you every day, so the more you use it, the faster you get there.</p>
+      <small class="gu-eye">Built from your answers</small>
+      <h3>What your plan does for you</h3>
+      <ul>${top.map((s, i) => { const [t, line, chip] = planDoes(s.k, c);
+        return `<li style="--i:${i}"><span class="gf-ic" style="background:${TINT[s.k] || '#fff0f5'}">${s.e}</span><div><b>${esc(t)}</b><small>${esc(line)}</small></div><span class="gf-up">${esc(chip)}</span></li>`; }).join('')}</ul>
+      <p class="gf-note">Every check-in makes it more yours.</p>
     </div>
   </section>`;
 }
@@ -135,45 +158,42 @@ function plantSVG() {
     ${CAN}
   </svg>`;
 }
+// 6 Dec 2026 (her ask: more contrast, real and professional, still cute): one pearl card on the photo with dark ink,
+// the little plant growing inside, a thin progress bar and a setup checklist that ticks off what is being made from her answers.
 export function makingHTML(c) {
-  // what the status line says while it grows: [from %, title, her detail]
-  const lines = [
-    [0, 'Planting your little seed', 'just for you, ' + (c.name || 'lovely')],
-    [14, 'Watering it with your answers', 'every answer helps it grow'],
-    [32, 'Your cycle is taking root', c.flat ? 'ready for your first logged bleed' : c.unsure ? 'starting at 28 days, then learning yours' : `${c.L} days, today is day ${c.cd}`],
-    [50, 'Mapping your hormones', c.flat ? 'your live hormone map' : `${c.phaseName} phase, ${c.lean}`],
-    [64, 'Growing your meals and teas', `${c.meals} meals${c.dietName ? ` (${c.dietName.toLowerCase()})` : ''} and ${c.teas} teas`],
-    [78, 'Writing your first letter', 'from your body, to you'],
-    [90, 'Almost blooming…', (c.goalNames || []).slice(0, 2).join(' & ') || 'your glow-up plan'],
+  const steps = [
+    [0, '🌱', 'Your cycle', c.flat ? 'ready for your first logged bleed' : c.unsure ? 'starts at 28 days, then learns yours' : `${c.L} days · today is day ${c.cd}`],
+    [17, '🧬', 'Your hormones', c.flat ? 'your live hormone map' : `${c.phaseName} phase · ${c.lean}`],
+    [34, '🥗', 'Your meals', `${c.meals} recipes${c.dietName ? ` · ${c.dietName.toLowerCase()}` : ''}`],
+    [50, '🍵', 'Your teas', `${c.teas} teas for each phase`],
+    [66, '🎯', 'Your goals', (c.goalNames || []).slice(0, 2).join(' · ') || 'your glow-up plan'],
+    [82, '💌', 'Your first letter', 'from your body, to you'],
   ];
-  const chips = [['🌱', 'Cycle'], ['🧬', 'Hormones'], ['🥗', 'Food'], ['🍵', 'Teas'], ['🎯', 'Goals'], ['💌', 'Letters']];
-  return `<div class="mk" role="status" aria-live="polite" data-lines='${esc(JSON.stringify(lines.map(([p, t, d]) => [p, t, d])))}'>
-    <h2 class="onb-title">Making <span>your app</span></h2>
-    <div class="mk-stage">${plantSVG()}</div>
-    <div class="mk-say"><b class="mk-t">${esc(lines[0][1])}</b><small class="mk-d">${esc(lines[0][2])}</small></div>
-    <div class="mk-prog"><div class="mk-bar"><i></i><span class="mk-bub">✿</span></div><b class="mk-pct">0%</b></div>
-    <ul class="mk-chips">${chips.map(([e, t], i) => `<li style="--i:${i}"><span>${e}</span>${t}</li>`).join('')}</ul>
+  return `<div class="mk" role="status" aria-live="polite">
+    <div class="mk-card">
+      <div class="mk-stage">${plantSVG()}</div>
+      <h2 class="onb-title">Making <span>your app</span></h2>
+      <p class="mk-sub">Just for you, ${esc(c.name || 'lovely')}</p>
+      <div class="mk-prog"><div class="mk-bar"><i></i></div><b class="mk-pct">0%</b></div>
+      <ul class="mk-list">${steps.map(([at, e, t, d], i) => `<li data-at="${at}" data-end="${steps[i + 1] ? steps[i + 1][0] : 98}"><span class="mk-ic">${e}</span><div><b>${esc(t)}</b><small>${esc(d)}</small></div><i class="mk-st" aria-hidden="true"></i></li>`).join('')}</ul>
+    </div>
   </div>`;
 }
-// grows the plant in step with the bar; done() runs once at the end
+// grows the plant in step with the bar and ticks the checklist; done() runs once at the end
 export function runMaking(root, done) {
   if (!root || root.dataset.run) return; root.dataset.run = '1';
-  let lines = []; try { lines = JSON.parse(root.dataset.lines); } catch {}
-  const pct = root.querySelector('.mk-pct'), bar = root.querySelector('.mk-bar'), t = root.querySelector('.mk-t'), d = root.querySelector('.mk-d'), chips = [...root.querySelectorAll('.mk-chips li')];
+  const pct = root.querySelector('.mk-pct'), bar = root.querySelector('.mk-bar'), sub = root.querySelector('.mk-sub'), rows = [...root.querySelectorAll('.mk-list li')];
   const STAGES = [[4, 'water'], [24, 'sprout'], [42, 'leaves'], [62, 'bud'], [86, 'bloom'], [99, 'ready']];
   const dur = reduce() ? 1600 : 7800, t0 = performance.now(), ease = x => 1 - Math.pow(1 - x, 1.7);
-  let fin = false, shown = -1;
+  let fin = false;
   const step = now => {
     if (!root.isConnected) return;
     const p = Math.min(1, (now - t0) / dur), v = Math.round(ease(p) * 100);
     pct.textContent = v + '%'; bar.style.setProperty('--p', v + '%');
     STAGES.forEach(([at, k]) => root.classList.toggle(k, v >= at));
-    chips.forEach((li, i) => li.classList.toggle('on', v >= 16 + i * 14));
-    let li = 0; lines.forEach(([at], i) => { if (v >= at) li = i; });
-    if (v >= 100) li = -2;
-    if (li !== shown) { shown = li; root.classList.remove('swap'); void root.offsetWidth; root.classList.add('swap');
-      if (li === -2) { t.textContent = 'Your lotus is ready ✿'; d.textContent = 'and so is your app'; } else { t.textContent = lines[li][1]; d.textContent = lines[li][2]; } }
-    if (p < 1) requestAnimationFrame(step); else if (!fin) { fin = true; setTimeout(done, reduce() ? 300 : 1500); }
+    rows.forEach(li => { const on = v >= +li.dataset.at, ok = v >= +li.dataset.end; li.classList.toggle('on', on && !ok); li.classList.toggle('ok', ok); });
+    if (v >= 100 && sub.dataset.done !== '1') { sub.dataset.done = '1'; sub.textContent = 'Your app is ready ✿'; }
+    if (p < 1) requestAnimationFrame(step); else if (!fin) { fin = true; setTimeout(done, reduce() ? 300 : 1300); }
   };
   requestAnimationFrame(step);
 }
