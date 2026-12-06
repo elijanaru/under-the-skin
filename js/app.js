@@ -8025,6 +8025,71 @@ function energyCard(info, energy) {
       <p>${open.what}</p>${open.more ? `<p class="lf-more">${open.more}</p>` : ''}</div>` : ''}
   </section>`;
 }
+// The meditating woman comes alive (7 Dec 2026, her video): once per app launch, the first time she is on screen after the
+// splash, her 20 s animation plays over the still, then she stays still. Only a restart plays it again. The video has a black
+// background: it is drawn to a canvas where black turns see-through (her glow stays as soft light) and her body takes the
+// colour of today's energy level, so it melts into the still picture at the end.
+const MW = { st: 0, v: null, cv: null, cx: null, io: null, lvl: 2, edge: null, drawn: false };
+const MW_D = [[-32, -24, 53], [-12, -7, 25], [0, 0, -2], [20, -38, -5]]; // colour shift from the video (level 2) to each level
+const MW_G = [[195, 203, 242], [215, 220, 214], [228, 227, 187], [248, 189, 184]].map(c => c.map(x => Math.round(x * .6 + 255 * .4))); // her glow, in the level's own colour
+const MW_W = 380, MW_H = 392;
+const MW_T = (() => { const f = new Float32Array(256), t = new Float32Array(256), a = new Float32Array(256);
+  for (let m = 0; m < 256; m++) { let k = Math.min(1, Math.max(0, (m - 140) / 50)); k = k * k * (3 - 2 * k); t[m] = k;
+    f[m] = (255 / Math.max(m, 1)) * (1 - k) + k; a[m] = .8 * Math.min(1, Math.max(0, (m - 6) / 255 * 1.4)); } // t: how much a pixel is her body; a: the glow's softness
+  return { t, a }; })();
+function mwMount() {
+  MW.io?.disconnect(); MW.io = null;
+  const fig = document.querySelector('#view .em-fig'), img = fig?.querySelector('img');
+  if (!img || MW.st === 2) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { MW.st = 2; return; }
+  MW.lvl = +((img.getAttribute('src') || '').match(/aura-(\d)/) || [0, 2])[1];
+  if (MW.st === 1) return mwPlace(fig);
+  if (!('IntersectionObserver' in window)) return afterSplash(mwStart);
+  MW.io = new IntersectionObserver(es => { if (MW.st || !es.some(e => e.isIntersecting)) return; MW.io?.disconnect(); MW.io = null; afterSplash(mwStart); }, { threshold: .4 });
+  MW.io.observe(fig);
+}
+function mwPlace(fig) { // (re)attach to Home's figure; a re-render keeps it playing where it was
+  if (!MW.cv) return; fig.append(MW.v, MW.cv); fig.classList.toggle('mw-on', MW.drawn);
+  const a = fig.querySelector('img')?.getAnimations?.()[0], b = MW.cv.getAnimations?.()[0]; if (a && b) b.currentTime = a.currentTime; // float in step with the still
+  if (MW.v.paused && !MW.v.ended) MW.v.play().catch(mwEnd);
+}
+function mwStart() {
+  const fig = document.querySelector('#view .em-fig'); if (MW.st || !fig) return;
+  MW.st = 1;
+  const v = document.createElement('video'); v.className = 'em-vsrc'; v.muted = true; v.defaultMuted = true; v.playsInline = true;
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.preload = 'auto'; v.src = 'images/aura-woman.mp4';
+  const cv = document.createElement('canvas'); cv.className = 'em-vid'; cv.width = MW_W; cv.height = MW_H; cv.setAttribute('aria-hidden', 'true');
+  MW.v = v; MW.cv = cv; MW.cx = cv.getContext('2d', { willReadFrequently: true });
+  if (!MW.edge) { const e = MW.edge = new Float32Array(MW_W * MW_H), ex = MW_W * .08, ey = MW_H * .08;
+    for (let y = 0; y < MW_H; y++) for (let x = 0; x < MW_W; x++) e[y * MW_W + x] = Math.min(1, Math.min(x, MW_W - 1 - x) / ex, Math.min(y, MW_H - 1 - y) / ey); }
+  MW.body = null; const still = fig.querySelector('img'); // her shape from the still: inside it the video's body, outside only soft glow
+  if (still?.complete && still.naturalWidth) try { const o = document.createElement('canvas'); o.width = MW_W; o.height = MW_H; const ox = o.getContext('2d', { willReadFrequently: true });
+    ox.drawImage(still, 0, 0, MW_W, MW_H); const d = ox.getImageData(0, 0, MW_W, MW_H).data, B = MW.body = new Float32Array(MW_W * MW_H); for (let j = 0; j < B.length; j++) B[j] = d[j * 4 + 3] / 255; } catch {}
+  v.addEventListener('ended', mwEnd); v.addEventListener('error', mwEnd);
+  const tick = () => { if (MW.st !== 1) return; mwDraw(); v.requestVideoFrameCallback ? v.requestVideoFrameCallback(tick) : requestAnimationFrame(tick); };
+  v.addEventListener('playing', () => { if (!MW.ticking) { MW.ticking = true; tick(); } });
+  mwPlace(fig);
+  setTimeout(() => { if (MW.st === 1 && !MW.drawn) mwEnd(); }, 6000); // never got going (no autoplay): the still simply stays
+}
+function mwDraw() {
+  const v = MW.v, c = MW.cx; if (!v || !c || v.readyState < 2) return;
+  c.drawImage(v, 0, 0, MW_W, MW_H);
+  let im; try { im = c.getImageData(0, 0, MW_W, MW_H); } catch { return mwEnd(); }
+  const p = im.data, E = MW.edge, B = MW.body, { t, a } = MW_T, [dr, dg, db] = MW_D[MW.lvl] || MW_D[2], [gr, gg, gb] = MW_G[MW.lvl] || MW_G[2];
+  for (let i = 0, j = 0; i < p.length; i += 4, j++) {
+    const r = p[i], g = p[i + 1], b = p[i + 2], m = r > g ? (r > b ? r : b) : (g > b ? g : b), k = B ? t[m] * B[j] : t[m], q = 1 - k;
+    p[i] = (r + dr) * k + gr * q; p[i + 1] = (g + dg) * k + gg * q; p[i + 2] = (b + db) * k + gb * q; p[i + 3] = 255 * (k + q * a[m] * E[j]);
+  }
+  c.putImageData(im, 0, 0);
+  if (!MW.drawn) { MW.drawn = true; document.querySelector('#view .em-fig')?.classList.add('mw-on'); }
+}
+function mwEnd() {
+  if (MW.st === 2) return; MW.st = 2; MW.io?.disconnect(); MW.io = null;
+  const fig = MW.cv?.parentElement, v = MW.v, cv = MW.cv; MW.v = MW.cv = MW.cx = null;
+  fig?.classList.remove('mw-on'); // the still fades back in under the last frame
+  setTimeout(() => { try { v?.pause(); v?.removeAttribute('src'); v?.load(); } catch {} v?.remove(); cv?.remove(); }, 900);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && MW.st === 1 && MW.v?.paused && MW.v.isConnected) MW.v.play().catch(mwEnd); });
 function compassSec(info) {
   const w = dayWindow(info), c = COMPASS[w], S = COMPASS_SHORT[w], e = getLog(todayISO()).energy;
   const listen = e && c.lvl >= 2 && e <= 2 ? 'You logged low energy. Follow your body, not the calendar.'
@@ -8185,7 +8250,7 @@ function dayNote(info) {
     else if (beforeOv && trip) t = 'Travel and a new time zone before egg release can delay it, so your period may come a few days later than predicted.';
     else if (beforeOv && stress >= 3) t = 'A stressful week before egg release can delay it, so be gentle with yourself and expect your period may come a little later.';
     else if (w === 'building' && !onlyWomen() && !hormonal) t = 'Your fertile days have begun: if you are not trying for a baby, protect yourself from now until a day after egg release.';
-    else t = DAY_NOTE[w];
+    else t = dailyLine(info) || DAY_NOTE[w];
   }
   return t || '';
 }
@@ -8223,19 +8288,60 @@ function woHead(info, w, fromLog) {
 }
 // New phase, who dis? (7 Dec 2026, her words for the follicular phase): on the first two days of a new phase the Today
 // line greets it with a little personality instead of the usual tip. Late periods and birth control keep their own line.
-const PHASE_HELLO = {
-  menstrual: 'New phase, who dis? Your period is the winter of your cycle: hormones are at their lowest and your body is letting go of last month. Slow down, stay warm and make it cosy.',
-  follicular: 'New phase, who dis? Think of the follicular phase as the New Year of your cycle, a clean slate. Rising estrogen clears out the heavy stuff and makes space for what’s next. Enjoy the fresh start!',
-  ovulatory: 'New phase, who dis? Welcome to the summer of your cycle. Estrogen peaks and testosterone joins in, so you’re at your most magnetic. Say yes, show up and let yourself be seen.',
-  luteal: 'New phase, who dis? Autumn has arrived in your cycle. Progesterone rises and turns you inward, calm and focused. Finish what you started, nest a little and be soft with yourself.',
+// A line of her own for every day (7 Dec 2026, her ask, in the spirit of her "New phase, who dis?" note but our own words):
+// counted from the first day of the phase; the last days before the period go by how close it is. dayNote keeps its
+// personal notes (late period, late nights, travel, fertile days, period due) and falls back to these.
+const DAY_LINES = {
+  menstrual: ['Day one, clean page. Your hormones just hit reset, so warm food, soft clothes and doing less on purpose.',
+    'Your body is doing the heavy lifting today. Estrogen and progesterone are at their lowest, so rest counts as productive.',
+    'You lose a little iron with every day of bleeding. Something warm with red meat, lentils or dark greens fills it back up.',
+    'Estrogen is quietly starting to climb again. If the fog lifts a little by tonight, that’s why.',
+    'Nearly through. Energy comes back in small sips, so start easy and let it build on its own.',
+    'Last stretch. A walk, a warm bath and an early night make next week feel lighter.',
+    'Still bleeding a little? Some cycles run longer. Keep it warm and gentle a bit more.'],
+  follicular: ['Period’s done, the lights come back on. Rising estrogen is your body saying: okay, round two, let’s go.',
+    'Estrogen is climbing and your mood climbs with it. New ideas come easier this week, so write them down.',
+    'Your brain loves new things right now. Try the class, the recipe, the talk you’ve been putting off.',
+    'Clearer skin, lighter mood, deeper sleep. That’s estrogen doing its quiet work.',
+    'Your body takes hard training best this week. Lift something heavy, then eat like you mean it.',
+    'Plans, pitches, first drafts: start them now. Focus is sharper while estrogen rises.',
+    'Feeling chatty? Estrogen helps you find your words, so book the call and say the thing.',
+    'Energy is building fast. Enjoy it, and still keep a few evenings free.',
+    'You’re climbing toward your peak. Enough protein, enough sleep, and your body does the rest.',
+    'Notice how easy yes feels lately? That’s rising estrogen and a confidence that’s all yours.'],
+  ovulatory: ['Main character days have entered the chat. Estrogen peaks, testosterone joins in, and you’re bold and easy to talk to.',
+    'Voice, skin, energy: all turned up. A great day for a date, a pitch or the big conversation.',
+    'Egg release is around now. A small twinge low on one side is common and nothing to worry about.',
+    'The peak is passing, and that’s fine. Use the last of this energy to finish something you started.'],
+  luteal: ['Plot twist: progesterone takes the lead. Calmer, warmer, more at home in yourself.',
+    'You run a little warmer now. A cooler bedroom and lighter covers help you sleep.',
+    'Deep work mode. Progesterone makes you steady and detail-minded, great for finishing, less for starting.',
+    'Hungrier than last week? That’s real, your body burns a bit more now. Eat the extra snack.',
+    'Blood sugar gets touchier in this phase. Protein and good fat at every meal keep your mood level.',
+    'Nesting mode. Cook something slow, tidy one drawer, make your space feel like a hug.',
+    'Steady beats all-out this week. Strength, pilates or a long walk feel better than a sprint.',
+    'Magnesium is your friend now: dark chocolate, pumpkin seeds and leafy greens.',
+    'Everything feels a bit louder? Progesterone turns up the feelings. You’re not too much, it’s chemistry.',
+    'Guard your sleep tonight. Lights low, phone away, something warm in your hands.',
+    'Hormones start to dip, so cravings or a short fuse can show up. Be soft with yourself.'],
+  pre: ['Any day now. Pads close, plans light and something cosy waiting at home.',
+    'Almost there. Your body is getting ready to begin again, so slow down and let it.',
+    'The days before your period: only warm, cooked food now, a heat pad close and extra kindness.'],
 };
-function phaseHello(info) {
-  if (info.late > 0 || info.noOv || info.noPred || !M?.stats) return '';
-  const was = n => C.dayInfo(C.addDays(C.startOfDay(new Date()), -n), M.stats)?.phase;
-  return was(1) !== info.phase || was(2) !== info.phase ? PHASE_HELLO[info.phase] || '' : '';
+function phaseDay(info) { // days since this phase began (0 on its first day)
+  if (!M?.stats) return 9; const t = C.startOfDay(new Date());
+  let n = 0; while (n < 20 && C.dayInfo(C.addDays(t, -(n + 1)), M.stats)?.phase === info.phase) n++;
+  return n;
+}
+function dailyLine(info) {
+  if (info.late > 0 || info.noOv || info.noPred) return '';
+  if (info.phase === 'luteal' && info.daysToPeriod >= 1 && info.daysToPeriod <= 3) return DAY_LINES.pre[info.daysToPeriod - 1];
+  const L = DAY_LINES[info.phase]; if (!L) return '';
+  const n = phaseDay(info); return L[n < L.length ? n : n % L.length];
 }
 function watchCard(info) {
-  const hi = phaseHello(info), t = hi || dayNote(info); if (info.away) return '';
+  const t = dayNote(info); if (info.away) return '';
+  const hi = !!t && t === dailyLine(info) && phaseDay(info) < 2;
   const w = dayWindow(info), today = getLog(todayISO()), yday = state.logs[C.iso(C.addDays(new Date(), -1))] || {}, L = [today, yday];
   const items = [], used = new Set(), add = (e, b, p, warn) => { if (items.length >= 3 || used.has(e) || used.has(b)) return; used.add(e); used.add(b); items.push({ e, b, p, warn }); };
   WATCH_RED.forEach(([f, e, b, p]) => { if (L.some(f)) add(e, b, p, true); });
@@ -12780,22 +12886,8 @@ function viewShare() {
     <p class="fine center">Anyone with the link can view it, so share it with people you trust.</p>
   </div>`;
 }
-// "What they'll see" (5 Dec 2026, her ask: whimsical, right above Send link, with a live preview that matches the link).
-// The toggles flip in place (shkTog) and the little preview card redraws, so nothing jumps.
-function shkPreview() {
-  const i = M.info; if (!i) return '';
-  const pr = state.profile, aud = myAud(), noOv = !!M.stats?.noOv, showF = !pr.noFertile && !noOv, l = getLog(todayISO());
-  const ci = pr.noMood ? null : [...(l.moods || []).slice(0, 2), l.energy ? `energy ${l.energy}/5` : ''].filter(Boolean).join(' · ');
-  const sup = SUPPORT[i.phase][aud] || SUPPORT[i.phase].partner, ph = PHASES[i.phase];
-  const line = (e, t, off) => `<li class="${off ? 'off' : ''}"><span class="shk-pe" aria-hidden="true">${e}</span><span>${t}</span></li>`;
-  return `<div class="shk-card"><span class="shk-tape" aria-hidden="true"></span>
-    <div class="shk-ch"><span class="shk-av">${pr.thumb ? `<img src="${esc(pr.thumb)}" alt="">` : esc((pr.name || 'Y')[0])}</span><span><b>${esc(pr.name || 'You')}</b><small>${ph.name} · day ${i.cd}</small></span><span class="shk-stamp" aria-hidden="true">💌</span></div>
-    <ul class="shk-pl">${line('🩸', i.isPeriod ? `Period · day ${i.cd}` : `Period in ${plural(i.daysToPeriod, 'day')}`)}
-      ${noOv ? '' : line('🥚', showF ? (i.fertile || i.isOvulation ? 'Fertile today' : 'Not fertile today') : 'Fertile window hidden, they see your mood instead', !showF)}
-      ${line('🌡️', pr.noMood ? 'Check-in hidden' : ci ? `Today: ${esc(ci)}` : 'Your check-in shows once you log it', !!pr.noMood)}
-      ${line('🤍', esc(sup.do[0] || ''))}
-      ${line('🔒', 'Notes & journal stay private', true)}</ul></div>`;
-}
+// "What they'll see" (5 Dec 2026, her ask: whimsical, right above Send link). 7 Dec 2026: the button opens their real screen
+// (her link, 1:1, with a Preview bar and Done), not a little mock card.
 function shareKit() {
   const pr = state.profile, noOv = !!M.stats?.noOv;
   const tog = (k, on, e, t, sm) => `<div class="shk-row"><span class="shk-ic" aria-hidden="true">${e}</span><span class="shk-tx"><b>${t}</b><small>${sm}</small></span>
@@ -12807,8 +12899,7 @@ function shareKit() {
       ${noOv ? '' : tog('fertile', !pr.noFertile, '🥚', 'Fertile window', 'Egg release and fertile days')}
       ${tog('mood', !pr.noMood, '🌡️', 'Today’s check-in', 'Body, mood and energy. Never your notes.')}
     </div>
-    <button class="shk-see" data-action="shkSee" aria-expanded="false"><span aria-hidden="true">👀</span><b>See exactly what they see</b>${icon('chevD', 14)}</button>
-    <div class="shk-pv" hidden><span class="shk-pv-l">Their screen, right now</span><div class="shk-pvc">${shkPreview()}</div></div>
+    <button class="shk-see" data-action="shkSee"><span aria-hidden="true">👀</span><b>See exactly what they see</b>${icon('chevR', 14)}</button>
   </section>`;
 }
 // In the add flow the kit hides behind one small button (5 Dec 2026, her ask: "too filling"); it opens as a sheet
@@ -13447,7 +13538,7 @@ function viewWith(q) {
   const seg = him ? `<div class="seg his-seg ${back ? 'with-back' : ''}">${[['her', `${name}'s rhythm`], ['read', 'Read'], ['his', 'My day']].map(([k, l]) => `<button class="${(ui.hisTab || 'her') === k ? 'on' : ''}" data-action="hisTab" data-v="${k}">${l}</button>`).join('')}</div>` : '';
   const herTab = !him || !ui.hisTab || ui.hisTab === 'her';
   if (him && !mine && !himP().at) return himOnboarding(name);
-  return `${mine ? `<div class="preview-bar">Preview: this is what she’ll see <button data-action="nav" data-to="partners">Done</button></div>` : ''}
+  return `${mine ? `<div class="preview-bar">Preview: exactly what they see <button data-action="pvDone">Done</button></div>` : ''}
   <div class="pad pv-page">
     <div class="pv-top">${back}${seg}</div>
     ${him && ui.hisTab === 'read' ? `${pvRead(snap, info, name)}</div>` : him && ui.hisTab === 'his' ? `<div class="pv2-title"><small>${himP().n ? `${esc(himP().n)}’s day` : 'Your day'} · ${fmt(today, { weekday: 'long', month: 'short', day: 'numeric' })}</small><h1>Your <b>essentials</b></h1><p>Sleep, food and movement that keep you at your best for both of you.</p></div>${oakCard()}${snap.g ? `<section class="pv2-card pv2-warn">${icon('heart', 16)}<p><b>Trying for a baby?</b> Skip hormone pills and “boosters”: they can lower sperm. Sleep, movement and good food are the safe way.</p></section>` : ''}</div>` : `
@@ -14768,11 +14859,10 @@ const actions = {
   shkTog: (d, el) => { const pr = state.profile; if (d.k === 'fertile') { pr.noFertile = !pr.noFertile; pr.liveAt = 0; } else if (d.k === 'mood') pr.noMood = !pr.noMood; else return;
     save(); publishLive(); const on = d.k === 'fertile' ? !pr.noFertile : !pr.noMood;
     document.querySelectorAll(`.shk-tg[data-k="${d.k}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.querySelector('.shk-knob').textContent = on ? '♥' : '✿'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
-    document.querySelectorAll('.shk-pvc').forEach(c => { c.innerHTML = shkPreview(); }); document.querySelectorAll('.shk-sum').forEach(c => { c.textContent = shkSum(); }); },
+    document.querySelectorAll('.shk-sum').forEach(c => { c.textContent = shkSum(); }); },
   shkOpen: () => { if (M.info) wsOpen(shareKit(), 'shk-ws'); },
   // her ask 6 Dec 2026: the sheet starts small from the bottom; their screen only opens when she asks for it
-  shkSee: (d, el) => { const pv = el?.parentElement?.querySelector('.shk-pv'); if (!pv) return; const open = pv.hidden; pv.hidden = !open; el.setAttribute('aria-expanded', open); el.classList.toggle('on', open);
-    buzz('tick'); if (open) setTimeout(() => pv.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); },
+  shkSee: () => { ui.pvFrom = location.hash || '#/partners'; buzz('tick'); wsClose(true); location.hash = shareLink().split('#')[1]; },
   shareMood: () => { state.profile.noMood = !state.profile.noMood; save(); publishLive(); render(); },
   shareFertile: () => { state.profile.noFertile = !state.profile.noFertile; state.profile.liveAt = 0; save(); publishLive(); render(); },
   shareSend: async () => {
@@ -14875,7 +14965,8 @@ const actions = {
     location.href = `mailto:?subject=${encodeURIComponent(`${me === 'I' ? 'My' : me + '’s'} rhythm`)}&body=${encodeURIComponent(body)}`;
     delete state.profile.relink; startSignals(); if (!state.profile.linkSent) { state.profile.linkSent = Date.now(); save(); setTimeout(() => syRefresh() || render(), 600); } publishLive();
   },
-  sharePreview: () => { location.hash = shareLink().split('#')[1]; },
+  sharePreview: () => { ui.pvFrom = location.hash || '#/share'; location.hash = shareLink().split('#')[1]; },
+  pvDone: () => { const to = ui.pvFrom || '#/partners'; ui.pvFrom = null; location.hash = to.replace(/^#/, ''); },
   pastePartner: async () => { try { const t = await navigator.clipboard.readText(); addPartnerFrom(t); } catch { document.getElementById('partnerLink')?.focus(); toast('Paste her link into the box'); } },
   addPartnerLink: () => addPartnerFrom(document.getElementById('partnerLink')?.value || ''),
   copyText: async d => { try { await navigator.clipboard.writeText(d.t); toast('Message copied'); } catch { toast('Couldn’t copy'); } },
@@ -15368,6 +15459,7 @@ let welcome3d = null; // the running welcome scene (for the fly-through on Enter
 let fig3d = null; // lazily loaded Three.js module (null = not tried, false = unavailable)
 function mountFigures() {
   if (route().name === 'calendar') cphUp();
+  mwMount();
   unmountFigs.forEach(f => f()); unmountFigs = [];
   document.querySelectorAll('.bz').forEach(el => unmountFigs.push(mountBreath(el)));
   document.querySelectorAll('canvas.torso').forEach(c => unmountFigs.push(mountTorso(c, c.parentElement.querySelector('.torso-mark'))));

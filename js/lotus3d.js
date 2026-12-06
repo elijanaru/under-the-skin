@@ -245,8 +245,8 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   const natVis = () => natSet(visible && !document.hidden);
   document.addEventListener('visibilitychange', natVis);
   // a tap on the flower (6 Dec 2026, her ask: "just slowly pop out"): it swells evenly from its base and settles back
-  // (scaled from the water line, so flower and reflection stay joined), glows softly and sends one ripple out from its stem
-  let tapAt = 0, rippleAt = 0; const TAP_S = 1.6, tapHead = new THREE.Vector3(), tapBase = new THREE.Vector3();
+  // (scaled from the water line, so flower and reflection stay joined), glows softly. 7 Dec 2026, her ask: no ripple on the water when she taps (it read as flat 2D waves)
+  let tapAt = 0; const TAP_S = 1.6, tapHead = new THREE.Vector3(), tapBase = new THREE.Vector3();
   const onTapFlower = e => {
     if (!alive || !visible || !born || oldG || !newG || e.button > 0 || e.target.closest?.('button, a, input, [data-action]')) return;
     const r = canvas.getBoundingClientRect(); camera.updateMatrixWorld();
@@ -255,7 +255,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     const yt = sy(tapHead), yb = sy(tapBase), half = Math.max(36, (yb - yt) * .6);
     if (e.clientX < sx(tapBase) - half || e.clientX > sx(tapBase) + half || e.clientY < yt - 24 || e.clientY > yb + 14) return;
     const now = performance.now(); if (tapAt && now - tapAt < TAP_S * 1000) return; // one pop at a time, never restarted halfway
-    tapAt = now; rippleAt = now; pond.material.uniforms.burst.value = 0; onTap && onTap();
+    tapAt = now; onTap && onTap();
   };
   document.addEventListener('pointerdown', onTapFlower);
   const hub = canvas.closest('.stage-scene') || canvas.closest('.hub'); let lx = 9, ly = 9; // only the hero's own labels float with the tilt
@@ -313,7 +313,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
         if (k >= 1) { flower.remove(oldG); oldG.traverse(o => o.material?.dispose?.()); oldG = null; }
       }
     }
-    if (!oldG && pond.material.uniforms.burst.value >= 0) { pond.material.uniforms.burst.value = (performance.now() - (rippleAt || born + 2000)) / 1000; if (pond.material.uniforms.burst.value > 9) pond.material.uniforms.burst.value = -1; }
+    if (!oldG && pond.material.uniforms.burst.value >= 0) { pond.material.uniforms.burst.value = (performance.now() - born - 2000) / 1000; if (pond.material.uniforms.burst.value > 9) pond.material.uniforms.burst.value = -1; }
     // the tap spring: squashed first, then a soft overshoot that settles, keeping its volume
     let tk = -1;
     if (tapAt) { tk = (performance.now() - tapAt) / 1000; if (tk > TAP_S) { tapAt = 0; tk = -1; flower.scale.set(1, 1, 1); }
