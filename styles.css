@@ -21398,3 +21398,5 @@ html body #app .gr3 .section-title h3 { color: #fff !important; -webkit-text-fil
 .pn-butter::after { width: 18px; height: 14px; }
 .pn-go { margin-top: 2px; }
 .pn-lined { background: repeating-linear-gradient(180deg, transparent 0 17px, rgba(150,180,230,.3) 17px 18px), #fffdfb; }
+.wo-h { text-transform: none; letter-spacing: 0; font: 500 14px/1.35 var(--font); color: #8c3a5c; }
+.wo-h b.dotnum { font-weight: 400; }

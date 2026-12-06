@@ -8214,6 +8214,13 @@ const WATCH_DIS = {
   'Hard training': ['🏋️', 'Hard training', 'Refuel with a proper meal soon after. Too little food with hard training can delay egg release.'],
   Travel: ['✈️', 'Travel', 'A new time zone can shift egg release, so your period may come a few days off the prediction.'],
 };
+// a personal line for her day above the watch-outs (7 Dec 2026, her ask: no "Watch out for" label)
+const WO_HEAD = { 'flow-start': 'go slow and stay warm', 'flow-end': 'your strength is coming back', rising: 'you’re climbing, so pace yourself',
+  building: 'your spark is building', peak: 'your peak days are here', settle: 'time to slow down a little', focus: 'steady meals, steady mood', premenstrual: 'be extra kind to yourself' };
+function woHead(info, w, fromLog) {
+  const n = (state.profile.name || '').trim(), who = n ? `, ${esc(n)}` : '';
+  return `Day <b class="dotnum">${dayNo(info)}</b>${who}: ${fromLog ? 'here’s what your check-in tells us' : WO_HEAD[w] || 'here’s what helps today'}`;
+}
 function watchCard(info) {
   const t = dayNote(info); if (info.away) return '';
   const w = dayWindow(info), today = getLog(todayISO()), yday = state.logs[C.iso(C.addDays(new Date(), -1))] || {}, L = [today, yday];
@@ -8239,7 +8246,7 @@ function watchCard(info) {
   const hasLog = Object.keys(today).some(k => k !== 'at');
   return `<section class="wo">
     ${t ? `<p class="wo-top"><span class="dnote-k">Today</span>${t}</p>` : ''}
-    ${items.length ? `<div class="wo-h">${fromLog ? 'Watch out, from your check-in' : 'Watch out for'}</div>
+    ${items.length ? `<div class="wo-h">${woHead(info, w, fromLog)}</div>
     <ul class="wo-l">${items.map(x => `<li class="${x.warn ? 'warn' : ''}"><span class="wo-e emo" aria-hidden="true">${x.e}</span><span><b>${esc(x.b)}</b><small>${x.p}</small></span></li>`).join('')}</ul>` : ''}
     ${hasLog ? '' : `<button class="wo-log" data-action="nav" data-to="log">Check in to make this about you ${icon('chevR', 12)}</button>`}
   </section>`;
