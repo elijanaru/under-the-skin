@@ -364,10 +364,10 @@ extension UTSHealthPlugin {
 }
 
 // Low Power Mode (2 Dec 2026): the page asks once and hears about every change, so the moving pictures can rest.
-@objc(UTSPowerPlugin)
 // The phone's tilt for Home's 3D pond (6 Dec 2026, her ask: "when I turn my phone the background should move").
 // The web's motion permission never shows inside the app, so the native motion sensor sends the direction of gravity
 // about 30 times a second, only while the lotus is on screen. Reading the phone's angle needs no permission prompt.
+@objc(UTSMotionPlugin)
 public class UTSMotionPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "UTSMotionPlugin"
     public let jsName = "UTSMotion"
@@ -394,6 +394,7 @@ public class UTSMotionPlugin: CAPPlugin, CAPBridgedPlugin {
     }
 }
 
+@objc(UTSPowerPlugin)
 public class UTSPowerPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "UTSPowerPlugin"
     public let jsName = "UTSPower"

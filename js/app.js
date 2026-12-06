@@ -135,7 +135,7 @@ function cloudPhoto(src) {
   return CPH.get(src);
 }
 // voice notes, drawings and unopened letters stay on this phone (security, 5 Dec 2026): they never go up to her account
-const PHONE_ONLY = ['att', 'attP', 'mailbox'];
+const PHONE_ONLY = ['att', 'attP', 'mailbox', 'hk', 'hkAt'];
 async function cloudCopy(s) { const ph = await cloudPhoto(s?.profile?.photo); const o = { ...s }; for (const k of PHONE_ONLY) delete o[k]; if (ph !== s?.profile?.photo) o.profile = { ...s.profile, photo: ph }; return o; }
 async function cloudPush(s, uid) { await A.push(await cloudCopy(s)); cloudMark(uid, s.updatedAt); }
 function cloudSoon() { if (!A.currentUser() || !state?.onboarded) return; clearTimeout(cloudSoon.t); cloudSoon.t = setTimeout(cloudSync, 1500); }
@@ -10474,7 +10474,7 @@ function sigDone(next = true, keep = false) {
   const p = document.querySelector('.sig-pop'); if (!p) return;
   if (p.dataset.q && !keep) { const e = SIG_Q.shift(); if (e && p.classList.contains('opened')) sigSaw(sigKey(e[2], e[1]), e[0]); mailSave(); }
   p.classList.add('out'); setTimeout(() => p.remove(), 420);
-  if (next && SIG_Q.length) setTimeout(sigNext, 700);
+  if (next && SIG_Q.length) setTimeout(sigNext, 700); else if (DT_Q.length) setTimeout(dtNext, 700);
 }
 const SPARK = c => `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 0c.9 5.2 3.9 8.6 10 10-6.1 1.4-9.1 4.8-10 10-.9-5.2-3.9-8.6-10-10C6.1 8.6 9.1 5.2 10 0z" fill="${c}"/></svg>`;
 // the stickers of a letter, scattered like on a fridge: each one as often as it was sent (at most 16 on screen)
@@ -10683,7 +10683,9 @@ let vtAudio = null;
 const audSess = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
 function vtPlayUrl(url, btn) { try { vtAudio?.pause(); } catch {} audSess('playback'); vtAudio = new Audio(url); btn?.classList.add('playing'); const off = () => { btn?.classList.remove('playing'); audSess('ambient'); }; vtAudio.onended = vtAudio.onpause = off; vtAudio.play().catch(off); }
 // 6 Dec 2026 (her ask): his date arrives as a sealed letter; she opens it and the ticket comes out
-function showTicket(name, from, x, meta) { afterSplash(() => dateLetter(name, from, x, meta)); }
+const DT_Q = []; // date letters wait their turn, at most 3 (security review 6 Dec 2026)
+function showTicket(name, from, x, meta) { meta = { ...(meta || {}) }; if (meta.t != null) meta.t = SAFE_TXT(String(meta.t), 60); if (DT_Q.length < 3) DT_Q.push([name, from, x, meta]); afterSplash(dtNext); }
+function dtNext() { if (!DT_Q.length || document.querySelector('.sig-pop')) return; dateLetter(...DT_Q.shift()); }
 function dateLetter(name, from, x, meta) {
   const pic = (from && (from.t || ptPet(from))) || '';
   const sparks = [[10, 18, 0], [86, 12, .7], [6, 58, 1.3], [92, 50, .4], [18, 88, 1], [80, 84, 1.6]].map(([l, t, d], i) => `<i style="left:${l}%;top:${t}%;--d:${d}s;--z:${i % 2 ? 11 : 15}px">${SPARK(i % 3 === 2 ? '#f6d77e' : '#ef9ab8')}</i>`).join('');
@@ -12398,7 +12400,7 @@ function softProfile() {
 // Features (6 Dec 2026): vote for the next feature, or write a wish straight to us
 function featuresTab() {
   if (!FT.ready()) return '<p class="fine">Voting opens soon.</p>';
-  if (!ui.fcounts && !ui.fcLoading) { ui.fcLoading = true; FT.counts().then(c => { ui.fcounts = c; }).catch(() => { ui.fcounts = null; }).finally(() => { ui.fcLoading = false; if (route().name === 'profile') render(); }); }
+  if (!ui.fcounts && !ui.fcLoading && Date.now() - (ui.fcFail || 0) > 30000) { ui.fcLoading = true; FT.counts().then(c => { ui.fcounts = c; ui.fcFail = 0; if (route().name === 'profile') render(); }).catch(() => { ui.fcounts = null; ui.fcFail = Date.now(); }).finally(() => { ui.fcLoading = false; }); } // a failed count waits 30 s, never loops
   const c = ui.fcounts, mine = state.fvote, total = c ? Object.values(c).reduce((a, b) => a + b, 0) : 0;
   const row = f => { const n = c?.[f.id] || 0, pct = total ? Math.round(n / total * 100) : 0, on = mine === f.id;
     return `<button class="ftv ${on ? 'on' : ''}" data-action="featVote" data-v="${f.id}" aria-pressed="${on}" ${ui.fvBusy ? 'disabled' : ''}>
@@ -13074,8 +13076,8 @@ function pvToday(info, name, sup, snap) {
   const when = warm ? 'Tonight, at home' : her > .7 ? `From ${hLabel(w + 7)}, your strongest hours` : `From ${hLabel(w + 11)}, when you’re calmer`;
   return `${duoBring(info)}
     ${cuddleCard(info, name)}
-    ${dateSentToday() ? '' : `<section class="dt-ask"><span class="dt-ask-tk" aria-hidden="true">🎟️</span><div class="dt-ask-t"><b>Ask ${esc(name)} on a date</b><small>A ticket, a voice note and a little drawing. Skip any step.</small></div>
-      <button class="candy pxb dt-ask-go" data-action="dtOpen" aria-label="Ask ${esc(name)} on a date">${pxLbl('Ask her on a date')}</button></section>`}
+    ${dateSentToday() ? '' : `<section class="dt-ask"><span class="dt-ask-tk" aria-hidden="true">🎟️</span><div class="dt-ask-t"><b>Ask ${name} on a date</b><small>A ticket, a voice note and a little drawing. Skip any step.</small></div>
+      <button class="candy pxb dt-ask-go" data-action="dtOpen" aria-label="Ask ${name} on a date">${pxLbl('Ask her on a date')}</button></section>`}
     ${(st => dateCards(dateIdeas(info, st ? 3 : 4).slice(st ? 0 : 1), 'More date ideas', st ? 'Tonight' : 'Or try'))(dateSentToday())}
     ${snap && (snap.a || 'partner') === 'partner' ? `<button class="lb2 lbw dt-send" data-action="pvLove" aria-label="Send ${name} love">
       <span class="lb2-hearts" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i style="--d:${i * .9}s;--x:${[18, 38, 62, 80][i]}%">${HEART(i % 2 ? '#f4c6d6' : '#e6809c')}</i>`).join('')}</span>

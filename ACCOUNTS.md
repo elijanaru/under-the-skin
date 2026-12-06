@@ -175,3 +175,53 @@ grant execute on function public.vote_feature(uuid, text), public.feature_counts
 To change the three features later: update `FEATURES` in js/features.js and the two `in (...)` lists above
 (`alter table public.feature_votes drop constraint feature_votes_feature_check, add constraint feature_votes_feature_check check (feature in (...));`
 and re-run `vote_feature`). Clear old votes with `delete from public.feature_votes;` when a feature ships.
+
+### Hardening for votes and wishes (security review, 6 Dec 2026) — run once in the SQL editor, after the block above
+
+The phone's device id is chosen by the phone, so a script could invent new ids to stuff votes or fill the wish box.
+This adds a limit per internet address (stored only as a salted hash, never the address itself), caps the vote table,
+and lets the wish box drop its oldest wishes instead of refusing new ones.
+
+```sql
+alter table public.feature_votes  add column if not exists ip text;
+alter table public.feature_wishes add column if not exists ip text;
+create index if not exists feature_votes_at on public.feature_votes (at);
+create index if not exists feature_votes_ip on public.feature_votes (ip, at);
+create index if not exists feature_wishes_ip on public.feature_wishes (ip, at);
+
+-- a salted hash of the caller's address (first hop of x-forwarded-for); 'none' if missing
+create or replace function public.caller_ip() returns text
+language sql stable security definer set search_path = public as $$
+  select md5('uts-ip-6dec' || coalesce(split_part(current_setting('request.headers', true)::json->>'x-forwarded-for', ',', 1), 'none'))
+$$;
+revoke all on function public.caller_ip() from public, anon, authenticated;
+
+create or replace function public.vote_feature(p_device uuid, p_feature text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_ip text := public.caller_ip();
+begin
+  if p_device is null or p_feature not in ('elements', 'massage', 'cuddle') then raise exception 'bad vote'; end if;
+  if (select count(*) from public.feature_votes where ip = v_ip and at > now() - interval '1 day') >= 10 then raise exception 'too many'; end if;
+  if (select count(*) from public.feature_votes where at > now() - interval '1 minute') >= 300 then raise exception 'busy'; end if;
+  if not exists (select 1 from public.feature_votes where device = p_device)
+     and (select count(*) from public.feature_votes) >= 100000 then raise exception 'full'; end if;
+  insert into public.feature_votes (device, feature, ip) values (p_device, p_feature, v_ip)
+    on conflict (device) do update set feature = excluded.feature, at = now(), ip = excluded.ip;
+end $$;
+
+create or replace function public.send_wish(p_device uuid, p_msg text) returns void
+language plpgsql security definer set search_path = public as $$
+declare v_ip text := public.caller_ip();
+begin
+  if p_device is null or p_msg is null or char_length(btrim(p_msg)) < 3 or char_length(p_msg) > 1000 then raise exception 'bad wish'; end if;
+  if (select count(*) from public.feature_wishes where (device = p_device or ip = v_ip) and at > now() - interval '1 day') >= 5 then raise exception 'too many'; end if;
+  if (select count(*) from public.feature_wishes where at > now() - interval '1 minute') >= 60 then raise exception 'busy'; end if;
+  if (select count(*) from public.feature_wishes) >= 20000 then
+    delete from public.feature_wishes where id in (select id from public.feature_wishes order by at asc limit 100);
+  end if;
+  insert into public.feature_wishes (device, msg, ip) values (p_device, btrim(p_msg), v_ip);
+end $$;
+
+revoke all on function public.vote_feature(uuid, text), public.send_wish(uuid, text) from public;
+grant execute on function public.vote_feature(uuid, text), public.send_wish(uuid, text) to anon, authenticated;
+```
