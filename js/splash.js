@@ -12,6 +12,18 @@
     requestAnimationFrame(frame);
   })();
 
+  // her intro video plays once behind the lotus and holds its last frame; if it can't play (Low Power Mode, reduced
+  // motion, no video), the last frame shows as a still picture instead
+  (function () {
+    var v = document.querySelector('#splash .sx-vid'), st = document.querySelector('#splash .sx-still'); if (!v || !st) return;
+    var still = function () { st.classList.add('on'); }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (calm) { v.remove(); still(); return; }
+    v.addEventListener('playing', function () { v.classList.add('on'); st.classList.remove('on'); clearTimeout(t); }, { once: true });
+    v.addEventListener('ended', function () { still(); });
+    var t = setTimeout(still, 450);
+    var p = v.play(); if (p && p.catch) p.catch(still);
+  })();
+
   // stays at least until the lotus has opened, and until the app has drawn its first screen
   (function () {
     var t0 = Date.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, min = calm ? 250 : 1650, done = false;
