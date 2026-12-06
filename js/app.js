@@ -10605,7 +10605,7 @@ function vtAttHtml(name, mode) {
 }
 function vtAttSync() {
   const box = document.querySelector('.vt-att'); if (!box) return;
-  const name = pvSnap()?.n || 'her'; box.innerHTML = vtAttHtml(name, box.dataset.m);
+  const name = dtTarget()?.n || 'her'; box.innerHTML = vtAttHtml(name, box.dataset.m);
   const cv = box.querySelector('.vt-thumb'); if (cv && ui.vtAtt?.d) VN().then(V => V.paint(cv, V.unpackStrokes(ui.vtAtt.d), false));
 }
 // undo and clear (6 Dec 2026, her ask: the ↶ and ✕ glyphs looked off): drawn icons, a curved arrow back and a soft eraser
@@ -10615,7 +10615,7 @@ const vtPadHtml = () => `<div class="vtd-paper"><canvas class="vtd-cv" aria-labe
     <div class="vtd-inks">${['#23335a', '#e2537f', '#6f9ddb', '#e8a23c', '#5f9e6e'].map((c, i) => `<button class="vtd-ink ${i ? '' : 'on'}" style="--ink:${c}" data-action="vtInk" data-i="${i}" aria-label="Ink ${i + 1}"></button>`).join('')}
       <span class="vtd-tools"><button class="vtd-tool" data-action="vtUndo" aria-label="Undo the last line">${VTD_UNDO}<small>Undo</small></button><button class="vtd-tool" data-action="vtClear" aria-label="Clear the drawing">${VTD_CLEAR}<small>Clear</small></button></span></div>`;
 function vtDrawSheet() {
-  return `<div class="vtd"><div class="vtd-h"><b>Draw for ${esc(pvSnap()?.n || 'her')}</b><small>A heart, a map, a little you. It appears on the ticket line by line.</small></div>
+  return `<div class="vtd"><div class="vtd-h"><b>Draw for ${esc(dtTarget()?.n || 'her')}</b><small>A heart, a map, a little you. It appears on the ticket line by line.</small></div>
     ${vtPadHtml()}
     <button class="candy vtd-go pxb" data-action="vtDrawDone" aria-label="Pin it to the ticket">${pxLbl('Pin it to the ticket')}</button></div>`;
 }
@@ -10631,10 +10631,10 @@ async function vtPadSave() {
 // and a drawing. Each can be skipped with Next; the last screen shows the ticket and Send flies it to her phone.
 function dtTicketHtml(info, name, idea) {
   const her = C.energyAt(info.cd, info.L, info.P, info.noOv), w = hisWake(), warm = info.isPeriod || info.cd > info.L - 4;
-  return vtTicket({ to: name, from: himP().n || 'Me', plan: idea[2], title: idea[1], ph: info.phase, when: warm ? 'Tonight, at home' : `Today, ${hLabel(her > .7 ? w + 7 : w + 11)}` });
+  return vtTicket({ to: name, from: dtTarget()?.me || 'Me', plan: idea[2], title: idea[1], ph: info.phase, when: warm ? 'Tonight, at home' : `Today, ${hLabel(her > .7 ? w + 7 : w + 11)}` });
 }
 function dtSheet() {
-  const snap = pvSnap(); if (!snap) return '';
+  const tg = dtTarget(), snap = tg?.snap; if (!snap) return '';
   const info = snapInfo(snap, C.startOfDay(new Date())), name = snap.n || 'her', st = ui.dt?.step || 0, ideas = dateIdeas(info, 3), i = Math.min(ui.dt?.i || 0, ideas.length - 1), a = ui.vtAtt || {};
   const dots = st < 3 ? `<div class="dt-dots" role="img" aria-label="Step ${st + 1} of 3">${[0, 1, 2].map(k => `<i class="${k === st ? 'on' : k < st ? 'done' : ''}"></i>`).join('')}</div>` : '';
   const back = st ? `<button class="dt-back" data-action="dtStep" data-s="${st - 1}">${icon('chevL', 15, 2.2)}<span>Back</span></button>` : '<span></span>';
@@ -11109,6 +11109,8 @@ function viewPartner(p) {
     ${partnerCare(pi, esc(p.n))}
     ${fr ? '' : duoBring(pi)}
     ${fr ? '' : cuddleCard(pi, esc(p.n))}
+    ${fr || !p.ky || !p.pb ? '' : dtAskHtml(esc(p.n), p.id)}
+    ${fr ? '' : (st => dateCards(dateIdeas(pi, st ? 3 : 4).slice(st ? 0 : 1), st || !p.ky ? 'Date ideas' : 'More date ideas', st || !p.ky ? 'Tonight' : 'Or try'))(dateSentToday(p.id) || !p.ky || !p.pb)}
 
     ${sectionTitle('Her hormones')}
     <section class="card glass chart-card">${cycleChart(pi, { id: 'pt', compact: true, who: 'Her' })}</section>
@@ -11129,7 +11131,6 @@ function viewPartner(p) {
     ${sectionTitle(p.a === 'friend' ? 'How to be a good friend' : 'How to show up today')}
     <section class="card glass">${list(sup.do.slice(0, 3), 'yes')}</section>
     ${sup.gifts ? `${sectionTitle('Little gifts')}<div class="hscroll">${sup.gifts.map(g => `<div class="rcard gift g2">${giftArt(g)}<div class="rc-t">${esc(g.replace(/\s*😉/, ''))}</div></div>`).join('')}</div>` : ''}
-    ${fr ? '' : dateCards(dateIdeas(pi, 3))}
     <p class="fine center">Updates on its own whenever ${esc(p.n)} logs a period or checks in. Every body is different, so ask her too.</p>
     <button class="tiny-link" data-action="removePartner" data-id="${esc(p.id)}">remove</button>
   </div>`;
@@ -12937,7 +12938,17 @@ function dateCards(list, title = 'Date ideas', first = 'Tonight') {
   return list.length ? `${sectionTitle(title)}
     <div class="dti">${list.map(([e, t, d], i) => `<div class="dti-c ${i ? '' : 'big'}" style="--bg:${DTI_TINT[i % 3]};--r:${[-1.2, 1.5, -1][i % 3]}deg">${i ? '' : '<span class="fd-tape" aria-hidden="true"></span>'}<span class="dti-e" aria-hidden="true">${e}</span><span class="dti-t"><small>${i ? 'Or try' : first}</small><b>${t}</b><p>${d}</p></span></div>`).join('')}</div>` : '';
 }
-const dateSentKey = () => 'uts.dateSent', dateSentToday = () => { try { return localStorage.getItem(dateSentKey()) === todayISO(); } catch { return false; } };
+const dateSentKey = pid => pid ? `uts.dateSent.${pid}` : 'uts.dateSent', dateSentToday = pid => { try { return localStorage.getItem(dateSentKey(pid)) === todayISO(); } catch { return false; } };
+// Who a date ticket goes to (6 Dec 2026, her ask: not only men): the woman whose link page he or she is on, or her
+// partner in the app (a girlfriend who tracks too). Same ticket, voice note and drawing either way.
+function dtTarget() {
+  const pid = ui.dt?.pid;
+  if (pid) { const p = (state?.partners || []).find(x => x.id === pid); return p ? { snap: p, ky: p.ky, pb: p.pb, n: p.n, me: state.profile.name || 'Your partner', pid } : null; }
+  const s = pvSnap(); return s ? { snap: s, ky: s.ky, pb: s.pb, n: s.n, me: himP().n || state?.profile?.name || 'Your partner' } : null;
+}
+// the "Ask on a date" card: his link page and her partner's page in the app
+const dtAskHtml = (name, pid) => dateSentToday(pid) ? '' : `<section class="dt-ask"><span class="dt-ask-tk" aria-hidden="true">🎟️</span><div class="dt-ask-t"><b>Ask ${name} on a date</b><small>A ticket, a voice note and a little drawing. Skip any step.</small></div>
+      <button class="candy pxb dt-ask-go" data-action="dtOpen" ${pid ? `data-pid="${esc(pid)}" ` : ''}aria-label="Ask ${name} on a date">${pxLbl('Ask her on a date')}</button></section>`;
 const VT_TITLE = t => [[/sofa|film|blanket/i, 'Sofa Night'], [/new|class|trip/i, 'Something New'], [/danc|event|out\b/i, 'A Night Out'], [/home|cook|comfort|early/i, 'Comfort Night']].find(([r]) => r.test(t))?.[1] || 'Us Two';
 const VT_PETAL = 'M0 0C-11-13-10-33 0-46C10-33 11-13 0 0Z';
 const vtPetal = (a, s, f) => `<g transform="rotate(${a}) scale(${s})"><path d="${VT_PETAL}" fill="${f}"/><path d="M0-4V-40M-3-6C-6-18-5-30-1-40M3-6C6-18 5-30 1-40" stroke="#9c4b66" stroke-width=".6" fill="none" opacity=".3"/></g>`;
@@ -13074,8 +13085,7 @@ function pvToday(info, name, sup, snap) {
   const when = warm ? 'Tonight, at home' : her > .7 ? `From ${hLabel(w + 7)}, your strongest hours` : `From ${hLabel(w + 11)}, when you’re calmer`;
   return `${duoBring(info)}
     ${cuddleCard(info, name)}
-    ${dateSentToday() ? '' : `<section class="dt-ask"><span class="dt-ask-tk" aria-hidden="true">🎟️</span><div class="dt-ask-t"><b>Ask ${name} on a date</b><small>A ticket, a voice note and a little drawing. Skip any step.</small></div>
-      <button class="candy pxb dt-ask-go" data-action="dtOpen" aria-label="Ask ${name} on a date">${pxLbl('Ask her on a date')}</button></section>`}
+    ${dtAskHtml(name)}
     ${(st => dateCards(dateIdeas(info, st ? 3 : 4).slice(st ? 0 : 1), 'More date ideas', st ? 'Tonight' : 'Or try'))(dateSentToday())}
     ${snap && (snap.a || 'partner') === 'partner' ? `<button class="lb2 lbw dt-send" data-action="pvLove" aria-label="Send ${name} love">
       <span class="lb2-hearts" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i style="--d:${i * .9}s;--x:${[18, 38, 62, 80][i]}%">${HEART(i % 2 ? '#f4c6d6' : '#e6809c')}</i>`).join('')}</span>
@@ -14700,17 +14710,17 @@ const actions = {
   pvTile: d => { ui.pvTile = ui.pvTile === d.v ? '' : d.v; softWith(); },
   pvDay: d => { ui.pvDay = +d.v; softWith(); },
   pvDateSend: async (d, el) => { // the ticket lifts, folds into flight and flies off to her phone
-    const snap = pvSnap(); if (!snap || el.classList.contains('flying')) return;
+    const tg = dtTarget(), snap = tg?.snap; if (!snap || el.classList.contains('flying')) return;
     const info = snapInfo(snap, C.startOfDay(new Date())), ideas = dateIdeas(info, 3), [emo, title, plan] = ideas[Math.min(ui.dt?.i || 0, ideas.length - 1)];
-    if (!snap.ky) { toast(`This link is an older one. Ask ${snap.n || 'her'} for her new link, then this can reach her`); return; }
-    const me = himP().n || (state && state.profile && state.profile.name) || 'Your partner', x = `${emo} ${plan}`;
+    if (!tg.ky || !tg.pb) { toast(`This link is an older one. Ask ${snap.n || 'her'} for her new link, then this can reach her`); return; }
+    const me = tg.me, x = `${emo} ${plan}`;
     const att = ui.vtAtt && (ui.vtAtt.v || ui.vtAtt.d) ? JSON.stringify({ v: ui.vtAtt.v, d: ui.vtAtt.d }) : '';
     const send = (async () => { // the pieces first, then the ticket that points to them
       let a; if (att) { const V = await VN(), parts = V.split(att); a = E2E.newKey().replace(/[^A-Za-z0-9]/g, '').slice(0, 12);
-        for (let i = 0; i < parts.length; i++) if (!await relayTo(snap.ky, snap.pb, { k: 'part', a, i, n: parts.length, c: parts[i] })) return false; }
-      return relayTo(snap.ky, snap.pb, { k: 'date', f: me, x, t: title, ph: info.phase, ...(a ? { a } : {}) }); })();
+        for (let i = 0; i < parts.length; i++) if (!await relayTo(tg.ky, tg.pb, { k: 'part', a, i, n: parts.length, c: parts[i] })) return false; }
+      return relayTo(tg.ky, tg.pb, { k: 'date', f: me, x, t: title, ph: info.phase, ...(a ? { a } : {}) }); })();
     const ok = await ticketFly(el);
-    if (await send) { try { localStorage.setItem(dateSentKey(), todayISO()); } catch {} ui.vtAtt = null; ticketGone(el); document.querySelector('.vt-att')?.remove(); oakDo('love', true);
+    if (await send) { try { localStorage.setItem(dateSentKey(tg.pid), todayISO()); } catch {} ui.vtAtt = null; ticketGone(el); document.querySelector('.vt-att')?.remove(); if (!tg.pid) oakDo('love', true);
       if (el.closest('.ws')) { ui.dt = null; toast('Sent. It’s on its way to her'); setTimeout(() => { wsClose(); render(); }, 250); } } else { el.classList.remove('flying', 'gone'); el.animate([{ opacity: 0, transform: 'translateY(-14px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' }); toast('Couldn’t send: check your connection'); }
     return ok;
   },
@@ -14728,10 +14738,10 @@ const actions = {
   vtVoiceDel: () => { if (ui.vtAtt) delete ui.vtAtt.v; vtAttSync(); },
   vtDrawDel: () => { if (ui.vtAtt) delete ui.vtAtt.d; vtAttSync(); },
   vtDraw: () => { wsOpen(vtDrawSheet(), 'ws-ty'); vtPadInit(); },
-  dtOpen: () => { ui.dt = { step: 0, i: 0 }; const el = wsOpen(dtSheet(), 'ws-ty dt-ws'); if (el) el._onClose = () => { if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } vtPad = null; }; },
+  dtOpen: d => { ui.vtAtt = null; ui.dt = { step: 0, i: 0, ...(d?.pid ? { pid: d.pid } : {}) }; const el = wsOpen(dtSheet(), 'ws-ty dt-ws'); if (el) el._onClose = () => { if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } vtPad = null; }; },
   dtPick: (d, el) => { if (!ui.dt) return; ui.dt.i = +d.i || 0; const box = el?.closest('.dt'); if (!box) return dtShow(); // swap the ticket in place, the sheet never redraws
     box.querySelectorAll('.dt-pick').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); buzz('tick');
-    const snap = pvSnap(), tk = box.querySelector('.dt-tk'); if (!snap || !tk) return; const info = snapInfo(snap, C.startOfDay(new Date())), ideas = dateIdeas(info, 3);
+    const snap = dtTarget()?.snap, tk = box.querySelector('.dt-tk'); if (!snap || !tk) return; const info = snapInfo(snap, C.startOfDay(new Date())), ideas = dateIdeas(info, 3);
     tk.innerHTML = dtTicketHtml(info, snap.n || 'her', ideas[Math.min(ui.dt.i, ideas.length - 1)]); I18N.tr(tk); },
   dtNext: async (d, el) => { if (!ui.dt) return; if (vtRecNow) await actions.vtRec(d, el); await vtPadSave(); ui.dt.step = Math.min(3, (ui.dt.step || 0) + 1); dtShow(); },
   dtStep: async d => { if (!ui.dt) return; if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } await vtPadSave(); ui.dt.step = Math.max(0, Math.min(3, +d.s || 0)); dtShow(); },
