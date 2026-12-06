@@ -13,8 +13,9 @@ export const PILLARS = [
   { id: 'cycle', n: 'Cycle signs', e: '🌸', w: .25 },
 ];
 // Quick logs the score reads (check-in, "Food, water & movement")
-export const EAT = [['Protein breakfast', '🍳', 1], ['Ate for my phase', '🌸', 1], ['Greens & fruit', '🥬', 1], ['Skipped a meal', '⏳', -1], ['Lots of sugar', '🍬', -1], ['Late dinner', '🌙', -1]];
-export const HABITS = [['Morning daylight', '☀️'], ['Time outdoors', '🌳'], ['Calm moment', '🌬️'], ['Phone away before bed', '📵']];
+export const EAT = [['Protein breakfast', '🍳', 1], ['Ate for my phase', '🌸', 1], ['Greens & fruit', '🥬', 1], ['Home-cooked', '🍲', 1], ['Plenty of water', '💧', 1], ['Good fats', '🥑', 1],
+  ['Skipped a meal', '⏳', -1], ['Lots of sugar', '🍬', -1], ['Mostly packaged food', '📦', -1], ['Late dinner', '🌙', -1]];
+export const HABITS = [['Morning daylight', '☀️'], ['Time outdoors', '🌳'], ['Calm moment', '🌬️'], ['No phone the first hour', '🌅'], ['Phone away before bed', '📵']];
 export const MOVE = [['Rest', '🛋️'], ['Gentle', '🧘‍♀️'], ['Walk', '🚶‍♀️'], ['Strength', '🏋️'], ['Hard', '🔥']];
 // How well each kind of movement fits each phase (100 = ideal). Late luteal = the 5 days before her period.
 const MOVE_FIT = {
@@ -65,7 +66,7 @@ export function hormoneScore(ctx) {
     const sl = [hrs == null ? null : hrs >= 7 && hrs <= 9 ? 100 : hrs < 7 ? clamp(100 - (7 - hrs) * 28, 10) : clamp(100 - (hrs - 9) * 15, 60),
       bedScore(bedOf(l)), l.rested === 'yes' ? 100 : l.rested === 'no' ? 45 : null];
     const hb = l.habits || [];
-    let sv = avg(sl); if (sv != null) sv = clamp(sv + (hb.includes('Morning daylight') ? 6 : 0) + (hb.includes('Phone away before bed') ? 5 : 0));
+    let sv = avg(sl); if (sv != null) sv = clamp(sv + (hb.includes('Morning daylight') ? 6 : 0) + (hb.includes('Phone away before bed') ? 5 : 0) + (hb.includes('No phone the first hour') ? 3 : 0));
     // a bedtime that jumps around (over an hour of spread in the last week) unsettles the body clock, and with it the cycle
     if (sv != null && bedOf(l) != null) { const wk = days.slice(Math.max(0, days.indexOf(k) - 6), days.indexOf(k) + 1).map(d => bedOf(logs[d] || {})).filter(x => x != null);
       if (wk.length >= 4) { const m = avg(wk), sd = Math.sqrt(avg(wk.map(x => (x - m) ** 2))); if (sd > 60) sv = clamp(sv - Math.min(15, (sd - 60) / 6)); } }
@@ -73,6 +74,7 @@ export function hormoneScore(ctx) {
     // Nourish: water, protein first, eating for the phase; skipped meals, sugar and late dinners pull it down; raw and cold food around the period too
     const eat = l.eat || [], pos = eat.filter(x => (EAT.find(e => e[0] === x) || [])[2] > 0).length, neg = eat.length - pos;
     const coldNear = di && nearPeriod(di) && (l.intake || []).includes('Raw & cold food');
+    // water: one tap now ("Plenty of water" in Food today); older logs kept a glass count
     const nv = avg([l.water == null ? null : l.water >= 7 ? (l.water > 12 ? 90 : 100) : 20 + l.water * 80 / 7,
       eat.length || coldNear ? clamp(55 + pos * 15 - neg * 15 - (coldNear ? 15 : 0)) : null]);
     if (nv != null) raw.nourish[k] = nv;
@@ -84,7 +86,7 @@ export function hormoneScore(ctx) {
     // Calm: light vs heavy feelings, stressors, a calm moment or breathing; Apple Health HRV and resting pulse vs her own normal
     const moods = l.moods || [], g = moods.filter(m => ctx.goodFeel.includes(m)).length, hv = moods.length - g;
     const dis = l.disrupt || [], pen = (dis.includes('Alcohol') ? 20 : 0) + (dis.includes('Big stress') ? 20 : 0) + (dis.includes('Late night') ? 15 : 0) + (dis.includes('Shock or loss') ? 10 : 0);
-    const calmTap = br || hb.includes('Calm moment'), outside = hb.includes('Time outdoors');
+    const calmTap = br || hb.includes('Calm moment') || hb.includes('No phone the first hour'), outside = hb.includes('Time outdoors');
     const cv = avg([moods.length ? 25 + 75 * g / moods.length : (pen || calmTap || outside ? 80 : null),
       l.stress ? [100, 85, 65, 40, 20][l.stress - 1] : null,
       h.hrv != null && hrvMed ? clamp(60 + (h.hrv / hrvMed - .8) * 200) : null,
@@ -139,15 +141,16 @@ function factors(ctx, week, infoOf) {
   add(down, cnt(([, l]) => l.bed === 'late'), n => `${n} late ${n === 1 ? 'night' : 'nights'}`);
   add(up, cnt(([, l, h]) => (l.sleep ?? h.sl) >= 7), n => `7+ hours of sleep on ${n} ${n === 1 ? 'day' : 'days'}`);
   add(down, cnt(([, l, h]) => (l.sleep ?? h.sl) != null && (l.sleep ?? h.sl) < 6.5), n => `Short sleep on ${n} ${n === 1 ? 'day' : 'days'}`);
-  add(up, cnt(([, l]) => l.water >= 7), n => `Well watered on ${n} ${n === 1 ? 'day' : 'days'}`);
-  add(down, cnt(([, l]) => l.water != null && l.water < 5), n => `Under 5 glasses of water on ${n} ${n === 1 ? 'day' : 'days'}`);
+  add(up, cnt(([, l]) => l.water >= 7 || (l.eat || []).includes('Plenty of water')), n => `Plenty of water on ${n} ${n === 1 ? 'day' : 'days'}`);
+  add(up, cnt(([, l]) => (l.eat || []).includes('Home-cooked')), n => `Home-cooked food ${n}×`);
   add(up, cnt(([, l]) => (l.eat || []).includes('Protein breakfast')), n => `Protein breakfast ${n}×`);
   add(up, cnt(([, l]) => (l.eat || []).includes('Ate for my phase')), n => `Ate for your phase ${n}×`);
-  add(down, cnt(([, l]) => (l.eat || []).some(x => ['Skipped a meal', 'Lots of sugar', 'Late dinner'].includes(x))), n => `Skipped meals, sugar or late dinners on ${n} ${n === 1 ? 'day' : 'days'}`);
+  add(down, cnt(([, l]) => (l.eat || []).some(x => ['Skipped a meal', 'Lots of sugar', 'Late dinner', 'Mostly packaged food'].includes(x))), n => `Skipped meals, sugar, packaged food or late dinners on ${n} ${n === 1 ? 'day' : 'days'}`);
   add(down, cnt(([k, l]) => { const di = infoOf(k); return di && nearPeriod(di) && (l.intake || []).includes('Raw & cold food'); }), n => `Raw and cold food around your period ${n}×`);
   add(up, cnt(([k, l]) => { const di = infoOf(k); return di && l.move && (MOVE_FIT[slot(di) === 'm1' ? 'menstrual' : slot(di)] || {})[l.move] >= 90; }), n => `Moved the right way for your phase ${n}×`);
   add(up, cnt(([k, l]) => (ctx.breathLog?.[k] || 0) > 0 || (l.habits || []).includes('Calm moment')), n => `A calm moment on ${n} ${n === 1 ? 'day' : 'days'}`);
   add(up, cnt(([, l]) => (l.habits || []).includes('Morning daylight')), n => `Morning daylight ${n}×`);
+  add(up, cnt(([, l]) => (l.habits || []).some(x => x === 'No phone the first hour' || x === 'Phone away before bed')), n => `Screen-free mornings or evenings ${n}×`);
   add(up, cnt(([, l]) => l.rested === 'yes'), n => `Woke up rested ${n}×`);
   add(up, cnt(([, l]) => l.stress && l.stress <= 2), n => `Low stress on ${n} ${n === 1 ? 'day' : 'days'}`);
   add(down, cnt(([, l]) => l.stress >= 4), n => `High stress on ${n} ${n === 1 ? 'day' : 'days'}`);
@@ -164,7 +167,6 @@ function links(ctx, infoOf) {
     ['short', 'After short sleep', l => l.sleep != null && l.sleep < 6.5, l => l.sleep >= 7],
     ['alc', 'After alcohol', l => (l.disrupt || []).includes('Alcohol'), l => !!l.symptoms && !(l.disrupt || []).includes('Alcohol')],
     ['stress', 'After a very stressful day', l => l.stress >= 4, l => l.stress && l.stress <= 2],
-    ['water', 'After a low-water day', l => l.water != null && l.water < 5, l => l.water >= 7],
     ['sugar', 'After a sugary day', l => (l.eat || []).includes('Lots of sugar'), l => !!l.eat && !(l.eat || []).includes('Lots of sugar')],
   ];
   for (const [id, t, yes, no] of flags) {
@@ -184,7 +186,7 @@ export const scoreWord = p => p >= 85 ? 'Thriving' : p >= 72 ? 'In balance' : p 
 // the single best next step for her weakest pillar
 export const NEXT_STEP = {
   sleep: 'Aim to be asleep before midnight, and get 10 minutes of morning daylight.',
-  nourish: 'Start with protein at breakfast and keep a glass of water close all day.',
+  nourish: 'Start with protein at breakfast and keep water close all day.',
   move: 'Move the way your phase likes: gentle on your period, stronger in the first half.',
   calm: 'Five slow breaths with a long exhale, twice a day. Your hormones notice.',
   cycle: 'Keep logging how you feel. Your pattern shows what helps you most.',

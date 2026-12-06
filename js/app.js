@@ -106,7 +106,7 @@ function save(quiet) {
   logStamp();
   if (state && !quiet) state.updatedAt = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ }
-  if (!quiet) { cloudSoon(); calSoon(); clearTimeout(save.lt); save.lt = setTimeout(() => { scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); }, 2500); } // letters for the next days follow a newly logged period
+  if (!quiet) { cloudSoon(); calSoon(); clearTimeout(save.lt); save.lt = setTimeout(() => { scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); scheduleTrialNative(); }, 2500); } // letters for the next days follow a newly logged period
 }
 
 // ---------- account sync ----------
@@ -2364,14 +2364,14 @@ function onbAsk(o) {
 function onbPromise() {
   const no = [['card needed', 'Your free month asks for nothing'], ['ads', 'Never, not even small ones'], ['hidden fees, no subscription trap', 'We hate subscriptions too, so there’s a lifetime plan: pay once, yours forever'], ['selling your data', 'It stays yours, always'], ['popups', 'No nagging to upgrade']];
   const due = C.addDays(C.startOfDay(new Date()), TRIAL_DAYS); // always a full 30 days, whatever period date she enters
-  const steps = [['gift', 'Today', 'Full app, free'], ['calendar', fmt(due, { month: 'short', day: 'numeric' }), 'Choose a plan, or wait'], ['heart', 'Then', 'Monthly or lifetime']];
+  const steps = [['gift', 'Today', 'Full app, free'], ['bell', fmt(C.addDays(due, -2), { month: 'short', day: 'numeric' }), 'We remind you'], ['calendar', fmt(due, { month: 'short', day: 'numeric' }), 'You decide, no pressure']];
   const x = O3_X;
   return `<div class="op op2 op3">
     ${o3Hero()}
     <section class="o3-note" aria-label="Try it all, free">
       <h2><span>Try it all,</span> <em>free<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 40 9, 70 17, 104 11 S 170 8, 196 12"/></svg></em></h2>
       <p class="o3-sub">No commitment, no paying. A whole cycle, 30 days, on us.</p>
-      <p class="o3-lead">We’re a <mark>small team</mark> and this is our <mark>passion project</mark>. Try everything free <mark>for 30 days</mark>, a whole cycle, so you see it all first. If you love it, pick a plan. <mark>Nothing is charged by itself.</mark></p>
+      <p class="o3-lead">We’re a <mark>small team</mark> and this is our <mark>passion project</mark>. Try everything free <mark>for 30 days</mark>, a whole cycle, so you see it all first. If you love it, pick a plan. <mark>Nothing is charged by itself</mark>, and we’ll remind you 2 days before your free month ends.</p>
       <p class="o3-sign">with love, from Underskin <i>♡</i></p>
     </section>
     <section class="op-card o3-path">${steps.map(([ic, t, d], i) => `<div class="o3-st ${i === 0 ? 'now' : ''}"><span>${icon(ic, 18)}</span><b>${t}</b><small>${d}</small></div>`).join('')}
@@ -2527,7 +2527,7 @@ function viewOnboarding() {
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}<span class="snd-sp" aria-hidden="true"></span></div>
     <div class="onb-body">${page}</div>
     <div class="onb-foot" ${s === 9 && ui.onbMaking ? 'hidden' : ''}>
-      ${(l => `<button class="candy pxb onb-go" data-action="onbNext" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app') : s === 10 ? 'Start my free 30 days' : s === 8 ? 'See my plan' : s === 9 ? 'Start my glow-up' : 'Continue')}
+      ${(l => `<button class="candy pxb onb-go" data-action="onbNext" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app') : s === 10 ? 'Start free trial' : s === 8 ? 'See my plan' : s === 9 ? 'Start my glow-up' : 'Continue')}
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : (s < 10 && s !== 9) || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : '<span class="onb-skip onb-skip-sp" aria-hidden="true"></span>'}
     </div>
   </div>`;
@@ -2908,8 +2908,9 @@ const STK_SETS = [['Food & drinks', ['☕', '🍵', '🧋', '🍓', '🥑', '�
 const STK_ALL = new Set(STK_SETS.flatMap(([, l]) => l)), STK_MAX = 4;
 const CAL_INKS = [['cobalt', '#2244c4', 'Cobalt'], ['dusk', '#23335a', 'Dusk'], ['rose', '#c03d6c', 'Rose'], ['berry', '#8e3b8c', 'Berry'], ['sage', '#4d7a46', 'Sage']]; // Honey removed 5 Dec 2026: too much gold
 // her calendar cover (5 Dec 2026, her ask): her own photo, kept only on this phone (IndexedDB, re-drawn as a fresh JPEG), or one of ours
-const CAL_COVERS = [['pond', 'images/pond-dusk.webp', 'Pond'], ['mist', 'images/forest-calm.jpg', 'Pink forest'], ['lily', 'images/welcome-pond.jpg', 'Lily bud', '50% 18%'], ['garden', 'images/season-spring.jpg', 'Garden'],
-  ['autumn', 'images/season-autumn.jpg', 'Autumn'], ['snow', 'images/season-winter.jpg', 'Snow'], ['sunset', 'images/partner-sunset.jpg', 'Golden hour'], ['sky', 'images/bg/mist-blue.webp', 'Blush sky']];
+// 6 Dec 2026, her ask: Lily bud, Autumn and Blush sky removed
+const CAL_COVERS = [['pond', 'images/pond-dusk.webp', 'Pond'], ['mist', 'images/forest-calm.jpg', 'Pink forest'], ['garden', 'images/season-spring.jpg', 'Garden'],
+  ['snow', 'images/season-winter.jpg', 'Snow'], ['sunset', 'images/partner-sunset.jpg', 'Golden hour']];
 let CAL_OWN = null; // object URL of her own cover
 function mediaDB() { return mediaDB.p || (mediaDB.p = new Promise((res, rej) => { try { const r = indexedDB.open('uts-media', 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } })); }
 const calOwnLoad = () => mediaDB().then(db => new Promise(done => { const q = db.transaction('m').objectStore('m').get('calCover'); q.onsuccess = () => { if (q.result instanceof Blob) CAL_OWN = URL.createObjectURL(q.result); done(); }; q.onerror = done; })).catch(() => {});
@@ -2927,6 +2928,16 @@ function calCoverSave(f, input) {
   };
   img.onerror = () => { URL.revokeObjectURL(url); input.value = ''; toast('Couldn’t read that photo'); }; img.src = url;
 }
+// picking a cover (6 Dec 2026, her ask: it refreshed the whole page): only the tile and the picture change
+function calCoverApply() {
+  const k = state.profile.calCover || '';
+  document.querySelectorAll('.ws .cvs-o').forEach(b => { const on = b.classList.contains('cvs-up') ? k === 'own' : (b.dataset.k || '') === k; b.classList.toggle('on', on); if (b.dataset.k != null) b.setAttribute('aria-pressed', on); });
+  const hero = document.querySelector('.cph'), cv = calCover(), pos = (CAL_COVERS.find(c => c[0] === k) || [])[3] || '50% 50%'; if (!hero) return;
+  let img = hero.querySelector('.cph-cv');
+  if (!cv) { img?.remove(); hero.querySelector('.cph-veil')?.remove(); hero.classList.remove('has-cv'); return; }
+  if (!img) { img = Object.assign(document.createElement('img'), { className: 'cph-cv', alt: '', decoding: 'async' }); img.setAttribute('aria-hidden', 'true'); const v = document.createElement('i'); v.className = 'cph-veil'; v.setAttribute('aria-hidden', 'true'); hero.prepend(img, v); }
+  img.style.objectPosition = pos; if (img.getAttribute('src') !== cv) img.src = cv; hero.classList.add('has-cv');
+}
 const calCoverSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cal']); };
 function calStyleSheet() {
   const cur = state.profile.calCover || '';
@@ -2940,8 +2951,8 @@ const calInk = () => (CAL_INKS.find(x => x[0] === state.profile.calInk) || CAL_I
 const dayStk = k => { const a = (state.stk || {})[k]; return Array.isArray(a) ? a.filter(e => STK_ALL.has(e)).slice(0, STK_MAX) : []; };
 // the date card on top: year, month, the day of the year and a huge day number, her stickers for that day around it
 function calHero(sd, si, inf) {
-  const k = C.iso(sd), y0 = new Date(sd.getFullYear(), 0, 1), doy = C.diffDays(sd, y0) + 1, yl = C.diffDays(new Date(sd.getFullYear() + 1, 0, 1), y0);
-  const isT = k === todayISO(), wd = sd.toLocaleDateString(I18N.LOC || 'en-US', { weekday: 'short' }).replace(/\.$/, '').toUpperCase();
+  const k = C.iso(sd);
+  const isT = k === todayISO(), wd = sd.toLocaleDateString(I18N.LOC || 'en-US', { weekday: 'long' }).toUpperCase(); // 6 Dec 2026: just the weekday (the 340/365 day count meant nothing to her)
   const cyc = !inf ? '' : inf.noPred ? 'On the pill' : inf.isPeriod ? `Day ${inf.cd} · on your period` : inf.anyDay ? `Day ${inf.cd} · due any day` : `Day ${inf.cd} · period in ${plural(Math.max(0, inf.daysToPeriod), 'day')}`;
   // 5 Dec 2026, her ask: the cover picture (hers or one of ours) goes behind this date card, not on the calendar
   const cv = calCover(), cvPos = (CAL_COVERS.find(c => c[0] === state.profile.calCover) || [])[3] || '50% 50%';
@@ -2949,7 +2960,7 @@ function calHero(sd, si, inf) {
     ${cv ? `<img class="cph-cv" src="${cv}" alt="" aria-hidden="true" decoding="async" style="object-position:${cvPos}"><i class="cph-veil" aria-hidden="true"></i>` : ''}
     <button class="cph-ink" data-action="calInkPick" aria-label="Cover picture and colour"><i class="se" aria-hidden="true">🎨</i></button>
     <div class="cph-c"><b class="cph-y">${sd.getFullYear()}</b><b class="cph-m" translate="no">${esc(sd.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b>
-      <small class="cph-doy">${doy}/${yl} · ${esc(wd)}</small><b class="cph-n" translate="no">${sd.getDate()}</b>
+      <small class="cph-doy">${esc(wd)}</small><b class="cph-n" translate="no">${sd.getDate()}</b>
       ${isT && cyc ? `<span class="cph-cy">${cyc}</span>` : si && si.cd ? `<span class="cph-cy">Day ${si.cd}</span>` : ''}</div>
   </section>`;
 }
@@ -3103,7 +3114,8 @@ function moonWidget() {
 }
 // The tapped day as one quiet line: the date, what it is, one pill to log it.
 // notes save as she types; the Save button shows once she writes, so she can feel it's kept (25 Nov 2026, her ask)
-const NOTE_SAVE = `<button type="button" class="nt-sv" data-action="noteSave"><span class="nt-a">Save</span><span class="nt-b">${icon('check', 13, 2.6)} Saved</span></button>`;
+// notes save as she types (6 Dec 2026, her ask: no extra Save button); a small tick shows once she pauses
+const NOTE_SAVE = `<span class="nt-sv nt-auto" aria-live="polite"><span class="nt-b">${icon('check', 13, 2.6)} Saved</span></span>`;
 function calDayLine(sd, si, slog, selLine, isFuture) {
   const c = si ? (si.periodActual || (si.periodPredicted && !slog.flow) ? '#d42a40' : si.fertile || si.isOvulation ? '#c9a14e' : PH_HEX[si.phase]) : '#b9bfae';
   const logged = !!(slog.symptoms?.length || slog.moods?.length || (slog.flow && slog.flow !== 'none') || slog.notes || slog.energy || slog.fluid);
@@ -3315,7 +3327,7 @@ function journalCard(d, di, l, isToday) {
   </div>`;
 }
 // each part of the check-in has its own emoji (2 Dec 2026, her ask: emojis instead of the line icons), no two alike
-const LOG_SECS = [['flow', '🩸', 'Period & down there'], ['body', '🧍‍♀️', 'Body'], ['mind', '💭', 'Mind & mood'], ['rest', '⚡', 'Energy & sleep'], ['daily', '🌿', 'Food, water & calm'],
+const LOG_SECS = [['flow', '🩸', 'Period & down there'], ['body', '🧍‍♀️', 'Body'], ['mind', '💭', 'Mind & mood'], ['rest', '⚡', 'Energy & sleep'], ['daily', '🌿', 'Food, movement & calm'],
   ['desire', '💞', 'Desire & intimacy'], ['disrupt', '🌪️', 'Cycle disruptors'], ['note', '📝', 'Journal']];
 // What she is most likely to feel today: her own patterns first, then what's common in this phase.
 const PHASE_LIKELY = { menstrual: ['Cramps', 'Fatigue', 'Back pain', 'Bloating'], follicular: ['Energetic', 'Glowing skin', 'Acne', 'Headache'],
@@ -3681,7 +3693,7 @@ function viewLog() {
   const inner = {
     flow: `${bleedOn ? `<div class="lg-k">Bleeding</div><p class="lg-why">${icon('spark', 12)}<span>Sharpens your period and egg release dates.</span></p>
       <div class="fd">${FLOWS.map((f, i) => lgPick(l.flow === f.id, 'flow', f.id, false, 'fd-o', `<i style="--s:${[14, 22, 30, 40][i]}px"></i><small>${f.label}</small>`, f.label)).join('')}</div>`
-      : `<button class="lg-pstart" data-action="logBleed"><img class="lg-pdrop" src="images/cap/drop.webp" alt="" aria-hidden="true"><span><b>My period started</b><small>Or log bleeding or spotting</small></span>${icon('chevR', 15)}</button>`}
+      : `<button class="lg-pstart" data-action="logBleed"><img class="lg-pdrop" src="images/cap/drop.webp" alt="" aria-hidden="true"><span><b>My period started</b><small>One tap saves it. Change the flow after</small></span>${icon('chevR', 15)}</button>`}
       ${bleeding ? `<div class="lg-k">Colour</div><p class="lg-why">${icon('spark', 12)}<span>The colour shows how fresh the blood is.</span></p>
       <div class="bcl">${BLOOD_COL.map(([v, c]) => lgPick(l.bcol === v, 'bcol', v, false, 'bcl-o', `<i style="--c:${c}"></i><small>${v}</small>`)).join('')}</div>
       ${l.bcol ? `<p class="bcl-say">${BLOOD_COL.find(b => b[0] === l.bcol)?.[2] || ''}</p>` : ''}`
@@ -3704,8 +3716,6 @@ function viewLog() {
       <div class="lg-k">I woke up</div>
       <div class="slb">${[['yes', '☀️', 'Rested'], ['no', '😴', 'Still tired']].map(([v, e, t]) => lgPick(l.rested === v, 'rested', v, false, 'slb-o', `<span class="emo" aria-hidden="true">${e}</span><small>${t}</small>`, t)).join('')}</div>`,
     daily: `<p class="lg-fine top">These shape your hormone score.</p>
-      <div class="lg-k">Glasses of water</div>
-      <div class="wtr">${Array.from({ length: 10 }, (_, i) => lgPick(l.water >= i + 1, 'water', String(i + 1), false, 'wtr-o', '<i></i>', `${i + 1} glasses`)).join('')}${l.water ? `<b>${l.water}</b>` : ''}</div>
       <div class="lg-k">Food today</div><div class="pl">${SC.EAT.map(([v, e]) => lgPick((l.eat || []).includes(v), 'eat', v, true, 'pl-o', `<span>${e}</span>${v}`)).join('')}</div>
       <div class="lg-k">Movement</div><div class="mvr">${SC.MOVE.map(([v, e]) => lgPick(l.move === v, 'move', v, false, 'mvr-o', `<span>${e}</span><small>${v}</small>`)).join('')}</div>
       <div class="lg-k">Stress today</div><div class="dz"><div class="dz-track">${['😌', '🙂', '😐', '😣', '🤯'].map((e, i) => `<button class="dz-s ${l.stress >= i + 1 ? 'lit' : ''} ${l.stress === i + 1 ? 'on' : ''}" style="--i:${i}" data-action="logSet" data-field="stress" data-v="${i + 1}" aria-label="Stress ${i + 1} of 5" aria-pressed="${l.stress === i + 1}"><span>${e}</span></button>`).join('')}</div>
@@ -3738,7 +3748,8 @@ function viewLog() {
 // then one optional follow-up: protected or not. No clears any earlier answer.
 // who she sleeps with (25 Nov 2026, her ask): only women means no protected / unprotected question in the check-in
 const SEX_WITH = [['m', '👨', 'Men'], ['w', '👩', 'Women'], ['mw', '💞', 'Both']];
-function noteDirty(ta) { const w = ta.closest('.nt-wrap'); if (w) { w.classList.toggle('dirty', !!ta.value.trim()); w.classList.remove('saved'); } }
+function noteDirty(ta) { const w = ta.closest('.nt-wrap'); if (!w) return; w.classList.remove('dirty', 'saved'); clearTimeout(w._t);
+  if (ta.value.trim()) w._t = setTimeout(() => { w.classList.add('saved'); w._t = setTimeout(() => w.classList.remove('saved'), 1600); }, 700); }
 function sexWithRow(v, scope) {
   return `<div class="sxw"><b>Who do you have sex with?</b><div class="sxw-c">${SEX_WITH.map(([k, e, t]) => `<button class="${v === k ? 'on' : ''}" data-action="sexWith" data-v="${k}" data-s="${scope}" aria-pressed="${v === k}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div><small>So your check-in only asks what fits you. Only you see this.</small></div>`;
 }
@@ -5932,6 +5943,19 @@ async function scheduleSleepNative() {
     await notifSchedule(LN, [{ id: 7410, title: '🌙 Tonight, 15 minutes earlier', body, largeBody: body, schedule: { at }, ...notifLook('sleep', 'sunset', { sleep: 1 }) }]);
   } catch { /* notifications not available */ }
 }
+// The promise on the trial page (6 Dec 2026, her ask: no surprise charges): a phone note 2 days before her free month ends.
+// Nothing is ever charged by itself; it only reminds her to choose. Gone once she has paid.
+async function scheduleTrialNative() {
+  const LN = NATIVE && CAP?.Plugins?.LocalNotifications; if (!LN || !state?.onboarded) return;
+  try {
+    await LN.cancel({ notifications: [{ id: 7420 }] });
+    if (state.paid || trialLeft() < 3) return;
+    if ((await LN.checkPermissions()).display !== 'granted') return;
+    const d = C.addDays(trialEnd(), -2), at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 30); if (at <= Date.now()) return;
+    const body = 'Nothing is charged by itself. If you love it, pick a plan. If not, everything you logged stays yours.';
+    await notifSchedule(LN, [{ id: 7420, title: '🎁 2 free days left', body, largeBody: body, schedule: { at }, ...notifLook('cycle', 'letter-follicular') }]);
+  } catch { /* notifications not available */ }
+}
 // Period late? (28 Nov 2026, her ask): once she passes her usual length, a row in the Heads-up card opens this sheet:
 // what can push a period back (her own logged reasons first), what helps it come, and when to see a doctor.
 function lateSheet() {
@@ -8077,9 +8101,17 @@ const moodCap = m => !m ? '' : `<div class="cap cap-mood"><span class="cap-pill"
 function periodPill(info) {
   const flow = getLog(todayISO()).flow;
   // on her period: a logged flow day, or a predicted day inside a period whose start she logged
-  if (info.periodActual || PERIOD_FLOWS.includes(flow) || (info.periodPredicted && !info.predicted)) return `<button class="fh-period pxb" data-action="nav" data-to="log" aria-label="Log today's flow, period day ${info.cd}">${PX_DROP}${pxLbl(PERIOD_FLOWS.includes(flow) ? `Day ${info.cd} · logged` : `Log my flow`)}</button>`;
+  if (info.periodActual || PERIOD_FLOWS.includes(flow) || (info.periodPredicted && !info.predicted)) return `<button class="fh-period pxb" data-action="flowQuick" aria-label="Log today's flow, period day ${info.cd}">${PX_DROP}${pxLbl(PERIOD_FLOWS.includes(flow) ? `Day ${info.cd} · logged` : `Log my flow`)}</button>`;
   // always there when she is not bleeding, so an early period can be logged any day
   return `<button class="fh-period pxb" data-action="periodStart" aria-label="Period started? Log today as day 1">${PX_DROP}${pxLbl('Period started?')}</button>`;
+}
+// Today's flow in one tap from Home (6 Dec 2026, her ask: logging on her period as simple as possible, no lag):
+// a small sheet with the four sizes; a tap saves at once and closes it. The full check-in stays one link away.
+function flowSheet() {
+  const cur = getLog(todayISO()).flow;
+  return `<div class="fq"><h2>How is your flow today?</h2><div class="fq-g">${FLOWS.map((f, i) => `<button class="fq-o ${cur === f.id ? 'on' : ''}" data-action="flowPick" data-v="${f.id}" aria-pressed="${cur === f.id}"><i style="--s:${[12, 18, 26, 34][i]}px"></i><b>${f.label}</b></button>`).join('')}</div>
+    <button class="fq-none ${cur === 'none' ? 'on' : ''}" data-action="flowPick" data-v="none">No bleeding today</button>
+    <button class="link fq-more" data-action="flowMore">Colour, pain and more ${icon('chevR', 12)}</button></div>`;
 }
 function todayHub(info, energy, head = '') {
   const ph = PHASES[info.phase], tcm = TCM[info.phase], [rh1, rh2] = PHASE_RHYTHM_2[info.phase];
@@ -8089,10 +8121,10 @@ function todayHub(info, energy, head = '') {
     <div class="stage-after">
       ${periodPill(info)}
       ${energyCard(info, energy)}</div>
+    ${dayNote(info)}
     <div class="hub-sec hub-plan">
       <div class="hub-k"><span>Best things to do today</span><span class="hub-day">Day <b class="dotnum">${dayNo(info)}</b></span></div>
       ${todayTiles(info)}
-      ${dayNote(info)}
     </div>
   </section>`;
 }
@@ -10847,7 +10879,6 @@ function viewPartners(id) {
           <div class="sy-pick">${[['w', 'A woman', '🌸'], ['m', 'A man', '🍃']].map(([k, t, e]) => `<button class="sy-opt sy-rel sy-gen sy-gen-${k} ${who === k ? 'on' : ''}" data-action="ptWho" data-v="${k}" aria-pressed="${who === k}" aria-label="${t}"><span class="sy-pol"><span class="sy-tape" aria-hidden="true"></span><span class="sy-ph sy-ph-cat">${catFace(k)}</span><span class="sy-rel-e" aria-hidden="true">${e}</span></span><b class="sy-rel-n">${t}</b></button>`).join('')}</div></div>
         <div class="sy-send" ${who ? '' : 'hidden'}>${M.info ? shkBtn() : ''}<button class="btn btn-dark" data-action="shareSend">${icon('share', 16)} Send link</button><button class="btn btn-light" data-action="shareEmail">${icon('mail', 16)} Email it</button></div></div></li>
     </ol>`; })()}
-    <button class="link center-link" data-action="nav" data-to="share">Sharing settings & preview</button>
   </div>`;
 }
 // Partner page: her picks only show or hide parts of the connect steps, so nothing redraws or jumps.
@@ -12411,7 +12442,7 @@ function viewProfile() {
     </section>
     <p class="fine">${A.currentUser() ? 'Stored on this device and privately in your account.' : 'Everything is stored privately on this device.'} Underskin gives wellbeing estimates based on your logs and on Traditional Chinese Medicine concepts; it is not medical advice and must not be used as contraception.</p>
     ${legalFoot()}`;
-  else body = `${state.paid ? '' : `<button class="card ul-pf" data-action="nav" data-to="unlock"><span class="ul-pf-n dotnum">${trialLeft()}</span><b>${trialLeft() === 1 ? 'free day left' : 'free days left'}<small>Free for 30 days, a full cycle, then <span class="notranslate" translate="no">${esc(PLANS.month.price)}</span> a month, no commitment</small></b><em>Unlock</em></button>`}
+  else body = `${state.paid ? '' : `<button class="card ul-pf" data-action="nav" data-to="unlock"><span class="ul-pf-n dotnum">${trialLeft()}</span><b>${trialLeft() === 1 ? 'free day left' : 'free days left'}<small>Free for 30 days, a full cycle. Then you decide, no pressure.</small></b><em>Unlock</em></button>`}
     ${sectionTitle('Why you’re here')}
     ${purposePicker(purpose(), 'setPurpose')}
     ${ttc() ? `${sectionTitle('How long you’ve been trying')}<section class="card glass pg-prof">${ttcPicker(state.profile, 'profile')}</section>` : ''}
@@ -12675,7 +12706,8 @@ function shareKit() {
       ${noOv ? '' : tog('fertile', !pr.noFertile, '🥚', 'Fertile window', 'Egg release and fertile days')}
       ${tog('mood', !pr.noMood, '🌡️', 'Today’s check-in', 'Body, mood and energy. Never your notes.')}
     </div>
-    <div class="shk-pv"><span class="shk-pv-l"><span aria-hidden="true">👀</span> Their screen, right now</span><div class="shk-pvc">${shkPreview()}</div></div>
+    <button class="shk-see" data-action="shkSee" aria-expanded="false"><span aria-hidden="true">👀</span><b>See exactly what they see</b>${icon('chevD', 14)}</button>
+    <div class="shk-pv" hidden><span class="shk-pv-l">Their screen, right now</span><div class="shk-pvc">${shkPreview()}</div></div>
   </section>`;
 }
 // In the add flow the kit hides behind one small button (5 Dec 2026, her ask: "too filling"); it opens as a sheet
@@ -14053,7 +14085,7 @@ const actions = {
     st.splice(i, 1); if (st.length) state.stk[k] = st; else delete state.stk[k]; save(); buzz('tick'); stkSync(); },
   calStkF: d => { ui.calStk = d.e && STK_ALL.has(d.e) ? d.e : null; calRefresh(['.cph-f', '.cal']); },
   calInkPick: () => wsOpen(calStyleSheet(), 'ink-ws'),
-  calCoverSet: d => { const k = d.k || ''; if (k && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverSync(); },
+  calCoverSet: d => { const k = d.k || ''; if (k && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply(); },
   calInk: d => { const x = CAL_INKS.find(i => i[0] === d.k); if (!x) return; state.profile.calInk = x[0]; save(); buzz('tick');
     document.querySelectorAll('.cal-ink').forEach(e => e.style.setProperty('--ck', x[1]));
     document.querySelectorAll('.inks-o, .cal-sw').forEach(b => { const on = b.dataset.k === x[0]; b.classList.toggle('on', on); b.setAttribute(b.classList.contains('cal-sw') ? 'aria-checked' : 'aria-pressed', on); }); },
@@ -14644,7 +14676,14 @@ const actions = {
   linkOff: d => { if (!confirm(I18N.T('Turn this link off? It stops updating for anyone who has it.'))) return; linkOff(d.id); toast('Link turned off'); render(); },
   removePartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (!p || !confirm(`Remove ${p.n}?`)) return; state.partners = state.partners.filter(x => x.id !== d.id); myLinks().filter(x => x.to === p.id || x.re === p.id).forEach(x => linkOff(x.id, true)); save(); startSignals(); if (route().name === 'partners') go('partners'); else render(); }, // their link stops with them, and so does one made for them
   seasonView: d => { ui.seasonView = d.v; render(); },
-  logBleed: () => { ui.showBleed = logKey(); render(); },
+  // one tap logs it (6 Dec 2026, her ask: logging her period as simple as possible): medium flow is saved at once,
+  // and the flow sizes show so she can change it with one more tap
+  flowQuick: () => { wsOpen(flowSheet(), 'ws-ty fq-ws'); buzz('tick'); },
+  flowPick: (d, el) => { const v = FLOWS.some(f => f.id === d.v) || d.v === 'none' ? d.v : null; if (!v) return; const k = todayISO();
+    document.querySelectorAll('.fq-o, .fq-none').forEach(b => b.classList.toggle('on', b === el)); setLog(k, { flow: v, ...(v !== 'none' ? { ny: null } : {}) }); buzz('done');
+    if (el && v !== 'none') joyPop(el, 3, .6, 'soft'); setTimeout(() => { wsClose(); nextFrame(render); }, 260); },
+  flowMore: () => { wsClose(); setTimeout(() => go('log'), 200); },
+  logBleed: (d, el) => { const k = logKey(); ui.showBleed = k; if (!getLog(k).flow || getLog(k).flow === 'none') setLog(k, { flow: 'medium', ny: null }); buzz('done'); if (el) joyPop(el, 3, .6, 'soft'); nextFrame(render); },
   maniGuard: () => { const G = state.maniGuard = state.maniGuard || {}, t = todayISO(); G[t] = Math.min(99, (G[t] || 0) + 1); save(); render(); },
   maniFeel: d => { const F = state.maniFeel = state.maniFeel || {}, t = todayISO(), v = +d.v; if (F[t] === v) delete F[t]; else F[t] = v; save(); render(); },
   wxOpen: d => { ui.wxOpen = ui.wxOpen === d.v ? null : d.v; render(); },
@@ -14706,6 +14745,9 @@ const actions = {
     document.querySelectorAll(`.shk-tg[data-k="${d.k}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-checked', on); b.querySelector('.shk-knob').textContent = on ? '♥' : '✿'; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); });
     document.querySelectorAll('.shk-pvc').forEach(c => { c.innerHTML = shkPreview(); }); document.querySelectorAll('.shk-sum').forEach(c => { c.textContent = shkSum(); }); },
   shkOpen: () => { if (M.info) wsOpen(shareKit(), 'shk-ws'); },
+  // her ask 6 Dec 2026: the sheet starts small from the bottom; their screen only opens when she asks for it
+  shkSee: (d, el) => { const pv = el?.parentElement?.querySelector('.shk-pv'); if (!pv) return; const open = pv.hidden; pv.hidden = !open; el.setAttribute('aria-expanded', open); el.classList.toggle('on', open);
+    buzz('tick'); if (open) setTimeout(() => pv.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 60); },
   shareMood: () => { state.profile.noMood = !state.profile.noMood; save(); publishLive(); render(); },
   shareFertile: () => { state.profile.noFertile = !state.profile.noFertile; state.profile.liveAt = 0; save(); publishLive(); render(); },
   shareSend: async () => {
@@ -15847,60 +15889,100 @@ const PW_HAVE = () => [['🗓️', 'Never caught off guard', 'Cycle & prediction
   ['🍵', 'A calmer you', 'Tea for every need'], ['🍯', 'Natural energy', 'Superfoods for your phase'], ['🧘‍♀️', 'Calm in minutes', 'Breathe & meditate'],
   ['💌', 'Feel understood', 'Letters from your body'], ['💞', 'Loved in every phase', 'Partner view'], ...(qpOK() ? [['📵', 'Real rest on your period', 'Quiet phone']] : [])];
 const PW_SWIRL = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
-// her cycle as four seasons with a glowing dot on today
-function pwRing() {
-  const i = M?.info || {}, L = i.L || 28, P = i.P || 5, cd = Math.max(1, Math.min(i.cd || 1, L));
-  const S = 260, c = S / 2, R = 92, ang = d => -90 + (d - 1) / L * 360, rad = a => a * Math.PI / 180;
-  const ranges = C.phaseRanges(L, P);
-  const arcs = ranges.map(r => `<path d="${arcPath(c, c, R, ang(r.from) + 2.4, ang(r.to + 1) - 2.4)}" stroke="${PHASE_COLOR.dark[r.key]}"/>`).join('');
-  const lbl = ranges.map(r => { const a = rad((ang(r.from) + ang(r.to + 1)) / 2), x = c + (R + 30) * Math.cos(a), y = c + (R + 30) * Math.sin(a);
-    return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle">${esc(T(PHASES[r.key]?.season || ''))}</text>`; }).join('');
-  const a = rad(ang(cd + .5)), dx = c + R * Math.cos(a), dy = c + R * Math.sin(a), ph = PHASES[i.phase];
-  return `<div class="pwl-ring"><svg viewBox="0 0 ${S} ${S}" aria-hidden="true"><circle class="pwl-rtrack" cx="${c}" cy="${c}" r="${R}"/><g class="pwl-arcs">${arcs}</g><g class="pwl-lbl">${lbl}</g>
-    <circle class="pwl-here-g" cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="13"/><circle class="pwl-here" cx="${dx.toFixed(1)}" cy="${dy.toFixed(1)}" r="6.5"/></svg>
-    <div class="pwl-mid"><small>${T('Day')}</small><b class="dotnum notranslate" translate="no">${cd}</b>${ph ? `<span>${esc(T(ph.name))}</span>` : ''}</div></div>`;
+// ---------- Paywall v2 (6 Dec 2026, her ask: "sell it hard", pictures, comparisons, whimsical, nothing low effort) ----------
+// Built on what top subscription apps learned works: 1 her own plan from her onboarding answers (personal beats generic),
+// 2 a picture of her month (energy curve) with guessing vs knowing, 3 a side by side against a basic period app,
+// 4 the plans with a clear timeline: a reminder before the free month ends and nothing ever charged by itself.
+// No fake reviews or numbers: every line is something the app really does.
+const PW_GOAL = {
+  pms: ['images/tea-ginger.webp', 'Softer periods', 'Warm food, tea and rest timed to the days before your period, so cramps and PMS ease.'],
+  skin: ['images/season-fruit.webp', 'Clearer skin', 'What your skin needs in each phase, so breakouts stop catching you off guard.'],
+  energy: ['images/rhythm-sun.webp', 'Steady energy', 'Know your strong days and your low ones, and plan your week around them.'],
+  eat: ['images/season-veg.webp', 'Food that works with you', 'Meals and foods for the phase you are in today, simple and real.'],
+  tcm: ['images/forest-calm.jpg', 'Old wisdom, made simple', 'Chinese medicine for each phase: warmth, organs and rituals, without the jargon.'],
+  hormones: ['images/tile-meditate.webp', 'Hormones that make sense', 'What estrogen, progesterone and the rest are doing today, in plain words.'],
+  body: ['images/period-food.webp', 'A toned, strong body', 'Train hard on your power days and recover on the others, so results come faster.'],
+  bloat: ['images/cup-mint.webp', 'Less bloating', 'The foods and teas that calm a puffy belly, and when it is most likely.'],
+  regular: ['images/lotus-follicular.webp', 'A calmer, regular cycle', 'Sleep, stress and food habits that help your cycle settle into its rhythm.'],
+};
+const PW_TAPE = '<span class="pw2-tape" aria-hidden="true"></span>';
+// her energy across this cycle as one curve on the four seasons, with "you are here"
+function pwCurve() {
+  const i = M?.info || {}, L = i.L || 28, P = i.P || 5, cd = Math.max(1, Math.min(i.cd || 1, L)), noOv = !!i.noOv;
+  const W = 320, H = 150, X = d => 12 + (d - 1) / (L - 1) * (W - 24), Y = e => 120 - e * 92;
+  const pts = Array.from({ length: L }, (_, k) => [X(k + 1), Y(C.energyAt(k + 1, L, P, noOv))]);
+  const path = pts.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  const bands = C.phaseRanges(L, P).map(r => `<rect x="${X(r.from).toFixed(1)}" y="8" width="${Math.max(2, X(r.to + 1 > L ? L : r.to + 1) - X(r.from)).toFixed(1)}" height="120" rx="10" fill="${PHASE_COLOR.dark[r.key]}" opacity=".13"/>`).join('');
+  const lab = noOv ? [] : [[P / 2 + .5, 'Rest'], [Math.round(L / 2) - 1, 'Push'], [L - 3, 'Slow down']];
+  const [hx, hy] = pts[cd - 1];
+  return `<figure class="pw2-curve"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${bands}
+    <path class="pw2-cv-a" d="${path} L${X(L)} 128 L${X(1)} 128 Z"/><path class="pw2-cv" d="${path}"/>
+    ${lab.map(([d, w]) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1]; const end = w === 'Slow down'; return `<g class="pw2-cl"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5"/><text x="${(end ? x + 4 : x).toFixed(1)}" y="${(end ? y + 22 : y - 11).toFixed(1)}" text-anchor="${end ? 'end' : 'middle'}">${esc(T(w))}</text></g>`; }).join('')}
+    <circle class="pw2-here-g" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="11"/><circle class="pw2-here" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5.5"/>
+    <text class="pw2-you" x="${Math.min(W - 30, Math.max(30, hx)).toFixed(1)}" y="${Math.min(H - 4, hy + 26).toFixed(1)}" text-anchor="middle">${esc(T('You, day'))} ${cd}</text></svg>
+    <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
+}
+// a price for one day of Monthly, in her own currency
+function pwPerDay() {
+  const m = PLANS.month; if (!(m.amt > 0)) return '';
+  try { if (m.cur) return new Intl.NumberFormat(I18N.LOC || undefined, { style: 'currency', currency: m.cur }).format(m.amt / 30); } catch {}
+  const n = String(m.price).match(/\d[\d.,\s]*\d|\d/); if (!n) return '';
+  return m.price.replace(n[0], (m.amt / 30).toFixed(2).replace('.', /,\d{2}$/.test(n[0]) ? ',' : '.'));
 }
 function pwPage(k, lock) {
   const nm = esc(rcptName()), left = trialLeft();
-  if (k === 0) return `${pwRing()}
-    <section class="o3-note ul4-note pwl-note"><small class="ul4-eye">${nm ? `${nm}, you are here` : 'You are here'}</small>
-      <h2 class="ul4-h">Your cycle isn’t in the way.<br><em>It’s your edge${PW_SWIRL}</em></h2>
-      <p class="o3-lead">You’ll know exactly where you are, <mark>plan big on your strong days</mark> and rest without guilt. Your rhythm finally works for you.</p></section>`;
-  if (k === 1) return `<section class="o3-note ul4-note pwl-note"><small class="ul4-eye">The best version of you</small>
-      <h2 class="ul4-h">Become the woman<br>who <em>knows herself${PW_SWIRL}</em></h2></section>
-    <section class="card pwl-know"><div class="pwl-kh"><span>Until now</span><span>With Underskin</span></div>
-      ${PW_KNOW.map(([a, b], j) => `<div class="pwl-kr" style="--i:${j}"><span class="pwl-ka"><span class="o3-x">${O3_X}</span>${a}</span><span class="pwl-kb"><i class="ul3-tick">${O3_TICK}</i>${b}</span></div>`).join('')}</section>
-`;
-  if (k === 2) return `<section class="o3-note ul4-note pwl-note"><small class="ul4-eye">All in one app</small>
-      <h2 class="ul4-h">We’ll help you<br><em>glow every phase${PW_SWIRL}</em></h2>
-      <p class="o3-lead">Balance your hormones, calm your moods and find your energy, with food, tea, breath and rest <mark>made for your cycle</mark>.</p></section>
-    <div class="pwl-have">${PW_HAVE().map(([e, t, s], j) => `<div class="pwl-h" style="--i:${j}"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><small>${s}</small></div>`).join('')}</div>
-`;
-  const sel = PLANS[ui.pwPlan] ? ui.pwPlan : 'life', lm = lifeMonths();
-  const plan = (p, title, sub, per, badge) => `<button class="pwl-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
+  if (k === 0) {
+    const goals = focusKeys().filter(f => PW_GOAL[f]).slice(0, 3), list = goals.length ? goals : ['energy', 'hormones', 'pms'];
+    return `<section class="pw2-head"><span class="pw2-chip">${icon('spark', 13)} ${nm ? `${nm}, your plan is ready` : 'Your plan is ready'}</span>
+      <h2 class="pw2-h">Made for what<br><em>you want most${PW_SWIRL}</em></h2>
+      <p class="pw2-sub">From your answers. Here is how we get you there, starting today.</p></section>
+    <div class="pw2-goals">${list.map((f, j) => { const [img, t, s] = PW_GOAL[f]; return `<div class="pw2-goal" style="--i:${j};--r:${[-1.6, 1.2, -.6][j]}deg">${PW_TAPE}
+      <span class="pw2-gp"><img src="${img}" alt="" loading="lazy" decoding="async"></span><span class="pw2-gt"><b>${t}</b><small>${s}</small></span></div>`; }).join('')}</div>
+    <p class="pw2-when"><i aria-hidden="true">🌱</i><span>It starts today and <b>learns you</b> with every check-in</span></p>`;
+  }
+  if (k === 1) return `<section class="pw2-head"><span class="pw2-chip">${icon('chart', 13)} Your month, mapped</span>
+      <h2 class="pw2-h">Stop guessing.<br><em>Plan with your body${PW_SWIRL}</em></h2></section>
+    ${pwCurve()}
+    <section class="pw2-vs"><div class="pw2-vs-h"><span>Guessing</span><span>Knowing</span></div>
+      ${PW_KNOW.map(([a, b], j) => `<div class="pw2-vs-r" style="--i:${j}"><span class="pw2-vs-a"><span class="o3-x">${O3_X}</span>${a}</span><span class="pw2-vs-b"><i class="ul3-tick">${O3_TICK}</i>${b}</span></div>`).join('')}</section>`;
+  if (k === 2) {
+    const rows = [['Period & fertile days', 1], ['Your hormones today, in plain words', 0], ['Food & tea for your phase', 0], ['When to push, when to rest', 0], ['Letters from your body', 0], ['Your partner knows how to love you', 0]];
+    return `<section class="pw2-head"><span class="pw2-chip">${icon('heart', 13)} All in one app</span>
+      <h2 class="pw2-h">More than a<br><em>period tracker${PW_SWIRL}</em></h2></section>
+    <div class="pw2-pics" aria-hidden="true">${[['images/period-food.webp', -4], ['images/tea-ginger.webp', 3], ['images/partner-hands.jpg', -2]].map(([s, r], j) => `<span class="pw2-pol" style="--r:${r}deg;--i:${j}">${PW_TAPE}<img src="${s}" alt="" loading="lazy" decoding="async"></span>`).join('')}</div>
+    <section class="pw2-tbl" aria-label="Underskin compared with a basic period app"><div class="pw2-tr pw2-th"><span></span><span>Period app</span><span class="pw2-us">Underskin</span></div>
+      ${rows.map(([t, both], j) => `<div class="pw2-tr" style="--i:${j}"><span>${t}</span><span>${both ? `<i class="pw2-ok">${O3_TICK}</i>` : '<i class="pw2-no">–</i>'}</span><span class="pw2-us"><i class="pw2-ok on">${O3_TICK}</i></span></div>`).join('')}</section>`;
+  }
+  const sel = PLANS[ui.pwPlan] ? ui.pwPlan : 'life', lm = lifeMonths(), pd = pwPerDay(), end = trialEnd();
+  const plan = (p, title, sub, per, badge) => `<button class="pwl-plan pw2-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
       <i class="pwl-radio" aria-hidden="true"></i><span class="pwl-pl"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
       <span class="pwl-pr"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b><small>${per}</small></span>${badge ? `<em class="pwl-badge">${badge}</em>` : ''}</button>`;
-  return `<section class="o3-note ul4-note pwl-note"><small class="ul4-eye">${lock ? 'Your free cycle is over' : `${nm ? `${nm}, ` : ''}${left} free ${left === 1 ? 'day' : 'days'} left`}</small>
-      <h2 class="ul4-h">Your best self<br><em>starts here${PW_SWIRL}</em></h2></section>
+  const steps = lock ? '' : `<ol class="pw2-tl"><li class="now"><span>${icon('gift', 15)}</span><b>Today</b><small>${left} free ${left === 1 ? 'day' : 'days'} left</small></li>
+      <li><span>${icon('bell', 15)}</span><b>${fmt(C.addDays(end, -2), { month: 'short', day: 'numeric' })}</b><small>We remind you</small></li>
+      <li><span>${icon('heart', 15)}</span><b>${fmt(end, { month: 'short', day: 'numeric' })}</b><small>You decide</small></li></ol>`;
+  return `<section class="pw2-head pw2-head-s"><img class="pw2-lotus" src="images/pay/lotus-pink.webp" alt="" width="84" height="84" decoding="async">
+      <h2 class="pw2-h">${lock ? 'Keep your<br><em>glow going' : `${nm ? `${nm}, your` : 'Your'} best self<br><em>starts here`}${PW_SWIRL}</em></h2>
+      ${lock ? '<p class="pw2-sub">Your free cycle is over. Everything you logged is safe and waiting.</p>' : ''}</section>
+    ${steps}
     <div class="pwl-plans" role="radiogroup" aria-label="Plans">
       ${plan('life', 'Lifetime', lm > 1 ? `Pay once, the price of ${lm} months` : 'Pay once, yours forever', 'once', 'Best value')}
-      ${plan('month', 'Monthly', 'No commitment, cancel anytime', 'a month', '')}</div>
-    <ul class="pwl-trust">${['No ads, ever', 'Your data stays yours', 'Every update included'].map(t => `<li><i class="ul3-tick">${O3_TICK}</i>${t}</li>`).join('')}</ul>
+      ${plan('month', 'Monthly', pd ? `Just ${pd} a day. Cancel anytime` : 'No commitment, cancel anytime', 'a month', '')}</div>
+    <ul class="pwl-trust pw2-trust">${[['🚫', 'No ads, ever'], ['🔒', 'Your data stays yours'], ['🎁', 'Every update included']].map(([e, t]) => `<li><span aria-hidden="true">${e}</span>${t}</li>`).join('')}</ul>
     <div class="ul-links"><button data-action="creatorCode">Have a creator code?</button><button data-action="restoreUnlock">Restore purchase</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
     ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
-    <p class="fine center pwl-fine">Lifetime: <span class="notranslate" translate="no">${esc(PLANS.life.price)}</span> once, it never renews. Monthly: <span class="notranslate" translate="no">${esc(PLANS.month.price)}</span> a month, renews automatically at the same price unless you cancel at least 24 hours before the month ends; cancel anytime in your Apple ID settings. Payment is charged to your Apple ID when you confirm.${lock ? '' : ' Starting a plan now ends your free days.'} Your logs are never deleted.<br>
+    <p class="fine center pwl-fine">Lifetime: <span class="notranslate" translate="no">${esc(PLANS.life.price)}</span> once, it never renews. Monthly: <span class="notranslate" translate="no">${esc(PLANS.month.price)}</span> a month, renews automatically at the same price unless you cancel at least 24 hours before the month ends. Nothing is charged until you tap to buy.
       <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
 function viewPaywall(lock) {
   if (ui.pw == null) ui.pw = lsGet('uts.pwSeen') ? PW_N - 1 : 0;
   const k = Math.max(0, Math.min(PW_N - 1, ui.pw)), last = k === PW_N - 1;
   const dots = Array.from({ length: PW_N }, (_, j) => `<button class="pwl-dot ${j === k ? 'on' : ''}" data-action="pwGo" data-i="${j}" aria-label="${T('Page')} ${j + 1}"${j === k ? ' aria-current="true"' : ''}></button>`).join('');
-  const cta = ui.paying && last ? 'Opening payment…' : ['Optimize my cycle', 'Become her', 'I want it all', 'Unlock my best self'][k];
+  const cta = ui.paying && last ? 'Opening payment…' : ['This is me', 'Plan with my body', 'I want it all', 'Unlock my best self'][k];
   return `${lock ? '' : topbar('Underskin', { back: true })}
   <div class="pad ul ul3 ul4 pwl${lock ? ' pwl-lock' : ''}">
     <div class="pwl-track" id="pwTrack">${Array.from({ length: PW_N }, (_, j) => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
     <div class="pwl-foot"><div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div>${last ? '<span></span>' : `<button class="pwl-skip" data-action="pwGo" data-i="${PW_N - 1}">See plans</button>`}</div>
-      ${last ? `<p class="pwl-safe"><i class="ul3-tick">${O3_TICK}</i>No commitment, cancel anytime</p>` : ''}
+      ${last ? `<p class="pwl-safe"><i class="ul3-tick">${O3_TICK}</i>${ui.pwPlan === 'month' ? 'No commitment, cancel anytime' : 'One payment, no subscription'}</p>` : ''}
       <button class="candy pxb pwl-cta" data-action="pwCta" ${ui.paying && last ? 'disabled' : ''} aria-label="${esc(T(cta))}">${pxLbl(cta)}</button>${ui.paying && last ? `<button class="busy-x" data-action="payStop">Cancel</button>` : ''}
 </div>
   </div>`;
@@ -16334,7 +16416,7 @@ function render() {
 lateTapInit();
 const LP_READY = Promise.all([lpLoad(), calOwnLoad()]);
 setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(foodWarm, { timeout: 6000 }) : foodWarm()), 4000);
-setTimeout(() => { startSignals(); scheduleSunNative(); scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); geoAuto(); }, 800);
+setTimeout(() => { startSignals(); scheduleSunNative(); scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); scheduleTrialNative(); geoAuto(); }, 800);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { startSignals(); calSoon(); if (A.currentUser() && state?.onboarded && Date.now() - sync.at > 60000) cloudSync(); } }); // back in the app: what another device logged meanwhile arrives
 if ('serviceWorker' in navigator) {
   // pick up new versions right away: check on open and whenever the app comes back to the foreground,
