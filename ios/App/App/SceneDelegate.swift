@@ -264,6 +264,7 @@ public class UTSHealthPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "periods", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "daily", returnType: CAPPluginReturnPromise),
     ]
     private let store = HKHealthStore()
     @objc func available(_ call: CAPPluginCall) { call.resolve(["ok": HKHealthStore.isHealthDataAvailable()]) }
@@ -288,6 +289,67 @@ public class UTSHealthPlugin: CAPPlugin, CAPBridgedPlugin {
                 call.resolve(["days": out])
             }
             self?.store.execute(q)
+        }
+    }
+}
+
+// Hormone score (6 Dec 2026): per-day sleep hours, steps, resting heart rate, HRV and wrist temperature, read-only.
+// Sleep counts the night that ended on that morning; overlapping iPhone and Watch samples are merged, never double counted.
+final class HKDayBox {
+    private var out: [String: [String: Double]] = [:]
+    private let lock = NSLock()
+    func set(_ d: String, _ k: String, _ v: Double) { lock.lock(); out[d, default: [:]][k] = v; lock.unlock() }
+    func list() -> [[String: Any]] { lock.lock(); defer { lock.unlock() }; return out.map { (d, v) in var r: [String: Any] = ["d": d]; for (k, x) in v { r[k] = x }; return r } }
+}
+extension UTSHealthPlugin {
+    @objc func daily(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable() else { call.reject("unavailable"); return }
+        let days = min(max(call.getInt("days") ?? 60, 1), 120)
+        var qty: [(String, HKQuantityTypeIdentifier, HKStatisticsOptions, HKUnit)] = [
+            ("st", .stepCount, .cumulativeSum, .count()),
+            ("rhr", .restingHeartRate, .discreteAverage, HKUnit.count().unitDivided(by: .minute())),
+            ("hrv", .heartRateVariabilitySDNN, .discreteAverage, .secondUnit(with: .milli)),
+        ]
+        if #available(iOS 16.0, *) { qty.append(("wt", .appleSleepingWristTemperature, .discreteAverage, .degreeCelsius())) }
+        var read = Set<HKObjectType>(qty.compactMap { HKObjectType.quantityType(forIdentifier: $0.1) })
+        if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { read.insert(sleep) }
+        store.requestAuthorization(toShare: nil, read: read) { [weak self] _, error in
+            guard let self = self else { return }
+            if let error = error { call.reject(error.localizedDescription); return }
+            let cal = Calendar.current, end = Date(), startDay = cal.startOfDay(for: cal.date(byAdding: .day, value: -days, to: end)!)
+            let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"
+            let box = HKDayBox()
+            let group = DispatchGroup()
+            for (key, id, opt, unit) in qty {
+                guard let type = HKQuantityType.quantityType(forIdentifier: id) else { continue }
+                group.enter()
+                let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: HKQuery.predicateForSamples(withStart: startDay, end: end, options: []),
+                                                    options: opt, anchorDate: startDay, intervalComponents: DateComponents(day: 1))
+                q.initialResultsHandler = { _, res, _ in
+                    res?.enumerateStatistics(from: startDay, to: end) { st, _ in
+                        let v = (opt == .cumulativeSum ? st.sumQuantity() : st.averageQuantity())?.doubleValue(for: unit)
+                        if let v = v { box.set(f.string(from: st.startDate), key, (v * 10).rounded() / 10) }
+                    }
+                    group.leave()
+                }
+                self.store.execute(q)
+            }
+            if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) {
+                group.enter()
+                let q = HKSampleQuery(sampleType: sleep, predicate: HKQuery.predicateForSamples(withStart: cal.date(byAdding: .hour, value: -12, to: startDay), end: end, options: []),
+                                      limit: HKObjectQueryNoLimit, sortDescriptors: [NSSortDescriptor(key: HKSampleSortIdentifierStartDate, ascending: true)]) { _, samples, _ in
+                    // asleep only (in bed = 0 and awake = 2 are left out), merged across sources
+                    let asleep = ((samples as? [HKCategorySample]) ?? []).filter { $0.value != 0 && $0.value != 2 }.map { ($0.startDate, $0.endDate) }.sorted { $0.0 < $1.0 }
+                    var merged: [(Date, Date)] = []
+                    for iv in asleep { if let last = merged.last, iv.0 <= last.1 { merged[merged.count - 1].1 = max(last.1, iv.1) } else { merged.append(iv) } }
+                    var byDay: [String: Double] = [:]
+                    for (a, b) in merged { byDay[f.string(from: b), default: 0] += b.timeIntervalSince(a) / 3600 } // the morning she woke up
+                    for (d, h) in byDay where h >= 1 { box.set(d, "sl", (h * 2).rounded() / 2) }
+                    group.leave()
+                }
+                self.store.execute(q)
+            }
+            group.notify(queue: .main) { call.resolve(["days": box.list()]) }
         }
     }
 }

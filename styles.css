@@ -20954,3 +20954,60 @@ html body .cal-ink .cal2-legend .lg-f { background: color-mix(in srgb, var(--ck)
 html body .cal-ink .cal2-legend .lg-g { background: none !important; box-shadow: none !important; width: auto !important; height: auto !important; font-style: normal; color: color-mix(in srgb, var(--ck) 70%, #fff); font-size: 12px; line-height: 1; }
 html body .cal-ink .cal2-legend .lg-g::before { content: '✦'; }
 html body .cal-ink .cal2-legend .lg-l { background: var(--ck) !important; }
+
+/* Hormone score (6 Dec 2026): sleep hours, water glasses, movement in the check-in, and the "Your balance" page */
+.slh { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px; border: 1px solid rgba(32,48,26,.1); border-radius: 22px; background: rgba(255,255,255,.82); }
+.slh-b { width: 44px; height: 44px; border: 0; border-radius: 50%; background: #f9e3eb; color: #8c3a5c; font: 300 24px/1 var(--font); }
+.slh b { font: 400 28px/1 'Doto', var(--font); color: #23335a; } .slh b small { font: 500 13px/1 var(--font); color: #6a7590; margin-left: 2px; }
+.wtr { display: flex; align-items: flex-end; gap: 5px; padding: 10px 12px; border: 1px solid rgba(32,48,26,.1); border-radius: 22px; background: rgba(255,255,255,.82); }
+.wtr-o { flex: 1; height: 34px; padding: 0; border: 1.5px solid #b9cde6; border-top-width: 0; border-radius: 3px 3px 8px 8px; background: transparent; position: relative; overflow: hidden; }
+.wtr-o i { position: absolute; inset: auto 0 0; height: 0; background: linear-gradient(#bfe0fb, #8cc3ef); transition: height .35s ease; }
+.wtr-o.on i { height: 78%; }
+.wtr > b { min-width: 26px; text-align: right; font: 400 22px/1 'Doto', var(--font); color: #23335a; }
+.mvr { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 6px; }
+.mvr-o { display: grid; justify-items: center; gap: 4px; padding: 10px 2px 8px; border: 1px solid rgba(32,48,26,.1); border-radius: 18px; background: rgba(255,255,255,.82); color: #304023; font: inherit; }
+.mvr-o span { font-size: 22px; line-height: 1; } .mvr-o small { font: 500 11.5px/1.2 var(--font); }
+.mvr-o.on { background: #f9cfdd; border-color: #e8a3bd; color: #8c3a5c; }
+.cap-ic.ci-spark { width: auto; }
+
+.osc { display: grid; gap: 14px; padding-bottom: 40px; }
+.osc .card { margin: 0; }
+.osc-hero { display: grid; justify-items: center; text-align: center; gap: 8px; padding: 26px 20px 22px; }
+.osc-ring { position: relative; width: 168px; height: 168px; }
+.osc-ring svg { width: 100%; height: 100%; }
+.osc-ring circle { fill: none; stroke-width: 9; }
+.osc-ring .t { stroke: rgba(35,51,90,.09); }
+.osc-ring .p { stroke: #34b26e; stroke-linecap: round; transition: stroke-dasharray 1.2s cubic-bezier(.2,.8,.2,1); }
+.osc-ring > span { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 4px; }
+.osc-ring b { font: 400 48px/1 'Doto', var(--font); color: #23335a; } .osc-ring b small { font-size: 22px; }
+.osc-ring em { font: 500 13px/1 var(--font); font-style: normal; color: #2f8a5a; }
+.osc-h { margin: 6px 0 0; font: 300 22px/1.2 var(--font); color: #23335a; text-wrap: balance; }
+.osc-sub { margin: 0; font: 400 14px/1.45 var(--font); color: #5a6478; text-wrap: pretty; }
+.osc-card { padding: 18px 18px 14px; }
+.osc-card .eyebrow { margin-bottom: 10px; }
+.osc-p { display: grid; grid-template-columns: 28px 1fr 34% 30px; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid rgba(35,51,90,.07); }
+.osc-p:first-of-type { border-top: 0; }
+.osc-pe { font-size: 20px; line-height: 1; text-align: center; }
+.osc-pn { display: grid; gap: 2px; } .osc-pn b { font: 500 15px/1.2 var(--font); color: #23335a; } .osc-pn small { font: 400 12px/1.2 var(--font); color: #6a7590; }
+.osc-pb { height: 8px; border-radius: 8px; background: rgba(35,51,90,.08); overflow: hidden; }
+.osc-pb i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #9fdcb8, #34b26e); }
+.osc-pv { font: 400 18px/1 'Doto', var(--font); color: #23335a; text-align: right; }
+.osc-l { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.osc-l li { position: relative; padding-left: 26px; font: 400 14.5px/1.4 var(--font); color: #2b3550; }
+.osc-l li::before { position: absolute; left: 0; top: 0; width: 18px; text-align: center; font-weight: 600; }
+.osc-l .up::before { content: '↑'; color: #2f8a5a; } .osc-l .down::before { content: '↓'; color: #c2566f; } .osc-l .lk::before { content: '✦'; color: #6b7fb8; }
+.osc-next { display: flex; align-items: center; gap: 14px; padding: 18px; }
+.osc-ne { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #eaf6ef; font-size: 22px; }
+.osc-next small { display: block; font: 500 12px/1 var(--font); letter-spacing: .04em; text-transform: uppercase; color: #2f8a5a; margin-bottom: 5px; }
+.osc-next b { font: 400 15px/1.4 var(--font); color: #23335a; }
+.osc-m { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid rgba(35,51,90,.07); }
+.osc-m:first-of-type { border-top: 0; }
+.osc-m span { display: grid; gap: 2px; } .osc-m b { font: 500 15px/1.2 var(--font); color: #23335a; } .osc-m small { font: 400 12.5px/1.2 var(--font); color: #6a7590; }
+.osc-dot { flex: none; width: 12px; height: 12px; border-radius: 50%; } .osc-dot.g { background: #34b26e; } .osc-dot.o { background: #f0b45a; } .osc-dot.l { background: #e6849b; }
+.osc-go { justify-self: stretch; margin-top: 4px; }
+.osc-fine { margin: 0; font: 400 12.5px/1.45 var(--font); color: #6a7590; text-align: center; }
+.osc-card .osc-fine { text-align: left; }
+@media (prefers-reduced-motion: reduce) { .osc-ring .p, .wtr-o i { transition: none; } }
+.osc-hk { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px; border: 0; text-align: left; font: inherit; color: #23335a; }
+.osc-hk > span:nth-child(2) { flex: 1; display: grid; gap: 4px; } .osc-hk b { font: 500 15px/1.2 var(--font); } .osc-hk small { font: 400 12.5px/1.4 var(--font); color: #6a7590; }
+.osc-hk .osc-ne { background: #fdecef; }

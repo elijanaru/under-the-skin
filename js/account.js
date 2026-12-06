@@ -186,6 +186,8 @@ export async function pull() {
 export async function push(state) {
   if (!user || !state) return;
   const c = await client();
-  const { error } = await c.from(TABLE).upsert({ user_id: user.id, data: state, updated_at: state.updatedAt || Date.now() });
+  // Apple Health numbers (state.hk) stay on the phone: never uploaded (App Review 5.1.3); they are read again from Health on a new phone
+  const { hk, ...data } = state;
+  const { error } = await c.from(TABLE).upsert({ user_id: user.id, data, updated_at: state.updatedAt || Date.now() });
   fail(error);
 }

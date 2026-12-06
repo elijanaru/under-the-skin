@@ -4,6 +4,7 @@ import {
   PHASES, PHASE_ORDER, SYMPTOM_FOOD_INFO, PHASE_COLOR, BLOOD_COL, RECIPES, ARTICLES, ARTICLE_STUDIES, ARTICLE_PIC, LETTERS, FLOWS, PERIOD_FLOWS, SYMPTOMS, MOODS, PLAN_METHOD, GLOW_RESULTS, RESEARCH_WALL, STUDY_BA, SHADES, BODY_GROUPS, MOOD_LIST, GOOD_FEELINGS, DISCHARGE, DOWN_EXTRA, INTIMACY, INTAKE, SUPPS, DISRUPTORS, LOG_EMOJI, SYMPTOM_WHY, FLUIDS, SEX, LIBIDO, GOALS, TCM, RITUALS, SUPPORT, NUTRITION, SYMPTOM_FOODS, EVIDENCE, RELIEF, REMEDIES, SUGAR_TRICKS, TEA_GUIDE, TEA_PROFILES, NUTRIENTS, REMEDY_SCIENCE, SUPP_LIB, SUPP_FOOD, SUPP_FOOD_AMT, RELIEF_LINKS, PLATE_PETALS, PLATE_SHARE, PLATE_EV, PLATE_SPICE_WHY, PLATE_SEASON, PLATE_GRID, PLATE_MEAL, SUGAR_SCIENCE, SUGAR_CYCLE, HABIT_FOCUS, CALM_SCIENCE, NUTRIENT_ROLE, SUPP_PAIR, SUPERFOODS, DIETS, DIET_GUIDE, DIET_CYCLE, RITUAL_SCIENCE, POINT_SCIENCE, EAT_CATS, EAT_GUIDE, PURPOSES, FOCUS, TIPS, BIRTH_CONTROL, BC_PLAN, ROADMAP, TTC_TIPS, TIP_DO, TTC_DO, DAY_GUIDE, MOVES, MOVE_GUIDE, MOVE_DOSE, MOVE_SCIENCE, MIND_GUIDE, MIND_SCIENCE, CYCLE_SCIENCE, HORMONE_SCIENCE, HORMONE_LIBRARY, HORMONE_SIMPLE, HORMONE_FUN, HORMONE_RELAY, BODY_NOTES, AFTER_STAGES, AFTER_TOPICS, TTC_TRY, TTC_STAGE, TTC_CHANCE, TTC_DOCTOR, TTC_BOTH, TTC_FOUND, HB_HOW, HB_HOW_DIET, LOSS_HELP, LOSS_STEPS, LOSS_WARN, LOSS_TOPICS, LOSS_REPEAT, NP_WHY, NP_HABITS, NP_SIGNS, NP_WARN, NP_TESTS, NP_TOPICS, PILL_TOPICS, PILL_WARN, LOSS_NOTES, LOSS_JOURNAL, LOSS_PARTNER, HABITS, PHASE_FUNDAMENTALS, FERTILITY_FOODS, AUTUMN_RITUALS, WINTER_HERBS, STUDY_KEY,
 } from './data.js';
 import * as C from './cycle.js';
+import * as SC from './score.js';
 import { LEGAL_EMAIL } from './legal.js';
 import { icon } from './icons.js';
 import * as Z from './cosmic.js';
@@ -320,13 +321,23 @@ function getLog(k) { return state.logs[k] || {}; }
 // The day the check-in is open for lives in the address (#/log/2026-12-02), so leaving the page and coming back by a
 // swipe, the back button or Continue always returns to the same day (3 Dec 2026: an edit of yesterday landed on today)
 const logKey = () => { const r = route(), t = todayISO(); return r.name === 'log' && isDay(r.id) && r.id <= t ? r.id : t; };
+// Hormone score (js/score.js), worked out again only when a log, breath or Apple Health day changes
+let scoreV = 0, _sc = null;
+function myScore() {
+  if (!M.stats) return null;
+  const key = `${todayISO()}|${scoreV}|${M.stats.avgCycle}|${M.stats.avgPeriod}|${M.stats.lengths.length}`;
+  if (_sc && _sc.key === key) return _sc.v;
+  const v = SC.hormoneScore({ logs: state.logs, hk: state.hk || {}, breathLog: state.breathLog || {}, stats: M.stats, today: C.startOfDay(new Date()),
+    lutealHK: SC.lutealFromTemp(state.hk, M.stats.periods, C), dayInfo: d => C.dayInfo(d, M.stats), energyAt: C.energyAt, parseISO: C.parseISO, iso: C.iso, addDays: C.addDays, goodFeel: GOOD_FEELINGS });
+  _sc = { key, v }; return v;
+}
 function setLog(k, patch) {
   const cur = { ...getLog(k), ...patch };
   if ('flow' in patch) delete cur.guess; // any bleeding edit she makes is her own data, never the setup guess
   for (const f in cur) { const v = cur[f]; if (v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length)) delete cur[f]; }
   const was = PERIOD_FLOWS.includes(getLog(k).flow);
   if (Object.keys(cur).length) state.logs[k] = cur; else delete state.logs[k];
-  save();
+  scoreV++; save();
   if (!was && PERIOD_FLOWS.includes(cur.flow)) cycleSoon(k); // a first bleeding day may close a cycle: see cycleYay
 }
 function route() {
@@ -1119,6 +1130,33 @@ function viewPill() {
     </section>`).join('')}
     <section class="card af-help"><b>${icon('heart', 15)} Every pill is a little different</b>
       <p>The leaflet in your pack has the exact rules for yours. Your pharmacist can answer most questions in a minute.</p></section>
+  </div>`;
+}
+// How optimized she is for her hormones: the five pillars, what lifted and pulled the score, her cycle markers, what we learned about her
+function viewScore() {
+  const sc = myScore();
+  if (!sc) return `${topbar('Your balance', { back: true })}<div class="pad"><p class="hs-sub">Log your period first, and your score starts from there.</p></div>`;
+  const R = 54, Cc = 2 * Math.PI * R, P = SC.PILLARS.map(p => sc.pillars[p.id]);
+  const weak = P.filter(p => p.v != null).sort((a, b) => a.v - b.v)[0];
+  const bar = p => `<div class="osc-p"><span class="osc-pe" aria-hidden="true">${p.e}</span><span class="osc-pn"><b>${p.n}</b><small>${p.v == null ? 'Log it to count' : p.days ? `${plural(p.days, 'day')} logged` : 'From your cycle'}</small></span>
+    <span class="osc-pb" aria-hidden="true"><i style="width:${p.v ?? 0}%"></i></span><b class="osc-pv">${p.v == null ? '–' : p.v}</b></div>`;
+  const li = (a, cls) => a.map(t => `<li class="${cls}">${esc(t)}</li>`).join('');
+  return `${topbar('Your balance', { back: true })}
+  <div class="pad osc">
+    <section class="card card-light osc-hero">
+      <div class="osc-ring" role="img" aria-label="${sc.pct} percent, ${SC.scoreWord(sc.pct)}"><svg viewBox="0 0 128 128" aria-hidden="true"><circle class="t" cx="64" cy="64" r="${R}"/><circle class="p" cx="64" cy="64" r="${R}" stroke-dasharray="${(Cc * sc.pct / 100).toFixed(1)} ${Cc.toFixed(1)}" transform="rotate(-90 64 64)"/></svg>
+        <span><b>${sc.pct}<small>%</small></b><em>${SC.scoreWord(sc.pct)}</em></span></div>
+      <h1 class="osc-h">How optimized you are for your hormones</h1>
+      <p class="osc-sub">${sc.logged >= 3 ? `From ${plural(sc.logged, 'day')} you logged in the last 4 weeks. It rises slowly as good days add up.` : 'A starting point. Log 3 days and it becomes yours.'}</p>
+    </section>
+    <section class="card card-light osc-card"><div class="eyebrow">Your five pillars</div>${P.map(bar).join('')}</section>
+    ${sc.up.length || sc.down.length ? `<section class="card card-light osc-card"><div class="eyebrow">This week</div><ul class="osc-l">${li(sc.up, 'up')}${li(sc.down, 'down')}</ul></section>` : ''}
+    <section class="card card-light osc-next"><span class="osc-ne" aria-hidden="true">${weak ? weak.e : '🌱'}</span><span><small>Your best next step</small><b>${SC.NEXT_STEP[weak ? weak.id : 'cycle']}</b></span></section>
+    ${sc.markers.length ? `<section class="card card-light osc-card"><div class="eyebrow">Your cycle markers</div>${sc.markers.map(([n, v, t]) => `<div class="osc-m"><span><b>${n}</b><small>${esc(t)}</small></span><i class="osc-dot ${v >= 90 ? 'g' : v >= 70 ? 'o' : 'l'}" aria-label="${v >= 90 ? 'Healthy range' : v >= 70 ? 'Okay' : 'Worth watching'}"></i></div>`).join('')}</section>` : ''}
+    <section class="card card-light osc-card"><div class="eyebrow">Learned about you</div>${sc.links.length ? `<ul class="osc-l">${li(sc.links.map(x => x.t), 'lk')}</ul>` : '<p class="osc-fine">After a few weeks of check-ins, we show which habits change how you feel.</p>'}</section>
+    ${hkCard()}
+    <button class="candy pxb osc-go" data-action="nav" data-to="log" aria-label="Log today">${pxLbl('Log today')}</button>
+    <p class="osc-fine">Your score reflects your habits and body signs, not a blood test. If something feels off, talk to a doctor.</p>
   </div>`;
 }
 function viewLoss() {
@@ -3274,7 +3312,7 @@ function journalCard(d, di, l, isToday) {
   </div>`;
 }
 // each part of the check-in has its own emoji (2 Dec 2026, her ask: emojis instead of the line icons), no two alike
-const LOG_SECS = [['flow', '🩸', 'Period & down there'], ['body', '🧍‍♀️', 'Body'], ['mind', '💭', 'Mind & mood'], ['rest', '⚡', 'Energy & sleep'],
+const LOG_SECS = [['flow', '🩸', 'Period & down there'], ['body', '🧍‍♀️', 'Body'], ['mind', '💭', 'Mind & mood'], ['rest', '⚡', 'Energy & sleep'], ['daily', '🌿', 'Food, water & calm'],
   ['desire', '💞', 'Desire & intimacy'], ['disrupt', '🌪️', 'Cycle disruptors'], ['note', '📝', 'Journal']];
 // What she is most likely to feel today: her own patterns first, then what's common in this phase.
 const PHASE_LIKELY = { menstrual: ['Cramps', 'Fatigue', 'Back pain', 'Bloating'], follicular: ['Energetic', 'Glowing skin', 'Acne', 'Headache'],
@@ -3648,7 +3686,8 @@ function viewLog() {
   const has = f => (l[f] || []).length;
   const count = {
     flow: (l.flow && !dryDay ? 1 : 0) + (l.fluid ? 1 : 0) + (l.bcol ? 1 : 0) + has('down'),
-    body: has('symptoms'), mind: has('moods'), rest: (l.energy ? 1 : 0) + (l.bed ? 1 : 0),
+    body: has('symptoms'), mind: has('moods'), rest: (l.energy ? 1 : 0) + (l.bed ? 1 : 0) + (l.sleep != null ? 1 : 0) + (l.rested ? 1 : 0),
+    daily: (l.water ? 1 : 0) + has('eat') + (l.move ? 1 : 0) + (l.stress ? 1 : 0) + has('habits'),
     desire: (l.drive ? 1 : 0) + (l.intim || []).filter(v => !v.startsWith('Sex,')).length, disrupt: has('disrupt'), note: l.notes ? 1 : 0, sex: l.sex || hadSex(l) ? 1 : 0,
   };
   const inner = {
@@ -3675,7 +3714,19 @@ function viewLog() {
       <div class="dz-l"><span>Drained</span><b>${l.energy ? ['Drained', 'Low', 'Okay', 'Good', 'Radiant'][l.energy - 1] : 'Tap your battery'}</b><span>Radiant</span></div>
       <div class="lg-k">Last night I fell asleep</div>
       <div class="slb">${[['early', '🌙', 'Before midnight'], ['late', '🌌', 'After midnight']].map(([v, e, t]) => lgPick(l.bed === v, 'bed', v, false, 'slb-o', `<span class="emo" aria-hidden="true">${e}</span><small>${t}</small>`, t)).join('')}</div>
+      <div class="lg-k">Hours of sleep</div>
+      <div class="slh"><button class="slh-b" data-action="logSleep" data-d="-0.5" aria-label="Half an hour less">−</button><b>${l.sleep != null ? `${l.sleep}<small>h</small>` : '<small>Tap + or −</small>'}</b><button class="slh-b" data-action="logSleep" data-d="0.5" aria-label="Half an hour more">+</button></div>
+      <div class="lg-k">I woke up</div>
+      <div class="slb">${[['yes', '☀️', 'Rested'], ['no', '😴', 'Still tired']].map(([v, e, t]) => lgPick(l.rested === v, 'rested', v, false, 'slb-o', `<span class="emo" aria-hidden="true">${e}</span><small>${t}</small>`, t)).join('')}</div>
       ${l.bed === 'late' ? `<button class="slb-go" data-action="sleepFix"><span class="emo" aria-hidden="true">🕯️</span><span><b>Fix my sleep schedule</b><small>Step by step, back to earlier nights</small></span>${icon('chevR', 15)}</button>` : ''}`,
+    daily: `<p class="lg-fine top">These shape your hormone score.</p>
+      <div class="lg-k">Glasses of water</div>
+      <div class="wtr">${Array.from({ length: 10 }, (_, i) => lgPick(l.water >= i + 1, 'water', String(i + 1), false, 'wtr-o', '<i></i>', `${i + 1} glasses`)).join('')}${l.water ? `<b>${l.water}</b>` : ''}</div>
+      <div class="lg-k">Food today</div><div class="pl">${SC.EAT.map(([v, e]) => lgPick((l.eat || []).includes(v), 'eat', v, true, 'pl-o', `<span>${e}</span>${v}`)).join('')}</div>
+      <div class="lg-k">Movement</div><div class="mvr">${SC.MOVE.map(([v, e]) => lgPick(l.move === v, 'move', v, false, 'mvr-o', `<span>${e}</span><small>${v}</small>`)).join('')}</div>
+      <div class="lg-k">Stress today</div><div class="dz"><div class="dz-track">${['😌', '🙂', '😐', '😣', '🤯'].map((e, i) => `<button class="dz-s ${l.stress >= i + 1 ? 'lit' : ''} ${l.stress === i + 1 ? 'on' : ''}" style="--i:${i}" data-action="logSet" data-field="stress" data-v="${i + 1}" aria-label="Stress ${i + 1} of 5" aria-pressed="${l.stress === i + 1}"><span>${e}</span></button>`).join('')}</div>
+        <div class="dz-l"><span>Calm</span><b>${l.stress ? ['Calm', 'A little', 'Some', 'A lot', 'Overwhelmed'][l.stress - 1] : 'Tap your level'}</b><span>Overwhelmed</span></div></div>
+      <div class="lg-k">Did you</div><div class="pl">${SC.HABITS.map(([v, e]) => lgPick((l.habits || []).includes(v), 'habits', v, true, 'pl-o', `<span>${e}</span>${v}`)).join('')}</div>`,
     desire: `<div class="lg-k">Sex drive</div>
       <div class="dz"><div class="dz-track">
         ${DRIVE.map(([e, w], i) => `<button class="dz-s ${l.drive >= i + 1 ? 'lit' : ''} ${l.drive === i + 1 ? 'on' : ''}" style="--i:${i}" data-action="logSet" data-field="drive" data-v="${i + 1}" aria-label="Sex drive: ${w}" aria-pressed="${l.drive === i + 1}"><span>${e}</span></button>`).join('')}</div>
@@ -8003,7 +8054,8 @@ function stageHero(info, energy, o = {}) {
       <div class="stage-stats">
         <div class="stage-day"><small>Day</small> <b class="sdy-n">${o.id ? info.cd : dayShown(info)}</b></div>
         <svg class="stage-br" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M150 0 V12 M150 12 C150 18 140 18 130 18 H62 C52 18 50 22 50 30 M150 12 C150 18 160 18 170 18 H238 C248 18 250 22 250 30" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-        <div class="caps">${cap('bolt', `${energy}%`, energy, 'Energy', null) /* not tappable: her Energy page was removed (4 Dec 2026) */}${perCapX}${o.fert === false ? moodCap(o.mood) : fertCap}</div>
+        <div class="caps">${(() => { const sc = nav && !o.id ? myScore() : null; /* her own Home: the hormone score (6 Dec 2026); a partner's view keeps the energy number */
+          return sc ? cap('spark', `${sc.pct}%`, sc.pct, 'Optimized', 'score') : cap('bolt', `${energy}%`, energy, 'Energy', null); })()}${perCapX}${o.fert === false ? moodCap(o.mood) : fertCap}</div>
       </div>
     </div>
   </div>`;
@@ -9692,7 +9744,7 @@ function calmRemCard() {
   </section>`;
 }
 function breathDone() {
-  const L = state.breathLog = state.breathLog || {}, t = todayISO(); L[t] = (L[t] || 0) + 1;
+  const L = state.breathLog = state.breathLog || {}, t = todayISO(); L[t] = (L[t] || 0) + 1; scoreV++;
   // keep only the last 60 days
   const cut = C.iso(C.addDays(new Date(), -60)); Object.keys(L).forEach(k => { if (k < cut) delete L[k]; });
   save();
@@ -14318,7 +14370,7 @@ const actions = {
   logSet: (d, el) => {
     const k = logKey(), l = getLog(k);
     const now = Date.now(), tapKey = `${k}|${d.field}|${d.v}`; if (ui.logTap && ui.logTap.k === tapKey && now - ui.logTap.at < 320) return; ui.logTap = { k: tapKey, at: now };
-    let v = d.field === 'energy' || d.field === 'drive' ? +d.v : d.v;
+    let v = ['energy', 'drive', 'water', 'stress'].includes(d.field) ? +d.v : d.v;
     if (d.multi) { const a = [...(l[d.field] || [])]; const i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); v = a; }
     else if (l[d.field] === v) v = null;
     const patch = { [d.field]: v }; if (d.field === 'flow' && PERIOD_FLOWS.includes(v) && l.ny) patch.ny = null;
@@ -14326,10 +14378,11 @@ const actions = {
     if (d.field === 'flow' && v === null && PERIOD_FLOWS.includes(l.flow)) { const x = C.parseISO(k), i = M.info; if (i && x >= C.startOfDay(i.cycleStart) && x < C.addDays(i.cycleStart, i.P) && i.cycleStart < x) patch.flow = 'none'; }
     if (el && !d.multi) { el.parentElement?.querySelectorAll('[data-action="logSet"].on').forEach(x => x.classList.remove('on')); el.classList.toggle('on', v !== null); } else if (el) el.classList.toggle('on');
     // hearts for a glad answer; a tender one (pain, a heavy feeling, low energy) only gets two or three quiet petals
-    if (el && el.classList.contains('on')) { const glad = d.field === 'moods' ? GOOD_FEELINGS.includes(d.v) : d.field === 'energy' || d.field === 'drive' ? +d.v >= 3 : d.field === 'bed' && d.v === 'early'; // everything else (symptoms, bleeding, discharge, illness, stress, medicine) is tender
+    if (el && el.classList.contains('on')) { const glad = d.field === 'moods' ? GOOD_FEELINGS.includes(d.v) : d.field === 'energy' || d.field === 'drive' ? +d.v >= 3 : d.field === 'stress' ? +d.v <= 2 : d.field === 'eat' ? (SC.EAT.find(x => x[0] === d.v) || [])[2] > 0 : ['water', 'move', 'habits'].includes(d.field) || (d.field === 'bed' && d.v === 'early') || (d.field === 'rested' && d.v === 'yes'); // everything else (symptoms, bleeding, discharge, illness, stress, medicine) is tender
       glad ? joyPop(el, 5, .8) : joyPop(el, 3, .6, 'soft'); }
     setLog(k, patch); nextFrame(render);
   },
+  hkConnect: () => hkDaily(true),
   logSleep: d => {
     const k = logKey(), cur = getLog(k).sleep ?? 7.5;
     setLog(k, { sleep: Math.max(0, Math.min(14, (getLog(k).sleep == null ? 7.5 : cur + +d.d))) }); render();
@@ -15369,6 +15422,31 @@ function healthCard() {
   const h = state.profile.health;
   return `<button class="card glass pf-link" data-action="healthImport" ${ui.healthBusy ? 'disabled' : ''}><span>${icon('heart', 18)}</span><b>${ui.healthBusy ? 'Reading Apple Health…' : 'Bring in periods from Apple Health'}<small>${h ? `Last time ${fmt(new Date(h.at), { month: 'short', day: 'numeric' })} · ${plural(h.n, 'new period day')}` : 'Your past periods, so your rhythm is right from day one'}</small></b>${icon('chevR', 16)}</button>`;
 }
+// Hormone score: sleep, steps, resting pulse, HRV and wrist temperature per day (last 60 days). Only finite numbers in sane ranges are kept.
+const HK_OK = { sl: [0, 16], st: [0, 100000], rhr: [25, 200], hrv: [1, 300], wt: [30, 45] };
+async function hkDaily(ask) {
+  if (!UTSH?.daily || ui.hkBusy) return;
+  ui.hkBusy = true; if (ask) render();
+  try {
+    const r = await UTSH.daily({ days: 60 }), H = {};
+    for (const x of (r && r.days) || []) {
+      if (!isDay(x?.d) || x.d > todayISO()) continue;
+      const o = {}; for (const k in HK_OK) { const v = +x[k]; if (Number.isFinite(v) && v >= HK_OK[k][0] && v <= HK_OK[k][1]) o[k] = v; }
+      if (Object.keys(o).length) H[x.d] = o;
+    }
+    state.hk = H; state.hkOn = true; state.hkAt = Date.now(); scoreV++; save();
+    if (ask) toast(Object.keys(H).length ? 'Apple Health connected' : 'Nothing found in Apple Health yet');
+  } catch { if (ask) toast('Apple Health is not available right now'); }
+  ui.hkBusy = false; render();
+}
+function hkCard() {
+  let u; try { u = UTSH; } catch { return ''; } // declared further down; an early render must not trip on it
+  if (!u) return '';
+  const on = state.hkOn, n = Object.keys(state.hk || {}).length;
+  return `<button class="card card-light osc-hk" data-action="hkConnect" ${ui.hkBusy ? 'disabled' : ''}><span class="osc-ne" aria-hidden="true">❤️</span>
+    <span><b>${ui.hkBusy ? 'Reading Apple Health…' : on ? 'Apple Health connected' : 'Connect Apple Health'}</b>
+    <small>${on ? `${plural(n, 'day')} of sleep, steps and heart data. Tap to refresh.` : 'Sleep, steps, resting heart rate and HRV make your score far more precise. Read-only, stays on your phone.'}</small></span>${icon('chevR', 15)}</button>`;
+}
 async function healthImport() {
   if (!UTSH || ui.healthBusy) return;
   ui.healthBusy = true; render();
@@ -15388,6 +15466,8 @@ async function healthImport() {
   } catch { toast('Apple Health is not available right now'); }
   cycleSoon.off = false; ui.healthBusy = false; render();
 }
+// Apple Health for the hormone score: refreshed when the app opens or comes back, at most every 6 hours
+if (UTSH) { const hkFresh = () => { if (state?.hkOn && Date.now() - (state.hkAt || 0) > 6 * 36e5) hkDaily(); }; setTimeout(hkFresh, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) hkFresh(); }); }
 if (UTSS) {
   const tf = UTSS.isTestFlight().then(r => { TEST_BUILD = !!r?.value; }).catch(() => {});
   // a code redeemed in Apple's sheet (or a purchase approved later) arrives here
@@ -15851,6 +15931,7 @@ function viewsOf(r) {
     after: viewAfter,
     trying: viewTrying,
     loss: viewLoss,
+    score: viewScore,
     comeback: viewComeback,
     pill: viewPill,
     recipe: () => viewRecipe(r.id), ritual: () => viewRitual(r.id), point: () => viewPoint(r.id), article: () => viewArticle(r.id), learn: viewLearn,
