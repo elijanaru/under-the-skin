@@ -244,10 +244,9 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   const natSet = on => { on = !!on && !reduce && alive; if (!motion || on === natOn) return; natOn = on; try { if (on) motion.start(natTilt); else motion.stop(); } catch {} };
   const natVis = () => natSet(visible && !document.hidden);
   document.addEventListener('visibilitychange', natVis);
-  // a tap on the flower (6 Dec 2026, her ask: "a little jump, not crazy"): it squashes and springs up from the water line
-  // (scaled from its base, so flower and reflection stay joined: no lifting off the water), turns a little further,
-  // glows brighter for a moment and sends one ripple out from its stem
-  let tapAt = 0, rippleAt = 0, spinAcc = 0; const TAP_S = 1.6, tapHead = new THREE.Vector3(), tapBase = new THREE.Vector3();
+  // a tap on the flower (6 Dec 2026, her ask: "just slowly pop out"): it swells evenly from its base and settles back
+  // (scaled from the water line, so flower and reflection stay joined), glows softly and sends one ripple out from its stem
+  let tapAt = 0, rippleAt = 0; const TAP_S = 1.6, tapHead = new THREE.Vector3(), tapBase = new THREE.Vector3();
   const onTapFlower = e => {
     if (!alive || !visible || !born || oldG || !newG || e.button > 0 || e.target.closest?.('button, a, input, [data-action]')) return;
     const r = canvas.getBoundingClientRect(); camera.updateMatrixWorld();
@@ -255,8 +254,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     const sx = v => r.left + (v.x * .5 + .5) * r.width, sy = v => r.top + (.5 - v.y * .5) * r.height;
     const yt = sy(tapHead), yb = sy(tapBase), half = Math.max(36, (yb - yt) * .6);
     if (e.clientX < sx(tapBase) - half || e.clientX > sx(tapBase) + half || e.clientY < yt - 24 || e.clientY > yb + 14) return;
-    const now = performance.now(); if (now - tapAt < 450) return;
-    if (tapAt) spinAcc += .7 * (1 - Math.exp(-3 * Math.min(TAP_S, (now - tapAt) / 1000)));
+    const now = performance.now(); if (tapAt && now - tapAt < TAP_S * 1000) return; // one pop at a time, never restarted halfway
     tapAt = now; rippleAt = now; pond.material.uniforms.burst.value = 0; onTap && onTap();
   };
   document.addEventListener('pointerdown', onTapFlower);
@@ -318,12 +316,13 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     if (!oldG && pond.material.uniforms.burst.value >= 0) { pond.material.uniforms.burst.value = (performance.now() - (rippleAt || born + 2000)) / 1000; if (pond.material.uniforms.burst.value > 9) pond.material.uniforms.burst.value = -1; }
     // the tap spring: squashed first, then a soft overshoot that settles, keeping its volume
     let tk = -1;
-    if (tapAt) { tk = (performance.now() - tapAt) / 1000; if (tk > TAP_S) { spinAcc += .7 * (1 - Math.exp(-3 * TAP_S)); tapAt = 0; tk = -1; flower.scale.set(1, 1, 1); }
-      else if (!reduce) { const q = .085 * Math.exp(-4 * tk) * Math.cos(2 * Math.PI * 1.8 * tk); flower.scale.set(1 + q * .5, 1 - q, 1 + q * .5); } }
-    const tapGlow = tk >= 0 ? 1 + 1.1 * Math.exp(-2.6 * tk) * Math.min(1, tk * 12) : 1;
+    if (tapAt) { tk = (performance.now() - tapAt) / 1000; if (tk > TAP_S) { tapAt = 0; tk = -1; flower.scale.set(1, 1, 1); }
+      else if (!reduce) { // 6 Dec 2026, her ask: no jump, it just pops out slowly like the app's buttons, then settles back
+        const k = tk < .6 ? 1 - Math.pow(1 - tk / .6, 3) : (u => 1 - u * u * (3 - 2 * u))((tk - .6) / (TAP_S - .6)); flower.scale.setScalar(1 + .09 * k); } }
+    const tapGlow = tk >= 0 ? 1 + .5 * Math.sin(Math.PI * Math.min(1, tk / TAP_S)) : 1; // a soft glow that rises and fades with the pop
     ax += (tx - ax) * .05; ay += (ty - ay) * .05;
     const bob = 0; // no bobbing or side tilt: they cut the petals at the water line and tilted the reflection the wrong way
-    flower.rotation.y = Math.sin(t * .2) * .14 + ax * .15 + (reduce ? 0 : spinAcc + (tk >= 0 ? .7 * (1 - Math.exp(-3 * tk)) : 0)); // turning slowly keeps flower and reflection in step; a tap adds a little turn
+    flower.rotation.y = Math.sin(t * .2) * .14 + ax * .15; // turning slowly keeps flower and reflection in step (a tap no longer adds a turn)
     // scroll-linked zoom (her ask 4 Dec 2026): as she swipes up, only the water behind the lotus drifts a tiny bit closer;
     // the lotus and camera stay put. Eased every frame, so it follows her finger smoothly and settles softly.
     const st = scroller ? scroller.scrollTop : 0, goal = reduce ? 0 : Math.min(1, Math.max(0, st / Math.max(1, canvas.clientHeight * .8)));
