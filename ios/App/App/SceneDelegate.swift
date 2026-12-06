@@ -157,6 +157,13 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
         #endif
     }
 
+    // the day Apple first sold this item to her Apple account (yyyy-MM-dd, her time zone): for the €0 "30-Day Trial" this is
+    // the first day of her free month on every device and after any reinstall
+    private func dayOf(_ t: Transaction) -> String {
+        let f = DateFormatter(); f.calendar = Calendar(identifier: .gregorian); f.locale = Locale(identifier: "en_US_POSIX"); f.timeZone = .current; f.dateFormat = "yyyy-MM-dd"
+        return f.string(from: t.originalPurchaseDate)
+    }
+
     private func entitlement(_ id: String) async -> Transaction? {
         for await result in Transaction.currentEntitlements {
             if case .verified(let t) = result, t.productID == id, t.revocationDate == nil { return t }
@@ -167,7 +174,7 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func owned(_ call: CAPPluginCall) {
         let id = call.getString("productId") ?? ""
         Task {
-            if let t = await entitlement(id) { call.resolve(["owned": true, "transactionId": String(t.id)]) }
+            if let t = await entitlement(id) { call.resolve(["owned": true, "transactionId": String(t.id), "day": dayOf(t)]) }
             else { call.resolve(["owned": false]) }
         }
     }
@@ -190,7 +197,7 @@ public class UTSStorePlugin: CAPPlugin, CAPBridgedPlugin {
                 case .success(let v):
                     guard case .verified(let t) = v else { return call.reject("unverified", "unverified") }
                     await t.finish()
-                    call.resolve(["transactionId": String(t.id)])
+                    call.resolve(["transactionId": String(t.id), "day": dayOf(t)])
                 case .userCancelled: call.reject("cancelled", "cancelled")
                 case .pending: call.reject("pending", "pending")
                 @unknown default: call.reject("unknown", "unknown")

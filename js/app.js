@@ -2376,6 +2376,7 @@ function onbPromise() {
     </section>
     <section class="op-card o3-path">${steps.map(([ic, t, d], i) => `<div class="o3-st ${i === 0 ? 'now' : ''}"><span>${icon(ic, 18)}</span><b>${t}</b><small>${d}</small></div>`).join('')}
       <svg class="o3-trail" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M30 18 C 70 4, 100 28, 150 15 S 230 6, 270 18"/></svg></section>
+    <p class="o3-after">After ${TRIAL_DAYS} days the app pauses until you pick a plan: ${esc(PLANS.month.price)} a month or ${esc(PLANS.life.price)} once. Everything you logged stays yours.</p>
     <section class="op-card o3-no"><ul class="op-no">${no.map(([a, b]) => `<li><span class="op-x o3-x">${x}</span><div><b>No ${a}</b><small>${b}</small></div></li>`).join('')}
       <li class="o3-yes"><span class="op-x o3-heart">${icon('heart', 15, 2.2)}</span><div><b>Yes to research on women</b><small>Women’s health is underfunded. A small part of every payment helps fund new studies.</small></div></li></ul></section>
   </div>`;
@@ -13839,7 +13840,12 @@ const actions = {
   onbNext: () => {
     if (ui.onbStep === 1 && !ui.onb.age16) { toast('Tick “I’m 16 or older” to go on'); shake(document.querySelector('.onb-age')); return; }
     if (ui.onbStep === 11 && ui.onbWhere) { ui.onb.country = ui.onb.country || myCountry(); ui.onbWhere = false; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // where she lives → the two favours
-    if (ui.onbStep === 10) { ui.onbStep = 11; ui.onbWhere = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // personal questions last (4 Dec 2026, her order)
+    if (ui.onbStep === 10) { // the free month starts through Apple's €0 trial item; if the store can't offer it yet, it starts anyway
+      const go = () => { ui.onbStep = 11; ui.onbWhere = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); };
+      if (!UTSS) return go(); if (ui.trialBusy) return; ui.trialBusy = true;
+      UTSS.buy({ productId: TRIAL_ID }).then(r => { ui.trialBusy = false; appleTrialDay(r?.day); go(); }).catch(e => { ui.trialBusy = false;
+        const c = e?.code || ''; if (c === 'cancelled') return toast('Tap Start free trial when you’re ready. It’s free, nothing is charged'); if (c === 'pending') return toast('Waiting for approval. Try again in a moment'); go(); });
+      return; } // personal questions last (4 Dec 2026, her order)
     if (ui.onbStep === 4 && !ui.onb.lastSet && !ui.onb.noPeriod && !ui.onb.lastUnknown) { toast('Tap the day it started, or “I don’t know”'); shake(document.querySelector('#view .oc')); return; } // the calendar needs a tap (Skip still guesses)
     if (ui.onbStep === 6 && !ui.onb.bc && !ui.onbPreg && !ui.onbLoss) { toast('Pick one, so we can tailor your plan'); shake(document.querySelector('#view .onb-opts, #view .gx-opts, #view .onb-title')); return; }
     if (ui.onbStep === 6 && !ui.onbPreg) { ui.onbPreg = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // birth control → pregnancy history
@@ -15452,6 +15458,11 @@ if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 // The old one-time unlock still counts for anyone who has it (testers, early creator codes).
 // Website: a payment link (PAY_LINK in js/config.js). On the local dev server the gate stays off (add ?paywall=1 to see it).
 const TRIAL_DAYS = 30, UNLOCK_ID = 'underskin_unlock';
+// App Review 3.1.1 (6 Dec 2026): the free month starts through a €0 non-consumable "30-Day Trial" in the App Store app.
+// Apple's purchase day becomes the first free day (kept in the Keychain, earliest wins), so a reinstall or a second
+// phone on the same Apple account never starts it again. It never unlocks anything by itself.
+const TRIAL_ID = 'underskin_trial';
+const appleTrialDay = d => { if (UTSS && realDay(String(d || ''))) UTSS.trialDay({ day: d }).then(() => trialKeep()).catch(() => {}); };
 // the prices are the App Store's own once it answers (her currency); these are only the first guess
 // 5 Dec 2026, her pick: monthly €4.99 (auto-renewing) or lifetime €39.99 (the one-time product, so early buyers and codes keep it)
 const PLANS = { life: { id: UNLOCK_ID, price: '€39.99', amt: 39.99, name: 'Lifetime' }, month: { id: 'underskin_month', price: '€4.99', amt: 4.99, name: 'Monthly' } };
@@ -15612,6 +15623,7 @@ async function ownedPlan() {
 function checkOwned() {
   if (!UTSS) return;
   trialKeep(); checkOwned.at = Date.now();
+  UTSS.owned({ productId: TRIAL_ID }).then(r => { if (r?.owned) appleTrialDay(r.day); }).catch(() => {});
   ownedPlan().then(o => {
     if (!state?.onboarded || o === undefined) return;
     if (o && (!state.paid || state.paid.plan !== o.plan)) { state.paid = { at: state.paid?.at || todayISO(), ref: o.ref.slice(0, 80), plan: o.plan }; save(true); render(); }
