@@ -108,7 +108,7 @@ export const GROUND_GOOD = [
 // cold how, cold minutes, warm-safe on the period]. Feet in water or on cold wet ground never on the period or the 3 days before it.
 export const GROUND_WAYS = [
   // photos (Pexels licence, 6 Dec 2026): grass Polina Tankilevitch 5255839, tree cottonbro studio 6624100, shore Yan Krukau 5215398,
-  // soil Ponnappa Ganesh 15678267, path Elena Kuzichkina 5806219, mat Antoni Shkraba 7484879. 'Lie on the earth' is our own.
+  // soil Ponnappa Ganesh 15678267, path Elena Kuzichkina 5806219, mat Antoni Shkraba 7484879, lying Zulfugar Karimov 40032333.
   ['grass', 'w-grass', 'Barefoot on grass', 15, 'Morning grass, soles down',
     ['Shoes and socks off in the middle of the lawn', 'Stand still or walk slowly, phone away', 'Feel your soles and breathe out long'],
     'Dewy grass is one of the best spots there is. Go out after sunrise and face the light: it also sets your body clock.',
