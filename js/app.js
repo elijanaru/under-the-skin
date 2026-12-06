@@ -3659,7 +3659,11 @@ function lotusPoster(info) {
 // "New here" (6 Dec 2026, her ask: no more paging through screens): the first time she opens a page, one short sheet of
 // taped paper notes says the few things she needs to know there, all at once. The page itself is a piece of cardboard
 // with yellow tape, then one note per thing: kraft paper, a lined notebook page and a curled cream note. One "Got it".
-const PN_PAPER = ['kraft', 'lined', 'cream'], PN_TILT = [-2.4, 1.9, -1.1];
+// 7 Dec 2026 (her ask: "make it more cute"): blush polka-dot card with Taeri peeking over it, pastel notes (lilac grid,
+// lined page, butter sticky note), patterned washi tape, the emoji as round stickers, a few hand-drawn hearts and sparkles.
+const PN_PAPER = ['grid', 'lined', 'butter'], PN_TILT = [-2.4, 1.9, -1.1];
+const PN_HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20C5 15 2 11.5 2 7.6 2 4.6 4.3 2.4 7 2.4c2 0 3.6 1.1 5 3 1.4-1.9 3-3 5-3 2.7 0 5 2.2 5 5.2 0 3.9-3 7.4-10 12.4Z" fill="currentColor" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const PN_SPARK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5c.7 5.6 2.9 8.3 10.5 10.5-7.6 2.2-9.8 4.9-10.5 10.5C11.3 16.9 9.1 14.2 1.5 12 9.1 9.8 11.3 7.1 12 1.5Z" fill="currentColor"/></svg>';
 function phoneHi(k) {
   const [t, line, rows] = PAGE_HI[k];
   let tries = 0; const unsee = () => { if (state?.pageHi) { delete state.pageHi[k]; save(true); } }; // not shown: it comes next visit
@@ -3669,7 +3673,8 @@ function phoneHi(k) {
     try { const seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; seen[k] = todayISO(); localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {} // no matcha phone on this page today
     const notes = rows.map(([e, b, sm], i) => `<div class="pn-note pn-${PN_PAPER[i % 3]}" style="--r:${PN_TILT[i % 3]}deg;--i:${i + 1}"><span class="pn-tape" aria-hidden="true"></span>
       <span class="pn-e emo" aria-hidden="true">${esc(e)}</span><b>${esc(T(b))}</b><small>${esc(T(sm))}</small></div>`).join('');
-    wsOpen(`<div class="pn"><div class="pn-card"><span class="pn-tape" aria-hidden="true"></span><small>${esc(T('New here'))}</small><h2>${esc(T(t))}</h2><p>${esc(T(line))}</p></div>
+    wsOpen(`<div class="pn"><div class="pn-card"><span class="pn-tape" aria-hidden="true"></span><img class="pn-cat" src="images/taeri/taeri-open.webp" alt="" width="84" height="84" draggable="false" aria-hidden="true">
+      <i class="pn-dd d1">${PN_HEART}</i><i class="pn-dd d2">${PN_SPARK}</i><i class="pn-dd d3">${PN_SPARK}</i><small>${esc(T('New here'))}</small><h2>${esc(T(t))}</h2><p>${esc(T(line))}</p></div>
       <div class="pn-grid">${notes}</div>
       <button class="candy pxb pn-go" data-action="wsClose" aria-label="${esc(T('Got it'))}">${pxLbl('Got it')}</button></div>`, 'ws-ty pn-ws');
     buzz('tick');

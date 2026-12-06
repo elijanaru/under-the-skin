@@ -21333,3 +21333,32 @@ html body #app .gr3 .section-title h3 { color: #fff !important; -webkit-text-fil
 .osc-band i { position: absolute; top: 50%; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px #23335a; }
 .osc-bl { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
 .osc-bl li { display: grid; grid-template-columns: 82px 1fr; gap: 8px; font-size: 13.5px; line-height: 1.35; color: #5b6478; } .osc-bl b { color: #23335a; font-weight: 600; }
+
+/* "New here" sheet, cuter (7 Dec 2026, her ask): pastel papers, patterned washi, sticker emoji, Taeri peeking, doodles */
+.pn-card { background: radial-gradient(circle, rgba(255,255,255,.55) 0 1.6px, transparent 2.2px) 0 0 / 16px 16px, radial-gradient(circle, rgba(255,255,255,.55) 0 1.6px, transparent 2.2px) 8px 8px / 16px 16px, linear-gradient(160deg, #fbe3eb, #f4cbd9);
+  color: #5b2a3c; border-radius: 18px; padding-right: 96px; box-shadow: 0 0 0 1px rgba(255,255,255,.7) inset, 0 16px 28px -18px rgba(150,60,90,.55); }
+.pn-card small { color: #c0577e; }
+.pn-card h2 { color: #4a1f31; }
+.pn-card p { color: rgba(74,31,49,.82); }
+.pn-card .pn-tape { left: 30%; background: radial-gradient(circle, #fff 0 1.7px, transparent 2.2px) 0 0 / 9px 9px, #f3cf6a; opacity: .92; }
+.pn-cat { position: absolute; right: 8px; top: -30px; width: 84px; height: auto; rotate: 6deg; filter: drop-shadow(0 6px 8px rgba(120,50,80,.22)); animation: pnCat 1s .35s cubic-bezier(.3,1.5,.5,1) both; pointer-events: none; }
+@keyframes pnCat { from { opacity: 0; translate: 0 22px; rotate: -4deg; } }
+.pn-dd { position: absolute; display: block; pointer-events: none; animation: pnTw 3.2s ease-in-out infinite; }
+.pn-dd svg { display: block; width: 100%; height: 100%; }
+.pn-dd.d1 { width: 20px; height: 18px; right: 14px; bottom: 12px; color: #ef8fb0; rotate: 12deg; }
+.pn-dd.d2 { width: 14px; height: 14px; right: 44px; bottom: 30px; color: #f3c45a; animation-delay: .8s; }
+.pn-dd.d3 { width: 10px; height: 10px; left: -6px; top: 18px; color: #b9a3e6; animation-delay: 1.6s; }
+@keyframes pnTw { 50% { scale: .8; opacity: .7; } }
+.pn-note { border-radius: 14px; }
+.pn-note .pn-e { display: grid; place-items: center; width: 44px; height: 44px; margin: 0 0 6px; border-radius: 50%; font-size: 24px; background: #fff;
+  box-shadow: 0 0 0 3px rgba(255,255,255,.9), 0 6px 12px -6px rgba(90,50,80,.4); rotate: -6deg; }
+.pn-grid-p, .pn-note.pn-grid { background: linear-gradient(rgba(150,125,210,.16) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(90deg, rgba(150,125,210,.16) 1px, transparent 1px) 0 0 / 14px 14px, linear-gradient(170deg, #f1eafb, #e6dcf6); color: #3b2c5c; }
+.pn-note.pn-grid .pn-tape { background: repeating-linear-gradient(45deg, rgba(255,255,255,.7) 0 4px, transparent 4px 8px), #f2b6c9; }
+.pn-lined { border-radius: 4px 14px 14px 4px; background: linear-gradient(90deg, transparent 22px, rgba(239,143,176,.55) 22px 23.5px, transparent 23.5px), repeating-linear-gradient(180deg, transparent 0 21px, rgba(150,180,230,.3) 21px 22px), #fffdfb; }
+.pn-lined .pn-e { width: 40px; height: 40px; font-size: 22px; line-height: 1; margin: 0 0 4px; }
+.pn-lined .pn-tape { background: radial-gradient(circle, #fff 0 1.5px, transparent 2px) 0 0 / 8px 8px, #a9c8ee; }
+.pn-note.pn-butter { background: linear-gradient(170deg, #fff6d8, #fbe8b0); color: #4a3a14; border-bottom-right-radius: 26px 18px; }
+.pn-butter::after { content: ''; position: absolute; right: 0; bottom: 0; width: 28px; height: 22px; border-radius: 0 0 22px 0; background: linear-gradient(315deg, transparent 40%, rgba(170,140,60,.26) 52%, #fff1c9 60%); pointer-events: none; }
+.pn-butter .pn-tape { background: repeating-linear-gradient(90deg, rgba(255,255,255,.65) 0 5px, transparent 5px 10px), #b9dcae; }
+.pn-note:nth-child(3):last-child { width: 78%; }
+@media (prefers-reduced-motion: reduce) { .pn-cat, .pn-dd { animation: none; } }
