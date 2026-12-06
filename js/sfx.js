@@ -2,9 +2,9 @@
 let ctx = null;
 function ac() {
   if (!ctx) {
-    // iPhone: web audio follows the ring/silent switch unless the page asks for media playback (iOS 17+). She wants to always
-    // hear the garden on onboarding (4 Dec 2026), so ask for playback before the first sound.
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    // iPhone: 'playback' stopped her Spotify the moment a sound played (6 Dec 2026). Her music always keeps playing now:
+    // 'ambient' mixes with other apps (it follows the ring/silent switch, like most apps' tap sounds).
+    try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch {}
     const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; ctx = new A();
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {}); // 'suspended', or 'interrupted' on iOS after a call or the app was in the background

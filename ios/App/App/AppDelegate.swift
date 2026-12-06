@@ -8,9 +8,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
 
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
-        // The app's soft sounds (welcome forest, bells) are web audio, which iOS silences when the ringer switch is on silent.
-        // Playback lets them play anyway (the in-app sound button still mutes them); mixWithOthers keeps her music or podcast playing.
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        // Her music or podcast must never stop when the app opens (6 Dec 2026): ambient always mixes with other apps.
+        try? AVAudioSession.sharedInstance().setCategory(.ambient, mode: .default, options: [.mixWithOthers])
         return true
     }
 

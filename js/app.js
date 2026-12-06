@@ -10495,7 +10495,9 @@ function tkAttFill(box, a) {
   if (at.d) VN().then(V => setTimeout(() => V.paint(box.querySelector('canvas'), V.unpackStrokes(at.d), true), 1600));
 }
 let vtAudio = null;
-function vtPlayUrl(url, btn) { try { vtAudio?.pause(); } catch {} vtAudio = new Audio(url); btn?.classList.add('playing'); vtAudio.onended = vtAudio.onpause = () => btn?.classList.remove('playing'); vtAudio.play().catch(() => btn?.classList.remove('playing')); }
+// A voice message she taps is real listening: it may pause her music and plays on silent. Back to 'ambient' (music mixes) when it ends.
+const audSess = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
+function vtPlayUrl(url, btn) { try { vtAudio?.pause(); } catch {} audSess('playback'); vtAudio = new Audio(url); btn?.classList.add('playing'); const off = () => { btn?.classList.remove('playing'); audSess('ambient'); }; vtAudio.onended = vtAudio.onpause = off; vtAudio.play().catch(off); }
 function showTicket(name, from, x, meta) { afterSplash(() => showTicket0(name, from, x, meta)); }
 function showTicket0(name, from, x, meta) {
   meta = meta || {};
