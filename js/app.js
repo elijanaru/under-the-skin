@@ -8201,8 +8201,8 @@ function todayHub(info, energy, head = '') {
     ${stageHero(info, energy)}
     <div class="stage-after">
       ${periodPill(info)}
-      ${watchCard(info)}
-      ${energyCard(info, energy)}</div>
+      ${energyCard(info, energy)}
+      ${watchCard(info)}</div>
     <div class="hub-sec hub-plan">
       <div class="hub-k"><span>Best things to do today</span><span class="hub-day">Day <b class="dotnum">${dayNo(info)}</b></span></div>
       ${todayTiles(info)}
