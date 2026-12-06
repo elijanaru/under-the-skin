@@ -676,7 +676,7 @@ function ctScrub(inp) {
   box.querySelector('.ct-tip').textContent = r.tip;
   inp.setAttribute('aria-valuetext', `${ctTime(x)}: ${r.lvl.toLowerCase()} cortisol`);
 }
-document.addEventListener('input', e => { if (e.target.matches && e.target.matches('.ct-range')) ctScrub(e.target); if (e.target.matches && e.target.matches('.hs3-range')) { const o = document.getElementById('hs3-rv'); if (o) o.textContent = hLabel(+e.target.value); } });
+document.addEventListener('input', e => { if (e.target.matches && e.target.matches('.ct-range')) ctScrub(e.target); });
 // Stress opens Breathe with this on top: one headline, one tip, one clean curve of her day (slide along it), studies behind a tap.
 function cortisolSec(info) {
   const h = nowH(), pts = [];
@@ -10484,7 +10484,7 @@ function ltStickers(it) {
     const x = 50 + (c - (inRow - 1) / 2) * (100 / Math.max(cols, 2)) * .92 + ((i * 37) % 9 - 4), y = (r + .5) / rows * 100 + ((i * 53) % 11 - 5);
     return `<img src="${stk(l)}" alt="" style="left:${x}%;top:${y}%;--r:${(i * 47) % 25 - 12}deg;--d:${.15 + i * .16}s">`; }).join('')}</div>`;
 }
-function ltHead(it, name) { const ks = Object.keys(it), one = ks.length === 1 && SIGNALS.find(x => x.k === ks[0]); return one ? `${esc(name)} ${one.s}` : `${esc(name)} sent you a little letter`; }
+function ltHead(it, name) { const ks = Object.keys(it), one = ks.length === 1 && SIGNALS.find(x => x.k === ks[0]); return one ? `${esc(name)} ${one.s}` : `${esc(name)} sent you love`; }
 function letterPop(it, name, from, meta) {
   const care = Object.keys(it).every(k => CARE.some(c => c.k === k)), pic = (from && (from.t || ptPet(from))) || okPic(meta?.t);
   const sparks = [[10, 18, 0], [86, 12, .7], [6, 58, 1.3], [92, 50, .4], [18, 88, 1], [80, 84, 1.6]].map(([l, t, d], i) => `<i style="left:${l}%;top:${t}%;--d:${d}s;--z:${i % 2 ? 11 : 15}px">${SPARK(i % 3 === 2 ? '#f6d77e' : '#ef9ab8')}</i>`).join('');
@@ -10504,7 +10504,11 @@ function letterPop(it, name, from, meta) {
       </div>
     </div>`;
   I18N.tr(el); sigLayer().appendChild(el);
-  buzz?.('tick');
+  // 6 Dec 2026 (her ask): love is not a letter to open, the stickers and hearts play right away
+  el.classList.add('opened', 'direct'); el.querySelector('.ltp-ask').hidden = true; el.querySelector('.ltp-open').hidden = false;
+  if (SIG_Q[0]) sigSaw(sigKey(SIG_Q[0][2], SIG_Q[0][1]), SIG_Q[0][0]);
+  buzz?.('success');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setTimeout(() => { const s = el.isConnected && el.querySelector('.ltp-stk'); if (!s) return; const r = s.getBoundingClientRect(); heartBurst(r.left + r.width / 2, r.top + r.height / 2); }, 450);
   import('./sfx.js').then(S => S.breeze({ dur: 1.4, vol: .12 })).catch(() => {});
 }
 function ltOpen(el) {
@@ -10677,7 +10681,22 @@ let vtAudio = null;
 // A voice message she taps is real listening: it may pause her music and plays on silent. Back to 'ambient' (music mixes) when it ends.
 const audSess = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
 function vtPlayUrl(url, btn) { try { vtAudio?.pause(); } catch {} audSess('playback'); vtAudio = new Audio(url); btn?.classList.add('playing'); const off = () => { btn?.classList.remove('playing'); audSess('ambient'); }; vtAudio.onended = vtAudio.onpause = off; vtAudio.play().catch(off); }
-function showTicket(name, from, x, meta) { afterSplash(() => showTicket0(name, from, x, meta)); }
+// 6 Dec 2026 (her ask): his date arrives as a sealed letter; she opens it and the ticket comes out
+function showTicket(name, from, x, meta) { afterSplash(() => dateLetter(name, from, x, meta)); }
+function dateLetter(name, from, x, meta) {
+  const pic = (from && (from.t || ptPet(from))) || '';
+  const sparks = [[10, 18, 0], [86, 12, .7], [6, 58, 1.3], [92, 50, .4], [18, 88, 1], [80, 84, 1.6]].map(([l, t, d], i) => `<i style="left:${l}%;top:${t}%;--d:${d}s;--z:${i % 2 ? 11 : 15}px">${SPARK(i % 3 === 2 ? '#f6d77e' : '#ef9ab8')}</i>`).join('');
+  const el = document.createElement('div'); el.className = 'sig-pop ltp dtl'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="ltp-paper" aria-hidden="true"></div><div class="ltp-spk" aria-hidden="true">${sparks}</div>
+    <div class="ltp-in"><div class="ltp-ask">
+      <p class="ltp-h">You got a <u>letter</u> from <mark>${esc(name)}</mark></p>
+      <button class="ltp-env" data-action="dtlOpen" aria-label="Open the letter"><img src="images/stk/envelope.webp" alt=""><span class="ltp-av">${pic ? `<img src="${esc(pic)}" alt="">` : `<b>${esc((name || '?')[0])}</b>`}</span></button>
+      <div class="ltp-btns"><button class="ltp-b yes" data-action="dtlOpen">${icon('heart', 16)} Open it</button></div>
+    </div></div>`;
+  el._open = () => showTicket0(name, from, x, meta);
+  I18N.tr(el); sigLayer().appendChild(el); buzz?.('tick');
+  import('./sfx.js').then(S => S.breeze({ dur: 1.4, vol: .12 })).catch(() => {});
+}
 function showTicket0(name, from, x, meta) {
   meta = meta || {};
   const m = String(x).match(/^(\S+)\s+(.*)$/) || [0, '💝', x], emo = m[1], plan = m[2];
@@ -12769,14 +12788,6 @@ function ptCook(info, name) {
       <span class="ptc-m">${icon('clock', 13)} ${r.time} min${(r.nutrients || []).slice(0, 2).map(n => ` · ${esc(n)}`).join('')}</span>
       <span class="ptc-go">See the recipe ${icon('chevR', 13)}</span></span></button>`;
 }
-// ---- His day: men run on a 24-hour hormone rhythm. A small page for the man she shares her link with. ----
-const HIS_BLOCKS = [
-  [0, 3, 'Peak drive', 'Testosterone is at its highest after waking. Best for hard training, hard thinking and big decisions.', 'bolt'],
-  [3, 7, 'Steady focus', 'Calm, clear and productive. Good for deep work, meetings and getting things done.', 'chart'],
-  [7, 11, 'Strongest body', 'Body temperature peaks in the late afternoon, so strength, speed and sport usually feel best now.', 'dumbbell'],
-  [11, 15, 'Wind down', 'Testosterone is lower and you’re calmer and more open. The best time for her, for talks and for cooking together.', 'heart'],
-  [15, 24, 'Rebuild', 'Sleep. Most of your testosterone is made in deep sleep, so 7 to 9 hours keeps your drive high tomorrow.', 'moon'],
-];
 // ---------- his profile (a 4-question onboarding) and his oak: a small daily game that grows a tree ----------
 function himP() { try { return JSON.parse(localStorage.getItem('uts.him') || '{}'); } catch { return {}; } }
 function himSave(p) { try { localStorage.setItem('uts.him', JSON.stringify(p)); } catch {} }
@@ -12802,7 +12813,7 @@ function himOnboarding(name) {
 const OAK_LV = [[0, 'Acorn', '🌰'], [60, 'Sprout', '🌱'], [150, 'Sapling', '🌿'], [300, 'Young oak', '🌳'], [520, 'Strong oak', '🌳'], [800, 'Mighty oak', '🏆']];
 const OAK_Q = () => { const d = himP().diet;
   return [['sun', '☀️', 'Morning light', '10 min outside', 10], ['train', '🏋️', 'Train or move', 'Lift, sprint, play', 20],
-    ['food', d === 'vegan' || d === 'veg' ? '🎃' : '🥩', 'Eat for drive', d === 'vegan' ? 'Seeds or lentils' : d === 'veg' ? 'Eggs or seeds' : 'Beef, eggs or oysters', 10],
+    ['food', d === 'vegan' || d === 'veg' ? '🎃' : '🥩', 'Eat well', d === 'vegan' ? 'Seeds or lentils' : d === 'veg' ? 'Eggs or seeds' : 'Beef, eggs or oysters', 10],
     ['love', '💌', 'Send her love', 'A heart or a date', 15], ['sleep', '🌙', 'Slept 7 hours', 'Last night', 20]]; };
 function oakS() { try { return JSON.parse(localStorage.getItem('uts.oak') || '{}'); } catch { return {}; } }
 function oakSave(o) { try { localStorage.setItem('uts.oak', JSON.stringify(o)); } catch {} }
@@ -12847,8 +12858,6 @@ function oakDo(k, quiet, el) {
   const nc = document.getElementById('oak'), pg = nc && nc.parentElement, ix = pg ? [...pg.children].indexOf(nc) : -1;
   if (softWith.parts && ix >= 0) softWith.parts[ix] = oakCard(); // so a later tap elsewhere does not redraw the oak
 }
-const HIS_EMO = ['⚡', '🎯', '🏋️', '🤍', '🌙'];
-const HIS_SHORT = ['Peak', 'Focus', 'Train', 'Her time', 'Sleep'];
 // His wake time works for any man and any morning: what he set (any time, 15-minute steps), learned from the
 // mornings he taps "I'm up" (median of the last week), and set by itself when he opens the page before his usual time.
 const wkGet = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -13208,16 +13217,6 @@ function pvHerDay(info, S, sup = {}) {
       <span class="hd-art">${art}</span><small>${l}</small><b>${esc(v)}</b>${icon(k === open ? 'close' : 'plus', 12, 2)}</button>`).join('')}</div>
     ${cur ? `<div class="hd-note n-${tiles.indexOf(cur)}">${cur[4]}</div>` : '<p class="hd-hint">Tap a tile to see why</p>'}</section>`;
 }
-// ---------- his day: testosterone on a 24-hour clock, and what raises it ----------
-const HIS_DO = ['Train hard, decide big', 'Deep work, meetings', 'Lift, sprint, play sport', 'Her time: talk, cook', 'Sleep 7 to 9 hours'];
-const HIS_BOOST = [
-  ['moon', 'Sleep 7 to 9 hours', '7–9 h', 'Most testosterone is made in deep sleep.', 'Same bedtime every night, a dark and cool room, screens away an hour before.', ['Leproult & Van Cauter', 2011, 'One week of 5-hour nights lowered daytime testosterone by 10 to 15% in healthy young men.'], ''],
-  ['dumbbell', 'Lift heavy', '3× a week', 'Big lifts raise testosterone during and after training.', 'Squats, deadlifts, presses and rows: 3 to 5 sets of 5 to 8 reps, with a rest day between sessions.', ['Kraemer & Ratamess', 2005, 'Heavy multi-joint lifts with short rests gave the biggest rise in testosterone after training.'], 'Learn the lifts with light weight first.'],
-  ['sun', 'Vitamin D in winter', '25–50 µg', 'Low vitamin D goes with low testosterone.', 'Midday sun on bare skin in summer. From October to March 25 to 50 µg (1000 to 2000 IU) D3 a day with a meal that has fat.', ['Pilz et al.', 2011, 'Men low in vitamin D who took 83 µg a day for a year had higher testosterone than men on placebo.'], 'Above 100 µg a day only with a blood test.'],
-  ['leaf', 'Zinc from food', 'Daily', 'Too little zinc pulls testosterone down.', 'Beef, eggs, oysters and pumpkin seeds most days.', ['Prasad et al.', 1996, 'A zinc-poor diet lowered testosterone in young men; zinc raised it in older men who were low.'], 'Supplements: at most 25 mg a day, short term.'],
-  ['heart', 'Keep the waist slim', 'Daily', 'Belly fat turns testosterone into oestrogen.', 'Protein at every meal, a 10 minute walk after meals, fewer sugary drinks.', ['Corona et al.', 2013, 'Across 24 studies, losing weight raised testosterone, and the more weight lost, the bigger the rise.'], ''],
-  ['sun', 'Morning light', '10 min', 'Daylight after waking sets the clock that times your peak.', 'Step outside within an hour of waking, no sunglasses, even when it is cloudy.', null, ''],
-];
 const HIS_FOOD_BY = {
   animal: [['🥩', 'Beef', 'Zinc, iron, B12'], ['🥚', 'Whole eggs', 'Yolks: vitamin D'], ['🦪', 'Oysters', 'Richest in zinc'], ['🥛', 'Raw milk', 'Protein, good fats'], ['🧈', 'Butter', 'Vitamins A, D, K2'], ['🍯', 'Raw honey', 'Clean quick fuel']],
   veg: [['🥚', 'Whole eggs', 'Yolks: vitamin D'], ['🥛', 'Raw milk', 'Protein, good fats'], ['e:pumpkin-seeds', 'Pumpkin seeds', 'Zinc, magnesium'], ['🫘', 'Lentils', 'Zinc, iron, protein'], ['e:walnuts', 'Walnuts', 'Omega-3 for sperm'], ['🫒', 'Olive oil', 'Healthy fats']],
@@ -13225,82 +13224,10 @@ const HIS_FOOD_BY = {
 };
 const hisFood = () => { const d = himP().diet; return d === 'animal' ? HIS_FOOD_BY.animal : d === 'veg' ? HIS_FOOD_BY.veg : d === 'vegan' ? HIS_FOOD_BY.vegan : HIS_FOOD; };
 const HIS_FOOD = [['🥩', 'Beef', 'Zinc, iron, B12'], ['🥚', 'Whole eggs', 'Yolks: vitamin D'], ['🦪', 'Oysters', 'Richest in zinc'], ['e:pumpkin-seeds', 'Pumpkin seeds', 'Zinc, magnesium'], ['🥛', 'Raw milk', 'Protein, good fats'], ['🫒', 'Olive oil', 'Healthy fats']];
-// You two today: two liquid orbs (her energy, his drive) joined by a beating heart, a time switch that moves his drive
-// through the day, and the plan that fits you both at that time.
-const YT_TIMES = [['now', 'Now', null, 'right now'], ['am', 'Morning', 2, 'this morning'], ['pm', 'Afternoon', 7, 'this afternoon'], ['eve', 'Evening', 12, 'this evening']];
-function ytOrb(v, c1, c2, emo, label, id, pic, pick) {
-  const y = 100 - v; // the liquid line, 0 top 100 bottom
-  return `<div class="yt-o"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><clipPath id="yc-${id}"><circle cx="50" cy="50" r="46"/></clipPath>
-      <linearGradient id="yg-${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
-      <circle cx="50" cy="50" r="46" fill="#fff"/>
-      <g clip-path="url(#yc-${id})"><g class="yt-wv" style="transform:translateY(${y}px)"><path d="M-100 0q25-7 50 0t50 0 50 0 50 0 50 0v110h-250z" fill="url(#yg-${id})" opacity=".45"/><path class="b" d="M-100 4q25-7 50 0t50 0 50 0 50 0 50 0v110h-250z" fill="url(#yg-${id})"/></g></g>
-      <circle cx="50" cy="50" r="46" fill="none" stroke="${c2}" stroke-width="2.5" opacity=".55"/></svg>
-    ${pic ? `<span class="yt-av"><img src="${esc(pic)}" alt=""></span>` : `<span class="yt-emo">${emo}</span>`}${pick ? `<label class="yt-pick" aria-label="Add your photo">${icon('plus', 12, 2.6)}<input type="file" accept="image/*" data-photo="him" hidden></label>` : ''}<b class="dotnum">${v}<em>%</em></b><small>${label}</small></div>`;
-}
-function youTwo(info, name, w, since, tAt, her, low) {
-  const tk = ui.ytT || 'now', T = YT_TIMES.find(x => x[0] === tk) || YT_TIMES[0], at = T[2] == null ? since : T[2];
-  const his = Math.round(tAt(at) / .92 * 100), when = T[2] == null ? 'now' : `at ${hLabel(w + T[2])}`;
-  const V = low ? ['Cosy', '🛋️', `Bring her warmth: soup, a film, a blanket and no big plans ${when === 'now' ? 'today' : 'tonight'}.`, '#e6809c']
-    : her >= 70 && his >= 70 ? ['Adventure', '🚴', `You’re both full of energy ${when}. A hike, a dance class or a bike ride together.`, '#7fa84e']
-    : his >= 70 ? ['Do it together', '🧺', `Your drive is high ${when}, hers is steady. Cook together or take a long walk.`, '#e2a93c']
-    : her >= 70 ? ['Follow her lead', '✨', `She has more spark than you ${when}. Say yes to her plan and keep it light.`, '#9a84d4']
-    : ['Easy', '🌙', `You’re both winding down ${when}. Tea, music and an early night.`, '#7aa6c4'];
-  const match = Math.round((her + his) / 2);
-  return `${sectionTitle('You two today')}
-    <section class="pv2-card yt" style="--yv:${V[3]}">
-      <div class="yt-pair">${ytOrb(her, '#fbd3df', '#e6809c', '🎀', `${name}’s energy`, 'h', pvSnap()?.t)}
-        <div class="yt-mid"><svg class="yt-heart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.6-4.7-9.7-9.3C.8 8.3 3 4.4 6.8 4.4c2.1 0 3.6 1.1 4.3 2.5h1.8c.7-1.4 2.2-2.5 4.3-2.5 3.8 0 6 3.9 4.5 7.3C19.6 16.3 12 21 12 21z"/></svg><b class="dotnum">${match}</b><small>together</small></div>
-        ${ytOrb(his, '#bfe3f0', '#5aa3c9', '🌳', `Your drive`, 'm', himP().ph, true)}</div>
-      <div class="yt-seg" role="tablist">${YT_TIMES.map(([k, l]) => `<button class="${k === tk ? 'on' : ''}" data-action="ytT" data-v="${k}" role="tab" aria-selected="${k === tk}">${l}</button>`).join('')}</div>
-      <div class="yt-vibe"><span class="yt-ve">${V[1]}</span><div><small>Your vibe ${T[3]}</small><b>${V[0]}</b><p>${V[2]}</p></div></div>
-    </section>`;
-}
-function hisDay(info, name) {
-  const w = hisWake(), h = nowH(), since = ((h - w) % 24 + 24) % 24, bi = HIS_BLOCKS.findIndex(x => since >= x[0] && since < x[1]), b = HIS_BLOCKS[bi];
-  const tAt = t => .5 + .42 * Math.cos(2 * Math.PI * (t - 1) / 24), pct = Math.round(tAt(since) / .92 * 100);
-  const W = 320, H = 104, X = t => 8 + t / 24 * (W - 16), Y = v => H - 22 - v * (H - 36);
-  let d = ''; for (let t = 0; t <= 24; t += .25) d += `${d ? 'L' : 'M'}${X(t).toFixed(1)} ${Y(tAt(t)).toFixed(1)}`;
-  const her = Math.round(C.energyAt(info.cd, info.L, info.P, info.noOv) * 100), low = info.isPeriod || info.cd > info.L - 4;
-  // the sun dial: his drive follows the sun, highest after waking. Five parts of his day, tap one and the sun moves there.
-  const R = 128, CX = 160, CY = 150, AW = 16, pos = t => { const a = Math.PI - Math.min(t, AW) / AW * Math.PI; return [CX + R * Math.cos(a), CY - R * Math.sin(a)]; };
-  const parts = HIS_BLOCKS.map(([a, z, n, txt, ic], i) => { const t = i === bi ? since : (a + Math.min(z, AW)) / 2, night = i === HIS_BLOCKS.length - 1;
-    const [x, y] = night ? [CX + R, CY] : pos(t); return { i, a, n, txt, emo: HIS_EMO[i], x: x.toFixed(1), y: y.toFixed(1), pct: Math.round(tAt(i === bi ? since : (a + z) / 2) / .92 * 100), night, when: i === bi ? 'Now' : hLabel(w + a) }; });
-  const cur = parts[bi];
-  const arc = `M${CX - R} ${CY} A${R} ${R} 0 0 1 ${CX + R} ${CY}`;
-  return `<section class="pv2-card hs3" data-sel="${bi}">
-      <div class="hs3-top"><div><small>Your drive · testosterone</small><b class="hs3-n"><span class="dotnum" id="hs3-pct">${cur.pct}</span><em>%</em></b></div>
-        <div class="hs3-now"><b id="hs3-name">${cur.n}</b><small id="hs3-when">${cur.when === 'Now' ? 'Right now' : `From ${cur.when}`}</small></div></div>
-      <svg class="hs3-dial" viewBox="0 0 320 168" aria-hidden="true">
-        <defs><linearGradient id="hs3a" x1="0" x2="1"><stop offset="0" stop-color="#f6c453"/><stop offset=".55" stop-color="#e8954a"/><stop offset="1" stop-color="#7d8fd6"/></linearGradient>
-          <radialGradient id="hs3s"><stop offset="0" stop-color="#fff2c4" stop-opacity=".9"/><stop offset=".4" stop-color="#f6c453" stop-opacity=".45"/><stop offset="1" stop-color="#f6c453" stop-opacity="0"/></radialGradient>
-          <radialGradient id="hs3c" cx=".38" cy=".35" r=".75"><stop offset="0" stop-color="#fff7d6"/><stop offset=".45" stop-color="#fbd468"/><stop offset="1" stop-color="#ee9a3c"/></radialGradient></defs>
-        <path d="${arc}" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="16" stroke-linecap="round"/>
-        <path d="${arc}" fill="none" stroke="url(#hs3a)" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 7"/>
-        <path d="M0 ${CY} C30 ${CY - 9} 58 ${CY - 10} 92 ${CY - 3} S150 ${CY - 13} 196 ${CY - 4} S262 ${CY - 15} 320 ${CY - 2} V${CY + 4} H0Z" fill="rgba(8,16,6,.45)"/>
-        ${[[44, 9], [72, 7], [238, 10], [262, 7.5]].map(([x, k]) => `<g transform="translate(${x} ${CY - (x < 100 ? 8 : 9)})" fill="rgba(8,16,6,.6)"><rect x="-.8" y="-${k * .6}" width="1.6" height="${k * .6}"/><circle cy="-${k * .85}" r="${k * .5}"/><circle cx="-${k * .3}" cy="-${k * .62}" r="${k * .36}"/><circle cx="${k * .3}" cy="-${k * .62}" r="${k * .36}"/></g>`).join('')}
-        <line x1="0" x2="320" y1="${CY + .5}" y2="${CY + .5}" stroke="rgba(255,255,255,.16)"/>
-        ${parts.filter(p => !p.night).map(p => { const [x, y] = pos(p.a); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="rgba(255,255,255,.55)"/>`; }).join('')}
-        <text x="${CX - R}" y="${CY + 16}" text-anchor="middle" class="hs3-ax">${hLabel(w)}</text><text x="${CX}" y="${CY + 16}" text-anchor="middle" class="hs3-ax">${hLabel(w + 8)}</text><text x="${CX + R}" y="${CY + 16}" text-anchor="middle" class="hs3-ax">${hLabel(w + AW)}</text>
-        <g class="hs3-sun ${cur.night ? 'night' : ''}" id="hs3-sun" style="transform:translate(${cur.x}px,${cur.y}px)"><circle class="glow" r="36" fill="url(#hs3s)" opacity=".7"/>
-          <g class="rays">${Array.from({ length: 12 }, (_, k) => { const a = k * Math.PI / 6, r1 = 17.5, r2 = k % 2 ? 23 : 26.5; return `<line x1="${(r1 * Math.cos(a)).toFixed(1)}" y1="${(r1 * Math.sin(a)).toFixed(1)}" x2="${(r2 * Math.cos(a)).toFixed(1)}" y2="${(r2 * Math.sin(a)).toFixed(1)}"/>`; }).join('')}</g>
-          <circle class="core" r="13" fill="url(#hs3c)"/><circle class="shine" cx="-4" cy="-4.5" r="4" fill="#fffbe9" opacity=".75"/><path class="moon" d="M4-11a12 12 0 1 0 8 19 10 10 0 0 1-8-19z"/></g>
-      </svg>
-      <div class="hs3-parts" role="tablist">${parts.map(p => `<button class="${p.i === bi ? 'on' : ''}" role="tab" aria-selected="${p.i === bi}" data-action="hsPick" data-i="${p.i}" data-x="${p.x}" data-y="${p.y}" data-pct="${p.pct}" data-n="${esc(p.n)}" data-when="${p.when}" data-night="${p.night ? 1 : ''}"><span>${p.emo}</span><b class="dotnum">${p.when === 'Now' ? hLabel(w + p.a) : p.when}</b><small>${HIS_SHORT[p.i]}</small>${p.i === bi ? '<i>now</i>' : ''}</button>`).join('')}</div>
-      <div class="hs3-note" id="hs3-note"><b>${HIS_DO[bi]}</b><p>${cur.txt}</p></div>
-      ${(() => { const t = wakeToday(), late = !t && h >= 4 && h < 14 && h > w + .5;
-        return `<div class="hs3-wake"><span class="hs3-wk"><i aria-hidden="true">${t ? '☀️' : '⏰'}</i><span>${t ? (t.how === 'auto' ? 'Up early today' : 'Up today at') : 'Usually up at'}</span><b class="dotnum">${hLabel(w)}</b></span>
-          ${late ? `<button class="hs3-up" data-action="hisUp">I’m up now</button>` : ''}<button class="hs3-ch" data-action="hisWakeEdit" aria-expanded="false">Change</button></div>
-        <div class="hs3-slide" hidden><div class="hs3-sl-h"><span>I woke up at</span><b class="dotnum" id="hs3-rv">${hLabel(w)}</b></div>
-          <input class="hs3-range" type="range" min="3" max="14" step=".25" value="${w}" aria-label="When you woke up">
-          <div class="hs3-sl-k"><span>03:00</span><span>14:00</span></div>
-          <div class="hs3-sl-b"><button data-action="hisWakeSave" data-how="set">Just today</button><button class="on" data-action="hisWakeSave" data-how="usual">Every day</button></div></div>`; })()}</section>
-    ${sectionTitle('Boost your drive')}
-    <p class="pv2-lead">Six habits with the best evidence. Tap one for how, the study and what to watch.</p>
-    <section class="pv2-card hs2-boost">${HIS_BOOST.map(([ic, n, v, s, how, st, care]) => `<details class="hs2-x"><summary><span class="hs2-xic">${icon(ic, 16)}</span><span class="hs2-rt"><b>${n}</b><small>${s}</small></span><b class="hs2-v">${v}</b></summary>
-      <div class="hs2-xb"><p><b>How</b>${how}</p>${st ? `<div class="hs2-st"><b class="dotnum">${st[1]}</b><span><em>${st[0]}</em>${st[2]}</span></div>` : ''}${care ? `<p class="hs2-care">${icon('spark', 12)} ${care}</p>` : ''}</div></details>`).join('')}</section>
-    ${sectionTitle('Eat for drive')}
-    <section class="pv2-card pv2-bring"><div class="pv2-snacks six">${hisFood().map(([e, n, why]) => `<div class="pv2-sn">${pvEmo(e)}<b>${n}</b><small>${why}</small></div>`).join('')}</div></section>
-    ${youTwo(info, name, w, since, tAt, her, low)}`;
+// his day (6 Dec 2026, her ask): only the essentials, no drive or testosterone dial
+function hisDay() {
+  return `${sectionTitle('Eat well')}
+    <section class="pv2-card pv2-bring"><div class="pv2-snacks six">${hisFood().map(([e, n, why]) => `<div class="pv2-sn">${pvEmo(e)}<b>${n}</b><small>${why}</small></div>`).join('')}</div></section>`;
 }
 // ---------- Read for him: one short read a day, synced to her cycle day ----------
 // [title, one-line summary, what happens (2-3 short sentences), what you can do today, optional study [year, who, line]]
@@ -13432,7 +13359,7 @@ function viewWith(q) {
   return `${mine ? `<div class="preview-bar">Preview: this is what she’ll see <button data-action="nav" data-to="partners">Done</button></div>` : ''}
   <div class="pad pv-page">
     <div class="pv-top">${back}${seg}</div>
-    ${him && ui.hisTab === 'read' ? `${pvRead(snap, info, name)}</div>` : him && ui.hisTab === 'his' ? `<div class="pv2-title"><small>${himP().n ? `${esc(himP().n)}’s day` : 'Your day'} · ${fmt(today, { weekday: 'long', month: 'short', day: 'numeric' })}</small><h1>Your <b>24-hour drive</b></h1><p>Testosterone runs on a daily clock. Use it, and see what raises it.</p></div>${oakCard()}${snap.g ? `<section class="pv2-card pv2-warn">${icon('heart', 16)}<p><b>Trying for a baby?</b> Never take testosterone or “T boosters”. Extra testosterone shuts down your sperm. Sleep, lifting and food below are the safe way.</p></section>` : ''}${hisDay(info, name)}</div>` : `
+    ${him && ui.hisTab === 'read' ? `${pvRead(snap, info, name)}</div>` : him && ui.hisTab === 'his' ? `<div class="pv2-title"><small>${himP().n ? `${esc(himP().n)}’s day` : 'Your day'} · ${fmt(today, { weekday: 'long', month: 'short', day: 'numeric' })}</small><h1>Your <b>essentials</b></h1><p>Sleep, food and movement that keep you at your best for both of you.</p></div>${oakCard()}${snap.g ? `<section class="pv2-card pv2-warn">${icon('heart', 16)}<p><b>Trying for a baby?</b> Skip hormone pills and “boosters”: they can lower sperm. Sleep, movement and good food are the safe way.</p></section>` : ''}</div>` : `
     <section class="hub pt-stage pv-hero">${stageHero(info, Math.round(C.energyAt(info.cd, info.L, info.P, info.noOv) * 100), { nav: false, id: 'with', fert: !!snap.f, mood: snap.f ? null : moodOf(snap, info, role === 'friend'), title: `${name} is in her` })}</section>
     ${herCheckin(snap, role === 'friend')}
     ${pvHerDay(info, S, sup)}
@@ -14105,6 +14032,8 @@ const actions = {
     ui.loveFor = d.id; ui.letter = {}; render(); if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {}); },
   sigClose: () => sigDone(),
   ltOpen: (d, el) => ltOpen(el),
+  dtlOpen: (d, el) => { const pop = el.closest('.sig-pop'); if (!pop || pop.classList.contains('opening')) return; pop.classList.add('opening'); buzz?.('success');
+    setTimeout(() => { const go = pop._open; pop.remove(); go?.(); }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 520); },
   ltLater: () => { ui.mailSnooze = true; sigDone(false, true); toast('💌 It waits for you. Open it any time from your people'); },
   mailOpen: () => { ui.mailSnooze = false; sigNext(); },
   offOk: () => { const n = document.querySelector('.off-note'); if (n) { n.classList.add('out'); setTimeout(() => n.remove(), 400); } },
@@ -14760,7 +14689,6 @@ const actions = {
     try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Invite copied'); } catch { prompt('Copy this invite', `${text} ${url}`); }
     sent();
   },
-  ytT: d => { ui.ytT = d.v; softWith(); },
   hisTab: d => { ui.hisTab = d.v; render(); document.getElementById('view').scrollTop = 0; },
   rdOk: (d, el) => { if (el.classList.contains('done')) return; oakDo('read', false, el); el.classList.add('done'); el.innerHTML = `${icon('check', 14, 2.4)} Read today`; },
   pvTile: d => { ui.pvTile = ui.pvTile === d.v ? '' : d.v; softWith(); },
@@ -14795,7 +14723,10 @@ const actions = {
   vtDrawDel: () => { if (ui.vtAtt) delete ui.vtAtt.d; vtAttSync(); },
   vtDraw: () => { wsOpen(vtDrawSheet(), 'ws-ty'); vtPadInit(); },
   dtOpen: () => { ui.dt = { step: 0, i: 0 }; const el = wsOpen(dtSheet(), 'ws-ty dt-ws'); if (el) el._onClose = () => { if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } vtPad = null; }; },
-  dtPick: d => { if (!ui.dt) return; ui.dt.i = +d.i || 0; dtShow(); },
+  dtPick: (d, el) => { if (!ui.dt) return; ui.dt.i = +d.i || 0; const box = el?.closest('.dt'); if (!box) return dtShow(); // swap the ticket in place, the sheet never redraws
+    box.querySelectorAll('.dt-pick').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); buzz('tick');
+    const snap = pvSnap(), tk = box.querySelector('.dt-tk'); if (!snap || !tk) return; const info = snapInfo(snap, C.startOfDay(new Date())), ideas = dateIdeas(info, 3);
+    tk.innerHTML = dtTicketHtml(info, snap.n || 'her', ideas[Math.min(ui.dt.i, ideas.length - 1)]); I18N.tr(tk); },
   dtNext: async (d, el) => { if (!ui.dt) return; if (vtRecNow) await actions.vtRec(d, el); await vtPadSave(); ui.dt.step = Math.min(3, (ui.dt.step || 0) + 1); dtShow(); },
   dtStep: async d => { if (!ui.dt) return; if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } await vtPadSave(); ui.dt.step = Math.max(0, Math.min(3, +d.s || 0)); dtShow(); },
   dtSend: async () => { const tk = document.querySelector('.ws .dt-fly'); if (!tk || tk.classList.contains('flying')) return; document.querySelector('.ws .dt-nav')?.classList.add('busy'); return actions.pvDateSend({}, tk); },
@@ -14823,11 +14754,6 @@ const actions = {
   mfTab: d => { ui.mfTab = d.v; ui.mfTile = null; softWith(); },
   mfTile: d => { ui.mfTile = ui.mfTile === +d.v ? null : +d.v; softWith(); },
   copySay: async d => { try { await navigator.clipboard.writeText(d.t); toast('Copied, now send it to her'); } catch { prompt('Copy and send', d.t); } },
-  hisUp: () => { wakeSet(Math.floor(nowH() * 4) / 4, 'up'); softWith(); toast('☀️ Good morning. Your day starts now'); },
-  hisWakeEdit: (d, el) => { const s = el.closest('.hs3')?.querySelector('.hs3-slide'); if (!s) return; s.hidden = !s.hidden; el.setAttribute('aria-expanded', !s.hidden); el.textContent = s.hidden ? 'Change' : 'Close'; },
-  hisWakeSave: (d, el) => { const v = +el.closest('.hs3-slide').querySelector('.hs3-range').value;
-    if (d.how === 'usual') { wkPut('uts.wake', v); wkPut('uts.wakes', []); }
-    wakeSet(v, 'set'); softWith(); },
   oakQ: (d, el) => oakDo(d.k, false, el),
   hobNext: () => { const v = (document.getElementById('hob-n')?.value || '').trim(); if (!v) { document.getElementById('hob-n')?.focus(); return; } ui.hobA = { ...(ui.hobA || {}), n: v.slice(0, 24) }; ui.hob = 1; render(); },
   hobBack: () => { ui.hob = Math.max(0, (ui.hob || 0) - 1); render(); },
@@ -14836,14 +14762,6 @@ const actions = {
     if ((ui.hob || 0) < HOB.length - 1) { ui.hob = (ui.hob || 0) + 1; render(); return; }
     himSave({ ...ui.hobA, at: Date.now() }); const o = oakS(); if (!o.xp) { o.xp = 20; oakSave(o); }
     ui.hob = 0; ui.hisTab = 'his'; render(); document.getElementById('view').scrollTop = 0; setTimeout(() => toast('🌰 Your oak is planted · +20 XP'), 400);
-  },
-  hsPick: (d, el) => { // the sun moves to the part of the day he tapped, in place
-    const card = el.closest('.hs3'); if (!card) return; const i = +d.i, b = HIS_BLOCKS[i];
-    card.querySelectorAll('.hs3-parts button').forEach(x => { const on = x === el; x.classList.toggle('on', on); x.setAttribute('aria-selected', on); });
-    const sun = card.querySelector('#hs3-sun'); sun.style.transform = `translate(${d.x}px,${d.y}px)`; sun.classList.toggle('night', !!d.night);
-    card.querySelector('#hs3-pct').textContent = d.pct; card.querySelector('#hs3-name').textContent = d.n;
-    card.querySelector('#hs3-when').textContent = d.when === 'Now' ? 'Right now' : `From ${d.when}`;
-    const note = card.querySelector('#hs3-note'); note.innerHTML = `<b>${HIS_DO[i]}</b><p>${b[3]}</p>`; note.animate([{ opacity: 0, transform: 'translateY(-4px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'ease-out' });
   },
   trackMine: () => { try { localStorage.removeItem('uts.viewOnly'); } catch {} go('today'); },
   ptWho: d => { state.profile.ptWho = d.v; save(); syApply(); },
