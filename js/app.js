@@ -8097,7 +8097,7 @@ function stageHero(info, energy, o = {}) {
         <div class="stage-day"><small>Day</small> <b class="sdy-n">${o.id ? info.cd : dayShown(info)}</b></div>
         <svg class="stage-br" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M150 0 V12 M150 12 C150 18 140 18 130 18 H62 C52 18 50 22 50 30 M150 12 C150 18 160 18 170 18 H238 C248 18 250 22 250 30" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
         <div class="caps">${(() => { const sc = nav && !o.id ? myScore() : null; /* her own Home: the hormone score (6 Dec 2026); a partner's view keeps the energy number */
-          return sc ? cap('spark', `${sc.pct}%`, sc.pct, 'Hormones optimized', 'score') : cap('bolt', `${energy}%`, energy, 'Energy', null); })()}${perCapX}${o.fert === false ? moodCap(o.mood) : fertCap}</div>
+          return sc ? cap('spark', `${sc.pct}%`, sc.pct, 'Hormones', 'score') : cap('bolt', `${energy}%`, energy, 'Energy', null); })()}${perCapX}${o.fert === false ? moodCap(o.mood) : fertCap}</div>
       </div>
     </div>
   </div>`;
