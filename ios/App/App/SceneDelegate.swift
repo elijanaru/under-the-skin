@@ -3,6 +3,7 @@ import Capacitor
 import StoreKit
 import WidgetKit
 import HealthKit
+import CoreMotion
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -63,6 +64,7 @@ class UTSBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(UTSWidgetPlugin())
         bridge?.registerPluginInstance(UTSHealthPlugin())
         bridge?.registerPluginInstance(UTSPowerPlugin())
+        bridge?.registerPluginInstance(UTSMotionPlugin())
         #if SCREEN_TIME
         bridge?.registerPluginInstance(UTSBlockPlugin())
         #endif
@@ -356,6 +358,35 @@ extension UTSHealthPlugin {
 
 // Low Power Mode (2 Dec 2026): the page asks once and hears about every change, so the moving pictures can rest.
 @objc(UTSPowerPlugin)
+// The phone's tilt for Home's 3D pond (6 Dec 2026, her ask: "when I turn my phone the background should move").
+// The web's motion permission never shows inside the app, so the native motion sensor sends the direction of gravity
+// about 30 times a second, only while the lotus is on screen. Reading the phone's angle needs no permission prompt.
+public class UTSMotionPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "UTSMotionPlugin"
+    public let jsName = "UTSMotion"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "start", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "stop", returnType: CAPPluginReturnPromise)
+    ]
+    private let motion = CMMotionManager()
+    @objc func start(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            guard self.motion.isDeviceMotionAvailable else { call.resolve(["ok": false]); return }
+            if !self.motion.isDeviceMotionActive {
+                self.motion.deviceMotionUpdateInterval = 1.0 / 30.0
+                self.motion.startDeviceMotionUpdates(to: .main) { [weak self] m, _ in
+                    guard let g = m?.gravity else { return }
+                    self?.notifyListeners("tilt", data: ["x": g.x, "y": g.y, "z": g.z])
+                }
+            }
+            call.resolve(["ok": true])
+        }
+    }
+    @objc func stop(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { self.motion.stopDeviceMotionUpdates(); call.resolve() }
+    }
+}
+
 public class UTSPowerPlugin: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "UTSPowerPlugin"
     public let jsName = "UTSPower"

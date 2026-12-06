@@ -124,7 +124,7 @@ function makeButterfly(aniso) {
 
 // poster: { t0, el } when a saved picture of this very scene already lies over the canvas (it is removed once the live 3D
 // has drawn the same frame). onPoster(blob, t): called once with a picture of the finished scene, for the next visit.
-export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail, start, butterfly, onButterfly, poster = null, onPoster = null, onFirst = null } = {}) { // start: a promise, the flower waits for it (the opening splash)
+export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail, start, butterfly, onButterfly, poster = null, onPoster = null, onFirst = null, motion = null, onTap = null } = {}) { // start: a promise, the flower waits for it (the opening splash)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
   const stage = fixed != null ? fixed : stageOf(openness(cd, L, P, ov)), open = stage / 4; // fixed: on the pill without a pack, a calm pink bud
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -222,7 +222,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   const ro = new ResizeObserver(resize); ro.observe(canvas);
   // it only lives while the lotus itself is on screen (5 Dec 2026, her ask: no lag, the immersive part only at the top);
   // scrolled further down, the last frame simply stays as the water picture and nothing moves with the phone
-  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting && e.boundingClientRect.top > -h0 * .5; },
+  const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting && e.boundingClientRect.top > -h0 * .5; natVis?.(); },
     { threshold: Array.from({ length: 21 }, (_, i) => i / 20) }); io.observe(canvas);
 
   // tilt: the phone's angle (asks once on iPhone, on her first tap), or the pointer on a computer
@@ -233,10 +233,33 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     tx = Math.max(-1, Math.min(1, (e.gamma - g0) / 22)); ty = Math.max(-1, Math.min(1, (e.beta - b0) / 22)); };
   const onPointer = e => { const r = canvas.getBoundingClientRect(); tx = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1)); ty = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1)); };
   const DOE = window.DeviceOrientationEvent;
-  const startTilt = () => { if (tiltOn || reduce) return; tiltOn = true; window.addEventListener('deviceorientation', onTilt); };
-  const askTilt = () => { if (tiltOn || reduce || !DOE || typeof DOE.requestPermission !== 'function') return; DOE.requestPermission().then(s => { if (s === 'granted') startTilt(); }).catch(() => {}); };
+  const startTilt = () => { if (tiltOn || reduce || motion) return; tiltOn = true; window.addEventListener('deviceorientation', onTilt); };
+  const askTilt = () => { if (tiltOn || reduce || motion || !DOE || typeof DOE.requestPermission !== 'function') return; DOE.requestPermission().then(s => { if (s === 'granted') startTilt(); }).catch(() => {}); };
   if (DOE && typeof DOE.requestPermission !== 'function') startTilt();
   const host = canvas.parentElement; document.addEventListener('pointerdown', askTilt, { once: true });
+  // in the app: the phone's own motion sensor (gravity direction), turned into the same angles the web gives, and only
+  // running while the lotus is on screen and the app is open
+  let natOn = false;
+  const natTilt = d => { const gx = Math.max(-1, Math.min(1, +d.x || 0)); onTilt({ gamma: Math.asin(gx) * 57.3, beta: Math.atan2(-(+d.y || 0), -(+d.z || 0)) * 57.3 }); };
+  const natSet = on => { on = !!on && !reduce && alive; if (!motion || on === natOn) return; natOn = on; try { if (on) motion.start(natTilt); else motion.stop(); } catch {} };
+  const natVis = () => natSet(visible && !document.hidden);
+  document.addEventListener('visibilitychange', natVis);
+  // a tap on the flower (6 Dec 2026, her ask: "a little jump, not crazy"): it squashes and springs up from the water line
+  // (scaled from its base, so flower and reflection stay joined: no lifting off the water), turns a little further,
+  // glows brighter for a moment and sends one ripple out from its stem
+  let tapAt = 0, rippleAt = 0, spinAcc = 0; const TAP_S = 1.6, tapHead = new THREE.Vector3(), tapBase = new THREE.Vector3();
+  const onTapFlower = e => {
+    if (!alive || !visible || !born || oldG || !newG || e.button > 0 || e.target.closest?.('button, a, input, [data-action]')) return;
+    const r = canvas.getBoundingClientRect(); camera.updateMatrixWorld();
+    tapHead.set(0, newG.userData.h, 0).project(camera); tapBase.set(0, 0, 0).project(camera);
+    const sx = v => r.left + (v.x * .5 + .5) * r.width, sy = v => r.top + (.5 - v.y * .5) * r.height;
+    const yt = sy(tapHead), yb = sy(tapBase), half = Math.max(36, (yb - yt) * .6);
+    if (e.clientX < sx(tapBase) - half || e.clientX > sx(tapBase) + half || e.clientY < yt - 24 || e.clientY > yb + 14) return;
+    const now = performance.now(); if (now - tapAt < 450) return;
+    if (tapAt) spinAcc += .7 * (1 - Math.exp(-3 * Math.min(TAP_S, (now - tapAt) / 1000)));
+    tapAt = now; rippleAt = now; pond.material.uniforms.burst.value = 0; onTap && onTap();
+  };
+  document.addEventListener('pointerdown', onTapFlower);
   const hub = canvas.closest('.stage-scene') || canvas.closest('.hub'); let lx = 9, ly = 9; // only the hero's own labels float with the tilt
   if (matchMedia('(hover: hover)').matches && !reduce) window.addEventListener('pointermove', onPointer);
 
@@ -292,10 +315,15 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
         if (k >= 1) { flower.remove(oldG); oldG.traverse(o => o.material?.dispose?.()); oldG = null; }
       }
     }
-    if (!oldG && pond.material.uniforms.burst.value >= 0) { pond.material.uniforms.burst.value = (performance.now() - born) / 1000 - 2; if (pond.material.uniforms.burst.value > 9) pond.material.uniforms.burst.value = -1; }
+    if (!oldG && pond.material.uniforms.burst.value >= 0) { pond.material.uniforms.burst.value = (performance.now() - (rippleAt || born + 2000)) / 1000; if (pond.material.uniforms.burst.value > 9) pond.material.uniforms.burst.value = -1; }
+    // the tap spring: squashed first, then a soft overshoot that settles, keeping its volume
+    let tk = -1;
+    if (tapAt) { tk = (performance.now() - tapAt) / 1000; if (tk > TAP_S) { spinAcc += .7 * (1 - Math.exp(-3 * TAP_S)); tapAt = 0; tk = -1; flower.scale.set(1, 1, 1); }
+      else if (!reduce) { const q = .085 * Math.exp(-4 * tk) * Math.cos(2 * Math.PI * 1.8 * tk); flower.scale.set(1 + q * .5, 1 - q, 1 + q * .5); } }
+    const tapGlow = tk >= 0 ? 1 + 1.1 * Math.exp(-2.6 * tk) * Math.min(1, tk * 12) : 1;
     ax += (tx - ax) * .05; ay += (ty - ay) * .05;
     const bob = 0; // no bobbing or side tilt: they cut the petals at the water line and tilted the reflection the wrong way
-    flower.rotation.y = Math.sin(t * .2) * .14 + ax * .15;                    // turning slowly keeps flower and reflection in step
+    flower.rotation.y = Math.sin(t * .2) * .14 + ax * .15 + (reduce ? 0 : spinAcc + (tk >= 0 ? .7 * (1 - Math.exp(-3 * tk)) : 0)); // turning slowly keeps flower and reflection in step; a tap adds a little turn
     // scroll-linked zoom (her ask 4 Dec 2026): as she swipes up, only the water behind the lotus drifts a tiny bit closer;
     // the lotus and camera stay put. Eased every frame, so it follows her finger smoothly and settles softly.
     const st = scroller ? scroller.scrollTop : 0, goal = reduce ? 0 : Math.min(1, Math.max(0, st / Math.max(1, canvas.clientHeight * .8)));
@@ -309,8 +337,8 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     U.A.value = canvas.clientWidth / h0; U.ex.value = ex;
     if (!lined) lineUp(U);
     if (!pondOK) return;
-    gold.position.set(0, headY + bob, 0); gold.intensity = (.25 + .7 * open) * fade * (1 + Math.sin(t * 1.3) * .08);
-    halo.material.opacity = (.16 + .32 * open) * fade * (1 + Math.sin(t * .8) * .06);
+    gold.position.set(0, headY + bob, 0); gold.intensity = (.25 + .7 * open) * fade * (1 + Math.sin(t * 1.3) * .08) * tapGlow;
+    halo.material.opacity = Math.min(.9, (.16 + .32 * open) * fade * (1 + Math.sin(t * .8) * .06) * (1 + (tapGlow - 1) * .7));
     if (N) {
       seeds.forEach(([x, y0, z, s], i) => { const y = (y0 + t * s * .12) % 1; sp[i * 3] = x + Math.sin(t * .5 + i) * .05; sp[i * 3 + 1] = .05 + y * 1.4; sp[i * 3 + 2] = z; });
       sGeo.attributes.position.needsUpdate = true; sparkles.material.opacity = .85 * fade * (.75 + Math.sin(t * 2.1) * .25);
@@ -326,7 +354,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   frame();
 
   return function destroy() {
-    alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect();
+    document.removeEventListener('pointerdown', onTapFlower); natSet(false); alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', natVis);
     document.removeEventListener('pointerdown', askTilt); window.removeEventListener('pointermove', onPointer); window.removeEventListener('deviceorientation', onTilt);
     const free = () => { scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); }); });
       pmrem.dispose(); renderer.dispose(); };

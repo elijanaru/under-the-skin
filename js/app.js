@@ -15320,11 +15320,23 @@ function mountFigures() {
     import('./lotus3d.js').then(m => {
       if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
       unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: guest ? null : new Promise(r => afterSplash(r)), butterfly: !guest && butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail,
-        poster: pp ? { t0: +pp.dataset.t || 0 } : null, onFirst: () => { first = true; ppGone(); },
+        poster: pp ? { t0: +pp.dataset.t || 0 } : null, onFirst: () => { first = true; ppGone(); }, motion: motionBridge(), onTap: () => buzz('tap'),
         onPoster: guest || pp ? null : (blob, t) => { const k = lpKey({ cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, noPred: c.dataset.stage != null }); if (k && cw && ch) lpSave(k, blob, cw, ch, t); } }));
     }).catch(fail);
   });
-  // the Moon page: the 3D moon lit to tonight's phase; the flat moon stays if 3D can't run
+  // The phone's tilt from the native motion sensor (UTSMotion, iOS app only); the pond starts and stops it as the lotus comes
+// and goes. Each start replaces the last listener, so only one stream ever runs.
+function motionBridge() {
+  if (!NATIVE || !/iOS/i.test(CAP?.getPlatform?.() || '')) return null;
+  const P = motionBridge.p || (motionBridge.p = CAP.Plugins?.UTSMotion || (CAP.registerPlugin ? CAP.registerPlugin('UTSMotion') : null));
+  if (!P) return null;
+  let h = null, gen = 0;
+  return {
+    start(cb) { const my = ++gen; Promise.resolve(P.addListener('tilt', cb)).then(x => { if (my !== gen) x?.remove?.(); else { h?.remove?.(); h = x; } }).catch(() => {}); P.start().catch(() => {}); },
+    stop() { gen++; h?.remove?.(); h = null; P.stop().catch(() => {}); },
+  };
+}
+// the Moon page: the 3D moon lit to tonight's phase; the flat moon stays if 3D can't run
   document.querySelectorAll('canvas.moon3d').forEach(c => {
     const orb = c.closest('.mn-orb'), fail = () => { orb?.classList.remove('mn-ready'); c.remove(); };
     import('./moon3d.js').then(m => {
