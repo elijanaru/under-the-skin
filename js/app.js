@@ -8221,8 +8221,21 @@ function woHead(info, w, fromLog) {
   const n = (state.profile.name || '').trim(), who = n ? `, ${esc(n)}` : '';
   return `Day <b class="dotnum">${dayNo(info)}</b>${who}: ${fromLog ? 'here’s what your check-in tells us' : WO_HEAD[w] || 'here’s what helps today'}`;
 }
+// New phase, who dis? (7 Dec 2026, her words for the follicular phase): on the first two days of a new phase the Today
+// line greets it with a little personality instead of the usual tip. Late periods and birth control keep their own line.
+const PHASE_HELLO = {
+  menstrual: 'New phase, who dis? Your period is the winter of your cycle: hormones are at their lowest and your body is letting go of last month. Slow down, stay warm and make it cosy.',
+  follicular: 'New phase, who dis? Think of the follicular phase as the New Year of your cycle, a clean slate. Rising estrogen clears out the heavy stuff and makes space for what’s next. Enjoy the fresh start!',
+  ovulatory: 'New phase, who dis? Welcome to the summer of your cycle. Estrogen peaks and testosterone joins in, so you’re at your most magnetic. Say yes, show up and let yourself be seen.',
+  luteal: 'New phase, who dis? Autumn has arrived in your cycle. Progesterone rises and turns you inward, calm and focused. Finish what you started, nest a little and be soft with yourself.',
+};
+function phaseHello(info) {
+  if (info.late > 0 || info.noOv || info.noPred || !M?.stats) return '';
+  const was = n => C.dayInfo(C.addDays(C.startOfDay(new Date()), -n), M.stats)?.phase;
+  return was(1) !== info.phase || was(2) !== info.phase ? PHASE_HELLO[info.phase] || '' : '';
+}
 function watchCard(info) {
-  const t = dayNote(info); if (info.away) return '';
+  const hi = phaseHello(info), t = hi || dayNote(info); if (info.away) return '';
   const w = dayWindow(info), today = getLog(todayISO()), yday = state.logs[C.iso(C.addDays(new Date(), -1))] || {}, L = [today, yday];
   const items = [], used = new Set(), add = (e, b, p, warn) => { if (items.length >= 3 || used.has(e) || used.has(b)) return; used.add(e); used.add(b); items.push({ e, b, p, warn }); };
   WATCH_RED.forEach(([f, e, b, p]) => { if (L.some(f)) add(e, b, p, true); });
@@ -8245,7 +8258,7 @@ function watchCard(info) {
   if (!t && !items.length) return '';
   const hasLog = Object.keys(today).some(k => k !== 'at');
   return `<section class="wo">
-    ${t ? `<p class="wo-top"><span class="dnote-k">Today</span>${t}</p>` : ''}
+    ${t ? `<p class="wo-top ${hi ? 'wo-hi' : ''}"><span class="dnote-k">${hi ? 'New phase' : 'Today'}</span>${t}</p>` : ''}
     ${items.length ? `<div class="wo-h">${woHead(info, w, fromLog)}</div>
     <ul class="wo-l">${items.map(x => `<li class="${x.warn ? 'warn' : ''}"><span class="wo-e emo" aria-hidden="true">${x.e}</span><span><b>${esc(x.b)}</b><small>${x.p}</small></span></li>`).join('')}</ul>` : ''}
     ${hasLog ? '' : `<button class="wo-log" data-action="nav" data-to="log">Check in to make this about you ${icon('chevR', 12)}</button>`}
