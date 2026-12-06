@@ -1152,6 +1152,11 @@ function viewScore() {
       <h1 class="osc-h">How optimized you are for your hormones</h1>
       <p class="osc-sub">${sc.logged >= 3 ? `From ${plural(sc.logged, 'day')} you logged in the last 4 weeks. It rises slowly as good days add up.` : 'A starting point. Log 3 days and it becomes yours.'}</p>
     </section>
+    <section class="card card-light osc-card osc-what"><div class="eyebrow">What your score means</div>
+      <p>It shows how well your days support your hormones: how you sleep, eat, move and calm down, and how your cycle answers back.</p>
+      <div class="osc-band" aria-hidden="true"><span class="ob1"></span><span class="ob2"></span><span class="ob3"></span><span class="ob4"></span><i style="left:${sc.pct}%"></i></div>
+      <ul class="osc-bl"><li><b>85%+</b> Thriving: your hormones get everything they need</li><li><b>72–84%</b> In balance: a good base, small things to add</li><li><b>58–71%</b> Finding balance: one or two pillars need love</li><li><b>Under 58%</b> Needs care: start with your best next step below</li></ul>
+      <p class="osc-fine">Not a blood test. It comes from what you log and how your cycle behaves, so the more you check in, the truer it gets.</p></section>
     <section class="card card-light osc-card"><div class="eyebrow">Your five pillars</div>${P.map(bar).join('')}</section>
     ${sc.up.length || sc.down.length ? `<section class="card card-light osc-card"><div class="eyebrow">This week</div><ul class="osc-l">${li(sc.up, 'up')}${li(sc.down, 'down')}</ul></section>` : ''}
     <section class="card card-light osc-next"><span class="osc-ne" aria-hidden="true">${weak ? weak.e : '🌱'}</span><span><small>Your best next step</small><b>${SC.NEXT_STEP[weak ? weak.id : 'cycle']}</b></span></section>
@@ -1701,7 +1706,13 @@ function planCtx(keys) {
     horm: Array.from({ length: L }, (_, i) => { const h = C.hormonesRel(i + 1, L, P); return [h.estrogen, h.progesterone, h.testosterone, h.lh, h.fsh]; }),
     ...(() => { const n = new Date(); n.setDate(n.getDate() + (L - cd + 1)); return { inDays: L - cd + 1, nextDay: n.getDate(), nextMon: fmt(n, { month: 'short' }).toUpperCase() }; })(),
     diet: o.diet && o.diet !== 'all' ? o.diet : '', dietName: o.diet && o.diet !== 'all' ? (DIETS.find(d => d.k === o.diet) || {}).t || '' : '',
-    ...planNow(goals, ph) };
+    ...planNow(goals, ph), sf: planSuper(ph, o.diet || 'all') };
+}
+// one superfood for her phase and diet, with a picture and a few plain words on why (6 Dec 2026, her ask)
+function planSuper(ph, diet) {
+  const L0 = (SUPERFOODS[ph] || SUPERFOODS.follicular).list.filter(f => SF_CUT[f[1]] && !(diet === 'vegan' && f[5]) && (diet !== 'animal' || lineFits(f[1], 'animal')));
+  const f = L0[dayNum(C.startOfDay(new Date())) % Math.max(1, L0.length)]; if (!f) return null;
+  return { n: f[1], img: `images/sf/${SF_CUT[f[1]][0]}.webp`, does: SF_DOES[f[1]] || SF_CUT[f[1]][1] || '', why: String(f[2]).split(/[:;]/)[0].replace(/\.$/, ''), dose: f[3] };
 }
 // what she does right now and which tea she drinks today, picked from her goals and phase (her ask, 5 Dec 2026)
 const PLAN_TEA_GOAL = { skin: /skin|glow/i, sleep: /sleep/i, energy: /energy|focus/i, body: /energy|iron/i, bloat: /bloat|gut/i, pms: /cramp|calm|womb|sleep/i, mood: /calm|glow/i, regular: /womb|iron/i };
@@ -1709,7 +1720,7 @@ function planNow(goals, ph) {
   const gk = goals.find(k => TIP_DO[k] && TIP_DO[k][ph]) || 'energy', d = TIP_DO[gk] && tipDo(TIP_DO[gk][ph]);
   const teas = PHASE_TEAS[ph] || PHASE_TEAS.follicular, rx = goals.map(k => PLAN_TEA_GOAL[k]).find(r => r && teas.some(t => r.test(t[1])));
   const tea = (rx && teas.find(t => rx.test(t[1]))) || teas[0];
-  return { doNow: d ? { t: d[0], s: d[1] } : null, tea: { n: tea[0], w: tea[1], how: tea[3] } };
+  return { doNow: d ? { t: d[0], s: d[1] } : null, tea: { n: tea[0], w: tea[1], how: tea[3], img: teaCupImg(tea[0]), model: (teaCup(tea[0]) || [])[1] || '' } };
 }
 // the founder's before & after and the research behind the plan, shared by the plan page (her ask, 5 Dec 2026: brought back)
 function o9Proof() {
@@ -2376,7 +2387,6 @@ function onbPromise() {
     </section>
     <section class="op-card o3-path">${steps.map(([ic, t, d], i) => `<div class="o3-st ${i === 0 ? 'now' : ''}"><span>${icon(ic, 18)}</span><b>${t}</b><small>${d}</small></div>`).join('')}
       <svg class="o3-trail" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M30 18 C 70 4, 100 28, 150 15 S 230 6, 270 18"/></svg></section>
-    <p class="o3-after">After ${TRIAL_DAYS} days the app pauses until you pick a plan: ${esc(PLANS.month.price)} a month or ${esc(PLANS.life.price)} once. Everything you logged stays yours.</p>
     <section class="op-card o3-no"><ul class="op-no">${no.map(([a, b]) => `<li><span class="op-x o3-x">${x}</span><div><b>No ${a}</b><small>${b}</small></div></li>`).join('')}
       <li class="o3-yes"><span class="op-x o3-heart">${icon('heart', 15, 2.2)}</span><div><b>Yes to research on women</b><small>Women’s health is underfunded. A small part of every payment helps fund new studies.</small></div></li></ul></section>
   </div>`;
@@ -2528,7 +2538,7 @@ function viewOnboarding() {
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}<span class="snd-sp" aria-hidden="true"></span></div>
     <div class="onb-body">${page}</div>
     <div class="onb-foot" ${s === 9 && ui.onbMaking ? 'hidden' : ''}>
-      ${(l => `<button class="candy pxb onb-go" data-action="onbNext" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app') : s === 10 ? 'Start free trial' : s === 8 ? 'See my plan' : s === 9 ? 'Start my glow-up' : 'Continue')}
+      ${(l => `<button class="candy pxb onb-go" data-action="onbNext" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app') : s === 10 ? 'Start free trial' : s === 8 ? 'See my plan' : s === 9 ? 'Start my journey' : 'Continue')}
       ${s === 10 ? '<p class="fine rm2-note">Underskin is a wellness app, not medical advice.</p>' : (s < 10 && s !== 9) || (s === 11 && ui.onbWhere) ? '<button class="onb-skip" data-action="onbSkip">Skip step</button>' : '<span class="onb-skip onb-skip-sp" aria-hidden="true"></span>'}
     </div>
   </div>`;
@@ -8082,7 +8092,7 @@ function stageHero(info, energy, o = {}) {
         <div class="stage-day"><small>Day</small> <b class="sdy-n">${o.id ? info.cd : dayShown(info)}</b></div>
         <svg class="stage-br" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M150 0 V12 M150 12 C150 18 140 18 130 18 H62 C52 18 50 22 50 30 M150 12 C150 18 160 18 170 18 H238 C248 18 250 22 250 30" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
         <div class="caps">${(() => { const sc = nav && !o.id ? myScore() : null; /* her own Home: the hormone score (6 Dec 2026); a partner's view keeps the energy number */
-          return sc ? cap('spark', `${sc.pct}%`, sc.pct, 'Optimized', 'score') : cap('bolt', `${energy}%`, energy, 'Energy', null); })()}${perCapX}${o.fert === false ? moodCap(o.mood) : fertCap}</div>
+          return sc ? cap('spark', `${sc.pct}%`, sc.pct, 'Hormones optimized', 'score') : cap('bolt', `${energy}%`, energy, 'Energy', null); })()}${perCapX}${o.fert === false ? moodCap(o.mood) : fertCap}</div>
       </div>
     </div>
   </div>`;
@@ -16317,7 +16327,7 @@ function render() {
   v.style.setProperty('--viewH', `${v.clientHeight}px`); // full-page photo intros fill exactly one screen
   if (fresh) { holdSet(v, 0); v.scrollTop = keep; } else holdPlace(v, keep);
   peekTabs(); setTimeout(peekTabs, 400);
-  if (ui.arrive && r.name === 'today' && M.info) { ui.arrive = false; playArrival(v); }
+  if (ui.arrive && r.name === 'today') ui.arrive = false; // 6 Dec 2026 (her ask): no 'We’re building your cycle' screen; Home's lotus entrance is the welcome
   decorateStudies(v);
   if (r.name === 'today') { capsIntro(); dayRoll(); tourMaybe(); }
   else pageHiMaybe(r);
