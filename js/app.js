@@ -8136,8 +8136,8 @@ function todayHub(info, energy, head = '') {
     ${stageHero(info, energy)}
     <div class="stage-after">
       ${periodPill(info)}
+      ${watchCard(info)}
       ${energyCard(info, energy)}</div>
-    ${dayNote(info)}
     <div class="hub-sec hub-plan">
       <div class="hub-k"><span>Best things to do today</span><span class="hub-day">Day <b class="dotnum">${dayNo(info)}</b></span></div>
       ${todayTiles(info)}
@@ -8187,7 +8187,62 @@ function dayNote(info) {
     else if (w === 'building' && !onlyWomen() && !hormonal) t = 'Your fertile days have begun: if you are not trying for a baby, protect yourself from now until a day after egg release.';
     else t = DAY_NOTE[w];
   }
-  return t ? `<p class="dnote"><span class="dnote-k">Today</span>${t}</p>` : '';
+  return t || '';
+}
+// "Today" + what to watch out for (7 Dec 2026, her ask): right under the period button. The day's one line, then up to
+// three watch-outs read from her check-in today and yesterday (warning signs first, then what she logged and why it
+// happens in this phase), filled up with what this point in the cycle usually brings. Never the same emoji twice.
+const WATCH_PHASE = {
+  'flow-start': [['🧊', 'Cold and raw food', 'Warm cooked meals keep cramps softer; in Chinese medicine cold slows the flow.'], ['🫀', 'Feeling faint', 'Bleeding lowers your iron. If you feel dizzy, sit down and eat iron-rich food.']],
+  'flow-end': [['🍳', 'Skipping meals', 'Your iron store refills now: meat, eggs or beans with something fresh and sour help it in.'], ['🏃‍♀️', 'Doing too much too soon', 'Energy comes back day by day. Build up instead of jumping straight in.']],
+  rising: [['📅', 'Saying yes to everything', 'Rising estrogen makes you feel unstoppable. Leave room for the slower weeks ahead.'], ['🌙', 'Late nights', 'Sleep after midnight before egg release can delay it, and your period with it.']],
+  building: [['🌙', 'Late nights', 'Sleep after midnight before egg release can delay it, and your period with it.'], ['🤸', 'Knees and ankles', 'Rising estrogen loosens ligaments a little. Warm up well before running or jumping.']],
+  peak: [['🤸', 'Knees and ankles', 'High estrogen loosens ligaments a little. Warm up well before running or jumping.'], ['🗓️', 'Overbooking', 'You feel at your best now. Plan the big things here, but keep next week lighter.']],
+  settle: [['🍬', 'Sugar dips', 'Your body needs more energy now. Regular meals with protein keep cravings and mood steadier.'], ['😴', 'Short nights', 'Progesterone makes you sleepier. An earlier night helps you most this week.']],
+  focus: [['🍬', 'Skipping meals', 'Blood sugar swings hit harder now. Eat every few hours, with protein each time.'], ['🧂', 'Salty snacks', 'Your body holds more water now, and salty food makes bloating worse.']],
+  premenstrual: [['🧊', 'Cold and raw food', 'From now until your period, warm cooked food; in Chinese medicine cold makes cramps worse.'], ['🔥', 'A shorter fuse', 'Falling hormones lower serotonin. It is chemistry, not you, so big talks can wait a few days.']],
+};
+const WATCH_RED = [
+  [l => ['Strong smell', 'Itching', 'Burning', 'Unusual colour'].some(x => (l.down || []).includes(x)) || l.bcol === 'Grey', '🩺', 'Itching, smell or burning', 'These often mean an infection, which is common and easy to treat. See a doctor or pharmacist soon.'],
+  [l => (l.down || []).includes('Blood clots'), '🩸', 'Blood clots', 'Small clots on heavy days are normal. Clots bigger than a coin, or soaking a pad every hour, need a doctor.'],
+];
+const WATCH_DIS = {
+  Alcohol: ['🍷', 'Alcohol', 'It raises estrogen and breaks up deep sleep, so PMS, cramps and breakouts can feel stronger for a day or two.'],
+  'Late night': ['🌃', 'A late night', 'Sleep after midnight lowers melatonin, which helps time egg release. Several in a row can move your cycle.'],
+  'Big stress': ['⚡', 'Stress', 'Cortisol competes with your cycle hormones, so stress hits harder. A walk, a warm meal and an early night bring it down.'],
+  Illness: ['🤒', 'Being ill', 'Illness can delay egg release and your next period. Rest fully; your body puts healing first.'],
+  'Hard training': ['🏋️', 'Hard training', 'Refuel with a proper meal soon after. Too little food with hard training can delay egg release.'],
+  Travel: ['✈️', 'Travel', 'A new time zone can shift egg release, so your period may come a few days off the prediction.'],
+};
+function watchCard(info) {
+  const t = dayNote(info); if (info.away) return '';
+  const w = dayWindow(info), today = getLog(todayISO()), yday = state.logs[C.iso(C.addDays(new Date(), -1))] || {}, L = [today, yday];
+  const items = [], used = new Set(), add = (e, b, p, warn) => { if (items.length >= 3 || used.has(e) || used.has(b)) return; used.add(e); used.add(b); items.push({ e, b, p, warn }); };
+  WATCH_RED.forEach(([f, e, b, p]) => { if (L.some(f)) add(e, b, p, true); });
+  const period = info.isPeriod || PERIOD_FLOWS.includes(today.flow), warmDays = period || w === 'premenstrual';
+  if (L.some(l => (l.symptoms || []).includes('Dizziness')) && period) add('💫', 'Dizzy on your period', 'Blood loss lowers iron. Sit down, eat iron-rich food, and see a doctor if it keeps coming back.', true);
+  if (L.some(l => (l.symptoms || []).includes('Spotting')) && !period) add('🔸', 'Spotting', 'A little around egg release is normal. Spotting often, or after sex, is worth a doctor’s check.', true);
+  // the phase's own reason first; close to egg release the ovulatory one; a reason about the days before the period gets
+  // a plain note when she is nowhere near them
+  const why = n => { const W = SYMPTOM_WHY[n]; if (!W) return '';
+    const own = W[info.phase] || (['building', 'peak'].includes(w) && W.ovulatory); if (own) return own;
+    let x = ['Pelvic pain', 'Low mood'].includes(n) && W.other ? `${W.why} ${W.other}` : W.why;
+    if (/before (and during )?your period|before your period|days before your period|just before/i.test(W.why) && !warmDays && !['settle', 'focus'].includes(w)) x += ' You are far from those days now, so sleep, water, food and stress are the likelier cause.';
+    return x; };
+  const logged = [...new Set(L.flatMap(l => [...(l.symptoms || []), ...(l.moods || [])]))].filter(n => !GOOD_FEELINGS.includes(n) && !['Dizziness', 'Spotting'].includes(n) && why(n));
+  logged.slice(0, 2).forEach(n => add(LOG_EMOJI[n] || '•', n, why(n)));
+  if (L.some(l => (l.intake || []).includes('Raw & cold food')) && warmDays) add('🥗', 'Raw and cold food', 'Around your period, Chinese medicine keeps food warm and cooked: cold food is linked to stronger cramps.');
+  L.forEach(l => (l.disrupt || []).forEach(k => WATCH_DIS[k] && add(...WATCH_DIS[k])));
+  const fromLog = items.length > 0;
+  (WATCH_PHASE[w] || []).forEach(x => add(...x));
+  if (!t && !items.length) return '';
+  const hasLog = Object.keys(today).some(k => k !== 'at');
+  return `<section class="wo">
+    ${t ? `<p class="wo-top"><span class="dnote-k">Today</span>${t}</p>` : ''}
+    ${items.length ? `<div class="wo-h">${fromLog ? 'Watch out, from your check-in' : 'Watch out for'}</div>
+    <ul class="wo-l">${items.map(x => `<li class="${x.warn ? 'warn' : ''}"><span class="wo-e emo" aria-hidden="true">${x.e}</span><span><b>${esc(x.b)}</b><small>${x.p}</small></span></li>`).join('')}</ul>` : ''}
+    ${hasLog ? '' : `<button class="wo-log" data-action="nav" data-to="log">Check in to make this about you ${icon('chevR', 12)}</button>`}
+  </section>`;
 }
 function dayWindow(info) {
   const { cd, L, P, ov } = info;
