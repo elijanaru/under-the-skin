@@ -277,6 +277,8 @@ function peekTabs() {
 document.addEventListener('scroll', e => { if (e.target.id === 'view') peekTabs(); }, { capture: true, passive: true });
 // and for each step of a slider
 document.addEventListener('input', e => { if (e.target.type === 'range') buzz('tick'); }, true);
+// the bedtime slider saves when she lets go
+document.addEventListener('change', e => { if (!e.target.dataset?.bed) return; const v = Math.max(0, Math.min(720, Math.round(+e.target.value / 15) * 15)); setLog(logKey(), { bedT: v, bed: v < 360 ? 'early' : 'late' }); render(); });
 document.addEventListener('change', e => { if (e.target.id !== 'ac-consent') return; const l = e.target.closest('label'); if (!l) return; l.classList.remove('need', 'pop'); if (e.target.checked) { void l.offsetWidth; l.classList.add('pop'); buzz('done'); } }, true);
 const appBase = () => (NATIVE ? PUBLIC_URL : location.origin + location.pathname);
 // Shared links (partner page, love notes) open right here in the app: tapped links to the website come in as
@@ -3687,7 +3689,7 @@ function viewLog() {
   const has = f => (l[f] || []).length;
   const count = {
     flow: (l.flow && !dryDay ? 1 : 0) + (l.fluid ? 1 : 0) + (l.bcol ? 1 : 0) + has('down'),
-    body: has('symptoms'), mind: has('moods'), rest: (l.energy ? 1 : 0) + (l.bed ? 1 : 0) + (l.sleep != null ? 1 : 0) + (l.rested ? 1 : 0),
+    body: has('symptoms'), mind: has('moods'), rest: (l.energy ? 1 : 0) + (l.bedT != null || l.bed ? 1 : 0) + (l.rested ? 1 : 0),
     daily: (l.water ? 1 : 0) + has('eat') + (l.move ? 1 : 0) + (l.stress ? 1 : 0) + has('habits'),
     desire: (l.drive ? 1 : 0) + (l.intim || []).filter(v => !v.startsWith('Sex,')).length, disrupt: has('disrupt'), note: l.notes ? 1 : 0, sex: l.sex || hadSex(l) ? 1 : 0,
   };
@@ -3713,13 +3715,9 @@ function viewLog() {
       const on = (l.moods || []).includes(v); return `<button class="mb-b ${on ? 'on' : ''}" style="--i:${i}" data-action="logSet" data-field="moods" data-v="${esc(v)}" data-multi="1" aria-pressed="${on}"><span>${e}</span><small>${v}</small></button>`; }).join('')}</div>`).join(''),
     rest: `<div class="bt"><div class="bt-body">${[1, 2, 3, 4, 5].map(n => `<button class="bt-c ${l.energy >= n ? 'on' : ''}" data-action="logSet" data-field="energy" data-v="${n}" aria-label="Energy ${n} of 5" aria-pressed="${l.energy === n}"></button>`).join('')}</div><i class="bt-cap"></i></div>
       <div class="dz-l"><span>Drained</span><b>${l.energy ? ['Drained', 'Low', 'Okay', 'Good', 'Radiant'][l.energy - 1] : 'Tap your battery'}</b><span>Radiant</span></div>
-      <div class="lg-k">Last night I fell asleep</div>
-      <div class="slb">${[['early', '🌙', 'Before midnight'], ['late', '🌌', 'After midnight']].map(([v, e, t]) => lgPick(l.bed === v, 'bed', v, false, 'slb-o', `<span class="emo" aria-hidden="true">${e}</span><small>${t}</small>`, t)).join('')}</div>
-      <div class="lg-k">Hours of sleep</div>
-      <div class="slh"><button class="slh-b" data-action="logSleep" data-d="-0.5" aria-label="Half an hour less">−</button><b>${l.sleep != null ? `${l.sleep}<small>h</small>` : '<small>Tap + or −</small>'}</b><button class="slh-b" data-action="logSleep" data-d="0.5" aria-label="Half an hour more">+</button></div>
+      <div class="lg-k">Last night I fell asleep at</div>${bedSlider(l)}
       <div class="lg-k">I woke up</div>
-      <div class="slb">${[['yes', '☀️', 'Rested'], ['no', '😴', 'Still tired']].map(([v, e, t]) => lgPick(l.rested === v, 'rested', v, false, 'slb-o', `<span class="emo" aria-hidden="true">${e}</span><small>${t}</small>`, t)).join('')}</div>
-      ${l.bed === 'late' ? `<button class="slb-go" data-action="sleepFix"><span class="emo" aria-hidden="true">🕯️</span><span><b>Fix my sleep schedule</b><small>Step by step, back to earlier nights</small></span>${icon('chevR', 15)}</button>` : ''}`,
+      <div class="slb">${[['yes', '☀️', 'Rested'], ['no', '😴', 'Still tired']].map(([v, e, t]) => lgPick(l.rested === v, 'rested', v, false, 'slb-o', `<span class="emo" aria-hidden="true">${e}</span><small>${t}</small>`, t)).join('')}</div>`,
     daily: `<p class="lg-fine top">These shape your hormone score.</p>
       <div class="lg-k">Glasses of water</div>
       <div class="wtr">${Array.from({ length: 10 }, (_, i) => lgPick(l.water >= i + 1, 'water', String(i + 1), false, 'wtr-o', '<i></i>', `${i + 1} glasses`)).join('')}${l.water ? `<b>${l.water}</b>` : ''}</div>
@@ -3929,6 +3927,7 @@ function viewBrain(id) {
     </div>
   </section>
   <div class="pad br br2b">
+    ${sleepFixCard(k)}
     ${body}
     ${R && isToday && R.up.length ? `${sectionTitle('Get ahead of it')}${[...R.up].sort((a, b) => a.inDays - b.inDays).map(x => { const rk = reliefKey(x.name), tag = rk ? `button data-action="nav" data-to="relief/${encodeURIComponent(rk)}"` : 'section'; return `<${tag} class="br-up ${rk ? 'go' : ''}"><span class="hu-when ${x.inDays > 1 ? 'n' : ''}">${x.inDays === 0 ? 'Today' : x.inDays === 1 ? 'Tomorrow' : `<small>in</small><b class="dotnum">${x.inDays}</b><small>days</small>`}</span><div><b>${esc(x.name)}</b> usually on ${dayRange(x)}${QUICK_FIX[x.name] ? fixChips(QUICK_FIX[x.name], LOG_EMOJI[x.name]) : ''}</div>${rk ? icon('chevR', 15) : ''}</${rk ? 'button' : 'section'}>`; }).join('')}` : ''}
     ${n ? `<button class="btn btn-block br2-edit" data-action="logDay" data-date="${k}">${icon('check', 16)} Edit check-in</button>` : ''}
@@ -5884,6 +5883,11 @@ function lateTapInit() {
 // Late nights (28 Nov 2026, her ask): the check-in asks if she fell asleep before or after midnight. Two late nights out of
 // three bring a Heads-up row, a 9:45 pm phone nudge and this sheet: a picture of the plan, the steps, then lesser-known tricks.
 function sleepLateN() { let n = 0; for (let i = 0; i < 3; i++) if (state.logs[C.iso(C.addDays(new Date(), -i))]?.bed === 'late') n++; return n; }
+// the second page after a check-in: a late night gets the full guide to fix it (moved off the check-in, 6 Dec 2026)
+function sleepFixCard(k) {
+  const l = state.logs[k] || {}, t = bedOf(l); if (t == null || t < 360) return '';
+  return `<button class="slb-go bx-sleep" data-action="sleepFix"><span class="emo" aria-hidden="true">🕯️</span><span><b>Fix my sleep schedule</b><small>You fell asleep at ${bedLabel(t)}. Step by step back to earlier nights, and why it matters for your cycle.</small></span>${icon('chevR', 15)}</button>`;
+}
 const SLEEP_STEPS = [['⏰', 'Pick one wake-up time', 'The same every day, weekends too, within an hour. Your body clock sets itself in the morning, not at night.'],
   ['☀️', 'Light in your eyes after waking', '10 minutes outside within half an hour, no sunglasses, 20 on a cloudy day. It pulls tonight’s sleepiness earlier.'],
   ['🌗', 'Bedtime 15 minutes earlier, every 2 nights', 'Small steps stick, big jumps don’t. From 12:30 to 11:00 takes about two weeks.'],
@@ -5901,10 +5905,22 @@ const SLEEP_NICHE = [['🧦', 'Warm socks in bed', 'Warm feet open the blood ves
   ['🌿', 'Magnesium glycinate', '200 to 300 mg with dinner. Ask your doctor first if you have kidney problems or take other medicine.', 'Abbasi et al. 2012: magnesium helped older adults fall asleep and sleep better.']];
 const SLEEP_PHASE = { menstrual: 'On your period, warmth helps most: warm socks, a hot water bottle and an early night.', follicular: 'Your energy is rising, the easiest time of the month to move your bedtime earlier.',
   ovulatory: 'Energy is at its peak, so keep the evening calm. Lamps low and phone away matter most now.', luteal: 'After egg release you run warmer and sleep lighter, so a cool room and magnesium help most now.' };
+// Bedtime (6 Dec 2026, her ask): one slider from 6 pm to 6 am in 15-minute steps. Stored as minutes after 6 pm (bedT);
+// bed ('early' before midnight, 'late' after) is kept in step for everything that reads it.
+const bedLabel = t => { const m = (18 * 60 + t) % 1440, h = Math.floor(m / 60), mm = m % 60; return `${h % 12 || 12}:${String(mm).padStart(2, '0')} ${h < 12 ? 'am' : 'pm'}`; };
+const bedOf = l => l.bedT != null ? l.bedT : l.bed === 'early' ? 270 : l.bed === 'late' ? 420 : null; // old logs: 10:30 pm / 1 am
+function bedSlider(l) {
+  const v = l.bedT ?? 300, set = l.bedT != null;
+  return `<div class="bds ${set ? 'set' : ''}" style="--p:${(v / 720 * 100).toFixed(1)}%"><output class="bds-v" id="bds-v">${set ? bedLabel(v) : 'Slide to when you fell asleep'}</output>
+    <input class="bds-r" type="range" min="0" max="720" step="15" value="${v}" data-bed="1" aria-label="Time you fell asleep" aria-valuetext="${bedLabel(v)}">
+    <div class="bds-k" aria-hidden="true"><span>6 pm</span><span>9 pm</span><span>Midnight</span><span>3 am</span><span>6 am</span></div></div>`;
+}
 function sleepFixSheet() {
   const ph = M?.info?.phase || 'follicular', n = sleepLateN();
-  const T = ['12:30', '12:15', '12:00', '11:45', '11:30', '11:15', '11:00'];
-  const dial = `<svg class="slp-g" viewBox="0 0 320 112" role="img" aria-label="Bedtime moves from 12:30 to 11:00, 15 minutes earlier every two nights">
+  // from her own last bedtime to 11 pm, 15 minutes earlier every two nights (7 dots)
+  const last = [0, 1, 2].map(i => bedOf(state.logs[C.iso(C.addDays(new Date(), -i))] || {})).find(x => x != null) ?? 390;
+  const from = Math.max(330, Math.round(last / 15) * 15), T = Array.from({ length: 7 }, (_, i) => bedLabel(Math.round((from - (from - 300) * i / 6) / 15) * 15).replace(/ (am|pm)$/, ''));
+  const dial = `<svg class="slp-g" viewBox="0 0 320 112" role="img" aria-label="Bedtime moves from ${T[0]} to ${T[6]}, 15 minutes earlier every two nights">
     <path d="M18 78 C 90 78, 150 70, 302 30" fill="none" stroke="#e6b1c4" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>
     ${T.map((t, i) => { const x = 18 + i * 47.3, y = 78 - Math.pow(i / 6, 1.6) * 48; return `<circle cx="${x}" cy="${y}" r="${i === 6 ? 9 : 5}" fill="${i === 6 ? '#304023' : '#fff'}" stroke="#8c9768" stroke-width="1.6"/>
       <text x="${x}" y="${y - 14}" text-anchor="middle" class="slp-t">${t}</text><text x="${x}" y="104" text-anchor="middle" class="slp-n">${i === 0 ? 'Now' : `Night ${i * 2 + 1}`}</text>`; }).join('')}
@@ -8048,7 +8064,7 @@ function stageHero(info, energy, o = {}) {
   const fertCap = lw != null ? cap('heart', `${Math.floor(lw / 7) + 1}w`, Math.min(100, lw / 42 * 100), 'Healing', 'loss') : cap('heart', info.fertile ? 'Yes' : 'No', info.fertile ? 100 : 0, 'Fertile', 'guide');
   return `<div class="opal">
     <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${!info.away && (o.id === 'pt' || o.id === 'with' || nav && !o.id) ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}"${info.noPred ? ' data-stage="2"' : ''}${nav ? '' : ' data-guest="1"'} role="img" aria-label="${nav ? 'Your' : 'Her'} lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>${nav && !o.id ? lotusPoster(info) : ''}` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
-      ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="guide" aria-label="${esc(T(ph.name))}"><b class="px-ph">${pxLbl(ph.name)}</b></button>` : `<span class="stage-phase" role="img" aria-label="${esc(T(ph.name))}"><b class="px-ph">${pxLbl(ph.name)}</b></span>`}
+      ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="hormones" aria-label="${esc(T(ph.name))}: see your hormones"><b class="px-ph">${pxLbl(ph.name)}</b></button>` : `<span class="stage-phase" role="img" aria-label="${esc(T(ph.name))}"><b class="px-ph">${pxLbl(ph.name)}</b></span>`}
       <div class="stage-orb">${flowRing(info, o.id || 'today', true)}
         <span class="bubble ${info.phase}" title="${FLOWER[info.phase].n}">${flowerImg(info.phase)}<i class="bubble-glass"></i></span></div>
       <span class="stage-base"></span>
@@ -8091,8 +8107,54 @@ function todayHub(info, energy, head = '') {
     <div class="hub-sec hub-plan">
       <div class="hub-k"><span>Best things to do today</span><span class="hub-day">Day <b class="dotnum">${dayNo(info)}</b></span></div>
       ${todayTiles(info)}
+      ${dayNote(info)}
     </div>
   </section>`;
+}
+// One sentence for today (6 Dec 2026, her ask after a late period the app didn't explain): what matters most right now,
+// read from her own logs first (late nights, travel, stress, illness before egg release can delay it, and with it the period),
+// then the most useful thing for this point in her cycle.
+const DAY_NOTE = {
+  'flow-start': 'Iron and warmth matter most today: iron-rich food, warm meals and heat on your belly.',
+  'flow-end': 'Your bleeding is easing and estrogen is starting to rise, so your energy comes back day by day.',
+  rising: 'Estrogen is rising and your brain learns fast this week, a good time to start something new.',
+  building: 'Your fertile days have begun and egg release is a few days away.',
+  peak: 'Egg release is close: you are at your most fertile, and often your most confident.',
+  settle: 'Egg release is behind you and progesterone is rising, so you may need more sleep and a little more food.',
+  focus: 'Progesterone is at its height: regular meals with protein keep cravings and mood swings smaller.',
+  premenstrual: 'Your period is close: magnesium-rich food, early nights and warm meals ease what is coming.',
+};
+function dayNote(info) {
+  if (info.away) return '';
+  const back = n => Array.from({ length: n }, (_, i) => state.logs[C.iso(C.addDays(new Date(), -i))] || {});
+  const hormonal = hormonalBC(state.profile.bc), w = dayWindow(info);
+  let t;
+  if (info.noOv || info.noPred) t = 'On hormonal birth control your hormones stay steady, so sleep, food and movement shape your days the most.';
+  else if (info.late > 0) {
+    const L = back(35), cnt = f => L.filter(f).length;
+    const why = [
+      [cnt(l => SC.bedOf(l) >= 360), n => `${n} late nights`],
+      [cnt(l => (l.disrupt || []).includes('Travel')), () => 'travel'],
+      [cnt(l => (l.disrupt || []).includes('Big stress') || l.stress >= 4), () => 'stress'],
+      [cnt(l => (l.disrupt || []).includes('Illness')), () => 'being ill'],
+      [cnt(l => (l.disrupt || []).includes('Hard training')), () => 'hard training'],
+      [cnt(l => (l.disrupt || []).includes('Shock or loss')), () => 'a hard shock'],
+    ].filter(([n], i) => n >= (i === 0 ? 4 : 1)).map(([n, f]) => f(n));
+    const list = why.length > 1 ? `${why.slice(0, -1).join(', ')} and ${why[why.length - 1]}` : why[0];
+    const d = plural(info.late, 'day');
+    t = `Your period is ${d} late${list ? `: ${list} this month can delay egg release, and that pushes your period back` : ', most often because egg release came later this cycle'}`
+      + (info.late >= 14 ? '; if it stays away, please see a doctor.' : !onlyWomen() && !hormonal && info.late >= 3 ? '; if there is any chance you are pregnant, a test is the first check.' : '.');
+  } else {
+    const W = back(7), late7 = W.filter(l => SC.bedOf(l) >= 360).length, beforeOv = info.cd < info.ov;
+    const trip = W.some(l => (l.disrupt || []).includes('Travel')), stress = W.filter(l => (l.disrupt || []).includes('Big stress') || l.stress >= 4).length;
+    if (info.dueToday || info.anyDay) t = 'Your period is due any day now: keep pads close, warm food ready and your evening slow.';
+    else if (beforeOv && late7 >= 4) t = `You fell asleep after midnight on ${late7} of the last 7 nights, which can delay egg release and your next period, so aim for bed before midnight this week.`;
+    else if (beforeOv && trip) t = 'Travel and a new time zone before egg release can delay it, so your period may come a few days later than predicted.';
+    else if (beforeOv && stress >= 3) t = 'A stressful week before egg release can delay it, so be gentle with yourself and expect your period may come a little later.';
+    else if (w === 'building' && !onlyWomen() && !hormonal) t = 'Your fertile days have begun: if you are not trying for a baby, protect yourself from now until a day after egg release.';
+    else t = DAY_NOTE[w];
+  }
+  return t ? `<p class="dnote"><span class="dnote-k">Today</span>${t}</p>` : '';
 }
 function dayWindow(info) {
   const { cd, L, P, ov } = info;
@@ -14808,6 +14870,8 @@ document.addEventListener('focusout', e => {
   render();
 });
 document.addEventListener('input', e => {
+  if (e.target.dataset?.bed) { const v = +e.target.value, w = e.target.closest('.bds'), o = w?.querySelector('.bds-v');
+    w?.style.setProperty('--p', (v / 720 * 100).toFixed(1) + '%'); w?.classList.add('set'); if (o) o.textContent = bedLabel(v); e.target.setAttribute('aria-valuetext', bedLabel(v)); return; }
   if (e.target.classList.contains('o9-day')) {
     const t = e.target, cd = +t.value, L = +t.dataset.l, P = +t.dataset.p, card = t.closest('.o9-hp');
     t.style.setProperty('--p', ((cd - 1) / (L - 1) * 100).toFixed(1) + '%');
@@ -15274,11 +15338,16 @@ function mountFigures() {
       if (!m.webglOK()) throw new Error('no webgl');
       unmountFigs.push(m.mountTeaCup(c, { model: c.dataset.model || undefined, elev: c.dataset.elev ? +c.dataset.elev : undefined, fit: c.dataset.fit ? +c.dataset.fit : undefined, steam: c.dataset.steam !== '0', shadow: c.dataset.shadow !== '0', onReady: () => hero?.classList.add('tg-ready'), onFail: fail }));
     }).catch(fail);
-    const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 300));
+    const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 250 }) : setTimeout(f, 60));
     if (!('IntersectionObserver' in window)) return idle(start);
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); idle(start); } }, { rootMargin: '200px' });
+    // starts a screen and a half before the card scrolls in, so the cup is already turning when she reaches it
+    // (the page scrolls inside #view, so #view must be the root: with the window as root the margin never applied)
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); idle(start); } }, { root: c.closest('#view'), rootMargin: '150% 0px' });
     io.observe(hero || c);
   });
+  // every other cup or dish on this page is parsed in the background while the phone is idle
+  const cupModels = [...document.querySelectorAll('canvas.teacup3d')].map(c => c.dataset.model || 'models/teacup.glb');
+  if (cupModels.length && !document.documentElement.classList.contains('saver')) afterSplash(() => setTimeout(() => import('./teacup3d.js').then(m => m.warm(cupModels)).catch(() => {}), 600));
   // Looping tile videos download and play only while they are on screen.
   document.querySelectorAll('video.dpt-vid').forEach(v => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;

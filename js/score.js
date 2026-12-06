@@ -31,6 +31,9 @@ const LOAD_PRIOR = { m1: 2.2, menstrual: 1.4, follicular: .5, ovulatory: .7, lut
 const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 const avg = a => { const v = a.filter(x => x != null && !Number.isNaN(x)); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
 const median = a => { const v = a.filter(x => x != null).sort((p, q) => p - q); return v.length ? v[Math.floor(v.length / 2)] : null; };
+// bedtime in minutes after 6 pm (the check-in slider); older logs only said before or after midnight
+export const bedOf = l => l.bedT != null ? l.bedT : l.bed === 'early' ? 270 : l.bed === 'late' ? 420 : null;
+const bedScore = t => t == null ? null : t <= 270 ? 100 : t <= 300 ? 95 : t <= 330 ? 85 : t <= 360 ? 72 : t <= 420 ? 50 : t <= 480 ? 35 : 25;
 const slot = di => di.isPeriod && di.cd <= 2 ? 'm1' : di.phase === 'luteal' && di.daysToPeriod <= 5 ? 'late' : di.phase;
 const nearPeriod = di => di.isPeriod || di.daysToPeriod <= 3;
 
@@ -60,9 +63,12 @@ export function hormoneScore(ctx) {
     // Sleep: 7–9 hours, asleep before midnight, morning daylight sets the body clock
     const hrs = l.sleep ?? h.sl;
     const sl = [hrs == null ? null : hrs >= 7 && hrs <= 9 ? 100 : hrs < 7 ? clamp(100 - (7 - hrs) * 28, 10) : clamp(100 - (hrs - 9) * 15, 60),
-      l.bed === 'early' ? 100 : l.bed === 'late' ? 40 : null, l.rested === 'yes' ? 100 : l.rested === 'no' ? 45 : null];
+      bedScore(bedOf(l)), l.rested === 'yes' ? 100 : l.rested === 'no' ? 45 : null];
     const hb = l.habits || [];
     let sv = avg(sl); if (sv != null) sv = clamp(sv + (hb.includes('Morning daylight') ? 6 : 0) + (hb.includes('Phone away before bed') ? 5 : 0));
+    // a bedtime that jumps around (over an hour of spread in the last week) unsettles the body clock, and with it the cycle
+    if (sv != null && bedOf(l) != null) { const wk = days.slice(Math.max(0, days.indexOf(k) - 6), days.indexOf(k) + 1).map(d => bedOf(logs[d] || {})).filter(x => x != null);
+      if (wk.length >= 4) { const m = avg(wk), sd = Math.sqrt(avg(wk.map(x => (x - m) ** 2))); if (sd > 60) sv = clamp(sv - Math.min(15, (sd - 60) / 6)); } }
     if (sv != null) raw.sleep[k] = sv;
     // Nourish: water, protein first, eating for the phase; skipped meals, sugar and late dinners pull it down; raw and cold food around the period too
     const eat = l.eat || [], pos = eat.filter(x => (EAT.find(e => e[0] === x) || [])[2] > 0).length, neg = eat.length - pos;

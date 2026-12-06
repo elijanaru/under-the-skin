@@ -6,6 +6,21 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const MODEL_URL = 'models/teacup.glb';
 const cached = {}; // each model is parsed once, reused every time its card opens
+const pending = {}; // a model being parsed right now: a second card waits for the same parse
+let SHARED;
+const loaderOf = () => { if (!SHARED) { SHARED = new GLTFLoader(); SHARED.setMeshoptDecoder(MeshoptDecoder); } return SHARED; };
+function loadModel(model) {
+  if (cached[model]) return Promise.resolve(cached[model]);
+  return pending[model] || (pending[model] = new Promise((res, rej) => loaderOf().load(model, gl => { cached[model] = gl; delete pending[model]; res(gl); }, undefined, e => { delete pending[model]; rej(e); })));
+}
+// Parse the cups and dishes further down the page while the phone is idle, one at a time,
+// so each one is ready (and turning) by the time she scrolls to it (6 Dec 2026, her ask: everything seamless).
+export function warm(models) {
+  const q = [...new Set(models)].filter(m => m && !cached[m] && !pending[m]);
+  const idle = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 2000 }) : setTimeout(f, 200));
+  const next = () => { const m = q.shift(); if (m) loadModel(m).catch(() => {}).finally(() => idle(next)); };
+  idle(next);
+}
 
 export function webglOK() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
@@ -53,16 +68,18 @@ export function mountTeaCup(canvas, { onReady, onFail, model = MODEL_URL, elev: 
   let top = 0.5;
 
   let alive = true, raf = 0, ready = false, visible = true;
-  const loader = new GLTFLoader(); loader.setMeshoptDecoder(MeshoptDecoder);
-  (cached[model] ? Promise.resolve(cached[model]) : new Promise((res, rej) => loader.load(model, gl => { cached[model] = gl; res(gl); }, undefined, rej)))
-    .then(gl => {
+  loadModel(model)
+    .then(async gl => {
       if (!alive) return;
       const m = gl.scene.clone(true);
       const box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
       const s = Math.min(fit / Math.max(size.x, size.z), 1.3 / size.y); // tall drinks (an iced cup) never grow past the frame
       m.scale.setScalar(s); m.position.set(-c.x * s, -box.min.y * s, -c.z * s);
       cup.add(m); top = size.y * s;
-      ready = true; onReady && onReady();
+      // compile the shaders before the cup fades in, so it appears already turning, with no stall on its first frame
+      try { if (renderer.compileAsync) await renderer.compileAsync(scene, camera); else renderer.compile(scene, camera); } catch {}
+      if (!alive) return;
+      ready = true; frame.now = 1; onReady && onReady();
     })
     .catch(() => { if (alive) onFail && onFail(); });
 
@@ -95,7 +112,7 @@ export function mountTeaCup(canvas, { onReady, onFail, model = MODEL_URL, elev: 
     if (!alive) return;
     raf = requestAnimationFrame(frame);
     if (!visible || document.hidden) return;
-    if (drag == null && ready && ((odd ^= 1) || performance.now() - scrolledAt < 160)) return;
+    if (frame.now) frame.now = 0; else if (drag == null && ready && ((odd ^= 1) || performance.now() - scrolledAt < 160)) return;
     const dt = Math.min(0.05, clock.getDelta()), t = clock.elapsedTime;
     if (drag == null) { vel *= 0.94; spin += vel + (reduce ? 0 : dt * 0.32); }
     cup.rotation.y = spin;
