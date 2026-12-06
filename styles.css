@@ -21011,3 +21011,25 @@ html body .cal-ink .cal2-legend .lg-l { background: var(--ck) !important; }
 .osc-hk { display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px 18px; border: 0; text-align: left; font: inherit; color: #23335a; }
 .osc-hk > span:nth-child(2) { flex: 1; display: grid; gap: 4px; } .osc-hk b { font: 500 15px/1.2 var(--font); } .osc-hk small { font: 400 12.5px/1.4 var(--font); color: #6a7590; }
 .osc-hk .osc-ne { background: #fdecef; }
+
+/* Features tab (6 Dec 2026): vote for the next feature, write a wish */
+.ftv-card { display: grid; gap: 10px; padding: 18px; }
+.ftv-lead { margin: 0 2px 2px; font: 400 14px/1.45 var(--font); color: #5a6478; }
+.ftv { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border: 1.5px solid rgba(35,51,90,.1); border-radius: 22px; background: #fff; text-align: left; font: inherit; color: #23335a; transition: border-color .3s, background .3s; }
+.ftv.on { border-color: #e8a3bd; background: #fff4f8; }
+.ftv-e { flex: none; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #f3f1fb; font-size: 23px; }
+.ftv-t { flex: 1; display: grid; gap: 4px; min-width: 0; } .ftv-t b { font: 500 15.5px/1.2 var(--font); } .ftv-t small { font: 400 12.5px/1.4 var(--font); color: #6a7590; }
+.ftv-bar { position: relative; display: block; height: 18px; margin-top: 4px; border-radius: 9px; background: rgba(35,51,90,.07); overflow: hidden; }
+.ftv-bar i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(90deg, #f6c4d6, #e6a0bd); transition: width .8s cubic-bezier(.2,.8,.2,1); }
+.ftv-bar em { position: relative; display: block; padding: 0 8px; font: 500 11.5px/18px var(--font); font-style: normal; color: #8c3a5c; text-align: right; }
+.ftv-c { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(35,51,90,.18); color: #fff; }
+.ftv.on .ftv-c { border-color: #c96d91; background: #c96d91; }
+.ftv-n { margin: 2px 2px 0; font: 400 12.5px/1 var(--font); color: #6a7590; text-align: right; }
+.ftw { display: grid; gap: 10px; padding: 18px; }
+.ftw-l { font: 500 14.5px/1.35 var(--font); color: #23335a; }
+.ftw-ta { min-height: 120px; resize: vertical; font: 400 15px/1.45 var(--font); }
+.ftw-fine { margin: 0; font: 400 12px/1.4 var(--font); color: #6a7590; }
+.ftw-go { justify-self: stretch; }
+.ftw-ok { display: grid; justify-items: center; gap: 6px; padding: 10px 0; text-align: center; }
+.ftw-ok > span { font-size: 34px; } .ftw-ok b { font: 500 16px/1.3 var(--font); color: #23335a; } .ftw-ok small { font: 400 13px/1.3 var(--font); color: #6a7590; }
+@media (prefers-reduced-motion: reduce) { .ftv-bar i { transition: none; } }

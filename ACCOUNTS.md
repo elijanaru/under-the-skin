@@ -115,3 +115,63 @@ create trigger app_errors_guard before insert on public.app_errors
   for each row execute function public.app_errors_guard();
 ```
 App Store Connect → App Privacy: add **Diagnostics → Crash Data** (and Other Diagnostic Data): not linked to the user, not used for tracking, purpose App Functionality.
+
+## Feature votes and wishes (6 Dec 2026)
+
+Profile → Features lets people vote for the next feature and send a wish without email. Run this once in
+Supabase → SQL Editor. The app can only call the three functions; nobody can read or change the tables from the app.
+You read the wishes in Supabase → Table Editor → `feature_wishes`, and the votes in `feature_votes`.
+
+```sql
+create table public.feature_votes (
+  device  uuid primary key,
+  feature text not null check (feature in ('elements', 'massage', 'cuddle')),
+  at      timestamptz not null default now()
+);
+alter table public.feature_votes enable row level security;
+revoke all on public.feature_votes from anon, authenticated;
+
+create table public.feature_wishes (
+  id     bigint generated always as identity primary key,
+  at     timestamptz not null default now(),
+  device uuid not null,
+  msg    text not null check (char_length(msg) between 3 and 1000)
+);
+create index feature_wishes_at on public.feature_wishes (at);
+alter table public.feature_wishes enable row level security;
+revoke all on public.feature_wishes from anon, authenticated;
+
+-- one vote per phone (it can change), only the three known features, flood guard
+create or replace function public.vote_feature(p_device uuid, p_feature text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_feature not in ('elements', 'massage', 'cuddle') then raise exception 'bad vote'; end if;
+  if (select count(*) from public.feature_votes where at > now() - interval '1 minute') >= 300 then raise exception 'busy'; end if;
+  insert into public.feature_votes (device, feature) values (p_device, p_feature)
+    on conflict (device) do update set feature = excluded.feature, at = now();
+end $$;
+
+-- only the totals per feature, never who voted
+create or replace function public.feature_counts() returns table (feature text, n bigint)
+language sql stable security definer set search_path = public as $$
+  select v.feature, count(*) from public.feature_votes v group by v.feature
+$$;
+
+-- a wish: 3 to 1000 characters, at most 5 per phone a day, 60 a minute in total, 20 000 kept at most
+create or replace function public.send_wish(p_device uuid, p_msg text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if p_device is null or p_msg is null or char_length(btrim(p_msg)) < 3 or char_length(p_msg) > 1000 then raise exception 'bad wish'; end if;
+  if (select count(*) from public.feature_wishes where device = p_device and at > now() - interval '1 day') >= 5 then raise exception 'too many'; end if;
+  if (select count(*) from public.feature_wishes where at > now() - interval '1 minute') >= 60 then raise exception 'busy'; end if;
+  if (select count(*) from public.feature_wishes) >= 20000 then raise exception 'full'; end if;
+  insert into public.feature_wishes (device, msg) values (p_device, btrim(p_msg));
+end $$;
+
+revoke all on function public.vote_feature(uuid, text), public.feature_counts(), public.send_wish(uuid, text) from public;
+grant execute on function public.vote_feature(uuid, text), public.feature_counts(), public.send_wish(uuid, text) to anon, authenticated;
+```
+
+To change the three features later: update `FEATURES` in js/features.js and the two `in (...)` lists above
+(`alter table public.feature_votes drop constraint feature_votes_feature_check, add constraint feature_votes_feature_check check (feature in (...));`
+and re-run `vote_feature`). Clear old votes with `delete from public.feature_votes;` when a feature ships.

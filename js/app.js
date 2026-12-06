@@ -5,6 +5,7 @@ import {
 } from './data.js';
 import * as C from './cycle.js';
 import * as SC from './score.js';
+import * as FT from './features.js';
 import { LEGAL_EMAIL } from './legal.js';
 import { icon } from './icons.js';
 import * as Z from './cosmic.js';
@@ -12229,7 +12230,7 @@ function profileRings() {
   ];
   return `<div class="mind-rings pf-rings">${items.map(([t, v, u, f], i) => `<div class="mv2-b r3" style="--i:${i}"><svg viewBox="0 0 64 64"><circle class="t" cx="32" cy="32" r="${R}"/><circle class="p" cx="32" cy="32" r="${R}" stroke-dasharray="${(Cc * Math.max(.06, Math.min(1, f))).toFixed(1)} ${Cc.toFixed(1)}" transform="rotate(-90 32 32)"/></svg><span class="mv2-g pf-n">${v}</span><b>${t}</b><small>${u}</small></div>`).join('')}</div>`;
 }
-const PF_TABS = [['you', 'You'], ['cycle', 'Cycle'], ['alerts', 'Reminders'], ['data', 'Data']];
+const PF_TABS = [['you', 'You'], ['cycle', 'Cycle'], ['alerts', 'Reminders'], ['features', 'Features'], ['data', 'Data']];
 // Profile tabs swap in place: only the nodes whose markup changed are replaced, so the photo ring, sparkles and stat rings
 // don't redraw on every tab and the page keeps its place.
 function softPatch(a, b) {
@@ -12248,6 +12249,29 @@ function softProfile() {
   const ac = [...pad.children], bc = [...np.children];
   bc.forEach((c, i) => { if (ac[i]) softPatch(ac[i], c); else pad.appendChild(c); });
   ac.slice(bc.length).forEach(c => c.remove());
+}
+// Features (6 Dec 2026): vote for the next feature, or write a wish straight to us
+function featuresTab() {
+  if (!FT.ready()) return '<p class="fine">Voting opens soon.</p>';
+  if (!ui.fcounts && !ui.fcLoading) { ui.fcLoading = true; FT.counts().then(c => { ui.fcounts = c; }).catch(() => { ui.fcounts = null; }).finally(() => { ui.fcLoading = false; if (route().name === 'profile') render(); }); }
+  const c = ui.fcounts, mine = state.fvote, total = c ? Object.values(c).reduce((a, b) => a + b, 0) : 0;
+  const row = f => { const n = c?.[f.id] || 0, pct = total ? Math.round(n / total * 100) : 0, on = mine === f.id;
+    return `<button class="ftv ${on ? 'on' : ''}" data-action="featVote" data-v="${f.id}" aria-pressed="${on}" ${ui.fvBusy ? 'disabled' : ''}>
+      <span class="ftv-e" aria-hidden="true">${f.e}</span><span class="ftv-t"><b>${f.t}</b><small>${f.s}</small>
+      ${mine && c ? `<span class="ftv-bar" aria-label="${pct} percent of votes"><i style="width:${pct}%"></i><em>${pct}%</em></span>` : ''}</span>
+      <span class="ftv-c" aria-hidden="true">${on ? icon('check', 14, 2.6) : ''}</span></button>`; };
+  return `${sectionTitle('Vote for what comes next')}
+    <section class="card card-light ftv-card"><p class="ftv-lead">${mine ? 'Thank you for voting. Tap another one to change your vote.' : 'Pick the one you want most. We build the winner next.'}</p>
+      ${FT.FEATURES.map(row).join('')}
+      ${mine && c ? `<p class="ftv-n">${plural(total, 'vote')} so far</p>` : ''}</section>
+    ${sectionTitle('Tell us what you’d love')}
+    <section class="card card-light ftw">
+      ${ui.fsent ? `<div class="ftw-ok"><span aria-hidden="true">💌</span><b>Thank you, it’s on its way.</b><small>We read every message.</small><button class="link" data-action="featAgain">Write another</button></div>`
+      : `<label class="ftw-l" for="ftw-ta">A feature you wish Underskin had, or anything you want to tell us</label>
+      <textarea id="ftw-ta" class="field ftw-ta" rows="5" maxlength="1000" data-input="ui.fwish" placeholder="I’d love it if Underskin could…">${esc(ui.fwish || '')}</textarea>
+      <p class="ftw-fine">Goes straight to us, no email needed. Please leave out private health details.</p>
+      <button class="candy pxb ftw-go" data-action="featSend" aria-label="Send" ${ui.fwBusy ? 'disabled' : ''}>${pxLbl(ui.fwBusy ? 'Sending' : 'Send')}</button>`}
+    </section>`;
 }
 function viewProfile() {
   const p = state.profile, s = M.stats, tab = ui.pfTab || 'you', n = s.periods.length;
@@ -12279,6 +12303,7 @@ function viewProfile() {
       <button class="list-btn" data-action="nav" data-to="share"><span class="pf-ic">${icon('heart', 16)}</span><span class="pf-lt">Share my cycle with partner & friends</span>${icon('chevR', 15)}</button>
       <button class="list-btn" data-action="nav" data-to="partners"><span class="pf-ic">${icon('chart', 16)}</span><span class="pf-lt">See my partners' dashboard</span>${icon('chevR', 15)}</button>
       ${(state.partners || []).map(x => `<div class="list-btn">${ptAvatar(x, 'sm')}<span style="flex:1">${esc(x.n)}<small class="muted" style="display:block;font-size:12px">On your dashboard</small></span><button class="link muted-l" data-action="removePartner" data-id="${esc(x.id)}">Remove</button></div>`).join('')}</section>`;
+  else if (tab === 'features') body = featuresTab();
   else if (tab === 'data') body = `${A.configured() || A.currentUser() ? accountCard() : ''}
     ${sectionTitle('Your data')}
     <section class="card glass">
@@ -14383,6 +14408,22 @@ const actions = {
     setLog(k, patch); nextFrame(render);
   },
   hkConnect: () => hkDaily(true),
+  featVote: async d => {
+    if (ui.fvBusy || !FT.FEATURES.some(f => f.id === d.v) || state.fvote === d.v) return;
+    ui.fvBusy = true; render();
+    try { await FT.vote(d.v); state.fvote = d.v; save(); ui.fcounts = await FT.counts().catch(() => ui.fcounts); }
+    catch { toast('No connection right now. Try again in a moment.'); }
+    ui.fvBusy = false; render();
+  },
+  featSend: async () => {
+    const t = (ui.fwish || '').trim();
+    if (t.length < 3) { toast('Write a few words first'); return; }
+    if (ui.fwBusy) return; ui.fwBusy = true; render();
+    try { await FT.sendWish(t); ui.fwish = ''; ui.fsent = true; }
+    catch (e) { toast(e.message === 'too many' ? 'That’s a lot of wishes for today. Thank you! Try again tomorrow.' : 'No connection right now. Try again in a moment.'); }
+    ui.fwBusy = false; render();
+  },
+  featAgain: () => { ui.fsent = false; render(); },
   logSleep: d => {
     const k = logKey(), cur = getLog(k).sleep ?? 7.5;
     setLog(k, { sleep: Math.max(0, Math.min(14, (getLog(k).sleep == null ? 7.5 : cur + +d.d))) }); render();
@@ -14788,6 +14829,7 @@ document.addEventListener('input', e => {
   if (e.target.matches?.('[data-cpq]')) { cpFilter(e.target); return; }
   const f = e.target.dataset?.input; if (!f) return;
   if (f === 'ui.placeQ') { ui.placeQ = e.target.value; return; }
+  if (f === 'ui.fwish') { ui.fwish = e.target.value.slice(0, 1000); return; }
   if (f.startsWith('moon.')) { (ui.moonDraft = ui.moonDraft || {})[f.slice(5)] = e.target.value; return; }
   if (f.startsWith('scene.')) { const S = state.maniScene = state.maniScene || {}, k = f.slice(6); if (e.target.value.trim()) S[k] = e.target.value; else delete S[k]; save();
     const box = e.target.closest('.msb'); if (box) { e.target.closest('.msb-f').classList.toggle('on', !!e.target.value.trim()); box.querySelector('.msb-line').innerHTML = sceneLine(S); box.querySelector('.msb-n .dotnum').textContent = SCENE_F.filter(([x]) => (S[x] || '').trim()).length; } return; }
