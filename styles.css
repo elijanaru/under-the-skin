@@ -21400,3 +21400,13 @@ html body #app .gr3 .section-title h3 { color: #fff !important; -webkit-text-fil
 .pn-lined { background: repeating-linear-gradient(180deg, transparent 0 17px, rgba(150,180,230,.3) 17px 18px), #fffdfb; }
 .wo-h { text-transform: none; letter-spacing: 0; font: 500 14px/1.35 var(--font); color: #8c3a5c; }
 .wo-h b.dotnum { font-weight: 400; }
+/* Calendar cover as a poster (7 Dec 2026, her pick of 4): with a cover picture the date card goes edge to edge and runs up
+   behind the title and status bar, then melts softly into the page; the title turns white on it. --cphUp is measured by cphUp(). */
+.view .cph.has-cv:not(.cph-measure) { margin: calc(-1 * var(--cphUp, 136px)) -24px 0; padding-top: calc(var(--cphUp, 136px) + 24px); min-height: calc(var(--cphUp, 136px) + 384px);
+  border-radius: 0; box-shadow: none; background: none; }
+.view .cph.has-cv:not(.cph-measure) .cph-cv { -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.view .cph.has-cv:not(.cph-measure) .cph-veil { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent);
+  background: linear-gradient(180deg, rgba(20,28,52,.28), rgba(20,28,52,0) 22%), radial-gradient(58% 40% at 50% 52%, rgba(20,28,52,.26), rgba(20,28,52,.08) 70%, transparent); }
+.view .cph.has-cv:not(.cph-measure) .cph-ink { top: calc(var(--cphUp, 136px) + 14px); }
+.view:has(.cph.has-cv) > .topbar { position: relative; z-index: 5; }
+html body #app .view:has(.cph.has-cv) > .topbar .topbar-title { color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 8px rgba(20,28,52,.45) !important; }

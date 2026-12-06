@@ -2947,7 +2947,7 @@ function calCoverApply() {
   let img = hero.querySelector('.cph-cv');
   if (!cv) { img?.remove(); hero.querySelector('.cph-veil')?.remove(); hero.classList.remove('has-cv'); return; }
   if (!img) { img = Object.assign(document.createElement('img'), { className: 'cph-cv', alt: '', decoding: 'async' }); img.setAttribute('aria-hidden', 'true'); const v = document.createElement('i'); v.className = 'cph-veil'; v.setAttribute('aria-hidden', 'true'); hero.prepend(img, v); }
-  img.style.objectPosition = pos; if (img.getAttribute('src') !== cv) img.src = cv; hero.classList.add('has-cv');
+  img.style.objectPosition = pos; if (img.getAttribute('src') !== cv) img.src = cv; hero.classList.add('has-cv'); cphUp();
 }
 const calCoverSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cal']); };
 function calStyleSheet() {
@@ -15055,16 +15055,23 @@ function calAfter() {
   if (!ui.phasePreview && document.documentElement.dataset.phase !== ph) return render();
   if (UTSW) setTimeout(widgetSync, 800); if ((state?.links || []).length) { clearTimeout(calPubT); calPubT = setTimeout(publishLive, 1500); } // a moment to undo a slip before her people see it
 }
+// the cover photo runs up to the very top of the screen (7 Dec 2026, her pick "poster fade"): how far the date card sits
+// below the top of the page, so the photo can reach up behind the title and the status bar
+function cphUp() { const v = document.getElementById('view'), h = v?.querySelector('.cph'); if (!h) return;
+  const was = v.style.getPropertyValue('--cphUp'); v.style.removeProperty('--cphUp'); h.classList.add('cph-measure');
+  const at = e => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; }; // offsets ignore the page's entrance animation
+  const up = Math.round(at(h) - at(v)); h.classList.remove('cph-measure');
+  v.style.setProperty('--cphUp', `${up > 0 ? up : parseFloat(was) || 136}px`); }
 function calRefresh(parts, data) {
   const v = document.getElementById('view');
   if (!v || route().name !== 'calendar') return render();
   if (data) M = model();
   const top = v.scrollTop, hold = () => { if (clamped(v, top) || Math.abs(v.scrollTop - top) > 1) holdPlace(v, top); };
-  const full = () => { v.classList.remove('enter'); const t = document.createElement('template'); t.innerHTML = viewCalendar(); I18N.tr(t.content); v.replaceChildren(t.content); holdPlace(v, top); };
+  const full = () => { v.classList.remove('enter'); const t = document.createElement('template'); t.innerHTML = viewCalendar(); I18N.tr(t.content); v.replaceChildren(t.content); cphUp(); holdPlace(v, top); };
   if (!parts) return full();
   const tmp = document.createElement('div'); tmp.innerHTML = viewCalendar(); I18N.tr(tmp);
   for (const sel of parts) { const a = v.querySelector(sel), b = tmp.querySelector(sel); if (!a || !b) return full(); a.replaceWith(b); }
-  hold();
+  hold(); cphUp();
 }
 // Swipe left/right on the calendar to change month.
 let calSwipe = null;
@@ -15347,6 +15354,7 @@ let unmountFigs = [];
 let welcome3d = null; // the running welcome scene (for the fly-through on Enter)
 let fig3d = null; // lazily loaded Three.js module (null = not tried, false = unavailable)
 function mountFigures() {
+  if (route().name === 'calendar') cphUp();
   unmountFigs.forEach(f => f()); unmountFigs = [];
   document.querySelectorAll('.bz').forEach(el => unmountFigs.push(mountBreath(el)));
   document.querySelectorAll('canvas.torso').forEach(c => unmountFigs.push(mountTorso(c, c.parentElement.querySelector('.torso-mark'))));
