@@ -2545,7 +2545,8 @@ function viewOnboarding() {
   const anim = ui.onbAnim || ''; ui.onbAnim = '';
   const page = pxTitles(body || '');
   const sk = s + (ui.onbWhere ? 'w' : '') + (ui.onbPreg ? 'p' : '') + (ui.onbLoss ? 'l' : '') + (ui.onbTry ? 't' : ''), still = (ui.onbStill || (!anim && ui.onbLast === sk)) ? 'still' : ''; ui.onbStill = false; ui.onbLast = sk;
-  return `<div class="onb no-fig step-${s} ${s === 11 && ui.onbWhere ? 'where' : ''} ${anim} ${still}">${flash}
+  const slw = (anim === 'fwd' || anim === 'back') && !still ? 'slw' : '';
+  return `<div class="onb no-fig step-${s} ${s === 11 && ui.onbWhere ? 'where' : ''} ${anim} ${still} ${slw}">${flash}
     <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}<span class="snd-sp" aria-hidden="true"></span></div>
     <div class="onb-body">${page}</div>
     <div class="onb-foot" ${s === 9 && ui.onbMaking ? 'hidden' : ''}>
@@ -16526,7 +16527,7 @@ function onbGhost() {
   Object.assign(g.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px' });
   // the copy lands inside the next step's page, whose rules lay a body out differently: it keeps the old page's own layout, so it starts exactly where the page was
   const cs = getComputedStyle(old); for (const k of ['display', 'flex-direction', 'justify-content', 'align-items', 'gap', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right']) g.style.setProperty(k, cs.getPropertyValue(k), 'important');
-  return () => { const host = document.querySelector('#view .onb'); if (!host) return; host.appendChild(g); setTimeout(() => g.remove(), 520); };
+  return () => { const host = document.querySelector('#view .onb'); if (!host) return; host.appendChild(g); let gone = false; const end = () => { if (!gone) { gone = true; g.remove(); } }; g.addEventListener('animationend', e => { if (e.target === g) end(); }); setTimeout(end, 1800); };
 }
 function render() {
   const ghost = onbGhost();
@@ -16591,6 +16592,9 @@ function render() {
     });
     ui.ambOn = true; ambience(true); // the garden always plays on onboarding (4 Dec 2026, her ask); iOS lets it start without a tap
     welcomeFx(); typeFx();
+    // 7 Dec 2026 (her ask, 'laggy'): the first frame of a new page can take the phone a while to draw. The slide waits for it,
+    // so it plays its whole length instead of jumping to the end while the old page sits frozen on top.
+    const slw = document.querySelector('#view .onb.slw'); if (slw) requestAnimationFrame(() => requestAnimationFrame(() => slw.classList.remove('slw')));
     return;
   }
   if (ui.ambOn !== false) { ui.ambOn = false; ambience(false); } // fades out as she arrives in the app

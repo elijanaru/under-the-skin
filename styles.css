@@ -21495,3 +21495,8 @@ html body .onb:is(.fwd, .back) .onb-body.onb-ghost.back { animation-name: onbOut
   text-shadow: 0 0 2px rgba(255,255,255,.95), 0 0 14px rgba(255,255,255,.95), 0 0 30px rgba(255,255,255,.7); }
 .o9 .bp2 .gf-h em { color: #d2347a; }
 .bp-plot { touch-action: pan-y; cursor: ew-resize; }
+/* 7 Dec 2026: onboarding slide waits (paused on its first frame) until the new page has been drawn once, then plays in full */
+html body .onb.slw:is(.fwd, .back) .onb-body { animation-play-state: paused !important; }
+html body .onb:is(.fwd, .back) .onb-body, html body .onb-ghost { will-change: transform, opacity; }
+/* 7 Dec 2026: the period page fits above the pinned Continue (the 'how many days' row sat under it): day circles a little smaller */
+html .onb.step-4 .oc .oc-d { width: auto; height: 40px; aspect-ratio: 1; justify-self: center; }
