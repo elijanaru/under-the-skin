@@ -43,6 +43,11 @@ const $overlay = document.getElementById('overlay');
 const $toast = document.getElementById('toast');
 
 let state = load();
+// TEST ONLY (7 Dec 2026, her ask): "Go through onboarding" on Profile in TestFlight. Her real data is set aside in uts.onbTest,
+// nothing from the test run is saved or synced, and at the end her own data comes back. REMOVE BEFORE THE APP STORE RELEASE:
+// ONB_TEST, onbTest/onbTestEnd, the onbTest button on Profile and the guards in save() and onbFinish().
+let ONB_TEST = false;
+try { if (state?.onboarded) localStorage.removeItem('uts.onbTest'); else { const bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); if (bk?.onboarded) { state = bk; localStorage.setItem(KEY, JSON.stringify(bk)); localStorage.removeItem('uts.onbTest'); } } } catch {}
 const ui = {
   nourishPhase: null, openNeed: 0,
   shareAudience: 'partner', shareFertile: false,
@@ -103,6 +108,7 @@ function mergeDays(win, lose) {
 }
 logSnap();
 function save(quiet) {
+  if (ONB_TEST) return; // the onboarding test run never overwrites her data
   logStamp();
   if (state && !quiet) state.updatedAt = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ }
@@ -140,7 +146,7 @@ async function cloudCopy(s) { const ph = await cloudPhoto(s?.profile?.photo); co
 async function cloudPush(s, uid) { await A.push(await cloudCopy(s)); cloudMark(uid, s.updatedAt); }
 function cloudSoon() { if (!A.currentUser() || !state?.onboarded) return; clearTimeout(cloudSoon.t); cloudSoon.t = setTimeout(cloudSync, 1500); }
 async function cloudSync() {
-  const u = A.currentUser(); if (!u) return;
+  const u = A.currentUser(); if (!u || ONB_TEST) return; // never during the onboarding test run
   if (sync.busy) { sync.again = true; return; } // a change made while a sync is on its way goes up right after it
   sync.busy = true;
   const wasOn = !!state?.onboarded;
@@ -12702,6 +12708,7 @@ function viewProfile() {
       <p class="pf-learn">${learn}</p>
       ${signedOut ? `<button class="pill-cta pf-cta" data-action="pfTab" data-v="data"${tab === 'data' ? ' hidden' : ''}>${icon('heart', 15)} Save my cycle to an account</button>` : ''}
     </section>
+    ${TEST_BUILD ? `<button class="card glass pf-link pf-onbtest" data-action="onbTest"><span>${icon('spark', 18)}</span><b>Go through onboarding<small>Test builds only. Your data comes back at the end</small></b>${icon('chevR', 16)}</button>` : ''}
     <div class="seg pf-seg">${PF_TABS.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-action="pfTab" data-v="${k}">${l}</button>`).join('')}</div>
     ${body}
   </div>`;
@@ -13908,12 +13915,19 @@ function acReady() {
 }
 function acMsg(t, bad) { const m = document.getElementById('ac-msg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); } }
 // The end of onboarding: her answers become her app. Runs once, after the sign-up screen (signed in, or going on without an account).
+function onbTestEnd() {
+  let bk = null; try { bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); } catch {}
+  ONB_TEST = false; if (bk?.onboarded) state = bk; try { localStorage.removeItem('uts.onbTest'); } catch {}
+  ui.onbStep = 0; ui.acStep = null; ui.arrive = false; ui.tourDue = false; ui.scrollMem = {}; ui.navStack = [];
+  M = model(); go('today'); render(); toast('Onboarding test done. Your own data is back');
+}
 function onbFinish() {
   gxPop(false);
   if (state && state.onboarded) return;
   // every way in ends here, so the age tick is checked here too (skip setup, or signing in from the account page, never asked it)
   if (!ui.onb.age16) { ui.onbStep = 1; ui.onbWhere = false; ui.onbAnim = 'back'; render(); window.scrollTo(0, 0); toast('Tick “I’m 16 or older” to go on'); setTimeout(() => shake(document.querySelector('.onb-age')), 350); return; }
   try { sessionStorage.removeItem('uts.onbDraft'); } catch {}
+  if (ONB_TEST) return onbTestEnd();
   const o = ui.onb, logs = {};
   if (!o.noPeriod && (!/^\d{4}-\d\d-\d\d$/.test(o.last || '') || C.parseISO(o.last) > new Date())) o.last = C.iso(C.addDays(new Date(), -10)); // never a broken or future day
   const s = C.parseISO(o.last);
@@ -13929,6 +13943,9 @@ function onbFinish() {
   if (o.askG === 'granted' && !o.geo) geoLocate(false).then(() => scheduleSunNative()); else if (o.askN === 'granted') setTimeout(() => scheduleSunNative(), 600);
 }
 const actions = {
+  onbTest: () => { if (!TEST_BUILD || ONB_TEST || !state?.onboarded || !confirm('Go through onboarding as a new user? Nothing you enter is saved, and your own data comes back at the end.')) return;
+    try { localStorage.setItem('uts.onbTest', JSON.stringify(state)); } catch { return toast('Could not set your data aside, so the test did not start'); }
+    ONB_TEST = true; state = null; ui.onb = { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] }; ui.onbStep = 0; ui.acStep = null; wsClose(true); go('today'); render(); window.scrollTo(0, 0); },
   pickCountry: (d, el) => {
     const v = d.v; if (!v) return;
     if (d.scope === 'profile') { state.profile.country = v; save(); render(); toast(`Home set to ${ctryName(v) || v}`); return; }
