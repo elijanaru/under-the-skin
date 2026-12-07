@@ -231,7 +231,6 @@ export function blueprintHTML(c) {
   const hormPath = k => smooth(c.horm.map((h, i) => [i / (L - 1) * 280, hy(h[k], k)]));
   const ph = PH[c.ph] || PH.follicular;
   return `<section class="bp2" aria-label="Your blueprint" data-h='${JSON.stringify(c.horm.map(h => h.map(v => +v.toFixed(2))))}' data-r='${JSON.stringify(R.map(r => [r.key, r.from, r.to]))}' data-cd="${c.cd}">
-    <span class="gf-eye">✿ your blueprint ✿</span>
     <h2 class="gf-h">${c.name ? `${esc(c.name)}, your` : 'Your'} plan is <em>ready</em></h2>
 
     <div class="gf-card bp-here">
@@ -283,7 +282,7 @@ export function runBlueprint(root, tick = () => {}) {
   chips.forEach(b => b.addEventListener('click', () => pick(b.dataset.k)));
   segs.forEach(s => s.addEventListener('click', () => pick(s.dataset.k)));
   const scrub = root.querySelector('.bp-scrub'); if (!scrub) return;
-  const L = H.length, cur = root.querySelector('.bp-cur'), day = root.querySelector('.bp-day'), phn = root.querySelector('.bp-ph'), mood = root.querySelector('.bp-mood'), feel = root.querySelector('.bp-feel');
+  const L = H.length, cur = root.querySelector('.bp-cur'), day = root.querySelector('.bp-day'), phn = root.querySelector('.bp-map .bp-ph'), mood = root.querySelector('.bp-mood'), feel = root.querySelector('.bp-feel');
   const hks = [...root.querySelectorAll('.bp-hk')], hps = [...root.querySelectorAll('.bp-h')], hsay = root.querySelector('.bp-hsay'), dots = [...root.querySelectorAll('.bp-dot')];
   let focus = -1, last = 0;
   const show = d => { const v = H[d - 1] || [0, 0], [e, p] = v, x = ((d - 1) / Math.max(1, L - 1) * 280).toFixed(1); cur.setAttribute('x1', x); cur.setAttribute('x2', x);
@@ -298,4 +297,9 @@ export function runBlueprint(root, tick = () => {}) {
     if (focus < 0 && hsay) hsay.textContent = 'Tap a hormone, drag through your cycle 👆'; show(+scrub.value); };
   hks.forEach(b => b.addEventListener('click', () => pickH(+b.dataset.i)));
   scrub.addEventListener('input', () => show(+scrub.value)); show(+scrub.value);
+  // the chart itself follows her finger too, so she can run along the line (her ask, 7 Dec 2026)
+  const plot = root.querySelector('.bp-plot');
+  if (plot) { const at = e => { const r = plot.getBoundingClientRect(), d = Math.max(1, Math.min(L, Math.round((e.clientX - r.left) / r.width * (L - 1)) + 1)); if (+scrub.value !== d) { scrub.value = d; show(d); } };
+    plot.addEventListener('pointerdown', e => { plot.setPointerCapture?.(e.pointerId); at(e); });
+    plot.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') at(e); }); }
 }

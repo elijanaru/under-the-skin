@@ -21490,3 +21490,8 @@ html.snowy .bgx-snow { display: block; animation: snowSway 9s ease-in-out infini
 /* the leaving page always glides out (7 Dec 2026): the "new page slides in" rule above also matched the copy, so it slid in with the new page and then vanished */
 html body .onb:is(.fwd, .back) .onb-body.onb-ghost { animation: onbOutL .46s cubic-bezier(.45,0,.2,1) both !important; }
 html body .onb:is(.fwd, .back) .onb-body.onb-ghost.back { animation-name: onbOutR !important; }
+/* "Elija, your plan is ready" (7 Dec 2026, her ask): bigger, with real contrast on the misty photo */
+.o9 .bp2 .gf-h { margin: 6px 8px 4px; font-size: 36px; line-height: 1.02; font-weight: 700; letter-spacing: -.045em; color: #1b2648;
+  text-shadow: 0 0 2px rgba(255,255,255,.95), 0 0 14px rgba(255,255,255,.95), 0 0 30px rgba(255,255,255,.7); }
+.o9 .bp2 .gf-h em { color: #d2347a; }
+.bp-plot { touch-action: pan-y; cursor: ew-resize; }
