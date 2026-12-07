@@ -8190,7 +8190,7 @@ function periodPill(info) {
 // a small sheet with the four sizes; a tap saves at once and closes it. The full check-in stays one link away.
 function flowSheet() {
   const cur = getLog(todayISO()).flow;
-  return `<div class="fq"><h2>How is your flow today?</h2><div class="fq-g">${FLOWS.map((f, i) => `<button class="fq-o ${cur === f.id ? 'on' : ''}" data-action="flowPick" data-v="${f.id}" aria-pressed="${cur === f.id}"><i style="--s:${[12, 18, 26, 34][i]}px"></i><b>${f.label}</b></button>`).join('')}</div>
+  return `<div class="fq"><h2>How is your flow today?</h2><div class="fq-g">${FLOWS.map((f, i) => `<button class="fq-o ${cur === f.id ? 'on' : ''}" data-action="flowPick" data-v="${f.id}" aria-pressed="${cur === f.id}"><i style="--s:${[15, 23, 32, 42][i]}px"></i><b>${f.label}</b></button>`).join('')}</div>
     <button class="fq-none ${cur === 'none' ? 'on' : ''}" data-action="flowPick" data-v="none">No bleeding today</button>
     <button class="link fq-more" data-action="flowMore">Colour, pain and more ${icon('chevR', 12)}</button></div>`;
 }

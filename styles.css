@@ -21409,3 +21409,9 @@ html body #app .view:has(.cph.has-cv) > .topbar .topbar-title { color: #fff !imp
 .em-fig.mw-on img { opacity: 0; }
 .wo.wo1 { padding: 14px 16px; }
 .en:not(:has(.em-open)) + .wo.wo1 { margin-top: -20px; } /* sits closer under the woman's notes */
+/* flow sheet (7 Dec 2026, her ask): a short sheet that covers about a third of the screen, with bigger buttons */
+.ws.fq-ws .ws-sh { top: auto; max-height: calc(100% - 44px); }
+.ws.fq-ws .fq { gap: 12px; padding-bottom: 4px; }
+.ws.fq-ws .fq-g { gap: 9px; }
+.ws.fq-ws .fq-o { height: 128px; gap: 12px; padding-bottom: 16px; border-radius: 24px; font-size: 15px; }
+.ws.fq-ws .fq-none { padding: 12px 22px; font-size: 15px; }
