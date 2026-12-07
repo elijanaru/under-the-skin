@@ -10520,16 +10520,22 @@ async function flushOutbox() {
   state.outbox = [...left, ...(state.outbox || []).filter(o => !snap.includes(o))]; save();
   if (sent) toast(`💌 ${sent === 1 ? 'Your waiting letter just flew' : `${sent} waiting letters just flew`}`);
 }
-// Their link says partner: she confirms, because a partner also sees desire and intimacy. Otherwise a friend.
-const roleFor = snap => snap.a === 'partner' && confirm(I18N.T('Add {0} as your partner? Partners also see desire and intimacy from your check-in. Cancel adds them as a friend.').replace('{0}', () => snap.n)) ? 'partner' : 'friend';
+// Partner or friend comes from the link they sent (7 Dec 2026, her ask: one link, one tap, connected; no extra questions).
+const roleFor = snap => snap.a === 'partner' ? 'partner' : 'friend';
 // someone new wants to connect (from a pair message or a link opened before setup): she says yes or not now
-function askPair(q) {
+function askPair(q, quiet) {
   const snap = inSnap(q.d), asks = state.pairAsk = state.pairAsk || []; if (!snap || !snap.ky || snap.pb !== q.pb || (state.partners || []).some(x => x.pb === q.pb)) return;
   const old = asks.find(x => x.pb === q.pb);
   if (old) { Object.assign(old, { d: String(q.d).slice(0, 20000), t: okPic(q.t) }); return; } // the same person again: just their newest details
   if (asks.length >= 3 || (q.ml && asks.filter(x => x.ml === q.ml).length >= 2)) return; // a flood never pushes out a real request
   asks.push({ pb: q.pb, d: String(q.d).slice(0, 20000), t: okPic(q.t), ml: q.ml, at: Date.now() });
-  toast(I18N.T('{0} wants to connect. Find the request in Partners & friends').replace('{0}', () => snap.n));
+  if (!quiet) toast(I18N.T('{0} wants to connect. Find the request in Partners & friends').replace('{0}', () => snap.n));
+}
+// She sent her link (or opened theirs), they tapped it: connected right away, no Add or accept step (7 Dec 2026, her ask).
+// Only a link she already used for someone else still asks, so a forwarded link can't slip a stranger in.
+function autoPair(q) { askPair(q, true); if ((state.pairAsk || []).some(x => x.pb === q.pb)) actions.pairYes({ pb: q.pb }); }
+function autoPairs() { // requests that were waiting from before: the ones on her own fresh links go through now
+  (state?.pairAsk || []).slice().forEach(q => { const L = q.ml && myLinks().find(x => x.id === q.ml); if (!q.ml || (L && !L.to)) actions.pairYes({ pb: q.pb }); });
 }
 const sigRate = {};
 let sigChain = Promise.resolve();
@@ -10563,6 +10569,7 @@ async function handleSignal(m) {
     // and someone new waits for her yes
     const snap = inSnap(d.d); if (!snap || !snap.ky || snap.pb !== P) return;
     if (from) { if (+d.ts < (from.pts || 0)) return; from.pts = +d.ts; const { a, ...rest } = snap; Object.assign(from, rest, { t: okPic(d.t) || okPic(snap.t) || from.t }); } // never an older picture of them
+    else if (!L.to) autoPair({ pb: P, d: d.d, t: d.t, ml: L.id });
     else askPair({ pb: P, d: d.d, t: d.t, ml: L.id });
     save(); if (['partners', 'today'].includes(route().name)) render(); return;
   }
@@ -10858,7 +10865,7 @@ let sigSource = null, sigTopics = '', sigGen = 0;
 async function startSignals() {
   if (!state?.onboarded) return;
   const gen = ++sigGen; // a slower, older call never undoes a newer one
-  e2eMigrate(); myIdk();
+  e2eMigrate(); myIdk(); if ((state.pairAsk || []).length) autoPairs();
   if (SIG_Q.length === 0 && (state.mailbox || []).length) { SIG_Q.push(...state.mailbox); afterSplash(sigNext); } // letters she hasn't opened yet
   if (!navigator.onLine && !ui.netOk) return goOffline();
   if (!((state.partners || []).length || (state.links || []).length)) return; // listen once she shared a link
@@ -10990,6 +10997,8 @@ function addPartnerFrom(text) {
 }
 function viewPartners(id) {
   const ps = state.partners || [];
+  if (id === 'add') return `${topbar('Add someone', { back: true })}
+  <div class="pad sy-addpg">${ps.length >= 4 ? '<p class="fine center">You’re connected with 4 people, the most Underskin keeps. Remove someone to add a new person.</p>' : syFlow(ps)}</div>`;
   if (id) { const p = ps.find(x => x.id === id); return p ? viewPartner(p) : viewMissing(); }
   const me = state.profile, mi = M.info, first = ps[0];
   const orb = (p, info, label) => `<div class="sy-orb"><span class="sy-av" style="--c:${info ? PHASE_COLOR.dark[info.phase] : 'rgba(255,255,255,.2)'}">${p ? (p.photo || p.t ? `<img src="${esc(p.photo || p.t)}" alt="">` : esc((p.name || p.n || '?')[0])) : icon('plus', 22)}</span><small>${label}</small></div>`;
@@ -11019,7 +11028,13 @@ function viewPartners(id) {
         <span class="pt-b"><b>${esc(p.n)}</b><small><span>${ph.name}</span> · <span>day ${pi.cd}</span> · <span>${partnerStatus(pi, p)}</span></small>${fertPill(pi, p)}</span>${icon('chevR', 16)}</button></div>${p.ky ? '' : loveBtn(p)}`; }).join('')}` : ''}
 
     ${ps.length >= 4 ? '<p class="fine center">You’re connected with 4 people, the most Underskin keeps. Remove someone to add a new person.</p>' : ''}
-    ${ps.length >= 4 ? '' : ps.length && !ui.syAdd ? ptAddBtn(ps).replace('data-action="ptAddNew"', 'data-action="syAdd"') : (() => { const sent = !!me.linkSent, got = ps.length > 0, rel = me.ptRel || '', who = (rel && me.ptWho) || '', done = () => `<span class="sy-n done">${icon('check', 15, 2.4)}</span>`;
+    ${ps.length >= 4 ? '' : ps.length ? ptAddBtn(ps) : syFlow(ps)}
+  </div>`;
+}
+// Partner page: her picks only show or hide parts of the connect steps, so nothing redraws or jumps.
+// The add box (7 Dec 2026, her ask): the plus opens a page with only this box (partners/add); her people stay on their own page.
+function syFlow(ps) {
+  const me = state.profile; const sent = !!me.linkSent, got = ps.length > 0, rel = me.ptRel || '', who = (rel && me.ptWho) || '', done = () => `<span class="sy-n done">${icon('check', 15, 2.4)}</span>`;
       // one simple question at a time (23 Nov 2026): partner or friend first, then woman or man. Every state is already
       // on the page and a tap only shows or hides parts (syApply), so nothing redraws while she picks.
       return `<div class="sy-head"><span class="hud">${ps.length ? 'Add someone new' : 'Connect'}</span><span class="sy-prog"><i class="${sent ? 'on' : ''}"></i><i class="sy-p2 ${(who === 'm' ? sent : got) ? 'on' : ''}"></i></span></div>
@@ -11031,10 +11046,10 @@ function viewPartners(id) {
           <b><span class="sy-if-fr">Is your friend a woman or a man?</span><span class="sy-if-pt">Is your partner a woman or a man?</span></b>
           <div class="sy-pick">${[['w', 'A woman', '🌸'], ['m', 'A man', '🍃']].map(([k, t, e]) => `<button class="sy-opt sy-rel sy-gen sy-gen-${k} ${who === k ? 'on' : ''}" data-action="ptWho" data-v="${k}" aria-pressed="${who === k}" aria-label="${t}"><span class="sy-pol"><span class="sy-tape" aria-hidden="true"></span><span class="sy-ph sy-ph-cat">${catFace(k)}</span><span class="sy-rel-e" aria-hidden="true">${e}</span></span><b class="sy-rel-n">${t}</b></button>`).join('')}</div></div>
         <div class="sy-send" ${who ? '' : 'hidden'}>${M.info ? shkBtn() : ''}<button class="btn btn-dark" data-action="shareSend">${icon('share', 16)} Send link</button><button class="btn btn-light" data-action="shareEmail">${icon('mail', 16)} Email it</button></div></div></li>
-    </ol>`; })()}
-  </div>`;
+    </ol>`;
 }
-// Partner page: her picks only show or hide parts of the connect steps, so nothing redraws or jumps.
+// connected: the add box starts fresh for the next person
+function syDone() { const me = state.profile; delete me.linkSent; delete me.ptRel; delete me.ptWho; save(); }
 function syApply() {
   const f = document.querySelector('.sy-flow'); if (!f) return render();
   const me = state.profile, rel = me.ptRel || '', who = (rel && me.ptWho) || '', got = (state.partners || []).length > 0, $ = q => f.querySelector(q);
@@ -11046,9 +11061,9 @@ function syApply() {
 }
 // Partner page: redraw only the connect steps (no full page refresh, photo and scroll stay put).
 function syRefresh() {
-  if (route().name !== 'partners' || route().id) return false;
+  if (route().name !== 'partners' || (route().id && route().id !== 'add')) return false;
   const v = document.getElementById('view'), old = v && v.querySelector('.sy-flow'); if (!old) return false;
-  const t = document.createElement('div'); t.innerHTML = viewPartners();
+  const t = document.createElement('div'); t.innerHTML = viewPartners(route().id);
   const nf = t.querySelector('.sy-flow'), nh = t.querySelector('.sy-head'), oh = v.querySelector('.sy-head'); if (!nf) return false;
   // keep the woman/man question she just tapped (only its state changes), so iOS never loses its place
   const y = v.scrollTop, wy = window.scrollY, oq = old.querySelector('.sy-who-q'), nq = nf.querySelector('.sy-who-q');
@@ -13464,6 +13479,23 @@ function pvReadTeaser(info, him) {
     : `<section class="pv2-card rd-today" style="--rc:${PH_HEX[now.phase]}"><div class="rd-top"><div class="rd-dial">${readRing(info)}</div><div class="rd-h"><small><i></i>Today’s read</small><h2>${esc(now.r[0])}</h2><p>${esc(now.r[1])}</p></div></div>${readCard(now.r)}</section>`;
 }
 
+// She opens someone's link inside her own app: they are added straight away and she lands on their page (7 Dec 2026)
+function withAuto(q) {
+  const snap = inSnap(q.get('d')); if (!snap || !snap.ky || !snap.pb || !snap.s || !snap.c) return false;
+  if (snap.pb === state.profile.idk?.pb) return false; // her own link
+  const ps = state.partners || [], had = ps.find(x => x.pb === snap.pb);
+  if (had) { linkTo('partners/' + had.id); return true; }
+  if (ps.length >= 4) return false;
+  actions.addPartner({ d: q.get('d') }); return true;
+}
+// "See exactly what they see" (7 Dec 2026): a man opens her link as her page (viewWith); a woman with the app has her as one
+// of her people (viewPartner). The preview is that very page, built from what her link shares, and nothing on it can be tapped.
+const pvMeHash = () => state.profile.ptWho === 'm' ? shareLink().split('#')[1] : '/pvme';
+function viewPvMe() {
+  if (!M?.stats?.periods?.length) return viewMissing();
+  const a = myAud(), p = { ...mySnap({ a, px: true }), a, id: '__pv', ky: 'pv', pb: 'pv' };
+  return `<div class="pv-ro">${viewPartner(p)}</div><div class="preview-bar pv-me-bar">Preview: exactly what ${a === 'friend' ? 'your friend' : 'your partner'} sees <button data-action="pvDone">Done</button></div>`;
+}
 function viewWith(q) {
   const snap = inSnap(q.get('d'));
   if (!snap || !snap.s || !snap.c) return `<div class="pad"><h1 class="page-h" style="margin-top:80px">Link not valid</h1><p class="muted">Ask her for her link.</p></div>`;
@@ -13818,7 +13850,7 @@ function onbFinish() {
   ui.arrive = true; ui.tourDue = true; // the welcome plays, then Taeri shows her around
   let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
   state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim() || A.givenName(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod || o.lastUnknown), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
-  if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: she confirms first
+  if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { autoPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: connected as soon as she is set up
   if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
   const me = A.currentUser(); if (me && ui.cloudRead !== me.id) state.fresh = { ...logs }; // signed in, but her account hasn't been read yet (see cloudSync): these are the days setup itself filled in
   ui.onbStep = 0; ui.acStep = null;
@@ -14692,7 +14724,7 @@ const actions = {
       if (!old.pb) myLinks().filter(x => x.re === old.id).forEach(x => linkOff(x.id, true)); // a link she made for them earlier may be a partner link: it closes, they get one that fits the role she just chose
       Object.assign(old, snap, { id: old.id, a: role, t: okPic(snap.t) || (old.pb ? old.t : ''), added: Date.now() }); delete old.i; delete old.k; delete old.ack; save(); syncTo(old); startSignals(); toast(`${snap.n} updated`); return linkTo('partners/' + old.id); } // their link never changes what they are to her
     if (ps.length >= 4) { toast('You can connect up to 4 people'); return linkTo('partners'); }
-    ps.push({ ...snap, a: roleFor(snap), t: okPic(snap.t), id: Date.now().toString(36), added: Date.now() }); save(); startSignals(); syncTo(ps[ps.length - 1]).then(ok => toast(ok ? `${snap.n} added, and she now sees you too` : `${snap.n} added`)); linkTo('partners/' + ps[ps.length - 1].id); },
+    ps.push({ ...snap, a: roleFor(snap), t: okPic(snap.t), id: Date.now().toString(36), added: Date.now() }); save(); startSignals(); syncTo(ps[ps.length - 1]).then(ok => toast(ok ? `${snap.n} is connected 💞` : `${snap.n} added`)); syDone(); linkTo('partners/' + ps[ps.length - 1].id); },
   openPartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (p) { const { id, ...snap } = p; location.hash = '#/with?d=' + b64e(snap); } },
   pairYes: d => {
     const q = (state.pairAsk || []).find(x => x.pb === d.pb), sn = q && inSnap(q.d); state.pairAsk = (state.pairAsk || []).filter(x => x.pb !== d.pb);
@@ -14713,7 +14745,7 @@ const actions = {
         if (L) { if (!L.to) L.to = p.id; delete L.re; }
         if (same) { ps.splice(ps.indexOf(same), 1, p); myLinks().filter(x => x.re === same.id).forEach(x => linkOff(x.id, true)); }
         else if (!old) ps.push(p);
-        M = model(); syncTo(p); startSignals(); toast(`${sn.n} is connected`);
+        M = model(); syncTo(p); startSignals(); toast(`${sn.n} is connected 💞`); syDone();
       }
     }
     save(); render();
@@ -14809,7 +14841,7 @@ const actions = {
     document.querySelectorAll('.shk-sum').forEach(c => { c.textContent = shkSum(); }); },
   shkOpen: () => { if (M.info) wsOpen(shareKit(), 'shk-ws'); },
   // her ask 6 Dec 2026: the sheet starts small from the bottom; their screen only opens when she asks for it
-  shkSee: () => { ui.pvFrom = location.hash || '#/partners'; buzz('tick'); wsClose(true); location.hash = shareLink().split('#')[1]; },
+  shkSee: () => { ui.pvFrom = location.hash || '#/partners'; buzz('tick'); wsClose(true); location.hash = pvMeHash(); },
   shareMood: () => { state.profile.noMood = !state.profile.noMood; save(); publishLive(); render(); },
   shareFertile: () => { state.profile.noFertile = !state.profile.noFertile; state.profile.liveAt = 0; save(); publishLive(); render(); },
   shareSend: async () => {
@@ -14898,9 +14930,8 @@ const actions = {
   },
   trackMine: () => { try { localStorage.removeItem('uts.viewOnly'); } catch {} go('today'); },
   ptWho: d => { state.profile.ptWho = d.v; save(); syApply(); },
-  ptAddNew: () => { ui.syAdd = true; if (route().name === 'partners' && !route().id) return actions.syAdd(); location.hash = '#/partners';
-    setTimeout(() => document.querySelector('.sy-flow')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }), 450); },
-  syAdd: () => { ui.syAdd = true; render(); requestAnimationFrame(() => document.querySelector('.sy-flow')?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); },
+  ptAddNew: () => { location.hash = '#/partners/add'; },
+  syAdd: () => { location.hash = '#/partners/add'; },
   ptRel: (d, el) => { // a little press on the picked card, then the next question pops up
     state.profile.ptRel = d.v || undefined; if (d.v) ui.shareAudience = d.v; save();
     if (d.v && el && !matchMedia('(prefers-reduced-motion: reduce)').matches) { el.classList.add('picked'); setTimeout(syApply, 280); } else syApply(); },
@@ -14912,7 +14943,7 @@ const actions = {
     location.href = `mailto:?subject=${encodeURIComponent(`${me === 'I' ? 'My' : me + '’s'} rhythm`)}&body=${encodeURIComponent(body)}`;
     delete state.profile.relink; startSignals(); if (!state.profile.linkSent) { state.profile.linkSent = Date.now(); save(); setTimeout(() => syRefresh() || render(), 600); } publishLive();
   },
-  sharePreview: () => { ui.pvFrom = location.hash || '#/share'; location.hash = shareLink().split('#')[1]; },
+  sharePreview: () => { ui.pvFrom = location.hash || '#/share'; location.hash = pvMeHash(); },
   pvDone: () => { const to = ui.pvFrom || '#/partners'; ui.pvFrom = null; location.hash = to.replace(/^#/, ''); },
   pastePartner: async () => { try { const t = await navigator.clipboard.readText(); addPartnerFrom(t); } catch { document.getElementById('partnerLink')?.focus(); toast('Paste her link into the box'); } },
   addPartnerLink: () => addPartnerFrom(document.getElementById('partnerLink')?.value || ''),
@@ -14959,6 +14990,7 @@ const clamped = (v, top) => v && v.scrollTop < top - 1 && v.scrollTop >= v.scrol
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-action]');
   if (!el || el.disabled) return;
+  if (el.closest('.pv-ro')) { e.preventDefault(); return; } // the preview of their screen is only to look at
   const fn = actions[el.dataset.action];
   if (!fn) return;
   e.preventDefault();
@@ -16233,7 +16265,7 @@ function pageInto(el, html) { const t = document.createElement('template'); t.in
 // every page of the app by its name (r is the route it is drawn for)
 function viewsOf(r) {
   return {
-    today: viewToday, saved: viewSaved, ground: viewGround, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrain(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? viewTeaItem(r.id) : viewTea()), drink: () => viewDrink(r.id), quiet: () => viewQuiet(), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), hormones: viewHormones, move: viewMove, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
+    today: viewToday, saved: viewSaved, ground: viewGround, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrain(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? viewTeaItem(r.id) : viewTea()), drink: () => viewDrink(r.id), quiet: () => viewQuiet(), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), pvme: viewPvMe, hormones: viewHormones, move: viewMove, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
     unlock: viewUnlock,
     touch: viewTouch,
     after: viewAfter,
@@ -16404,6 +16436,7 @@ function render() {
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${r.name === 'account' ? viewAccount() : r.name === 'imprint' ? viewImprint() : viewPrivacy()}</div>`;
     return;
   }
+  if (r.name === 'with' && state?.onboarded && withAuto(r.q)) return;
   if (r.name === 'with') {
     const wv = viewWith(r.q); I18N.setNames([state?.profile?.name, ...((state && state.partners) || []).map(p => p.n), ui.withName]);
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${wv}</div>${appPill()}`; softWith.keep();
