@@ -47,9 +47,11 @@ let state = load();
 // nothing from the test run is saved or synced, and at the end her own data comes back. REMOVE BEFORE THE APP STORE RELEASE:
 // ONB_TEST, onbTest/onbTestEnd, the onbTest button on Profile and the guards in save() and onbFinish().
 let ONB_TEST = false;
+// the account she had before the test ('' = none): nothing syncs while another login is on this phone, until that login is gone
+let ONB_HOLD = null, onbOut = null;
 // snow falls on the background in winter (7 Dec 2026, her friend's "homepage mit schnee" video): December to February
 document.documentElement.classList.toggle('snowy', [11, 0, 1].includes(new Date().getMonth()));
-try { if (state?.onboarded) localStorage.removeItem('uts.onbTest'); else { const bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); if (bk?.onboarded) { state = bk; localStorage.setItem(KEY, JSON.stringify(bk)); localStorage.removeItem('uts.onbTest'); } } } catch {}
+try { if (state?.onboarded) localStorage.removeItem('uts.onbTest'); else { const bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); if (bk?.onboarded) { state = bk; localStorage.setItem(KEY, JSON.stringify(bk)); localStorage.removeItem('uts.onbTest'); } } const h = localStorage.getItem('uts.onbTestAcc'); if (h != null) ONB_HOLD = h; } catch {}
 const ui = {
   nourishPhase: null, openNeed: 0,
   shareAudience: 'partner', shareFertile: false,
@@ -148,7 +150,7 @@ async function cloudCopy(s) { const ph = await cloudPhoto(s?.profile?.photo); co
 async function cloudPush(s, uid) { await A.push(await cloudCopy(s)); cloudMark(uid, s.updatedAt); }
 function cloudSoon() { if (!A.currentUser() || !state?.onboarded) return; clearTimeout(cloudSoon.t); cloudSoon.t = setTimeout(cloudSync, 1500); }
 async function cloudSync() {
-  const u = A.currentUser(); if (!u || ONB_TEST) return; // never during the onboarding test run
+  const u = A.currentUser(); if (!u || ONB_TEST || (ONB_HOLD != null && u.id !== ONB_HOLD)) return; // never during the onboarding test run, nor with the test's login still on the phone
   if (sync.busy) { sync.again = true; return; } // a change made while a sync is on its way goes up right after it
   sync.busy = true;
   const wasOn = !!state?.onboarded;
@@ -212,6 +214,7 @@ async function cloudSync() {
 function o_ok() { return ui.onb.noPeriod || /^\d{4}-\d\d-\d\d$/.test(ui.onb.last || ''); }
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 A.onUser((u, ev) => {
+  if (ONB_HOLD != null && !ONB_TEST) { onbTestSignOut(); if (u && u.id !== ONB_HOLD) return; }
   if (ev === 'PASSWORD_RECOVERY') { ui.acRecover = true; go('account'); }
   // signed in but no cycle on this phone yet. The sign-up screen is the last onboarding page (30 Nov 2026, her ask), so:
   // an account that already holds a cycle brings it back; a new account is filled with the answers she just gave;
@@ -225,7 +228,7 @@ A.onUser((u, ev) => {
     Promise.race([first, new Promise(r => setTimeout(r, 8000))]).then(() => {
       ui.onbLink = false;
       if (state && state.onboarded) return; // her account already held her cycle: cloudSync opened it
-      if (ui.onbStep === 12 && A.currentUser()) { onbFinish(); cloudSync(); return; }
+      if (ui.onbStep === 12 && A.currentUser()) { const t = ONB_TEST; onbFinish(); if (!t) cloudSync(); return; }
       if (route().name === 'account' && !ui.acRecover) go('today'); else render();
     });
     return;
@@ -13632,7 +13635,7 @@ function viewWith(q) {
       : him ? `<section class="pv2-card pv2-save"><span class="sv-ic">📲</span><p><b>Save this page to your home screen</b>so you see her day with one tap.</p></section>
          <button class="link center-link" data-action="trackMine">I want to track my own cycle</button>`
       : `<a class="btn btn-light btn-block" href="#/today">Start tracking my cycle</a>
-         <p class="fine center">Set up your own cycle and ${name} is added to your app. This one link is enough: you’ll see each other.</p>`}
+         <p class="fine center">Set up your own cycle, then tap Add to connect with ${name}. This one link is enough: you’ll see each other.</p>`}
   </div>`}`;
 }
 
@@ -13922,10 +13925,17 @@ function acReady() {
 }
 function acMsg(t, bad) { const m = document.getElementById('ac-msg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); } }
 // The end of onboarding: her answers become her app. Runs once, after the sign-up screen (signed in, or going on without an account).
+// The test's login leaves the phone (locally when offline). Sync stays blocked until the login on the phone is hers again or none.
+function onbTestSignOut() {
+  if (ONB_HOLD == null || onbOut) return;
+  const free = () => { const id = A.currentUser()?.id || ''; if (!id || id === ONB_HOLD) { ONB_HOLD = null; try { localStorage.removeItem('uts.onbTestAcc'); } catch {} } };
+  if ((A.currentUser()?.id || '') === ONB_HOLD) return free();
+  onbOut = A.signOut().catch(() => A.signOutLocal()).catch(() => {}).finally(() => { onbOut = null; free(); if (ONB_HOLD == null) cloudSync(); });
+}
 function onbTestEnd() {
   let bk = null; try { bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); } catch {}
   ONB_TEST = false; state = bk?.onboarded ? bk : load(); try { localStorage.removeItem('uts.onbTest'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.viewOnly'); } catch {}
-  if ((A.currentUser()?.id || '') !== (ui.onbTestAcc || '')) A.signOut().catch(() => {}); // she signed into another account during the test
+  onbTestSignOut(); // she signed into another account during the test: it leaves the phone before anything syncs
   try { checkOwned(); } catch {}
   ui.onbStep = 0; ui.acStep = null; ui.arrive = false; ui.tourDue = false; ui.scrollMem = {}; ui.navStack = [];
   M = model(); go('today'); render(); toast('Onboarding test done. Your own data is back');
@@ -13954,7 +13964,7 @@ function onbFinish() {
 const actions = {
   onbTest: () => { if (!TEST_BUILD || ONB_TEST || !state?.onboarded || !confirm('Go through onboarding as a new user? Nothing you enter is saved, and your own data comes back at the end.')) return;
     try { localStorage.setItem('uts.onbTest', JSON.stringify(state)); } catch { return toast('Could not set your data aside, so the test did not start'); }
-    ui.onbTestAcc = A.currentUser()?.id || ''; ONB_TEST = true; state = null; ui.onb = { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] }; ui.onbStep = 0; ui.acStep = null; wsClose(true); go('today'); render(); window.scrollTo(0, 0); },
+    ONB_HOLD = A.currentUser()?.id || ''; try { localStorage.setItem('uts.onbTestAcc', ONB_HOLD); } catch {} ONB_TEST = true; state = null; ui.onb = { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] }; ui.onbStep = 0; ui.acStep = null; wsClose(true); go('today'); render(); window.scrollTo(0, 0); },
   pickCountry: (d, el) => {
     const v = d.v; if (!v) return;
     if (d.scope === 'profile') { state.profile.country = v; save(); render(); toast(`Home set to ${ctryName(v) || v}`); return; }
@@ -14817,10 +14827,6 @@ const actions = {
   addPartner: d => { const snap = inSnap(d.d); if (!snap) return; const ps = state.partners = state.partners || [];
     // the same person is the same identity key, never just the same name (security, 29 Nov 2026)
     const known = snap.pb && ps.find(x => x.pb === snap.pb); if (known) return linkTo('partners/' + known.id); // already hers: a pasted link never swaps their key or details (security review 7 Dec 2026)
-    const old = null; // a keyless entry with the same name is never taken over by a link (security review 7 Dec 2026)
-    if (old) { const role = old.pb ? old.a : roleFor(snap); // an entry from before the keys had its role from their old link: she decides now
-      if (!old.pb) myLinks().filter(x => x.re === old.id).forEach(x => linkOff(x.id, true)); // a link she made for them earlier may be a partner link: it closes, they get one that fits the role she just chose
-      Object.assign(old, snap, { id: old.id, a: role, t: okPic(snap.t) || (old.pb ? old.t : ''), added: Date.now() }); delete old.i; delete old.k; delete old.ack; save(); syncTo(old); startSignals(); toast(`${snap.n} updated`); return linkTo('partners/' + old.id); } // their link never changes what they are to her
     if (ps.length >= 4) { toast('You can connect up to 4 people'); return linkTo('partners'); }
     ps.push({ ...snap, a: roleFor(snap), t: okPic(snap.t), id: Date.now().toString(36), added: Date.now() }); save(); startSignals(); syncTo(ps[ps.length - 1]).then(ok => toast(ok ? `${snap.n} is connected 💞` : `${snap.n} added`)); syDone(); linkTo('partners/' + ps[ps.length - 1].id); },
   openPartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (p) { const { id, ...snap } = p; location.hash = '#/with?d=' + b64e(snap); } },
@@ -14833,7 +14839,7 @@ const actions = {
       // new keys go onto that same person, who keeps her place, pin and photo. A keyless entry that only has the same
       // name is tidied away so she is not listed twice, but nothing of it is handed on: a name anyone can type never
       // earns the old person's photo, pin or place (security review, 3 Dec 2026).
-      const old = L && L.re && ps.find(x => x.id === L.re && !x.ky && !x.pb), same = !old && ps.find(x => !x.ky && !x.pb && x.n === sn.n);
+      const old = L && L.re && ps.find(x => x.id === L.re && !x.ky && !x.pb), same = null; // a name alone never replaces anyone (security review 7 Dec 2026)
       if (!old && !same && ps.length >= 4) toast('You’re connected with 4 people, the most Underskin keeps');
       else {
         // the link she sent decides partner or friend, never the message and never the old entry's name; with their link, she decides

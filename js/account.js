@@ -158,6 +158,9 @@ export async function setPassword(password) {
 }
 // supabase keeps the session when the sign-out request fails (offline), so report it instead of pretending
 export async function signOut() { const c = await client(); const { error } = await c.auth.signOut(); fail(error); user = null; told = undefined; }
+// sign out on this phone only (works offline); if even that fails, the stored login is removed so it never comes back
+export async function signOutLocal() { const c = await client().catch(() => null); const r = c ? await c.auth.signOut({ scope: 'local' }).catch(e => ({ error: e })) : { error: 1 };
+  if (r?.error) { try { localStorage.removeItem('uts.auth'); } catch {} } user = null; told = undefined; }
 // Removes the account and, through the cascade, every byte of cloud data. The copy on this phone stays.
 export async function deleteAccount() {
   const c = await client();
