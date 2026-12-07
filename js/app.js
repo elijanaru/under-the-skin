@@ -13704,7 +13704,7 @@ function rateDue() {
   return C.diffDays(C.startOfDay(new Date()), C.parseISO(trialStart())) >= 27;
 }
 function rateAsk() {
-  if (state.rateAsk) return; state.rateAsk = todayISO(); save();
+  if (!state?.onboarded || state.rateAsk) return; state.rateAsk = todayISO(); save();
   UTSS?.review?.().catch(() => {});
 }
 function gxPop(on) {
