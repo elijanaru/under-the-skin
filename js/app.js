@@ -8254,80 +8254,51 @@ function dayNote(info) {
   }
   return t || '';
 }
-// "Today" + what to watch out for (7 Dec 2026, her ask): right under the period button. The day's one line, then up to
-// three watch-outs read from her check-in today and yesterday (warning signs first, then what she logged and why it
-// happens in this phase), filled up with what this point in the cycle usually brings. Never the same emoji twice.
-const WATCH_PHASE = {
-  'flow-start': [['🧊', 'Cold and raw food', 'Warm cooked meals keep cramps softer; in Chinese medicine cold slows the flow.'], ['🫀', 'Feeling faint', 'Bleeding lowers your iron. If you feel dizzy, sit down and eat iron-rich food.']],
-  'flow-end': [['🍳', 'Skipping meals', 'Your iron store refills now: meat, eggs or beans with something fresh and sour help it in.'], ['🏃‍♀️', 'Doing too much too soon', 'Energy comes back day by day. Build up instead of jumping straight in.']],
-  rising: [['📅', 'Saying yes to everything', 'Rising estrogen makes you feel unstoppable. Leave room for the slower weeks ahead.'], ['🌙', 'Late nights', 'Sleep after midnight before egg release can delay it, and your period with it.']],
-  building: [['🌙', 'Late nights', 'Sleep after midnight before egg release can delay it, and your period with it.'], ['🤸', 'Knees and ankles', 'Rising estrogen loosens ligaments a little. Warm up well before running or jumping.']],
-  peak: [['🤸', 'Knees and ankles', 'High estrogen loosens ligaments a little. Warm up well before running or jumping.'], ['🗓️', 'Overbooking', 'You feel at your best now. Plan the big things here, but keep next week lighter.']],
-  settle: [['🍬', 'Sugar dips', 'Your body needs more energy now. Regular meals with protein keep cravings and mood steadier.'], ['😴', 'Short nights', 'Progesterone makes you sleepier. An earlier night helps you most this week.']],
-  focus: [['🍬', 'Skipping meals', 'Blood sugar swings hit harder now. Eat every few hours, with protein each time.'], ['🧂', 'Salty snacks', 'Your body holds more water now, and salty food makes bloating worse.']],
-  premenstrual: [['🧊', 'Cold and raw food', 'From now until your period, warm cooked food; in Chinese medicine cold makes cramps worse.'], ['🔥', 'A shorter fuse', 'Falling hormones lower serotonin. It is chemistry, not you, so big talks can wait a few days.']],
-};
-const WATCH_RED = [
-  [l => ['Strong smell', 'Itching', 'Burning', 'Unusual colour'].some(x => (l.down || []).includes(x)) || l.bcol === 'Grey', '🩺', 'Itching, smell or burning', 'These often mean an infection, which is common and easy to treat. See a doctor or pharmacist soon.'],
-  [l => (l.down || []).includes('Blood clots'), '🩸', 'Blood clots', 'Small clots on heavy days are normal. Clots bigger than a coin, or soaking a pad every hour, need a doctor.'],
-];
-const WATCH_DIS = {
-  Alcohol: ['🍷', 'Alcohol', 'It raises estrogen and breaks up deep sleep, so PMS, cramps and breakouts can feel stronger for a day or two.'],
-  'Late night': ['🌃', 'A late night', 'Sleep after midnight lowers melatonin, which helps time egg release. Several in a row can move your cycle.'],
-  'Big stress': ['⚡', 'Stress', 'Cortisol competes with your cycle hormones, so stress hits harder. A walk, a warm meal and an early night bring it down.'],
-  Illness: ['🤒', 'Being ill', 'Illness can delay egg release and your next period. Rest fully; your body puts healing first.'],
-  'Hard training': ['🏋️', 'Hard training', 'Refuel with a proper meal soon after. Too little food with hard training can delay egg release.'],
-  Travel: ['✈️', 'Travel', 'A new time zone can shift egg release, so your period may come a few days off the prediction.'],
-};
-// a personal line for her day above the watch-outs (7 Dec 2026, her ask: no "Watch out for" label)
-const WO_HEAD = { 'flow-start': 'go slow and stay warm', 'flow-end': 'your strength is coming back', rising: 'you’re climbing, so pace yourself',
-  building: 'your spark is building', peak: 'your peak days are here', settle: 'time to slow down a little', focus: 'steady meals, steady mood', premenstrual: 'be extra kind to yourself' };
-function woHead(info, w, fromLog) {
-  const n = (state.profile.name || '').trim(), who = n ? `, ${esc(n)}` : '';
-  return `Day <b class="dotnum">${dayNo(info)}</b>${who}: ${fromLog ? 'here’s what your check-in tells us' : WO_HEAD[w] || 'here’s what helps today'}`;
-}
-// New phase, who dis? (7 Dec 2026, her words for the follicular phase): on the first two days of a new phase the Today
-// line greets it with a little personality instead of the usual tip. Late periods and birth control keep their own line.
-// A line of her own for every day (7 Dec 2026, her ask, in the spirit of her "New phase, who dis?" note but our own words):
-// counted from the first day of the phase; the last days before the period go by how close it is. dayNote keeps its
-// personal notes (late period, late nights, travel, fertile days, period due) and falls back to these.
+// One sentence under the meditating woman (7 Dec 2026, her asks): a line of our own for every day, in her voice ("Hey love,
+// the sun is rising in your body..."), one sentence that sums up what's going on. Counted from the first day of the phase;
+// the last days before egg release and before the period go by how close they are. No watch-out boxes (she removed them).
 const DAY_LINES = {
-  menstrual: ['Day one, clean page. Your hormones just hit reset, so warm food, soft clothes and doing less on purpose.',
-    'Your body is doing the heavy lifting today. Estrogen and progesterone are at their lowest, so rest counts as productive.',
-    'You lose a little iron with every day of bleeding. Something warm with red meat, lentils or dark greens fills it back up.',
-    'Estrogen is quietly starting to climb again. If the fog lifts a little by tonight, that’s why.',
-    'Nearly through. Energy comes back in small sips, so start easy and let it build on its own.',
-    'Last stretch. A walk, a warm bath and an early night make next week feel lighter.',
-    'Still bleeding a little? Some cycles run longer. Keep it warm and gentle a bit more.'],
-  follicular: ['Period’s done, the lights come back on. Rising estrogen is your body saying: okay, round two, let’s go.',
-    'Estrogen is climbing and your mood climbs with it. New ideas come easier this week, so write them down.',
-    'Your brain loves new things right now. Try the class, the recipe, the talk you’ve been putting off.',
-    'Clearer skin, lighter mood, deeper sleep. That’s estrogen doing its quiet work.',
-    'Your body takes hard training best this week. Lift something heavy, then eat like you mean it.',
-    'Plans, pitches, first drafts: start them now. Focus is sharper while estrogen rises.',
-    'Feeling chatty? Estrogen helps you find your words, so book the call and say the thing.',
-    'Energy is building fast. Enjoy it, and still keep a few evenings free.',
-    'You’re climbing toward your peak. Enough protein, enough sleep, and your body does the rest.',
-    'Notice how easy yes feels lately? That’s rising estrogen and a confidence that’s all yours.'],
-  ovulatory: ['Main character days have entered the chat. Estrogen peaks, testosterone joins in, and you’re bold and easy to talk to.',
-    'Voice, skin, energy: all turned up. A great day for a date, a pitch or the big conversation.',
-    'Egg release is around now. A small twinge low on one side is common and nothing to worry about.',
-    'The peak is passing, and that’s fine. Use the last of this energy to finish something you started.'],
-  luteal: ['Plot twist: progesterone takes the lead. Calmer, warmer, more at home in yourself.',
-    'You run a little warmer now. A cooler bedroom and lighter covers help you sleep.',
-    'Deep work mode. Progesterone makes you steady and detail-minded, great for finishing, less for starting.',
-    'Hungrier than last week? That’s real, your body burns a bit more now. Eat the extra snack.',
-    'Blood sugar gets touchier in this phase. Protein and good fat at every meal keep your mood level.',
-    'Nesting mode. Cook something slow, tidy one drawer, make your space feel like a hug.',
-    'Steady beats all-out this week. Strength, pilates or a long walk feel better than a sprint.',
-    'Magnesium is your friend now: dark chocolate, pumpkin seeds and leafy greens.',
-    'Everything feels a bit louder? Progesterone turns up the feelings. You’re not too much, it’s chemistry.',
-    'Guard your sleep tonight. Lights low, phone away, something warm in your hands.',
-    'Hormones start to dip, so cravings or a short fuse can show up. Be soft with yourself.'],
-  pre: ['Any day now. Pads close, plans light and something cosy waiting at home.',
-    'Almost there. Your body is getting ready to begin again, so slow down and let it.',
-    'The days before your period: only warm, cooked food now, a heat pad close and extra kindness.'],
+  menstrual: ['Hey love, it’s winter in your body today: your hormones are at their lowest and your body is letting go, so warm food, soft clothes and doing less are exactly right.',
+    'Hey love, your body is doing the heavy lifting today, so rest counts as productive and a hot water bottle is your best friend.',
+    'Hey love, you lose a little iron with every day of bleeding, so something warm with red meat, lentils or dark greens helps you fill back up.',
+    'Hey love, estrogen is quietly starting to climb again, so if the fog lifts a little by tonight, that’s your body turning the light back on.',
+    'Hey love, your energy comes back in small sips now, so start easy and let it build on its own.',
+    'Hey love, this is the last stretch of your period, so a walk, a warm bath and an early night make the week ahead feel lighter.',
+    'Hey love, some cycles bleed a little longer and that’s okay, so keep it warm and gentle a bit more.'],
+  follicular: ['Hey love, spring has started in your body: your period is done and rising estrogen brings your energy, mood and ideas back up.',
+    'Hey love, estrogen is climbing and your mood climbs with it, so new ideas come easier this week and are worth writing down.',
+    'Hey love, your brain is hungry for new things right now, so try the class, the recipe or the talk you’ve been putting off.',
+    'Hey love, clearer skin, a lighter mood and deeper sleep are estrogen doing its quiet work, so enjoy how good this feels.',
+    'Hey love, your body handles hard training best this week, so lift something heavy and then eat like you mean it.',
+    'Hey love, your focus is sharp while estrogen rises, so this is the week to start plans, pitches and first drafts.',
+    'Hey love, estrogen helps you find your words right now, so book the call, send the message and say the thing.'],
+  sunrise: ['Hey love, the sun is almost at its highest in your body and your peak starts tomorrow, so say yes to the plans that light you up.',
+    'Hey love, the sun is rising in your body: right before egg release is when you have the most energy, so put your biggest things here.',
+    'Hey love, the sun is rising in your body and your energy grows every day now, so start the things that need a little courage.'],
+  ovulatory: ['Hey love, it’s summer in your body: estrogen peaks and testosterone joins in, so you feel bold, magnetic and easy to talk to.',
+    'Hey love, your voice, skin and energy are all turned up today, so it’s a great day for a date, a pitch or the big conversation.',
+    'Hey love, egg release is around now, and a small twinge low on one side is common and nothing to worry about.',
+    'Hey love, your peak is slowly passing, so use the last of this energy to finish something you started.'],
+  luteal: ['Hey love, autumn has begun in your body: progesterone takes the lead and makes you calmer, warmer and more at home in yourself.',
+    'Hey love, you run a little warmer in this phase, so a cooler bedroom and lighter covers help you sleep deeply.',
+    'Hey love, progesterone makes you steady and detail-minded, so this week is for finishing things rather than starting them.',
+    'Hey love, your body burns a little more now, so feeling hungrier is real and the extra snack is welcome.',
+    'Hey love, blood sugar gets touchier in this phase, so protein and good fat at every meal keep your mood level.',
+    'Hey love, the nesting feeling is real now, so cook something slow and make your space feel like a hug.',
+    'Hey love, steady beats all-out this week, so strength, pilates or a long walk will feel better than a sprint.',
+    'Hey love, your body asks for more magnesium now, so dark chocolate, pumpkin seeds and leafy greens are good friends.',
+    'Hey love, progesterone turns up your feelings, so if everything feels a bit louder, you’re not too much, it’s chemistry.',
+    'Hey love, your sleep matters extra now, so tonight dim the lights, put the phone away and hold something warm.',
+    'Hey love, your hormones are starting to dip, so cravings or a short fuse can show up and they deserve softness, not blame.'],
+  pre: ['Hey love, your period could come any day now, so keep pads close, plans light and something cosy waiting at home.',
+    'Hey love, your body is getting ready to begin again, so slow down a little and let it.',
+    'Hey love, winter is close: from now on only warm, cooked food, a heat pad nearby and extra kindness for yourself.'],
 };
+function phaseLeft(info) { // days left in this phase after today (0 on its last day)
+  if (!M?.stats) return 9; const t = C.startOfDay(new Date());
+  let n = 0; while (n < 20 && C.dayInfo(C.addDays(t, n + 1), M.stats)?.phase === info.phase) n++;
+  return n;
+}
 function phaseDay(info) { // days since this phase began (0 on its first day)
   if (!M?.stats) return 9; const t = C.startOfDay(new Date());
   let n = 0; while (n < 20 && C.dayInfo(C.addDays(t, -(n + 1)), M.stats)?.phase === info.phase) n++;
@@ -8336,39 +8307,15 @@ function phaseDay(info) { // days since this phase began (0 on its first day)
 function dailyLine(info) {
   if (info.late > 0 || info.noOv || info.noPred) return '';
   if (info.phase === 'luteal' && info.daysToPeriod >= 1 && info.daysToPeriod <= 3) return DAY_LINES.pre[info.daysToPeriod - 1];
+  if (info.phase === 'follicular') { const left = phaseLeft(info); if (left <= 2) return DAY_LINES.sunrise[left]; }
   const L = DAY_LINES[info.phase]; if (!L) return '';
   const n = phaseDay(info); return L[n < L.length ? n : n % L.length];
 }
-function watchCard(info) {
-  const t = dayNote(info); if (info.away) return '';
-  const hi = !!t && t === dailyLine(info) && phaseDay(info) < 2;
-  const w = dayWindow(info), today = getLog(todayISO()), yday = state.logs[C.iso(C.addDays(new Date(), -1))] || {}, L = [today, yday];
-  const items = [], used = new Set(), add = (e, b, p, warn) => { if (items.length >= 3 || used.has(e) || used.has(b)) return; used.add(e); used.add(b); items.push({ e, b, p, warn }); };
-  WATCH_RED.forEach(([f, e, b, p]) => { if (L.some(f)) add(e, b, p, true); });
-  const period = info.isPeriod || PERIOD_FLOWS.includes(today.flow), warmDays = period || w === 'premenstrual';
-  if (L.some(l => (l.symptoms || []).includes('Dizziness')) && period) add('💫', 'Dizzy on your period', 'Blood loss lowers iron. Sit down, eat iron-rich food, and see a doctor if it keeps coming back.', true);
-  if (L.some(l => (l.symptoms || []).includes('Spotting')) && !period) add('🔸', 'Spotting', 'A little around egg release is normal. Spotting often, or after sex, is worth a doctor’s check.', true);
-  // the phase's own reason first; close to egg release the ovulatory one; a reason about the days before the period gets
-  // a plain note when she is nowhere near them
-  const why = n => { const W = SYMPTOM_WHY[n]; if (!W) return '';
-    const own = W[info.phase] || (['building', 'peak'].includes(w) && W.ovulatory); if (own) return own;
-    let x = ['Pelvic pain', 'Low mood'].includes(n) && W.other ? `${W.why} ${W.other}` : W.why;
-    if (/before (and during )?your period|before your period|days before your period|just before/i.test(W.why) && !warmDays && !['settle', 'focus'].includes(w)) x += ' You are far from those days now, so sleep, water, food and stress are the likelier cause.';
-    return x; };
-  const logged = [...new Set(L.flatMap(l => [...(l.symptoms || []), ...(l.moods || [])]))].filter(n => !GOOD_FEELINGS.includes(n) && !['Dizziness', 'Spotting'].includes(n) && why(n));
-  logged.slice(0, 2).forEach(n => add(LOG_EMOJI[n] || '•', n, why(n)));
-  if (L.some(l => (l.intake || []).includes('Raw & cold food')) && warmDays) add('🥗', 'Raw and cold food', 'Around your period, Chinese medicine keeps food warm and cooked: cold food is linked to stronger cramps.');
-  L.forEach(l => (l.disrupt || []).forEach(k => WATCH_DIS[k] && add(...WATCH_DIS[k])));
-  const fromLog = items.length > 0;
-  (WATCH_PHASE[w] || []).forEach(x => add(...x));
-  if (!t && !items.length) return '';
-  const hasLog = Object.keys(today).some(k => k !== 'at');
-  return `<section class="wo">
-    ${t ? `<p class="wo-top ${hi ? 'wo-hi' : ''}"><span class="dnote-k">${hi ? 'New phase' : 'Today'}</span>${t}</p>` : ''}
-    ${items.length ? `<div class="wo-h">${woHead(info, w, fromLog)}</div>
-    <ul class="wo-l">${items.map(x => `<li class="${x.warn ? 'warn' : ''}"><span class="wo-e emo" aria-hidden="true">${x.e}</span><span><b>${esc(x.b)}</b><small>${x.p}</small></span></li>`).join('')}</ul>` : ''}
-    ${hasLog ? '' : `<button class="wo-log" data-action="nav" data-to="log">Check in to make this about you ${icon('chevR', 12)}</button>`}
-  </section>`;
+function watchCard(info) { // one sentence under the woman: late period or birth control keep their own note
+  if (info.away) return '';
+  const t = info.late > 0 || info.noOv || info.noPred ? dayNote(info) : dailyLine(info) || dayNote(info); if (!t) return '';
+  const hi = t === dailyLine(info) && phaseDay(info) < 2;
+  return `<section class="wo wo1"><p class="wo-top ${hi ? 'wo-hi' : ''}"><span class="dnote-k">${hi ? 'New phase' : 'Today'}</span>${t}</p></section>`;
 }
 function dayWindow(info) {
   const { cd, L, P, ov } = info;
