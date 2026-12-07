@@ -8203,8 +8203,9 @@ const dqInPeriod = info => { const flow = getLog(todayISO()).flow; return !!(inf
 const DQ_YN = (id, s, q, habit, ye, ne) => ({ id, s, q, habit, done: l => (l.habits || []).includes(habit), opts: [['yes', ye, 'Yes'], ['no', ne, 'Not today']], cur: l => (l.habits || []).includes(habit) ? 'yes' : (l.qn || []).includes(id) ? 'no' : null,
   set: (v, l) => v === 'yes' ? { habits: [...new Set([...(l.habits || []), habit])] } : { habits: (l.habits || []).filter(h => h !== habit), qn: [...new Set([...(l.qn || []), id])] } });
 const DQ = [
-  { id: 'sleep', s: 'How did you sleep?', q: 'How long did you sleep?', done: (l, k) => l.sleep != null || state.hk?.[k]?.sl != null, cur: l => l.sleep == null ? null : String(l.sleep),
-    opts: [['5.5', '🥱', 'Under 6 h'], ['6.5', '😪', '6 to 7 h'], ['7.5', '😌', '7 to 8 h'], ['8.5', '😴', 'Over 8 h']], set: v => ({ sleep: +v }) },
+  // 7 Dec 2026 (her ask): what time she fell asleep, not how long (bedT = minutes after 6 pm, the same as the check-in slider)
+  { id: 'sleep', s: 'When did you sleep?', q: 'What time did you fall asleep?', done: l => l.bedT != null || !!l.bed, cur: l => l.bedT == null ? null : String([210, 270, 330, 390, 450].reduce((a, b) => Math.abs(b - l.bedT) < Math.abs(a - l.bedT) ? b : a)),
+    opts: [['210', '🌆', 'Before 10\u00a0pm'], ['270', '🌙', '10 to 11\u00a0pm'], ['330', '⭐', '11 to midnight'], ['390', '🌌', 'Midnight to 1'], ['450', '🦉', 'After 1\u00a0am']], set: v => ({ bedT: +v, bed: +v < 360 ? 'early' : 'late' }) },
   { id: 'eat', s: 'How did you eat?', q: 'How did you eat today?', done: l => (l.eat || []).length, cur: l => (l.eat || [])[0] || null,
     opts: [['Home-cooked', '🍲', 'Cooked at home'], ['Protein breakfast', '🍳', 'Protein breakfast'], ['Skipped a meal', '⏳', 'Skipped a meal'], ['Lots of sugar', '🍬', 'Lots of sugar']], set: (v, l) => ({ eat: [...new Set([...(l.eat || []), v])] }) },
   { id: 'energy', s: 'Your energy today?', q: 'How is your energy today?', done: l => l.energy, cur: l => l.energy ? String(l.energy) : null,
@@ -14852,7 +14853,7 @@ const actions = {
     const k = todayISO(), l = getLog(k);
     el?.parentElement?.querySelectorAll('.dq-o.on').forEach(x => x.classList.remove('on')); el?.classList.add('on');
     setLog(k, q.set(d.v, l)); if (q.cycle) ui.dqCycle = true; if (q.cycle || q.id === 'flow') M = model();
-    buzz('done'); if (el) { const glad = !['no', '1', '2', 'Skipped a meal', 'Lots of sugar'].includes(d.v) && !(q.id === 'stress' && +d.v >= 3); glad ? joyPop(el, 5, .8) : joyPop(el, 3, .6, 'soft'); }
+    buzz('done'); if (el) { const glad = !['no', '1', '2', 'Skipped a meal', 'Lots of sugar', '390', '450'].includes(d.v) && !(q.id === 'stress' && +d.v >= 3); glad ? joyPop(el, 5, .8) : joyPop(el, 3, .6, 'soft'); }
     // "yes, it started": the flow sizes come next so she can say how much
     setTimeout(() => { const n = q.id === 'start' && d.v === 'yes' ? dqList(M.info).find(x => x.id === 'flow') || dqNext(M.info, q.id) : dqNext(M.info, q.id); dqShow(n ? dqSheet(n) : dqDone()); if (!ui.dqCycle) dqPillUp(); }, 460);
   },
