@@ -10599,8 +10599,9 @@ async function flushOutbox() {
   state.outbox = [...left, ...(state.outbox || []).filter(o => !snap.includes(o))]; save();
   if (sent) toast(`💌 ${sent === 1 ? 'Your waiting letter just flew' : `${sent} waiting letters just flew`}`);
 }
-// Partner or friend comes from the link they sent (7 Dec 2026, her ask: one link, one tap, connected; no extra questions).
-const roleFor = snap => snap.a === 'partner' ? 'partner' : 'friend';
+// Partner or friend when SHE adds someone from their link. Security review 7 Dec 2026: a link never makes anyone her partner on
+// its own (partners also get her desire and intimacy), so a partner link asks her one yes; otherwise they are a friend.
+const roleFor = snap => snap.a === 'partner' && confirm(I18N.T('Add {0} as your partner? Partners also see your desire and intimacy.').replace('{0}', () => snap.n)) ? 'partner' : 'friend';
 // someone new wants to connect (from a pair message or a link opened before setup): she says yes or not now
 function askPair(q, quiet) {
   const snap = inSnap(q.d), asks = state.pairAsk = state.pairAsk || []; if (!snap || !snap.ky || snap.pb !== q.pb || (state.partners || []).some(x => x.pb === q.pb)) return;
@@ -10612,9 +10613,14 @@ function askPair(q, quiet) {
 }
 // She sent her link (or opened theirs), they tapped it: connected right away, no Add or accept step (7 Dec 2026, her ask).
 // Only a link she already used for someone else still asks, so a forwarded link can't slip a stranger in.
-function autoPair(q) { askPair(q, true); if ((state.pairAsk || []).some(x => x.pb === q.pb)) actions.pairYes({ pb: q.pb }); }
-function autoPairs() { // requests that were waiting from before: the ones on her own fresh links go through now
-  (state?.pairAsk || []).slice().forEach(q => { const L = q.ml && myLinks().find(x => x.id === q.ml); if (!q.ml || (L && !L.to)) actions.pairYes({ pb: q.pb }); });
+// Security review 7 Dec 2026: only on her own link, made for a woman (men never pair), unclaimed and at most 2 days old, so an
+// old or forwarded link waits for her yes like before. It skips the 3-request cap, so a flood never blocks a real person.
+const AUTO_MS = 2 * 864e5;
+const autoOK = L => !!L && !L.to && L.w !== 'm' && Date.now() - (+L.at || 0) < AUTO_MS;
+function autoPair(q) {
+  const snap = inSnap(q.d); if (!snap || !snap.ky || snap.pb !== q.pb || (state.partners || []).some(x => x.pb === q.pb)) return;
+  state.pairAsk = [...(state.pairAsk || []).filter(x => x.pb !== q.pb), { pb: q.pb, d: String(q.d).slice(0, 20000), t: okPic(q.t), ml: q.ml, at: Date.now() }];
+  actions.pairYes({ pb: q.pb });
 }
 const sigRate = {};
 let sigChain = Promise.resolve();
@@ -10648,7 +10654,7 @@ async function handleSignal(m) {
     // and someone new waits for her yes
     const snap = inSnap(d.d); if (!snap || !snap.ky || snap.pb !== P) return;
     if (from) { if (+d.ts < (from.pts || 0)) return; from.pts = +d.ts; const { a, ...rest } = snap; Object.assign(from, rest, { t: okPic(d.t) || okPic(snap.t) || from.t }); } // never an older picture of them
-    else if (!L.to) autoPair({ pb: P, d: d.d, t: d.t, ml: L.id });
+    else if (autoOK(L)) autoPair({ pb: P, d: d.d, t: d.t, ml: L.id });
     else askPair({ pb: P, d: d.d, t: d.t, ml: L.id });
     save(); if (['partners', 'today'].includes(route().name)) render(); return;
   }
@@ -10944,7 +10950,7 @@ let sigSource = null, sigTopics = '', sigGen = 0;
 async function startSignals() {
   if (!state?.onboarded) return;
   const gen = ++sigGen; // a slower, older call never undoes a newer one
-  e2eMigrate(); myIdk(); if ((state.pairAsk || []).length) autoPairs();
+  e2eMigrate(); myIdk();
   if (SIG_Q.length === 0 && (state.mailbox || []).length) { SIG_Q.push(...state.mailbox); afterSplash(sigNext); } // letters she hasn't opened yet
   if (!navigator.onLine && !ui.netOk) return goOffline();
   if (!((state.partners || []).length || (state.links || []).length)) return; // listen once she shared a link
@@ -13565,8 +13571,7 @@ function withAuto(q) {
   if (snap.pb === state.profile.idk?.pb) return false; // her own link
   const ps = state.partners || [], had = ps.find(x => x.pb === snap.pb);
   if (had) { linkTo('partners/' + had.id); return true; }
-  if (ps.length >= 4) return false;
-  actions.addPartner({ d: q.get('d') }); return true;
+  return false; // someone new: the page shows one "Add … to my app" button, her own tap (security review 7 Dec 2026)
 }
 // "See exactly what they see" (7 Dec 2026): a man opens her link as her page (viewWith); a woman with the app has her as one
 // of her people (viewPartner). The preview is that very page, built from what her link shares, and nothing on it can be tapped.
@@ -13919,7 +13924,9 @@ function acMsg(t, bad) { const m = document.getElementById('ac-msg'); if (m) { m
 // The end of onboarding: her answers become her app. Runs once, after the sign-up screen (signed in, or going on without an account).
 function onbTestEnd() {
   let bk = null; try { bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); } catch {}
-  ONB_TEST = false; if (bk?.onboarded) state = bk; try { localStorage.removeItem('uts.onbTest'); } catch {}
+  ONB_TEST = false; state = bk?.onboarded ? bk : load(); try { localStorage.removeItem('uts.onbTest'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.viewOnly'); } catch {}
+  if ((A.currentUser()?.id || '') !== (ui.onbTestAcc || '')) A.signOut().catch(() => {}); // she signed into another account during the test
+  try { checkOwned(); } catch {}
   ui.onbStep = 0; ui.acStep = null; ui.arrive = false; ui.tourDue = false; ui.scrollMem = {}; ui.navStack = [];
   M = model(); go('today'); render(); toast('Onboarding test done. Your own data is back');
 }
@@ -13937,7 +13944,7 @@ function onbFinish() {
   ui.arrive = true; ui.tourDue = true; // the welcome plays, then Taeri shows her around
   let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
   state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim() || A.givenName(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod || o.lastUnknown), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
-  if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { autoPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: connected as soon as she is set up
+  if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: waits for her one yes (security review 7 Dec 2026)
   if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
   const me = A.currentUser(); if (me && ui.cloudRead !== me.id) state.fresh = { ...logs }; // signed in, but her account hasn't been read yet (see cloudSync): these are the days setup itself filled in
   ui.onbStep = 0; ui.acStep = null;
@@ -13947,7 +13954,7 @@ function onbFinish() {
 const actions = {
   onbTest: () => { if (!TEST_BUILD || ONB_TEST || !state?.onboarded || !confirm('Go through onboarding as a new user? Nothing you enter is saved, and your own data comes back at the end.')) return;
     try { localStorage.setItem('uts.onbTest', JSON.stringify(state)); } catch { return toast('Could not set your data aside, so the test did not start'); }
-    ONB_TEST = true; state = null; ui.onb = { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] }; ui.onbStep = 0; ui.acStep = null; wsClose(true); go('today'); render(); window.scrollTo(0, 0); },
+    ui.onbTestAcc = A.currentUser()?.id || ''; ONB_TEST = true; state = null; ui.onb = { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] }; ui.onbStep = 0; ui.acStep = null; wsClose(true); go('today'); render(); window.scrollTo(0, 0); },
   pickCountry: (d, el) => {
     const v = d.v; if (!v) return;
     if (d.scope === 'profile') { state.profile.country = v; save(); render(); toast(`Home set to ${ctryName(v) || v}`); return; }
@@ -14809,7 +14816,8 @@ const actions = {
   hhOpen: d => { ui.hhOpen = ui.hhOpen === d.id ? null : d.id; hhRefresh() || render(); },
   addPartner: d => { const snap = inSnap(d.d); if (!snap) return; const ps = state.partners = state.partners || [];
     // the same person is the same identity key, never just the same name (security, 29 Nov 2026)
-    const old = (snap.pb && ps.find(x => x.pb === snap.pb)) || ps.find(x => !x.pb && x.n === snap.n); // someone from before the keys is found by name once, to reconnect
+    const known = snap.pb && ps.find(x => x.pb === snap.pb); if (known) return linkTo('partners/' + known.id); // already hers: a pasted link never swaps their key or details (security review 7 Dec 2026)
+    const old = null; // a keyless entry with the same name is never taken over by a link (security review 7 Dec 2026)
     if (old) { const role = old.pb ? old.a : roleFor(snap); // an entry from before the keys had its role from their old link: she decides now
       if (!old.pb) myLinks().filter(x => x.re === old.id).forEach(x => linkOff(x.id, true)); // a link she made for them earlier may be a partner link: it closes, they get one that fits the role she just chose
       Object.assign(old, snap, { id: old.id, a: role, t: okPic(snap.t) || (old.pb ? old.t : ''), added: Date.now() }); delete old.i; delete old.k; delete old.ack; save(); syncTo(old); startSignals(); toast(`${snap.n} updated`); return linkTo('partners/' + old.id); } // their link never changes what they are to her
