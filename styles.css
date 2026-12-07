@@ -20625,20 +20625,8 @@ html body .gxp-btn.pxb.pxb.pxb .pix-word { height: 10px; }
 .stepper .num.px-num { display: grid; place-items: center; line-height: 0; }
 .stepper .num.px-num .pix-word { display: block; height: 18px; width: auto; fill: currentColor; shape-rendering: crispEdges; }
 .big-stepper .stepper .num.px-num .pix-word { height: 52px; }
-/* slide: the old page glides out, the new one glides in from the other side; the button stays on its spot */
-.onb:is(.fwd, .back) { overflow-x: clip; }
-.onb-ghost { position: fixed !important; z-index: 4; margin: 0 !important; pointer-events: none; animation: onbOutL .46s cubic-bezier(.45,0,.2,1) both !important; }
-.onb-ghost > * { animation: none !important; }
-.onb-ghost.back { animation-name: onbOutR !important; }
-html body .onb.fwd:not(.still) .onb-body { animation: onbInR .52s cubic-bezier(.22,1,.36,1) both !important; }
-html body .onb.back:not(.still) .onb-body { animation: onbInL .52s cubic-bezier(.22,1,.36,1) both !important; }
-html body .onb:is(.fwd, .back) .onb-body > * { animation: none !important; }
-html body .onb:is(.fwd, .back) .onb-foot { animation: none !important; }
-@keyframes onbOutL { to { transform: translateX(-42%); opacity: 0; } }
-@keyframes onbOutR { to { transform: translateX(42%); opacity: 0; } }
-@keyframes onbInR { from { transform: translateX(42%); opacity: 0; } }
-@keyframes onbInL { from { transform: translateX(-42%); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .onb-ghost { display: none !important; } html body .onb:is(.fwd, .back) .onb-body { animation: none !important; } }
+/* onboarding questions switch instantly (7 Dec 2026, her ask): no slide, no fade; the page and the button stay still */
+html body .onb:is(.fwd, .back) .onb-body, html body .onb:is(.fwd, .back) .onb-body > *, html body .onb:is(.fwd, .back) .onb-foot { animation: none !important; }
 
 /* ---------- onboarding: "Making your app" + glow-up forecast + blueprint (5 Dec 2026, her asks) ----------
    Whimsical and cute, super easy to read: white paper cards on the pink mist, pastel colours, her numbers big. */
@@ -21487,16 +21475,10 @@ html.snowy .bgx-snow { display: block; animation: snowSway 9s ease-in-out infini
 .saver .bgx-snow { display: none !important; }
 @media (prefers-reduced-motion: reduce) { html.snowy .bgx-snow { display: none; } }
 .ob-bud svg { display: block; width: 14px; height: 14px; }
-/* the leaving page always glides out (7 Dec 2026): the "new page slides in" rule above also matched the copy, so it slid in with the new page and then vanished */
-html body .onb:is(.fwd, .back) .onb-body.onb-ghost { animation: onbOutL .46s cubic-bezier(.45,0,.2,1) both !important; }
-html body .onb:is(.fwd, .back) .onb-body.onb-ghost.back { animation-name: onbOutR !important; }
 /* "Elija, your plan is ready" (7 Dec 2026, her ask): bigger, with real contrast on the misty photo */
 .o9 .bp2 .gf-h { margin: 6px 8px 4px; font-size: 36px; line-height: 1.02; font-weight: 700; letter-spacing: -.045em; color: #1b2648;
   text-shadow: 0 0 2px rgba(255,255,255,.95), 0 0 14px rgba(255,255,255,.95), 0 0 30px rgba(255,255,255,.7); }
 .o9 .bp2 .gf-h em { color: #d2347a; }
 .bp-plot { touch-action: pan-y; cursor: ew-resize; }
-/* 7 Dec 2026: onboarding slide waits (paused on its first frame) until the new page has been drawn once, then plays in full */
-html body .onb.slw:is(.fwd, .back) .onb-body { animation-play-state: paused !important; }
-html body .onb:is(.fwd, .back) .onb-body, html body .onb-ghost { will-change: transform, opacity; }
 /* 7 Dec 2026: the period page fits above the pinned Continue (the 'how many days' row sat under it): day circles a little smaller */
 html .onb.step-4 .oc .oc-d { width: auto; height: 40px; aspect-ratio: 1; justify-self: center; }
