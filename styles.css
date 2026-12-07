@@ -21486,3 +21486,7 @@ html.snowy .bgx-snow { display: block; animation: snowSway 9s ease-in-out infini
 @keyframes snowSway { from { transform: translate3d(-6px, 0, 0); } to { transform: translate3d(6px, 0, 0); } }
 .saver .bgx-snow { display: none !important; }
 @media (prefers-reduced-motion: reduce) { html.snowy .bgx-snow { display: none; } }
+.ob-bud svg { display: block; width: 14px; height: 14px; }
+/* the leaving page always glides out (7 Dec 2026): the "new page slides in" rule above also matched the copy, so it slid in with the new page and then vanished */
+html body .onb:is(.fwd, .back) .onb-body.onb-ghost { animation: onbOutL .46s cubic-bezier(.45,0,.2,1) both !important; }
+html body .onb:is(.fwd, .back) .onb-body.onb-ghost.back { animation-name: onbOutR !important; }

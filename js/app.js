@@ -2567,9 +2567,14 @@ function onbBar(s) {
   const tot = (gateNext() || s === 12 ? 12 : 11) + 1, p = st => Math.min(1, .18 + .82 * (1 - Math.pow(Math.max(0, 1 - st / tot), 1.35)));
   s += s === 12 || (s === 11 && !ui.onbWhere) ? 1 : 0;
   const now = s >= tot ? .96 : p(s), was = ui.obP == null ? Math.max(.18, now - .1) : ui.obP; ui.obP = now;
-  const bud = now < .5 ? '🌱' : now < .8 ? '🌿' : '🌷';
+  // a small mirrored plant, drawn (her ask 7 Dec 2026: the emoji sat off-centre in the bubble): sprout, then four leaves, then a bud
+  const lf = 'fill="#6fbf4a"', stem = '<path d="M10 17.5V8" stroke="#4f9a35" stroke-width="1.5" stroke-linecap="round"/>';
+  const bud = `<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true">${stem}${now < .5
+    ? `<path ${lf} d="M10 9.5C8.6 6.6 5.6 5.8 3.6 6.8 4.4 9.4 7.4 10.6 10 9.5Z"/><path ${lf} d="M10 9.5C11.4 6.6 14.4 5.8 16.4 6.8 15.6 9.4 12.6 10.6 10 9.5Z"/>`
+    : now < .8 ? `<path ${lf} d="M10 13C8.7 10.6 6 10 4.2 10.9 5 13.2 7.7 14.1 10 13Z"/><path ${lf} d="M10 13C11.3 10.6 14 10 15.8 10.9 15 13.2 12.3 14.1 10 13Z"/><path ${lf} d="M10 8.2C9 6 6.9 5.3 5.4 6 6 8 8.2 8.9 10 8.2Z"/><path ${lf} d="M10 8.2C11 6 13.1 5.3 14.6 6 14 8 11.8 8.9 10 8.2Z"/>`
+    : `<path ${lf} d="M10 14C8.7 11.8 6.3 11.3 4.7 12.1 5.4 14.2 7.9 15 10 14Z"/><path ${lf} d="M10 14C11.3 11.8 13.7 11.3 15.3 12.1 14.6 14.2 12.1 15 10 14Z"/><path fill="#ec7fa6" d="M10 9.6C7.4 9.6 6 7.6 6 4.6L8 5.9 10 3.2 12 5.9 14 4.6C14 7.6 12.6 9.6 10 9.6Z"/>`}</svg>`;
   return `<div class="onb-bar ${was < now - .001 ? 'grow' : ''} ${now > .85 ? 'near' : ''}" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(now * 100)}" aria-label="Setup">
-    <div class="ob-track"><i class="ob-fill" style="--p:${now.toFixed(3)};--p0:${Math.min(was, now).toFixed(3)}"><span class="ob-bud emo" aria-hidden="true">${bud}</span></i></div>
+    <div class="ob-track"><i class="ob-fill" style="--p:${now.toFixed(3)};--p0:${Math.min(was, now).toFixed(3)}"><span class="ob-bud" aria-hidden="true">${bud}</span></i></div>
     <img class="ob-goal" src="images/lotus-logo.webp" alt="" aria-hidden="true">
   </div>`; // no "7 to go" counter (4 Dec 2026, her ask)
 }
@@ -13695,7 +13700,7 @@ function leafFall() {
 // day 28 of her free month (her ask, 5 Dec 2026): Apple's own star sheet, once ever. No card of ours before it
 // (6 Dec 2026, her pick): App Review prefers the system sheet alone (guideline 5.6.1), and Apple decides when it shows.
 function rateDue() {
-  if (!UTSS || ui.rateShown || state.rateAsk || !state.onboarded || route().name !== 'today') return false;
+  if (!UTSS || ui.rateShown || !state?.onboarded || state.rateAsk || route().name !== 'today') return false;
   return C.diffDays(C.startOfDay(new Date()), C.parseISO(trialStart())) >= 27;
 }
 function rateAsk() {
@@ -16519,6 +16524,8 @@ function onbGhost() {
   g.className = 'onb-body onb-ghost ' + dir; g.setAttribute('aria-hidden', 'true'); g.removeAttribute('id');
   g.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); g.querySelectorAll('[data-action],input,label').forEach(e => { e.removeAttribute('data-action'); e.tabIndex = -1; });
   Object.assign(g.style, { top: r.top + 'px', left: r.left + 'px', width: r.width + 'px', height: r.height + 'px' });
+  // the copy lands inside the next step's page, whose rules lay a body out differently: it keeps the old page's own layout, so it starts exactly where the page was
+  const cs = getComputedStyle(old); for (const k of ['display', 'flex-direction', 'justify-content', 'align-items', 'gap', 'padding-top', 'padding-bottom', 'padding-left', 'padding-right']) g.style.setProperty(k, cs.getPropertyValue(k), 'important');
   return () => { const host = document.querySelector('#view .onb'); if (!host) return; host.appendChild(g); setTimeout(() => g.remove(), 520); };
 }
 function render() {
