@@ -2690,9 +2690,7 @@ function viewToday() {
     ${/* 5 Dec 2026, her ask: the hormone balance ring lives only on the Balance page, not on Today */''}
     ${partnersCard(info)}
 
-    ${logged ? `${sectionTitle('Today’s log', ['Edit', 'log'])}<section class="card glass"><div class="chips">${logChips(tlog)}</div><button class="br-cta" data-action="nav" data-to="brain">${icon('spark', 15)} What your body is saying ${icon('chevR', 15)}</button></section>`
-    : ''}
-
+    ${/* 7 Dec 2026, her ask: no Today’s log box on Home */''}
     ${V2_TIP_TODAY ? tipsCard(info) : ''}
 
     ${sectionTitle('Explore')}
@@ -2917,7 +2915,8 @@ const STK_SETS = [['Food & drinks', ['☕', '🍵', '🧋', '🍓', '🥑', '�
   ['Body & mood', ['🩸', '🌸', '😊', '🥰', '😢', '😤', '🤒', '💪', '🔥', '✨']],
   ['Nature', ['🌿', '🌷', '🌞', '🌧️', '🦋', '🐚', '🍄', '⭐', '🌈', '🐈']]];
 const STK_ALL = new Set(STK_SETS.flatMap(([, l]) => l)), STK_MAX = 4;
-const CAL_INKS = [['cobalt', '#2244c4', 'Cobalt'], ['dusk', '#23335a', 'Dusk'], ['rose', '#c03d6c', 'Rose'], ['berry', '#8e3b8c', 'Berry'], ['sage', '#4d7a46', 'Sage']]; // Honey removed 5 Dec 2026: too much gold
+const CAL_INKS = [['cobalt', '#2244c4', 'Cobalt'], ['dusk', '#23335a', 'Dusk'], ['rose', '#c03d6c', 'Rose'], ['berry', '#8e3b8c', 'Berry'], ['sage', '#4d7a46', 'Sage'],
+  ['sky', '#3b82b8', 'Sky'], ['lilac', '#7a63c2', 'Lilac'], ['blush', '#d06a8e', 'Blush'], ['coral', '#d2604f', 'Coral'], ['teal', '#22837d', 'Teal'], ['plum', '#6b2f5e', 'Plum'], ['cocoa', '#7a5141', 'Cocoa']]; // 7 Dec 2026: more colours (her ask) // Honey removed 5 Dec 2026: too much gold
 // her calendar cover (5 Dec 2026, her ask): her own photo, kept only on this phone (IndexedDB, re-drawn as a fresh JPEG), or one of ours
 // 6 Dec 2026, her ask: Lily bud, Autumn and Blush sky removed
 const CAL_COVERS = [['pond', 'images/pond-dusk.webp', 'Pond'], ['mist', 'images/forest-calm.jpg', 'Pink forest'], ['garden', 'images/season-spring.jpg', 'Garden'],
@@ -2940,14 +2939,22 @@ function calCoverSave(f, input) {
   img.onerror = () => { URL.revokeObjectURL(url); input.value = ''; toast('Couldn’t read that photo'); }; img.src = url;
 }
 // picking a cover (6 Dec 2026, her ask: it refreshed the whole page): only the tile and the picture change
+// 7 Dec 2026 (her ask): the cover is a wallpaper like the iPhone's: it fills the whole calendar screen behind everything,
+// cropped to fit (never stretched), and stays still while the page scrolls over it
+const calWall = () => { const cv = calCover(); if (!cv) return ''; const pos = (CAL_COVERS.find(c => c[0] === state.profile.calCover) || [])[3] || '50% 50%';
+  return `<div class="cal-wall" aria-hidden="true"><img src="${esc(cv)}" alt="" decoding="async" style="object-position:${pos}"><i></i></div>`; };
+// a day she checked in on (any answer counts, also "not today"); a bleeding mark alone is already the red day
+const dayChecked = l => !!l && Object.keys(l).some(f => !['ny', 'guess', 'flow'].includes(f));
 function calCoverApply() {
   const k = state.profile.calCover || '';
   document.querySelectorAll('.ws .cvs-o').forEach(b => { const on = b.classList.contains('cvs-up') ? k === 'own' : (b.dataset.k || '') === k; b.classList.toggle('on', on); if (b.dataset.k != null) b.setAttribute('aria-pressed', on); });
   const hero = document.querySelector('.cph'), cv = calCover(), pos = (CAL_COVERS.find(c => c[0] === k) || [])[3] || '50% 50%'; if (!hero) return;
-  let img = hero.querySelector('.cph-cv');
-  if (!cv) { img?.remove(); hero.querySelector('.cph-veil')?.remove(); hero.classList.remove('has-cv'); return; }
-  if (!img) { img = Object.assign(document.createElement('img'), { className: 'cph-cv', alt: '', decoding: 'async' }); img.setAttribute('aria-hidden', 'true'); const v = document.createElement('i'); v.className = 'cph-veil'; v.setAttribute('aria-hidden', 'true'); hero.prepend(img, v); }
-  img.style.objectPosition = pos; if (img.getAttribute('src') !== cv) img.src = cv; hero.classList.add('has-cv'); cphUp();
+  const app = document.getElementById('app'), wall = app?.querySelector(':scope > .cal-wall');
+  if (!cv) { wall?.remove(); hero.querySelector('.cph-veil')?.remove(); hero.classList.remove('has-cv'); return; }
+  const t = document.createElement('div'); t.innerHTML = calWall(); const nw = t.firstElementChild;
+  if (wall) { const a = wall.querySelector('img'), b = nw.querySelector('img'); a.style.objectPosition = pos; if (a.getAttribute('src') !== b.getAttribute('src')) a.src = b.getAttribute('src'); } else app?.insertBefore(nw, document.getElementById('view'));
+  if (!hero.querySelector('.cph-veil')) { const v = document.createElement('i'); v.className = 'cph-veil'; v.setAttribute('aria-hidden', 'true'); hero.prepend(v); }
+  hero.classList.add('has-cv'); cphUp();
 }
 const calCoverSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cal']); };
 function calStyleSheet() {
@@ -2968,7 +2975,7 @@ function calHero(sd, si, inf) {
   // 5 Dec 2026, her ask: the cover picture (hers or one of ours) goes behind this date card, not on the calendar
   const cv = calCover(), cvPos = (CAL_COVERS.find(c => c[0] === state.profile.calCover) || [])[3] || '50% 50%';
   return `<section class="cal3 cph ${cv ? 'has-cv' : ''}" aria-label="${esc(fmt(sd, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}">
-    ${cv ? `<img class="cph-cv" src="${cv}" alt="" aria-hidden="true" decoding="async" style="object-position:${cvPos}"><i class="cph-veil" aria-hidden="true"></i>` : ''}
+    ${cv ? `<i class="cph-veil" aria-hidden="true"></i>` : ''}
     <button class="cph-ink" data-action="calInkPick" aria-label="Cover picture and colour"><i class="se" aria-hidden="true">🎨</i></button>
     <div class="cph-c"><b class="cph-y">${sd.getFullYear()}</b><b class="cph-m" translate="no">${esc(sd.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b>
       <small class="cph-doy">${esc(wd)}</small><b class="cph-n" translate="no">${sd.getDate()}</b>
@@ -3010,7 +3017,7 @@ function viewCalendar() {
     if (k === ui.calSelected && !ui.calEdit && !ui.calAdd) cls.push('sel');
     if (hadSex(lg) && !ui.calEdit && !ui.calStart && !ui.calAdd) cls.push('sx'); // the whole day turns into a little flame with its number
     if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
-    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, best day"` : ''}><span>${n}</span>${stkOn ? `<i class="cstk" aria-hidden="true">${ui.calStk || stk[0]}</i>${stk.length > 1 && !ui.calStk ? `<b class="cstk-n" aria-hidden="true">${stk.length}</b>` : ''}` : ''}${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${lg && (lg.symptoms || lg.moods || lg.notes || lg.cn) ? '<i class="logdot"></i>' : ''}${events().some(e => e.date === k) ? '<i class="evdot"></i>' : ''}</button>`;
+    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, best day"` : ''}><span>${n}</span>${stkOn ? `<i class="cstk" aria-hidden="true">${ui.calStk || stk[0]}</i>${stk.length > 1 && !ui.calStk ? `<b class="cstk-n" aria-hidden="true">${stk.length}</b>` : ''}` : ''}${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${events().some(e => e.date === k) ? '<i class="evdot"></i>' : ''}</button>`;
   }
   for (let i = 0; i < (7 - (offset + days) % 7) % 7; i++) cells += '<span class="cal-x" aria-hidden="true"></span>'; // pink filler boxes, like a paper calendar
   const sd = C.parseISO(ui.calSelected), si = C.dayInfo(sd, stats), slog = getLog(ui.calSelected);
@@ -3043,7 +3050,7 @@ function viewCalendar() {
         : ui.calEdit ? `<div class="cal-editbar ceb"><i class="ceb-ic" aria-hidden="true">🩸</i><span>Tap a day to add or remove bleeding</span><button class="cal-done" data-action="calEdit">${icon('check', 14, 2.6)} <span>Done</span></button>
           ${M.stats.periods.length ? `<button class="cal-movebtn" data-action="calMoveStart"><i aria-hidden="true">🪄</i><span>Wrong start day? Move the whole period</span>${icon('chevR', 14)}</button>` : ''}</div>`
         : `<button class="cal-editbtn" data-action="calEdit">${icon('drop', 15)} Edit period days</button>
-      <div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-g"></i>Best days</span><span><i class="lg-f"></i>Fertile</span>'}<span><i class="lg-l"></i>Logged</span>${Object.keys(state.logs).some(k => k.startsWith(C.iso(first).slice(0, 7)) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>
+      <div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-g"></i>Best days</span><span><i class="lg-f"></i>Fertile</span>'}${dayChecked(state.logs[todayISO()]) || !thisMonth || !dqNext(M.info) ? '<span><i class="lg-l">♥</i>Checked in</span>' : '<button class="lg-ci" data-action="dqOpen"><i class="lg-l">♥</i>Check in today</button>'}${Object.keys(state.logs).some(k => k.startsWith(C.iso(first).slice(0, 7)) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>
       ${calDayLine(sd, si, slog, selLine, isFuture)}`}
     </section>
     ${events().some(e => e.date >= todayISO()) ? upcomingEvents() : ''}
@@ -3751,7 +3758,7 @@ function viewLog() {
     <div class="log-date"><button class="icon-btn" data-action="logMove" data-d="-1" aria-label="Previous day">${icon('chevL', 20)}</button>
       <div><div class="eyebrow">${isToday ? 'Today' : fmt(d, { weekday: 'long' })}${di ? ` · Day ${di.cd} · ${PHASES[di.phase].name}` : ''}</div><h2>${fmt(d, { month: 'long', day: 'numeric' })}</h2></div>
       <button class="icon-btn" data-action="logMove" data-d="1" aria-label="Next day" ${isToday ? 'disabled' : ''}>${icon('chevR', 20)}</button></div>
-    ${(() => { const y = state.logs[C.iso(C.addDays(d, -1))]; const can = y && Object.keys(y).some(f => !['notes', 'jp', 'cn', 'sex', 'ny'].includes(f)), key = C.iso(d); if (can && !total) ui.logCopyFor = key; return can && (!total || ui.logCopyFor === key) ? `<button class="lg-copy ${total ? 'used' : ''}" data-action="logCopy" ${total ? 'disabled' : ''}>${icon('plus', 16)}<span><b>Same as yesterday</b><small>One tap, then change what’s different</small></span></button>` : ''; })()}
+    ${(() => { const y = state.logs[C.iso(C.addDays(d, -1))]; const can = y && Object.keys(y).some(f => !['notes', 'jp', 'cn', 'sex', 'ny', 'qn'].includes(f)), key = C.iso(d); if (can && !total) ui.logCopyFor = key; return can && (!total || ui.logCopyFor === key) ? `<button class="lg-copy ${total ? 'used' : ''}" data-action="logCopy" ${total ? 'disabled' : ''}>${icon('plus', 16)}<span><b>Same as yesterday</b><small>One tap, then change what’s different</small></span></button>` : ''; })()}
     ${LOG_SECS.map(([id, e, t], i) => `<section class="lg-sec ${open[id] ? 'open' : ''}" style="animation-delay:${i * 40}ms">
       <button class="lg-head" data-action="logSec" data-s="${id}" aria-expanded="${!!open[id]}"><span class="lg-ic"><span class="emo" aria-hidden="true">${e}</span></span><b>${t}</b>${count[id] ? `<small>${count[id]}</small>` : ''}<span class="lg-chev">${icon('chevR', 16)}</span></button>
       ${open[id] ? `<div class="lg-in">${inner[id]}</div>` : ''}</section>`).join('')}
@@ -8180,11 +8187,68 @@ const moodCap = m => !m ? '' : `<div class="cap cap-mood"><span class="cap-pill"
 // The period pill under the hero: on her logged period days it asks about today's flow;
 // "Period started?" on every other day (never mid-period, where it would start a new cycle)
 function periodPill(info) {
-  const flow = getLog(todayISO()).flow;
+  const flow = getLog(todayISO()).flow, q = dqNext(info);
+  // 7 Dec 2026 (her ask): the pill asks one small question instead of saying "Log"; when every question is answered it goes back to the period button
+  if (q) return `<button class="fh-period pxb dq-pill" data-action="dqOpen" aria-label="${esc(q.q)}">${q.id === 'flow' || q.id === 'start' ? PX_DROP : ''}${pxLbl(q.s)}</button>`;
   // on her period: a logged flow day, or a predicted day inside a period whose start she logged
-  if (info.periodActual || PERIOD_FLOWS.includes(flow) || (info.periodPredicted && !info.predicted)) return `<button class="fh-period pxb" data-action="flowQuick" aria-label="Log today's flow, period day ${info.cd}">${PX_DROP}${pxLbl(PERIOD_FLOWS.includes(flow) ? `Day ${info.cd} · logged` : `Log my flow`)}</button>`;
+  if (dqInPeriod(info)) return `<button class="fh-period pxb" data-action="flowQuick" aria-label="Log today's flow, period day ${info.cd}">${PX_DROP}${pxLbl(PERIOD_FLOWS.includes(flow) ? `Day ${info.cd} · logged` : `Log my flow`)}</button>`;
   // always there when she is not bleeding, so an early period can be logged any day
   return `<button class="fh-period pxb" data-action="periodStart" aria-label="Period started? Log today as day 1">${PX_DROP}${pxLbl('Period started?')}</button>`;
+}
+const dqInPeriod = info => { const flow = getLog(todayISO()).flow; return !!(info.periodActual || PERIOD_FLOWS.includes(flow) || (info.periodPredicted && !info.predicted)); };
+// One question at a time (7 Dec 2026, her ask: people are lazy to log). The pink pill on Home asks one small, specific
+// question; an answer saves at once and the next one slides in. Only the sheet and the pill change, the page never
+// redraws (a redraw swapped the 3D pond and the woman's video, which flashed). Skipped or "not today" answers are kept
+// in the day's log as qn, so the same question is not asked twice in a day.
+const DQ_YN = (id, s, q, habit, ye, ne) => ({ id, s, q, habit, done: l => (l.habits || []).includes(habit), opts: [['yes', ye, 'Yes'], ['no', ne, 'Not today']], cur: l => (l.habits || []).includes(habit) ? 'yes' : (l.qn || []).includes(id) ? 'no' : null,
+  set: (v, l) => v === 'yes' ? { habits: [...new Set([...(l.habits || []), habit])] } : { habits: (l.habits || []).filter(h => h !== habit), qn: [...new Set([...(l.qn || []), id])] } });
+const DQ = [
+  { id: 'sleep', s: 'How did you sleep?', q: 'How long did you sleep?', done: (l, k) => l.sleep != null || state.hk?.[k]?.sl != null, cur: l => l.sleep == null ? null : String(l.sleep),
+    opts: [['5.5', '🥱', 'Under 6 h'], ['6.5', '😪', '6 to 7 h'], ['7.5', '😌', '7 to 8 h'], ['8.5', '😴', 'Over 8 h']], set: v => ({ sleep: +v }) },
+  { id: 'eat', s: 'How did you eat?', q: 'How did you eat today?', done: l => (l.eat || []).length, cur: l => (l.eat || [])[0] || null,
+    opts: [['Home-cooked', '🍲', 'Cooked at home'], ['Protein breakfast', '🍳', 'Protein breakfast'], ['Skipped a meal', '⏳', 'Skipped a meal'], ['Lots of sugar', '🍬', 'Lots of sugar']], set: (v, l) => ({ eat: [...new Set([...(l.eat || []), v])] }) },
+  { id: 'energy', s: 'Your energy today?', q: 'How is your energy today?', done: l => l.energy, cur: l => l.energy ? String(l.energy) : null,
+    opts: [['1', '🪫', 'Drained'], ['2', '😮‍💨', 'Low'], ['3', '🙂', 'Okay'], ['4', '😊', 'Good'], ['5', '✨', 'Radiant']], set: v => ({ energy: +v }) },
+  { id: 'move', s: 'Did you move today?', q: 'How did you move today?', done: l => l.move, cur: l => l.move || null, opts: SC.MOVE.map(([v, e]) => [v, e, v]), set: v => ({ move: v }) },
+  { id: 'stress', s: 'Stress today?', q: 'How stressed do you feel today?', done: l => l.stress, cur: l => l.stress ? String(l.stress) : null,
+    opts: [['1', '😌', 'Calm'], ['2', '🙂', 'A little'], ['3', '😐', 'Some'], ['4', '😣', 'A lot'], ['5', '🤯', 'Very']], set: v => ({ stress: +v }) },
+  DQ_YN('sun', 'Morning daylight?', 'Did you get morning daylight?', 'Morning daylight', '☀️', '🌥️'),
+  DQ_YN('out', 'Time outdoors?', 'Did you spend time outdoors today?', 'Time outdoors', '🌳', '🏠'),
+  DQ_YN('phone', 'No phone first hour?', 'No phone for the first hour after waking?', 'No phone the first hour', '🌅', '📱'),
+];
+const DQ_DROP = s => `<i class="dq-drop" style="--s:${s}px" aria-hidden="true"></i>`;
+// today's questions, in order: her flow first (on her period, or "did it start?" when it is due), then the daily ones
+function dqList(info) {
+  const k = todayISO(), l = getLog(k), L = [];
+  if (info && !M.stats?.pill && !M.stats?.noPred && !info.away) {
+    if (dqInPeriod(info)) L.push({ id: 'flow', s: 'How is your flow?', q: 'How is your flow today?', done: x => !!x.flow, cur: x => x.flow || null,
+      opts: [...FLOWS.map((f, i) => [f.id, DQ_DROP([15, 22, 30, 38][i]), f.label]), ['none', '🌙', 'No bleeding']], set: v => ({ flow: v, ...(v !== 'none' ? { ny: null } : {}) }) });
+    else if ((info.dueToday || info.late > 0 || info.anyDay) && !l.ny) L.push({ id: 'start', s: 'Did it start today?', q: 'Did your period start today?', done: x => PERIOD_FLOWS.includes(x.flow) || !!x.ny, cur: () => null,
+      opts: [['yes', '🩸', 'Yes, today'], ['no', '🌙', 'Not yet']], set: v => v === 'yes' ? { flow: 'medium', ny: null } : { ny: 1, flow: 'none' }, cycle: 1 });
+  }
+  return [...L, ...DQ].map(q => ({ ...q, answered: !!q.done(l, k) || (l.qn || []).includes(q.id) }));
+}
+const dqNext = (info, after) => { const L = dqList(info), i = after ? L.findIndex(q => q.id === after) : -1; return L.slice(i + 1).find(q => !q.answered) || L.find(q => !q.answered && q.id !== after) || null; };
+function dqSheet(q) {
+  const L = dqList(M.info), l = getLog(todayISO()), cur = q.cur(l);
+  return `<div class="dq" data-q="${q.id}"><div class="dq-dots" aria-hidden="true">${L.map(x => `<i class="${x.id === q.id ? 'now' : x.answered ? 'did' : ''}"></i>`).join('')}</div>
+    <h2>${esc(q.q)}</h2>
+    <div class="dq-g n${q.opts.length}">${q.opts.map(([v, e, t]) => `<button class="dq-o ${cur === v ? 'on' : ''}" data-action="dqPick" data-q="${q.id}" data-v="${esc(v)}" aria-pressed="${cur === v}"><span class="dq-e emo" aria-hidden="true">${e}</span><b>${esc(t)}</b></button>`).join('')}</div>
+    <div class="dq-f"><button class="link" data-action="dqSkip" data-q="${q.id}">Skip</button><button class="link" data-action="dqFull">Full check-in ${icon('chevR', 12)}</button></div></div>`;
+}
+const dqDone = () => `<div class="dq dq-end"><span class="dq-big emo" aria-hidden="true">🌸</span><h2>That’s all for today</h2><p>Every answer teaches me a little more about you.</p>
+  <button class="candy pxb dq-ok" data-action="wsClose">${pxLbl('Done')}</button></div>`;
+// the pill on Home and the sheet change in place; a period start changes her whole cycle, so that one redraws once the sheet closes
+function dqShow(html) {
+  const inn = document.querySelector('.ws.dq-ws .ws-in'); if (!inn) return;
+  const t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; I18N.tr(t);
+  const old = inn.querySelector('.dq'); if (old) old.replaceWith(n); else inn.appendChild(n);
+  n.querySelectorAll('svg.pix-word').forEach(pixWord);
+}
+function dqPillUp() {
+  const b = document.querySelector('#view .fh-period'); if (!b || !M.info) return;
+  const t = document.createElement('div'); t.innerHTML = periodPill(M.info); I18N.tr(t); const n = t.firstElementChild;
+  if (n.outerHTML === b.outerHTML) return; b.replaceWith(n); n.querySelectorAll('svg.pix-word').forEach(pixWord);
 }
 // Today's flow in one tap from Home (6 Dec 2026, her ask: logging on her period as simple as possible, no lag):
 // a small sheet with the four sizes; a tap saves at once and closes it. The full check-in stays one link away.
@@ -9794,8 +9858,12 @@ BREATHS.still = { name: '10 min meditation', g: '🪷', when: 'Any time', for: '
   steps: [['in', 'Breathe in', 'Notice the air coming in', 4000], ['out', 'Breathe out', 'Let your thoughts drift past', 6000]],
   how: [['Sit tall', 'On a cushion or a chair, hands on your thighs, eyes closed or soft.'], ['Follow the breath', 'Feel the air at your nose or your belly rising. Nothing to change.'], ['Wander, return', 'Your mind will wander. Each time you notice, come back to the breath. That return is the practice.']],
   why: 'Ten minutes of attention on the breath trains the brain to notice a thought and let it go, instead of following it. Over weeks this lowers everyday stress and makes sleep and mood steadier. Morning, before your phone, is the easiest time to keep it.' };
-const BREATH_ORDER = ['still', 'sigh', 'belly', 'box', 'even', '478'];
-const BREATH_FOR = { menstrual: 'belly', follicular: 'box', ovulatory: 'even', luteal: '478' };
+// 7 Dec 2026 (her ask): a 20 min meditation takes the place of 4-7-8 in the list; luteal's breath is the long sigh out
+BREATHS.long = { ...BREATHS.still, name: '20 min meditation', g: '🪷', rounds: 120, for: 'A longer sit to go deeper',
+  why: 'Twenty minutes gives the mind time to slow right down: the first ten settle the thoughts, the second ten are where it gets quiet. Longer daily sits are what most meditation studies used, and over weeks they lower everyday stress and make sleep and mood steadier.' };
+const BREATH_ORDER = ['still', 'sigh', 'belly', 'box', 'even', 'long'];
+const isMed = k => k === 'still' || k === 'long', medMin = k => k === 'long' ? 20 : 10;
+const BREATH_FOR = { menstrual: 'belly', follicular: 'box', ovulatory: 'even', luteal: 'sigh' };
 // a tiny timeline of one breath: in, hold, out and rest as coloured segments
 const BZ_WORD = { in: 'In', top: 'Sip', hold: 'Hold', out: 'Out', rest: 'Rest' };
 function breathBar(k) {
@@ -9804,7 +9872,7 @@ function breathBar(k) {
 }
 // One breath as a wave: the curve rises as the lungs fill, stays flat on a hold, falls on the long breath out.
 // x is real time, so a longer breath out is a longer slope; a dot rides the curve at the real pace.
-const BZ_WHEN = { still: 'Morning, before you pick up your phone', sigh: 'When stress spikes, 1 to 3 breaths already help', belly: 'Lying down, a warm pad on your belly', box: 'Before a big talk or a new task', even: 'In the afternoon slump', 478: 'In bed, lights off' };
+const BZ_WHEN = { long: 'A quiet morning or evening with time to spare', still: 'Morning, before you pick up your phone', sigh: 'When stress spikes, 1 to 3 breaths already help', belly: 'Lying down, a warm pad on your belly', box: 'Before a big talk or a new task', even: 'In the afternoon slump', 478: 'In bed, lights off' };
 function breathWave(k) {
   const B = BREATHS[k], tot = B.steps.reduce((a, x) => a + x[3], 0), W = 300, LO = 74, HI = 18, sec = ms => `${+(ms / 1000).toFixed(1)}`.replace(/\.0$/, '');
   const hasTop = B.steps.some(x => x[0] === 'top');
@@ -9823,8 +9891,9 @@ function breathWave(k) {
     <small class="bzb-k">${Math.round(tot / 1000)} s a breath · ${B.rounds} rounds · about ${Math.max(1, Math.round(tot * B.rounds / 60000))} min</small></div>`;
 }
 // What each practice does most, as 1 to 3 dots, plus the study behind it.
-const BZ_FX = { still: [3, 3, 2, 1], sigh: [3, 2, 2, 1], belly: [2, 1, 2, 3], box: [2, 3, 1, 1], even: [3, 2, 2, 1], 478: [3, 1, 3, 1] };
+const BZ_FX = { long: [3, 3, 2, 1], still: [3, 3, 2, 1], sigh: [3, 2, 2, 1], belly: [2, 1, 2, 3], box: [2, 3, 1, 1], even: [3, 2, 2, 1], 478: [3, 1, 3, 1] };
 const BZ_STUDY = {
+  long: ['A review of 47 trials found that about eight weeks of daily mindfulness meditation, often 20 to 45 minutes a day, eased anxiety, low mood and pain.', 'Goyal 2014 (JAMA Internal Medicine)'],
   still: ['A review of 47 trials found that about eight weeks of mindfulness meditation eased anxiety, low mood and pain.', 'Goyal 2014 (JAMA Internal Medicine)'],
   sigh: ['Five minutes a day of cyclic sighing lifted mood and slowed resting breathing more than mindfulness meditation did.', 'Balban 2023 (Cell Reports Medicine)'],
   belly: ['A review of slow-breathing studies found it turns up the calming rest-and-digest side of the nervous system and lowers anxiety.', 'Zaccaro 2018 (review)'],
@@ -9855,6 +9924,7 @@ function breathShape(B, col, anim) {
 // Drawn line icons for the six practices (the emoji glyphs stay in the data for share text only).
 const bzLine = d => `<svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const BZ_IC = {
+  long: () => icon('mind', 18),
   still: () => icon('mind', 18),
   sigh: () => bzLine('<path d="M3 14c2.4-3.2 4.6-3.2 7 0s4.6 3.2 7 0c1.2-1.6 2.4-2.4 4-2.4"/><path d="M6 8.5c1.6-2 3.4-2 5 0s3.4 2 5 0"/>'),
   belly: () => bzLine('<path d="M12 3.5c.6 2.8 4.8 4.6 4.8 9.6a4.8 4.8 0 0 1-9.6 0c0-2.6 1.6-3.8 2.2-5.6.9.9 1.6 2 1.7 3.1 1-1.9 1.3-4.6.9-7.1z"/>'),
@@ -9865,9 +9935,9 @@ const BZ_IC = {
 const bzIc = id => (BZ_IC[id] ? BZ_IC[id]() : '');
 // What each breath does: one card per practice, her phase's breath first
 // each practice: a clear emoji (no faint bubbles on white) and when to reach for it, all phrased the same way
-const BZ_BEST = { still: ['🕯️', 'When your head won’t go quiet'], sigh: ['😮‍💨', 'When you need calm in 30 seconds'], belly: ['🌸', 'When period cramps come'], box: ['🎤', 'Before a big talk'], even: ['💗', 'When your heart races'], 478: ['🌙', 'When you can’t fall asleep'] };
-const BZ_DOES = { still: 'Notice a thought, let it go.', sigh: 'Calms you within seconds.', belly: 'Softens cramps and tension.', box: 'Steady and clear under pressure.', even: 'Heart and breath in step.', 478: 'Helps you fall asleep.' };
-const BZ_COL = { still: '#6c823e', sigh: '#5f93a8', belly: '#d9768f', box: '#6c823e', even: '#c99327', 478: '#8f79bd' };
+const BZ_BEST = { long: ['🪷', 'When you want to go deeper'], still: ['🕯️', 'When your head won’t go quiet'], sigh: ['😮‍💨', 'When you need calm in 30 seconds'], belly: ['🌸', 'When period cramps come'], box: ['🎤', 'Before a big talk'], even: ['💗', 'When your heart races'], 478: ['🌙', 'When you can’t fall asleep'] };
+const BZ_DOES = { long: 'Settle deep, then stay there.', still: 'Notice a thought, let it go.', sigh: 'Calms you within seconds.', belly: 'Softens cramps and tension.', box: 'Steady and clear under pressure.', even: 'Heart and breath in step.', 478: 'Helps you fall asleep.' };
+const BZ_COL = { long: '#8f79bd', still: '#6c823e', sigh: '#5f93a8', belly: '#d9768f', box: '#6c823e', even: '#c99327', 478: '#8f79bd' };
 // three spec rows on each breath card: when it helps most, the counts of one breath, and how long a full session takes
 function bwxSpec(id) {
   const B = BREATHS[id], sec = ms => `${+(ms / 1000).toFixed(1)}`.replace(/\.0$/, ''), hold = B.steps.some(x => x[0] === 'hold');
@@ -9877,7 +9947,7 @@ function bwxSpec(id) {
   return `<div class="bwx-spec">
     <p><span>Best time</span><b>${BZ_WHEN[id] || B.when}</b></p>
     <p><span>One breath</span><b class="bwx-beat">${beat}</b></p>
-    <p><span>Takes</span><b><b class="dotnum">${min}</b> min · ${id === 'still' ? 'about 6 breaths a minute' : `${B.rounds} rounds`}</b></p></div>`;
+    <p><span>Takes</span><b><b class="dotnum">${min}</b> min · ${isMed(id) ? 'about 6 breaths a minute' : `${B.rounds} rounds`}</b></p></div>`;
 }
 function breathGuide(phase, k) {
   const mine = BREATH_FOR[phase], order = [mine, ...BREATH_ORDER.filter(x => x !== mine)];
@@ -10016,7 +10086,7 @@ function bzSection(k) {
           ${[-46, 46, -18, 18].map(t => `<path class="lt-p front" style="--t:${t}deg" d="M0 10 C -17 -12 -15 -52 0 -70 C 15 -52 17 -12 0 10 Z" fill="url(#lpB)"/>`).join('')}
           <path class="lt-p bud" d="M0 12 C -15 -8 -13 -42 0 -58 C 13 -42 15 -8 0 12 Z" fill="url(#lpB)"/>
         </svg>
-        ${k === 'still' ? `<div class="bz-num md"><b class="bz-big dotnum" role="timer">10:00</b><small class="bz-word">minutes, then a soft bell</small></div>
+        ${isMed(k) ? `<div class="bz-num md"><b class="bz-big dotnum" role="timer">${medMin(k)}:00</b><small class="bz-word">minutes, then a soft bell</small></div>
         <div class="md-bar" aria-hidden="true"><i></i></div>
         <button class="md-hear" type="button">${icon('bell', 14)} Hear the bell</button>` : `<div class="bz-num"><b class="bz-big dotnum">${Math.round(B.steps.reduce((a, x) => a + x[3], 0) / 1000)}</b><small class="bz-word">seconds a breath</small></div>
         <div class="bz-rings" aria-hidden="true">${B.steps.map(([t, , , ms], i) => `<span class="bzr ${t}" style="--p:0"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle class="bzr-p" cx="22" cy="22" r="19" pathLength="100"/></svg><b>${+(ms / 1000).toFixed(1)}</b><small>${t === 'rest' && B.steps.some(x => x[0] === 'hold') ? 'Hold' : BZ_WORD[t]}</small></span>`).join('')}</div>`}
@@ -10075,7 +10145,7 @@ function viewBreathe(from) {
       <h1 class="bzi-t">Come back to your breath</h1>
       <p class="bzi-s">Pick one. A minute is enough.</p>
     </section>
-    <div class="bzl" role="list" aria-label="Choose a breathing practice">${[rec, ...BREATH_ORDER.filter(x => x !== rec)].map(x => { const Bx = BREATHS[x], min = x === 'still' ? 10 : Math.max(1, Math.round((Bx.rounds || 5) * Bx.steps.reduce((a, st) => a + st[3], 0) / 60000));
+    <div class="bzl" role="list" aria-label="Choose a breathing practice">${[rec, ...BREATH_ORDER.filter(x => x !== rec)].map(x => { const Bx = BREATHS[x], min = isMed(x) ? medMin(x) : Math.max(1, Math.round((Bx.rounds || 5) * Bx.steps.reduce((a, st) => a + st[3], 0) / 60000));
       return `<button class="bzl-r bzl-${x} ${x === rec ? 'rec' : ''}" role="listitem" data-action="bzPick" data-v="${x}" aria-label="${Bx.name}, ${min} min. Opens full screen.">
       ${x === rec ? `<em class="bzl-rec">${phase ? 'For your phase' : 'Start here'}</em>` : ''}<span class="bzl-m"><b class="dotnum">${min}</b> min</span><span class="bzl-g emo" aria-hidden="true"><i></i>${(BZ_BEST[x] || ['🌿'])[0]}</span><b class="bzl-n">${Bx.name}</b><small class="bzl-w">${(BZ_BEST[x] || [, Bx.when])[1]}</small></button>`; }).join('')}</div>
     ${calmRemCard()}
@@ -10102,7 +10172,7 @@ function ringBell(ctx, t, vol = 1, once = false) {
 // audio clock when she starts, so it rings on time even if the page is in the background; the screen is kept awake.
 function mountMeditate(el) {
   const big = el.querySelector('.bz-big'), word = el.querySelector('.bz-word'), btn = el.querySelector('.bz-go'), bar = el.querySelector('.md-bar i'), hear = el.querySelector('.md-hear'), say = el.querySelector('.bz-say');
-  const TOTAL = 600000; let left = TOTAL, endAt = 0, iv = 0, nodes = [], lock = null, st = 'idle';
+  const TOTAL = medMin(el.dataset.pat) * 60000; let left = TOTAL, endAt = 0, iv = 0, nodes = [], lock = null, st = 'idle';
   el.style.setProperty('--b', .7);
   const fmt = ms => { const x = Math.ceil(ms / 1000); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
   const show = () => { big.textContent = fmt(left); bar.style.width = `${((1 - left / TOTAL) * 100).toFixed(2)}%`; };
@@ -10127,7 +10197,7 @@ function mountMeditate(el) {
 function mountBreath(el) {
   const ball = el.querySelector('.bz-ball'), txt = el.querySelector('.bz-txt'), t = el.querySelector('.bz-t'), sub = el.querySelector('.bz-s'), cnt = el.querySelector('.bz-n'), btn = el.querySelector('.bz-go'), say = el.querySelector('.bz-say');
   const pk = document.querySelector('.bzp'), on = pk && pk.querySelector('.on'); if (on) pk.scrollLeft = Math.max(0, on.offsetLeft - 16); // keep her pick in view
-  if (el.dataset.pat === 'still') return mountMeditate(el);
+  if (isMed(el.dataset.pat)) return mountMeditate(el);
   const B = BREATHS[el.dataset.pat] || BREATHS.sigh, STEPS = B.steps, ROUNDS = B.rounds, CYC = STEPS.reduce((a, x) => a + x[3], 0);
   const big = el.querySelector('.bz-big'), word = el.querySelector('.bz-word'), rings = [...el.querySelectorAll('.bzr')], still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (still) el.style.setProperty('--b', .5);
@@ -14593,7 +14663,7 @@ const actions = {
     if (ta) { ta.dataset.jp = q; if (ta.value.trim()) setLog(k, { jp: q }); }
   },
   logCopy: () => {
-    const k = logKey(), y = { ...(state.logs[C.iso(C.addDays(C.parseISO(k), -1))] || {}) }; delete y.notes; delete y.jp; delete y.sex; delete y.cn; if (y.ny) { delete y.ny; if (y.flow === 'none') delete y.flow; } if (y.intim) y.intim = y.intim.filter(v => !v.startsWith('Sex,'));
+    const k = logKey(), y = { ...(state.logs[C.iso(C.addDays(C.parseISO(k), -1))] || {}) }; delete y.notes; delete y.jp; delete y.sex; delete y.cn; delete y.qn; if (y.ny) { delete y.ny; if (y.flow === 'none') delete y.flow; } if (y.intim) y.intim = y.intim.filter(v => !v.startsWith('Sex,'));
     setLog(k, y); ui.logOpen = { flow: 1, body: 1, mind: 1 }; render();
   },
   sexYN: d => {
@@ -14774,9 +14844,23 @@ const actions = {
   // one tap logs it (6 Dec 2026, her ask: logging her period as simple as possible): medium flow is saved at once,
   // and the flow sizes show so she can change it with one more tap
   flowQuick: () => { wsOpen(flowSheet(), 'ws-ty fq-ws'); buzz('tick'); },
+  dqOpen: () => { const q = dqNext(M.info); if (!q) return dqPillUp(); ui.dqCycle = false; wsOpen(dqSheet(q), 'ws-ty dq-ws'); buzz('tick');
+    const ws = document.querySelector('.ws.dq-ws'); if (ws) ws._onClose = () => setTimeout(() => { if (ui.dqCycle) { ui.dqCycle = false; render(); } else if (route().name === 'calendar') calRefresh(['.cal']); else dqPillUp(); }, 300); },
+  dqPick: (d, el) => {
+    const q = dqList(M.info).find(x => x.id === d.q); if (!q || !q.opts.some(o => o[0] === d.v)) return;
+    if (ui.dqBusy) return; ui.dqBusy = true; setTimeout(() => { ui.dqBusy = false; }, 420);
+    const k = todayISO(), l = getLog(k);
+    el?.parentElement?.querySelectorAll('.dq-o.on').forEach(x => x.classList.remove('on')); el?.classList.add('on');
+    setLog(k, q.set(d.v, l)); if (q.cycle) ui.dqCycle = true; if (q.cycle || q.id === 'flow') M = model();
+    buzz('done'); if (el) { const glad = !['no', '1', '2', 'Skipped a meal', 'Lots of sugar'].includes(d.v) && !(q.id === 'stress' && +d.v >= 3); glad ? joyPop(el, 5, .8) : joyPop(el, 3, .6, 'soft'); }
+    // "yes, it started": the flow sizes come next so she can say how much
+    setTimeout(() => { const n = q.id === 'start' && d.v === 'yes' ? dqList(M.info).find(x => x.id === 'flow') || dqNext(M.info, q.id) : dqNext(M.info, q.id); dqShow(n ? dqSheet(n) : dqDone()); if (!ui.dqCycle) dqPillUp(); }, 460);
+  },
+  dqSkip: d => { const k = todayISO(), l = getLog(k); setLog(k, { qn: [...new Set([...(l.qn || []), d.q])] }); buzz('tick'); const n = dqNext(M.info, d.q); dqShow(n ? dqSheet(n) : dqDone()); },
+  dqFull: () => { wsClose(); setTimeout(() => go('log'), 200); },
   flowPick: (d, el) => { const v = FLOWS.some(f => f.id === d.v) || d.v === 'none' ? d.v : null; if (!v) return; const k = todayISO();
     document.querySelectorAll('.fq-o, .fq-none').forEach(b => b.classList.toggle('on', b === el)); setLog(k, { flow: v, ...(v !== 'none' ? { ny: null } : {}) }); buzz('done');
-    if (el && v !== 'none') joyPop(el, 3, .6, 'soft'); setTimeout(() => { wsClose(); nextFrame(render); }, 260); },
+    if (el && v !== 'none') joyPop(el, 3, .6, 'soft'); M = model(); setTimeout(() => { wsClose(); dqPillUp(); }, 260); }, // no redraw: it flashed the pond (7 Dec 2026)
   flowMore: () => { wsClose(); setTimeout(() => go('log'), 200); },
   logBleed: (d, el) => { const k = logKey(); ui.showBleed = k; if (!getLog(k).flow || getLog(k).flow === 'none') setLog(k, { flow: 'medium', ny: null }); buzz('done'); if (el) joyPop(el, 3, .6, 'soft'); nextFrame(render); },
   maniGuard: () => { const G = state.maniGuard = state.maniGuard || {}, t = todayISO(); G[t] = Math.min(99, (G[t] || 0) + 1); save(); render(); },
@@ -16484,7 +16568,7 @@ function render() {
   const html = ((Object.hasOwn(views, r.name) && views[r.name]) || viewToday)();
   const arriving = $app.querySelector('.arrive');
   if (seamLive && !fresh) seamDone();
-  const page = `${statusbar()}<div class="view ${fresh && !seamLive ? 'enter' : ''} ${again ? 'again' : ''} ${arriving ? 'arrive-in' : ''}" id="view">${html}</div>${tabs.includes(r.name) || !views[r.name] ? tabbar(r.name in views ? r.name : 'today') : r.name !== 'unlock' ? tabbar('', !NO_PEEK.includes(r.name)) : ''}${!termsOK() && r.name !== 'privacy' ? termsSheet() : ''}`;
+  const page = `${statusbar()}${views[r.name] === viewCalendar ? calWall() : ''}<div class="view ${fresh && !seamLive ? 'enter' : ''} ${again ? 'again' : ''} ${arriving ? 'arrive-in' : ''}" id="view">${html}</div>${tabs.includes(r.name) || !views[r.name] ? tabbar(r.name in views ? r.name : 'today') : r.name !== 'unlock' ? tabbar('', !NO_PEEK.includes(r.name)) : ''}${!termsOK() && r.name !== 'privacy' ? termsSheet() : ''}`;
   I18N.setNames([state?.profile?.name, ...(state.partners || []).map(p => p.n)]);
   if (fresh || arriving || !prev) pageInto($app, page); else morphInto($app, page);
   if (UTSW) setTimeout(widgetSync, 800);

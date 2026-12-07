@@ -17605,7 +17605,7 @@ html .sfc-i em { display: grid; place-items: center; height: 118px; font-size: 6
 .bzl-r { position: relative; display: grid; justify-items: start; align-content: start; gap: 3px; min-height: 158px; padding: 14px 14px 16px; border: 1px solid rgba(255,255,255,.95); border-radius: 28px; background: var(--w, #fff); color: #20301a; text-align: left; cursor: pointer; box-shadow: 0 10px 24px rgba(48,64,35,.09), inset 0 1px 0 #fff; transition: transform .35s cubic-bezier(.3,1.5,.5,1); overflow: hidden; }
 .bzl-r::after { content: ''; position: absolute; right: -30px; bottom: -38px; width: 84px; height: 84px; border-radius: 50%; background: rgba(255,255,255,.4); pointer-events: none; }
 .bzl-r:active { transform: scale(.96) rotate(-1deg); }
-.bzl-478 { --w: linear-gradient(160deg, #eef0fd, #dfe3f8); } .bzl-still { --w: linear-gradient(160deg, #fdf5e4, #f8e8c6); }
+.bzl-478, .bzl-long { --w: linear-gradient(160deg, #eef0fd, #dfe3f8); } .bzl-still { --w: linear-gradient(160deg, #fdf5e4, #f8e8c6); }
 .bzl-sigh { --w: linear-gradient(160deg, #f4eefd, #e7dcfa); } .bzl-belly { --w: linear-gradient(160deg, #fdf0f3, #f9dbe3); }
 .bzl-box { --w: linear-gradient(160deg, #f1f6e8, #e0ead0); } .bzl-even { --w: linear-gradient(160deg, #fef3ea, #fbe2d0); }
 .bzl-g { position: relative; width: 54px; height: 54px; margin-bottom: 8px; display: grid; place-items: center; font-size: 27px; isolation: isolate; }
@@ -21422,3 +21422,55 @@ html body #app .view:has(.cph.has-cv) > .topbar .topbar-title { color: #fff !imp
   font: 500 13.5px/1.2 var(--font); box-shadow: 0 10px 30px rgba(35,51,90,.16); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
 .preview-bar.pv-me-bar button { background: #c03d6c; color: #fff; padding: 8px 16px; border-radius: 999px; font-weight: 500; }
 .pv-ro { cursor: default; }
+/* One question at a time from Home (7 Dec 2026, her ask): a short sheet, one small question, big answers */
+.ws.dq-ws .ws-sh { top: auto; max-height: calc(100% - 44px); }
+.dq { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 2px 2px 4px; animation: dqIn .38s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes dqIn { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
+.dq-dots { display: flex; justify-content: center; gap: 6px; }
+.dq-dots i { width: 6px; height: 6px; border-radius: 50%; background: rgba(35,51,90,.14); transition: background .3s, width .3s; }
+.dq-dots i.did { background: #e6a3bd; }
+.dq-dots i.now { width: 18px; border-radius: 99px; background: #c03d6c; }
+.dq h2 { margin: 0 34px 2px; text-align: center; font: 500 21px/1.25 var(--font); color: var(--title-ink, #23335a); }
+.dq-g { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+.dq-g.n2 { grid-template-columns: repeat(2, 1fr); }
+.dq-g.n5 { grid-template-columns: repeat(5, 1fr); gap: 7px; }
+.dq-o { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 116px; padding: 12px 4px; border-radius: 24px; border: 1.5px solid rgba(192,61,108,.14); background: #fff;
+  font: 400 14px/1.2 var(--font); color: #23335a; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .18s cubic-bezier(.3,1.6,.5,1), background .2s, border-color .2s; }
+.dq-g.n2 .dq-o { min-height: 124px; font-size: 16px; }
+.dq-g.n5 .dq-o { min-height: 104px; border-radius: 22px; font-size: 12.5px; padding: 10px 2px; }
+.dq-o b { font-weight: 500; }
+.dq-e { font-size: 30px; line-height: 1; display: grid; place-items: center; min-height: 40px; }
+.dq-g.n2 .dq-e { font-size: 36px; }
+.dq-drop { display: block; width: var(--s); height: var(--s); border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: radial-gradient(circle at 35% 30%, #f0718f, #b3123d 70%); box-shadow: 0 4px 10px rgba(179,18,61,.25); }
+.dq-o.on { background: #fde8ef; border-color: #c03d6c; }
+.dq-o:active { transform: scale(.94); }
+.dq-f { display: flex; justify-content: space-between; align-items: center; padding: 0 6px; }
+.dq-f .link { font-size: 14px; }
+.dq-end { align-items: center; text-align: center; gap: 10px; padding: 6px 8px 8px; }
+.dq-end h2 { margin: 0; }
+.dq-end p { margin: 0 0 6px; font: 300 15px/1.4 var(--font); color: rgba(35,51,90,.75); }
+.dq-big { font-size: 44px; line-height: 1; }
+.dq-ok { min-width: 160px; }
+@media (prefers-reduced-motion: reduce) { .dq { animation: none; } }
+/* Calendar cover as a wallpaper (7 Dec 2026, her ask): like the iPhone's, it fills the whole screen behind the calendar,
+   cropped to fit and never stretched; it stays still while the page scrolls. The 🎨 button sits in the date card's corner. */
+.cal-wall { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; background: #2b3550; }
+.cal-wall img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.cal-wall i { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,28,52,.30) 0%, rgba(20,28,52,.10) 30%, rgba(20,28,52,.06) 48%, rgba(255,255,255,.22) 72%, rgba(255,255,255,.36) 100%); }
+.view .cph.has-cv:not(.cph-measure) .cph-veil { -webkit-mask-image: none; mask-image: none; background: radial-gradient(58% 34% at 50% 54%, rgba(20,28,52,.18), transparent 75%); }
+.view .cph.has-cv:not(.cph-measure) { min-height: calc(var(--cphUp, 136px) + 340px); }
+.cph-ink, .view .cph.has-cv:not(.cph-measure) .cph-ink { top: auto; bottom: 12px; right: 12px; width: 36px; height: 36px; font-size: 17px; }
+.view .cph.has-cv:not(.cph-measure) .cph-ink { background: rgba(255,255,255,.82); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+/* Calendar marks (7 Dec 2026, her ask): best days = a bigger blue star; a day she checked in on = a small heart,
+   and when today is still empty the legend asks her to check in with one tap */
+html body .cal2 .cal-d .glw, html body .cal-ink .cal2 .cal-d .glw { top: 1px; right: 3px; font-size: 15px; color: #3d74e0; text-shadow: 0 0 6px rgba(61,116,224,.35); }
+html body .cal2 .cal-d .logdot, html body .cal-ink .cal2 .cal-d:not(.period):not(.period-pred):not(.sx) .logdot { top: 3px; left: 5px; right: auto; width: auto; height: auto; border-radius: 0; background: none !important;
+  font-style: normal; font-size: 10px; line-height: 1; color: #e0628a; }
+html body .cal2 .cal-d:is(.period, .period-pred, .sx) .logdot { color: #fff; }
+html body .cal-ink .cal2-legend .lg-g::before { content: '★'; }
+html body .cal2-legend .lg-g, html body .cal-ink .cal2-legend .lg-g { color: #3d74e0; font-size: 15px; text-shadow: 0 0 6px rgba(61,116,224,.3); }
+html body .cal2-legend .lg-l, html body .cal-ink .cal2-legend .lg-l { width: auto !important; height: auto !important; border-radius: 0; background: none !important; font-style: normal; font-size: 12px; line-height: 1; color: #e0628a; align-self: center; }
+.cal2-legend .lg-ci { display: inline-flex; align-items: center; gap: 5px; margin: -4px 0; padding: 4px 10px; border: 0; border-radius: 99px; background: #fde8ef; color: #b03a64; font: 500 12px/1.2 var(--font); cursor: pointer; animation: lgCi 2.4s ease-in-out infinite; }
+.cal2-legend .lg-ci:active { transform: scale(.95); }
+@keyframes lgCi { 50% { box-shadow: 0 0 0 4px rgba(224,98,138,.14); } }
+@media (prefers-reduced-motion: reduce) { .cal2-legend .lg-ci { animation: none; } }
