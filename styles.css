@@ -21474,3 +21474,15 @@ html body .cal2-legend .lg-l, html body .cal-ink .cal2-legend .lg-l { width: aut
 .cal2-legend .lg-ci:active { transform: scale(.95); }
 @keyframes lgCi { 50% { box-shadow: 0 0 0 4px rgba(224,98,138,.14); } }
 @media (prefers-reduced-motion: reduce) { .cal2-legend .lg-ci { animation: none; } }
+/* Falling snow (7 Dec 2026, her friend's "homepage mit schnee" video): two light layers of pre-drawn flakes, tiny ones far
+   away falling slowly and a few soft big ones close by, drifting a little side to side. Only moved, never filtered live.
+   Winter only (html.snowy), off with reduced motion and in power saving. */
+.bgx-snow { display: none; inset: 0; overflow: hidden; }
+html.snowy .bgx-snow { display: block; animation: snowSway 9s ease-in-out infinite alternate; }
+.bgx-snow::before, .bgx-snow::after { content: ''; position: absolute; left: 0; right: 0; top: -720px; bottom: 0; background-size: 360px 720px; background-repeat: repeat; will-change: transform; }
+.bgx-snow::before { background-image: url(images/bg/snow-far.webp); opacity: .9; animation: snowFall 46s linear infinite; }
+.bgx-snow::after { background-image: url(images/bg/snow-near.webp); opacity: .85; animation: snowFall 21s linear infinite; }
+@keyframes snowFall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, 720px, 0); } }
+@keyframes snowSway { from { transform: translate3d(-6px, 0, 0); } to { transform: translate3d(6px, 0, 0); } }
+.saver .bgx-snow { display: none !important; }
+@media (prefers-reduced-motion: reduce) { html.snowy .bgx-snow { display: none; } }

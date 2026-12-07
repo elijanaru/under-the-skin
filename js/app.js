@@ -47,6 +47,8 @@ let state = load();
 // nothing from the test run is saved or synced, and at the end her own data comes back. REMOVE BEFORE THE APP STORE RELEASE:
 // ONB_TEST, onbTest/onbTestEnd, the onbTest button on Profile and the guards in save() and onbFinish().
 let ONB_TEST = false;
+// snow falls on the background in winter (7 Dec 2026, her friend's "homepage mit schnee" video): December to February
+document.documentElement.classList.toggle('snowy', [11, 0, 1].includes(new Date().getMonth()));
 try { if (state?.onboarded) localStorage.removeItem('uts.onbTest'); else { const bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); if (bk?.onboarded) { state = bk; localStorage.setItem(KEY, JSON.stringify(bk)); localStorage.removeItem('uts.onbTest'); } } } catch {}
 const ui = {
   nourishPhase: null, openNeed: 0,
