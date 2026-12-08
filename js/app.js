@@ -396,10 +396,10 @@ function statusbar() {
     <svg width="25" height="12" viewBox="0 0 25 12"><rect x=".5" y=".5" width="21" height="11" rx="3.5" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/><rect x="22.5" y="4" width="1.8" height="4" rx="1" fill="currentColor" opacity=".5"/></svg>
   </span></div>`;
 }
-function topbar(title, { back } = {}) {
+function topbar(title, { back, left: lb } = {}) {
   const left = back
     ? `<button class="icon-btn dark" data-action="back" aria-label="Back">${icon('back', 22)}</button>`
-    : `<span class="tb-spacer"></span>`;
+    : lb || `<span class="tb-spacer"></span>`;
   return `<header class="topbar">${left}<div class="topbar-title">${title}</div>
     ${location.hash.startsWith('#/profile') ? '<span class="tb-spacer"></span>' : `<button class="icon-btn dark" data-action="nav" data-to="profile" aria-label="Menu">${icon('menu', 22)}</button>`}</header>`;
 }
@@ -413,7 +413,7 @@ function tabbar(active, peek) {
   // the four icons are her own drawings (images/tab, 2 Dec 2026); the lotus sits in the middle of the bar with "how are you?" under it (her pick of 20 sketches)
   const items = [['today', 'home', 'Today'], ['calendar', 'calendar', 'Calendar'], ['log', 'plus', 'Log'], ['plan', 'food', 'Food guide'], ['insights', 'insights', 'Insights']];
   return `<nav class="tabbar tb-arch${peek ? ' peek' : ''}">${TB_ARCH}${items.map(([to, ic, label]) =>
-    `<button class="tab ${to === 'log' ? 'tab-main' : ''} ${active === to ? 'active' : ''}" data-action="nav" data-to="${to}" data-top="1" aria-label="${label}">${to === 'log' ? `<img class="tb-lotus" src="images/lotus-${PHASES[M?.info?.phase] ? M.info.phase : 'ovulatory'}.webp" alt="" aria-hidden="true" decoding="async"><small class="tb-log notranslate" translate="no" aria-hidden="true">${esc(T('How are you?'))}</small>` : `<img class="tb-ic" src="images/tab/${ic}.webp" alt="" aria-hidden="true" width="26" height="26">`}</button>`).join('')}</nav>`;
+    `<button class="tab ${to === 'log' ? 'tab-main' : ''} ${active === to ? 'active' : ''}" data-action="${to === 'log' ? 'ciQuick' : 'nav'}" data-to="${to}" data-top="1" aria-label="${label}">${to === 'log' ? `<img class="tb-lotus" src="images/lotus-${PHASES[M?.info?.phase] ? M.info.phase : 'ovulatory'}.webp" alt="" aria-hidden="true" decoding="async"><small class="tb-log notranslate" translate="no" aria-hidden="true">${esc(T('How are you?'))}</small>` : `<img class="tb-ic" src="images/tab/${ic}.webp" alt="" aria-hidden="true" width="26" height="26">`}</button>`).join('')}</nav>`;
 }
 // Each section on a page gets the next tone (deep green, lime glow, black glass), so sections are easy to tell apart.
 let secN = 0;
@@ -2966,13 +2966,43 @@ function calCoverApply() {
   document.querySelectorAll('.ws .cvs-o').forEach(b => { const on = b.classList.contains('cvs-up') ? k === 'own' : (b.dataset.k || '') === k; b.classList.toggle('on', on); if (b.dataset.k != null) b.setAttribute('aria-pressed', on); });
   const hero = document.querySelector('.cph'), cv = calCover(), pos = (CAL_COVERS.find(c => c[0] === k) || [])[3] || '50% 50%'; if (!hero) return;
   const app = document.getElementById('app'), wall = app?.querySelector(':scope > .cal-wall');
-  if (!cv) { wall?.remove(); hero.querySelector('.cph-veil')?.remove(); hero.classList.remove('has-cv'); return; }
+  if (!cv) { wall?.remove(); hero.querySelector('.cph-veil')?.remove(); hero.classList.remove('has-cv'); calTone(); return; }
   const t = document.createElement('div'); t.innerHTML = calWall(); const nw = t.firstElementChild;
   if (wall) { const a = wall.querySelector('img'), b = nw.querySelector('img'); a.style.objectPosition = pos; if (a.getAttribute('src') !== b.getAttribute('src')) a.src = b.getAttribute('src'); } else app?.insertBefore(nw, document.getElementById('view'));
   if (!hero.querySelector('.cph-veil')) { const v = document.createElement('i'); v.className = 'cph-veil'; v.setAttribute('aria-hidden', 'true'); hero.prepend(v); }
-  hero.classList.add('has-cv'); cphUp();
+  hero.classList.add('has-cv'); cphUp(); calTone();
 }
-const calCoverSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cal']); };
+// 8 Dec 2026 (her bug): her own photo was saved but never put on the screen (only the sheet and the date card were redrawn)
+const calCoverSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cal']); calCoverApply(); };
+// The words on her cover picture always read (8 Dec 2026, her ask): the picture is measured where each title sits
+// (with the same soft veil drawn on top), and a light spot gets dark ink, a dark spot white letters. Re-checked as she scrolls.
+let TONE = null;
+function calTone() {
+  const v = document.getElementById('view'), img = document.querySelector('#app > .cal-wall img');
+  const els = v ? [...v.querySelectorAll('.cph-c, .cal-head, :scope > .topbar')] : [];
+  if (!img || !v?.querySelector('.cph.has-cv')) { els.forEach(e => e.removeAttribute('data-tone')); return; }
+  if (!img.complete || !img.naturalWidth) return img.addEventListener('load', calTone, { once: true });
+  const key = `${img.currentSrc || img.src}|${img.style.objectPosition}|${innerWidth}x${innerHeight}`;
+  if (!TONE || TONE.key !== key) { try {
+    const W = 36, H = Math.max(36, Math.round(W * innerHeight / innerWidth)), c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d', { willReadFrequently: true }), s = Math.max(W / img.naturalWidth, H / img.naturalHeight), dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    const [px, py] = (img.style.objectPosition || '50% 50%').split(' ').map(x => (parseFloat(x) || 50) / 100);
+    g.drawImage(img, (W - dw) * px, (H - dh) * (py ?? .5), dw, dh);
+    const gr = g.createLinearGradient(0, 0, 0, H); [[0, 'rgba(20,28,52,.30)'], [.3, 'rgba(20,28,52,.10)'], [.48, 'rgba(20,28,52,.06)'], [.72, 'rgba(255,255,255,.22)'], [1, 'rgba(255,255,255,.36)']].forEach(([o, k]) => gr.addColorStop(o, k));
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const d = g.getImageData(0, 0, W, H).data, lin = x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4, Y = new Float32Array(W * H);
+    for (let i = 0; i < W * H; i++) Y[i] = .2126 * lin(d[i * 4]) + .7152 * lin(d[i * 4 + 1]) + .0722 * lin(d[i * 4 + 2]);
+    TONE = { key, W, H, Y };
+  } catch (e) { return; } }
+  const { W, H, Y } = TONE, sx = W / innerWidth, sy = H / innerHeight;
+  els.forEach(e => { const r = (e.matches('.cph-c') ? e.querySelector('.cph-n') || e : e).getBoundingClientRect(), r2 = e.getBoundingClientRect();
+    const x0 = Math.max(0, Math.floor(r2.left * sx)), x1 = Math.min(W, Math.ceil(r2.right * sx)), y0 = Math.max(0, Math.floor(Math.min(r.top, r2.top) * sy)), y1 = Math.min(H, Math.ceil(r2.bottom * sy));
+    if (x1 <= x0 || y1 <= y0) return; let t = 0, n = 0, hi = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const L = Y[y * W + x]; t += L; n++; if (L > .45) hi++; }
+    // .24: where white and dark ink have the same contrast; a busy spot with a lot of bright bits (snow, sky) reads better dark too
+    e.dataset.tone = t / n > .24 || hi / n > .3 ? 'light' : 'dark'; });
+}
+let toneRaf = 0;
+document.addEventListener('scroll', e => { if (e.target?.id !== 'view' || !e.target.querySelector('.cph.has-cv') || toneRaf) return; toneRaf = requestAnimationFrame(() => { toneRaf = 0; calTone(); }); }, true);
 function calStyleSheet() {
   const cur = state.profile.calCover || '';
   return `<div class="inks"><h2>Make it yours</h2><small class="inks-k">Cover picture</small>
@@ -2992,7 +3022,6 @@ function calHero(sd, si, inf) {
   const cv = calCover(), cvPos = (CAL_COVERS.find(c => c[0] === state.profile.calCover) || [])[3] || '50% 50%';
   return `<section class="cal3 cph ${cv ? 'has-cv' : ''}" aria-label="${esc(fmt(sd, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}">
     ${cv ? `<i class="cph-veil" aria-hidden="true"></i>` : ''}
-    <button class="cph-ink" data-action="calInkPick" aria-label="Cover picture and colour"><i class="se" aria-hidden="true">🎨</i></button>
     <div class="cph-c"><b class="cph-y">${sd.getFullYear()}</b><b class="cph-m" translate="no">${esc(sd.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b>
       <small class="cph-doy">${esc(wd)}</small><b class="cph-n" translate="no">${sd.getDate()}</b>
       ${isT && cyc ? `<span class="cph-cy">${cyc}</span>` : si && si.cd ? `<span class="cph-cy">Day ${si.cd}</span>` : ''}</div>
@@ -3005,12 +3034,10 @@ function stkSheet() {
     ${STK_SETS.map(([t, l]) => `<div class="stks-g"><small>${t}</small><div>${l.map(e => `<button class="stks-e" data-action="stkAdd" data-e="${e}" aria-label="${e}"><i class="se">${e}</i></button>`).join('')}</div></div>`).join('')}</div>`;
 }
 const stkSync = () => { const sh = document.querySelector('.ws .stks'); if (sh) { const t = document.createElement('div'); t.innerHTML = stkSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cph-f', '.cal']); };
-function viewCalendar() {
-  const { stats, today } = M;
-  const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(today.getFullYear(), today.getMonth(), 1);
-  const first = new Date(m.getFullYear(), m.getMonth(), 1);
-  const offset = (first.getDay() + 6) % 7;
-  const days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
+// the month's day boxes (8 Dec 2026: on its own, so changing month only redraws the boxes and the month name)
+function calCells(m) {
+  const { stats, today } = M, evs = new Set(events().map(e => e.date));
+  const first = new Date(m.getFullYear(), m.getMonth(), 1), offset = (first.getDay() + 6) % 7, days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
   let cells = '';
   for (let i = 0; i < offset; i++) cells += '<span class="cal-x" aria-hidden="true"></span>';
   for (let n = 1; n <= days; n++) {
@@ -3028,14 +3055,44 @@ function viewCalendar() {
       if (!stats.noOv && di.phase === 'ovulatory' && di.cd <= di.L && !cls.includes('period') && !cls.includes('period-pred')) cls.push('glow');
     }
     if (k === todayISO()) cls.push('today');
-    const stk = [], stkOn = false; // stickers are gone from the calendar (5 Dec 2026)
     if ((ui.calEdit && k === ui.calFix) || (ui.calStart && k === ui.calStart)) cls.push('fixme');
     if (k === ui.calSelected && !ui.calEdit && !ui.calAdd) cls.push('sel');
     if (hadSex(lg) && !ui.calEdit && !ui.calStart && !ui.calAdd) cls.push('sx'); // the whole day turns into a little flame with its number
     if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
-    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, best day"` : ''}><span>${n}</span>${stkOn ? `<i class="cstk" aria-hidden="true">${ui.calStk || stk[0]}</i>${stk.length > 1 && !ui.calStk ? `<b class="cstk-n" aria-hidden="true">${stk.length}</b>` : ''}` : ''}${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${events().some(e => e.date === k) ? '<i class="evdot"></i>' : ''}</button>`;
+    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, best day"` : ''}><span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${evs.has(k) ? '<i class="evdot"></i>' : ''}</button>`;
   }
   for (let i = 0; i < (7 - (offset + days) % 7) % 7; i++) cells += '<span class="cal-x" aria-hidden="true"></span>'; // pink filler boxes, like a paper calendar
+  return cells;
+}
+// The month bar works like the iPhone's own calendar (8 Dec 2026, her ask: the round buttons were cramped and looked home-made):
+// the month on the left opens the month picker, Today and the two plain chevrons sit on the right.
+const CHEV = d => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d < 0 ? 'M15 4.5 7.5 12l7.5 7.5' : 'M9 4.5 16.5 12 9 19.5'}"/></svg>`;
+function calHead(m) {
+  const t = M.today, thisMonth = m.getFullYear() === t.getFullYear() && m.getMonth() === t.getMonth();
+  return `<div class="cal-head ch2"><h2><button class="cal-title" data-action="calMonthPick" translate="no" aria-expanded="${!!ui.calPick}">${calTitle(m)}<svg class="ch2-d" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5.5 15.5 12 9 18.5"/></svg></button></h2>
+    <div class="ch2-r">${thisMonth ? '' : '<button class="ch2-t" data-action="calToday">Today</button>'}<button class="ch2-b" data-action="calMove" data-d="-1" aria-label="Previous month">${CHEV(-1)}</button><button class="ch2-b" data-action="calMove" data-d="1" aria-label="Next month">${CHEV(1)}</button></div></div>`;
+}
+function calLegend(m) {
+  const t = M.today, thisMonth = m.getFullYear() === t.getFullYear() && m.getMonth() === t.getMonth(), ym = C.iso(m).slice(0, 7);
+  return `<div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-g"></i>Best days</span><span><i class="lg-f"></i>Fertile</span>'}${dayChecked(state.logs[todayISO()]) || !thisMonth || !dqNext(M.info) ? '<span><i class="lg-l">♥</i>Checked in</span>' : '<button class="lg-ci" data-action="dqOpen"><i class="lg-l">♥</i>Check in today</button>'}${Object.keys(state.logs).some(k => k.startsWith(ym) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>`;
+}
+// Changing month redraws only the month name, the day boxes and the key (8 Dec 2026: the whole calendar was rebuilt, which lagged)
+function calMonthSwap() {
+  const v = document.getElementById('view'), g = v?.querySelector('.cal-grid'), h = v?.querySelector('.cal-head'), lg = v?.querySelector('.cal2-legend');
+  if (route().name !== 'calendar' || !g || !h) return calRefresh(['.cal-head', '.cal']);
+  const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(M.today.getFullYear(), M.today.getMonth(), 1);
+  const t = document.createElement('div'); t.innerHTML = calHead(m) + (lg ? calLegend(m) : ''); I18N.tr(t);
+  const [nh, nl] = t.children; if (h.dataset.tone) nh.dataset.tone = h.dataset.tone; h.replaceWith(nh); if (lg && nl) lg.replaceWith(nl);
+  g.innerHTML = calCells(m); g.classList.remove('slide-l', 'slide-r');
+  if (ui.calSlide) { void g.offsetWidth; g.classList.add(ui.calSlide > 0 ? 'slide-l' : 'slide-r'); } ui.calSlide = 0;
+}
+// customize: her cover picture and ink colour, from the top left of the page (8 Dec 2026: it sat oddly in a corner of the date card)
+const CAL_CUST = `<button class="icon-btn dark cal-cust" data-action="calInkPick" aria-label="Customize calendar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.2"/><circle cx="9" cy="10" r="1.7"/><path d="m4.5 17 4.6-4.2a1.6 1.6 0 0 1 2.1 0L14 15.3l1.6-1.4a1.6 1.6 0 0 1 2.1 0l2.7 2.4"/></svg></button>`;
+function viewCalendar() {
+  const { stats, today } = M;
+  const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(today.getFullYear(), today.getMonth(), 1);
+  const first = new Date(m.getFullYear(), m.getMonth(), 1);
+  const cells = calCells(m);
   const sd = C.parseISO(ui.calSelected), si = C.dayInfo(sd, stats), slog = getLog(ui.calSelected);
   const isFuture = sd > today;
   const hasFlow = PERIOD_FLOWS.includes(slog.flow);
@@ -3049,12 +3106,10 @@ function viewCalendar() {
   const answer = inf ? calTop(inf, fStart, nextOv, short) : '';
   const selLine = si ? (si.periodActual ? `Period · day ${si.cd}` : si.periodPredicted ? (si.predicted ? 'Period expected' : `Period · day ${si.cd}${C.diffDays(si.date, C.startOfDay(new Date())) > 0 ? ' · expected' : ''}`) : !stats.noOv && si.phase === 'ovulatory' && si.cd <= si.L ? 'Best days ✨ your social glow' : si.fertile || si.isOvulation ? `Fertile · ${PHASES[si.phase].name}` : `${PHASES[si.phase].name} · day ${si.cd}`) : '';
   const mph = M.info ? M.info.phase : 'follicular';
-  return `${topbar('Calendar')}
+  return `${topbar('Calendar', { left: CAL_CUST })}
   <div class="pad cal-ink" style="--ck:${calInk()}">
     ${si || inf ? calHero(sd, si, inf) : answer}
-    <div class="cal-head"><button class="icon-btn" data-action="calMove" data-d="-1" aria-label="Previous month">${icon('chevL', 20)}</button>
-      <h2><button class="cal-title" data-action="calPick" translate="no">${calTitle(m)}${icon('chevD', 16)}</button>${thisMonth ? '' : '<button class="cal-today" data-action="calToday">Today</button>'}</h2>
-      <button class="icon-btn" data-action="calMove" data-d="1" aria-label="Next month">${icon('chevR', 20)}</button></div>
+    ${calHead(m)}
     <section class="card glass cal cal2 ${ui.calEdit || ui.calStart || ui.calAdd ? 'editing' : ''}">
       <div class="cal-orn" aria-hidden="true"></div>
       <div class="cal-w">${wdLetters().map(x => `<span>${x}</span>`).join('')}</div>
@@ -3066,7 +3121,7 @@ function viewCalendar() {
         : ui.calEdit ? `<div class="cal-editbar ceb"><i class="ceb-ic" aria-hidden="true">🩸</i><span>Tap a day to add or remove bleeding</span><button class="cal-done" data-action="calEdit">${icon('check', 14, 2.6)} <span>Done</span></button>
           ${M.stats.periods.length ? `<button class="cal-movebtn" data-action="calMoveStart"><i aria-hidden="true">🪄</i><span>Wrong start day? Move the whole period</span>${icon('chevR', 14)}</button>` : ''}</div>`
         : `<button class="cal-editbtn" data-action="calEdit">${icon('drop', 15)} Edit period days</button>
-      <div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-g"></i>Best days</span><span><i class="lg-f"></i>Fertile</span>'}${dayChecked(state.logs[todayISO()]) || !thisMonth || !dqNext(M.info) ? '<span><i class="lg-l">♥</i>Checked in</span>' : '<button class="lg-ci" data-action="dqOpen"><i class="lg-l">♥</i>Check in today</button>'}${Object.keys(state.logs).some(k => k.startsWith(C.iso(first).slice(0, 7)) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>
+      ${calLegend(m)}
       ${calDayLine(sd, si, slog, selLine, isFuture)}`}
     </section>
     ${events().some(e => e.date >= todayISO()) ? upcomingEvents() : ''}
@@ -8246,22 +8301,45 @@ function dqList(info) {
   return [...L, ...DQ].map(q => ({ ...q, answered: !!q.done(l, k) || (l.qn || []).includes(q.id) }));
 }
 const dqNext = (info, after) => { const L = dqList(info), i = after ? L.findIndex(q => q.id === after) : -1; return L.slice(i + 1).find(q => !q.answered) || L.find(q => !q.answered && q.id !== after) || null; };
+// A quick check-in (8 Dec 2026, her ask: never a long form, one to three questions, swipe up for the next one, and she logs
+// at least one thing). Her flow comes first when it matters; the daily ones take turns, so each day asks something else.
+const DQ_MAX = 3;
+function dqPlan(info) {
+  const L = dqList(info).filter(q => !q.answered), lead = L.filter(q => q.id === 'flow' || q.id === 'start'), rest = L.filter(q => !lead.includes(q));
+  const o = rest.length ? Math.floor(Date.parse(todayISO()) / 864e5) % rest.length : 0;
+  return [...lead, ...rest.slice(o), ...rest.slice(0, o)].slice(0, DQ_MAX).map(q => q.id);
+}
+// the next question of this sitting, or null when the (up to) three are done
+const dqNextS = after => { const S = ui.dqS; if (!S) return null; const L = dqList(M.info), i = S.set.indexOf(after);
+  for (const id of S.set.slice(i + 1)) { const q = L.find(x => x.id === id); if (q && !q.answered) return q; } return null; };
+const DQ_UP = `<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 14.5 6-6 6 6"/></svg>`;
 function dqSheet(q) {
-  const L = dqList(M.info), l = getLog(todayISO()), cur = q.cur(l);
-  return `<div class="dq" data-q="${q.id}"><div class="dq-dots" aria-hidden="true">${L.map(x => `<i class="${x.id === q.id ? 'now' : x.answered ? 'did' : ''}"></i>`).join('')}</div>
+  const S = ui.dqS || { set: [q.id], done: [] }, l = getLog(todayISO()), cur = q.cur(l), last = !dqNextS(q.id), must = last && !S.done.length;
+  return `<div class="dq" data-q="${q.id}">${S.set.length > 1 ? `<div class="dq-dots" aria-hidden="true">${S.set.map(id => `<i class="${id === q.id ? 'now' : S.done.includes(id) ? 'did' : ''}"></i>`).join('')}</div>` : ''}
     <h2>${esc(q.q)}</h2>
     <div class="dq-g n${q.opts.length}">${q.opts.map(([v, e, t]) => `<button class="dq-o ${cur === v ? 'on' : ''}" data-action="dqPick" data-q="${q.id}" data-v="${esc(v)}" aria-pressed="${cur === v}"><span class="dq-e emo" aria-hidden="true">${e}</span><b>${esc(t)}</b></button>`).join('')}</div>
-    <div class="dq-f"><button class="link" data-action="dqSkip" data-q="${q.id}">Skip</button><button class="link" data-action="dqFull">Full check-in ${icon('chevR', 12)}</button></div></div>`;
+    <div class="dq-f">${must ? `<span class="dq-up must">Tap one to finish</span>` : `<button class="dq-up" data-action="dqSkip" data-q="${q.id}">${DQ_UP}<span>Swipe up to skip</span></button>`}<button class="link" data-action="dqFull">Full check-in ${icon('chevR', 12)}</button></div></div>`;
 }
-const dqDone = () => `<div class="dq dq-end"><span class="dq-big emo" aria-hidden="true">🌸</span><h2>That’s all for today</h2><p>Every answer teaches me a little more about you.</p>
+const dqDone = () => `<div class="dq dq-end"><span class="dq-big emo" aria-hidden="true">🌸</span><h2>Logged</h2><p>Thank you. Every answer teaches me a little more about you.</p>
   <button class="candy pxb dq-ok" data-action="wsClose">${pxLbl('Done')}</button></div>`;
 // the pill on Home and the sheet change in place; a period start changes her whole cycle, so that one redraws once the sheet closes
 function dqShow(html) {
   const inn = document.querySelector('.ws.dq-ws .ws-in'); if (!inn) return;
   const t = document.createElement('div'); t.innerHTML = html; const n = t.firstElementChild; I18N.tr(t);
-  const old = inn.querySelector('.dq'); if (old) old.replaceWith(n); else inn.appendChild(n);
-  n.querySelectorAll('svg.pix-word').forEach(pixWord);
+  const old = inn.querySelector('.dq'), put = () => { if (old?.isConnected) old.replaceWith(n); else if (!n.isConnected) inn.appendChild(n); n.querySelectorAll('svg.pix-word').forEach(pixWord); };
+  if (!old || matchMedia('(prefers-reduced-motion: reduce)').matches) return put();
+  n.classList.add('dq-in'); old.style.transition = 'transform .22s cubic-bezier(.4,0,1,1), opacity .2s'; old.style.transform = 'translateY(-64px)'; old.style.opacity = '0'; setTimeout(put, 190);
 }
+// swipe the question up to skip it (the sheet itself still closes with a pull down)
+let dqSw = null;
+document.addEventListener('touchstart', e => { const c = e.target.closest?.('.dq-ws .dq:not(.dq-end)'); dqSw = c && e.touches.length === 1 ? { c, x: e.touches[0].clientX, y: e.touches[0].clientY, dy: 0 } : null; }, { passive: true });
+document.addEventListener('touchmove', e => { if (!dqSw) return; const dx = e.touches[0].clientX - dqSw.x, dy = e.touches[0].clientY - dqSw.y;
+  if (dy > 0 || Math.abs(dx) > Math.abs(dy)) { dqSw.c.style.transform = ''; dqSw.dy = 0; return; } dqSw.dy = dy; dqSw.c.style.transition = 'none'; dqSw.c.style.transform = `translateY(${dy * .55}px)`; dqSw.c.style.opacity = String(Math.max(.35, 1 + dy / 260)); }, { passive: true });
+document.addEventListener('touchend', () => { if (!dqSw) return; const { c, dy } = dqSw; dqSw = null; if (!dy) return;
+  const q = c.dataset.q, must = !!c.querySelector('.dq-up.must');
+  if (dy < -56 && !must) return actions.dqSkip({ q });
+  c.style.transition = 'transform .32s cubic-bezier(.2,.8,.2,1), opacity .2s'; c.style.transform = ''; c.style.opacity = '';
+  if (dy < -56 && must) { c.classList.remove('dq-nudge'); void c.offsetWidth; c.classList.add('dq-nudge'); buzz('tick'); } }, { passive: true });
 function dqPillUp() {
   const b = document.querySelector('#view .fh-period'); if (!b || !M.info) return;
   const t = document.createElement('div'); t.innerHTML = periodPill(M.info); I18N.tr(t); const n = t.firstElementChild;
@@ -14250,10 +14328,10 @@ const actions = {
   },
   calMove: d => {
     const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date();
-    ui.calMonth = C.iso(new Date(m.getFullYear(), m.getMonth() + +d.d, 1)); ui.calSlide = +d.d; ui.calPick = null; calRefresh(['.cal-head', '.cal']);
+    ui.calMonth = C.iso(new Date(m.getFullYear(), m.getMonth() + +d.d, 1)); ui.calSlide = +d.d; if (ui.calPick) { ui.calPick = null; return calRefresh(['.cal-head', '.cal']); } calMonthSwap();
   },
   skyNow: () => ui.skyNow && ui.skyNow(),
-  calPick: () => { const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(); ui.calPick = ui.calPick ? null : m.getFullYear(); calRefresh(['.cal-head', '.cal']); },
+  calMonthPick: () => { const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(); ui.calPick = ui.calPick ? null : m.getFullYear(); calRefresh(['.cal-head', '.cal']); },
   calYear: d => { ui.calPick += +d.d; calRefresh(['.cal']); },
   calSetMonth: d => { const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(); ui.calSlide = (ui.calPick - m.getFullYear()) * 12 + (+d.m - m.getMonth()) > 0 ? 1 : -1; ui.calMonth = C.iso(new Date(ui.calPick, +d.m, 1)); ui.calPick = null; calRefresh(['.cal-head', '.cal']); },
   calToday: () => { const t = new Date(); ui.calSlide = ui.calMonth && C.parseISO(ui.calMonth) > t ? -1 : 1; ui.calMonth = null; ui.calPick = null; ui.calSelected = todayISO(); calRefresh(['.cal-head', '.cal', '.day-panel']); },
@@ -14883,7 +14961,10 @@ const actions = {
   // one tap logs it (6 Dec 2026, her ask: logging her period as simple as possible): medium flow is saved at once,
   // and the flow sizes show so she can change it with one more tap
   flowQuick: () => { wsOpen(flowSheet(), 'ws-ty fq-ws'); buzz('tick'); },
-  dqOpen: () => { const q = dqNext(M.info); if (!q) return dqPillUp(); ui.dqCycle = false; wsOpen(dqSheet(q), 'ws-ty dq-ws'); buzz('tick');
+  // the lotus in the tab bar: today's quick questions, or the full check-in once they are all answered
+  ciQuick: () => dqNext(M.info) ? actions.dqOpen() : go('log'),
+  dqOpen: () => { const set = dqPlan(M.info); if (!set.length) return dqPillUp(); ui.dqS = { set, done: [] }; const q = dqList(M.info).find(x => x.id === set[0]);
+    ui.dqCycle = false; wsOpen(dqSheet(q), 'ws-ty dq-ws'); buzz('tick');
     const ws = document.querySelector('.ws.dq-ws'); if (ws) ws._onClose = () => setTimeout(() => { if (ui.dqCycle) { ui.dqCycle = false; render(); } else if (route().name === 'calendar') calRefresh(['.cal']); else dqPillUp(); }, 300); },
   dqPick: (d, el) => {
     const q = dqList(M.info).find(x => x.id === d.q); if (!q || !q.opts.some(o => o[0] === d.v)) return;
@@ -14891,11 +14972,14 @@ const actions = {
     const k = todayISO(), l = getLog(k);
     el?.parentElement?.querySelectorAll('.dq-o.on').forEach(x => x.classList.remove('on')); el?.classList.add('on');
     setLog(k, q.set(d.v, l)); if (q.cycle) ui.dqCycle = true; if (q.cycle || q.id === 'flow') M = model();
+    const S = ui.dqS; if (S && !S.done.includes(q.id)) S.done.push(q.id);
+    if (S && q.id === 'start' && d.v === 'yes' && !S.set.includes('flow')) { const i = S.set.indexOf('start'); S.set.splice(i + 1, 0, 'flow'); S.set.length = Math.min(S.set.length, DQ_MAX); }
     buzz('done'); if (el) { const glad = !['no', '1', '2', 'Skipped a meal', 'Lots of sugar', '390', '450'].includes(d.v) && !(q.id === 'stress' && +d.v >= 3); glad ? joyPop(el, 5, .8) : joyPop(el, 3, .6, 'soft'); }
     // "yes, it started": the flow sizes come next so she can say how much
-    setTimeout(() => { const n = q.id === 'start' && d.v === 'yes' ? dqList(M.info).find(x => x.id === 'flow') || dqNext(M.info, q.id) : dqNext(M.info, q.id); dqShow(n ? dqSheet(n) : dqDone()); if (!ui.dqCycle) dqPillUp(); }, 460);
+    setTimeout(() => { const n = dqNextS(q.id); dqShow(n ? dqSheet(n) : dqDone()); if (!ui.dqCycle) dqPillUp(); }, 420);
   },
-  dqSkip: d => { const k = todayISO(), l = getLog(k); setLog(k, { qn: [...new Set([...(l.qn || []), d.q])] }); buzz('tick'); const n = dqNext(M.info, d.q); dqShow(n ? dqSheet(n) : dqDone()); },
+  dqSkip: d => { if (!dqList(M.info).some(x => x.id === d.q)) return; const n = dqNextS(d.q); if (!n && !ui.dqS?.done.length) return; // the last one can't be skipped before she logged something
+    const k = todayISO(), l = getLog(k); setLog(k, { qn: [...new Set([...(l.qn || []), d.q])] }); buzz('tick'); dqShow(n ? dqSheet(n) : dqDone()); },
   dqFull: () => { wsClose(); setTimeout(() => go('log'), 200); },
   flowPick: (d, el) => { const v = FLOWS.some(f => f.id === d.v) || d.v === 'none' ? d.v : null; if (!v) return; const k = todayISO();
     document.querySelectorAll('.fq-o, .fq-none').forEach(b => b.classList.toggle('on', b === el)); setLog(k, { flow: v, ...(v !== 'none' ? { ny: null } : {}) }); buzz('done');
@@ -15273,11 +15357,11 @@ function calRefresh(parts, data) {
   if (!v || route().name !== 'calendar') return render();
   if (data) M = model();
   const top = v.scrollTop, hold = () => { if (clamped(v, top) || Math.abs(v.scrollTop - top) > 1) holdPlace(v, top); };
-  const full = () => { v.classList.remove('enter'); const t = document.createElement('template'); t.innerHTML = viewCalendar(); I18N.tr(t.content); v.replaceChildren(t.content); cphUp(); holdPlace(v, top); };
+  const full = () => { v.classList.remove('enter'); const t = document.createElement('template'); t.innerHTML = viewCalendar(); I18N.tr(t.content); v.replaceChildren(t.content); cphUp(); calTone(); holdPlace(v, top); };
   if (!parts) return full();
   const tmp = document.createElement('div'); tmp.innerHTML = viewCalendar(); I18N.tr(tmp);
   for (const sel of parts) { const a = v.querySelector(sel), b = tmp.querySelector(sel); if (!a || !b) return full(); a.replaceWith(b); }
-  hold(); cphUp();
+  hold(); cphUp(); calTone();
 }
 // Swipe left/right on the calendar to change month.
 let calSwipe = null;
@@ -15560,7 +15644,7 @@ let unmountFigs = [];
 let welcome3d = null; // the running welcome scene (for the fly-through on Enter)
 let fig3d = null; // lazily loaded Three.js module (null = not tried, false = unavailable)
 function mountFigures() {
-  if (route().name === 'calendar') cphUp();
+  if (route().name === 'calendar') { cphUp(); calTone(); }
   mwMount();
   unmountFigs.forEach(f => f()); unmountFigs = [];
   document.querySelectorAll('.bz').forEach(el => unmountFigs.push(mountBreath(el)));
@@ -16629,6 +16713,8 @@ function render() {
 
 lateTapInit();
 const LP_READY = Promise.all([lpLoad(), calOwnLoad()]);
+// her own cover can take longer to load than the first screen waits for (8 Dec 2026: it then never showed): put it up once it's there
+LP_READY.then(() => { if (CAL_OWN && state?.profile?.calCover === 'own' && route().name === 'calendar' && !document.querySelector('#app > .cal-wall')) calCoverApply(); });
 setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(foodWarm, { timeout: 6000 }) : foodWarm()), 4000);
 setTimeout(() => { startSignals(); scheduleSunNative(); scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); scheduleTrialNative(); geoAuto(); }, 800);
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { startSignals(); calSoon(); if (A.currentUser() && state?.onboarded && Date.now() - sync.at > 60000) cloudSync(); } }); // back in the app: what another device logged meanwhile arrives

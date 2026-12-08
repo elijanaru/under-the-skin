@@ -21482,3 +21482,60 @@ html.snowy .bgx-snow { display: block; animation: snowSway 9s ease-in-out infini
 .bp-plot { touch-action: pan-y; cursor: ew-resize; }
 /* 7 Dec 2026: the period page fits above the pinned Continue (the 'how many days' row sat under it): day circles a little smaller */
 html .onb.step-4 .oc .oc-d { width: auto; height: 40px; aspect-ratio: 1; justify-self: center; }
+
+/* ---------- 8 Dec 2026 (her ask): the month bar works like the iPhone's own calendar ----------
+   month name on the left (opens the month picker), Today and two plain tinted chevrons on the right, no round buttons */
+html body #app .view .cal-head.ch2 { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 2px -6px 10px 0; padding: 0 0 0 2px; }
+html body #app .view .cal-head.ch2 h2 { display: block; margin: 0; min-width: 0; font-size: inherit; }
+html body #app .view .cal-head.ch2 .cal-title { display: inline-flex; align-items: center; gap: 5px; margin: 0; padding: 8px 2px; background: none; border-radius: 10px; font: 500 21px/1.15 var(--font); letter-spacing: -.01em; white-space: nowrap; -webkit-tap-highlight-color: transparent; transition: opacity .15s; }
+html body #app .view .cal-head.ch2 .cal-title span { font-weight: 400; color: inherit !important; -webkit-text-fill-color: currentColor !important; opacity: .62; }
+html body #app .view .cal-head.ch2 .cal-title:active { opacity: .45; background: none; }
+.cal-head.ch2 .ch2-d { flex: none; color: var(--ck); stroke: currentColor !important; filter: none !important; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+.cal-head.ch2 .cal-title[aria-expanded="true"] .ch2-d { transform: rotate(90deg); }
+.cal-head.ch2 .ch2-r { display: flex; align-items: center; flex: none; }
+.cal-head.ch2 .ch2-b, .cal-head.ch2 .ch2-t { border: 0; background: none; color: var(--ck); -webkit-tap-highlight-color: transparent; transition: opacity .15s; cursor: pointer; }
+.cal-head.ch2 .ch2-b { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; }
+.cal-head.ch2 .ch2-b svg { stroke: currentColor !important; filter: none !important; }
+.cal-head.ch2 .ch2-t { height: 44px; padding: 0 8px; font: 500 17px/1 var(--font); }
+.cal-head.ch2 .ch2-b:active, .cal-head.ch2 .ch2-t:active { opacity: .3; }
+.cal-grid.slide-l { animation: calInL .24s cubic-bezier(.2,.8,.2,1); }
+.cal-grid.slide-r { animation: calInR .24s cubic-bezier(.2,.8,.2,1); }
+@keyframes calInL { from { opacity: .2; transform: translateX(18px); } }
+@keyframes calInR { from { opacity: .2; transform: translateX(-18px); } }
+@media (prefers-reduced-motion: reduce) { .cal-grid.slide-l, .cal-grid.slide-r { animation: none; } }
+
+/* her cover picture: the titles take white or dark ink from what is behind them (calTone in app.js) */
+html body #app .view .cal-head.ch2[data-tone="dark"] :is(.cal-title, .cal-title span, .ch2-b, .ch2-t, .ch2-d) { color: #fff !important; -webkit-text-fill-color: #fff !important; text-shadow: 0 1px 3px rgba(20,28,52,.5), 0 0 16px rgba(20,28,52,.35) !important; }
+html body #app .view .cal-head.ch2[data-tone="dark"] svg { filter: drop-shadow(0 1px 3px rgba(20,28,52,.5)) !important; }
+html body #app .view .cal-head.ch2[data-tone="light"] :is(.cal-title, .cal-title span) { color: #23335a !important; -webkit-text-fill-color: #23335a !important; text-shadow: 0 0 2px rgba(255,255,255,.7), 0 0 18px rgba(255,255,255,.85) !important; }
+html body #app .view .cal-head.ch2[data-tone="light"] svg { filter: drop-shadow(0 0 6px rgba(255,255,255,.9)) !important; }
+html body #app .view .cph.has-cv .cph-c[data-tone="light"] { color: #23335a; text-shadow: 0 0 2px rgba(255,255,255,.6), 0 0 20px rgba(255,255,255,.8); }
+html body #app .view .cph.has-cv .cph-c[data-tone="light"] :is(.cph-y, .cph-doy) { text-shadow: 0 0 3px rgba(255,255,255,.8), 0 0 14px rgba(255,255,255,.7); }
+html body #app .view .cph.has-cv .cph-c[data-tone="light"] .cph-n { filter: drop-shadow(0 0 10px rgba(255,255,255,.65)); }
+html body #app .view .cph.has-cv:has(.cph-c[data-tone="light"]) .cph-veil { background: radial-gradient(58% 34% at 50% 54%, rgba(255,255,255,.3), transparent 75%); }
+html body #app .view:has(.cph.has-cv) > .topbar[data-tone="light"] .topbar-title { color: #23335a !important; -webkit-text-fill-color: #23335a !important; text-shadow: 0 0 16px rgba(255,255,255,.85) !important; }
+html body #app .view .cal-head.ch2[data-tone] .cal-title span { opacity: 1; font-weight: 300; }
+/* month picker in the same plain system style */
+html body #app .view .cal-pick .cp-y { display: flex; align-items: center; justify-content: space-between; margin: 0 -6px 8px; }
+html body #app .view .cal-pick .cp-y b { font: 500 19px/1 var(--font) !important; letter-spacing: 0; color: var(--title-ink, #23335a) !important; -webkit-text-fill-color: currentColor !important; }
+html body #app .view .cal-pick .cp-y .icon-btn { width: 44px; height: 44px; background: none !important; border: 0 !important; box-shadow: none !important; color: var(--ck) !important; }
+html body #app .view .cal-pick .cp-y .icon-btn svg { stroke: currentColor !important; stroke-width: 2.6; }
+html body #app .view .cal-pick .cp-y .icon-btn:active { opacity: .3; }
+html body #app .view .cal-pick .cp-m { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+html body #app .view .cal-pick .cp-m button { height: 44px; display: grid; place-items: center; padding: 0; border-radius: 14px; border: 0; background: rgba(35,51,90,.05); color: var(--title-ink, #23335a); font: 500 15px/1 var(--font); text-align: center; transition: opacity .15s; }
+html body #app .view .cal-pick .cp-m button.now { color: var(--ck); box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ck) 45%, transparent); }
+html body #app .view .cal-pick .cp-m button.on { background: var(--ck); color: #fff; box-shadow: none; }
+html body #app .view .cal-pick .cp-m button:active { opacity: .5; }
+
+/* ---------- 8 Dec 2026 (her ask): the quick check-in, one to three questions, swipe up for the next ---------- */
+.dq-ws .dq { min-height: 236px; will-change: transform; }
+.dq.dq-in { animation: dqUp .34s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes dqUp { from { opacity: 0; transform: translateY(64px); } }
+.dq.dq-nudge { animation: dqNudge .42s cubic-bezier(.3,.7,.3,1); }
+@keyframes dqNudge { 30% { transform: translateY(-10px); } 60% { transform: translateY(4px); } }
+.dq-f .dq-up { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 10px 4px; color: rgba(35,51,90,.6); font: 400 14px/1 var(--font); -webkit-tap-highlight-color: transparent; }
+.dq-f .dq-up svg { animation: dqHint 1.8s ease-in-out infinite; }
+@keyframes dqHint { 50% { transform: translateY(-3px); } }
+.dq-f .dq-up.must { color: #c03d6c; font-weight: 500; }
+.dq-f .dq-up:active { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .dq.dq-in, .dq.dq-nudge, .dq-f .dq-up svg { animation: none; } }
