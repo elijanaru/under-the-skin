@@ -12961,7 +12961,7 @@ async function publishLive() {
   needM();
   const p0 = M?.stats?.periods?.length && C.iso(M.stats.periods[M.stats.periods.length - 1].start), links = state?.links || [];
   if (!p0 || !links.length) return;
-  const b = mySnap({ short: true }), tk = (myPic() || '').slice(-24);
+  const b = mySnap({ short: true, a: 'partner' }), tk = (myPic() || '').slice(-24);
   const sig = JSON.stringify([p0, b.nx, b.c, b.p, b.n, b.f, b.g, b.l, b.md, b.m, b.sy, b.e, b.ds, myIntimate(), tk, links.map(x => x.id + x.a).join()]);
   if (state.profile.liveSig === sig && Date.now() - (state.profile.liveAt || 0) < 6 * 36e5) return;
   publishLive.busy = true;
