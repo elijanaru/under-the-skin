@@ -10586,11 +10586,11 @@ function ptCurve(pi) {
 // she feels"): her mood big, her phase, her hormone curve with today's dot, her energy and what comes next
 function ptTile(p, wide) {
   const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase];
-  if (!p.ky) return `<button class="card glass pt-tile pgt ${wide ? 'wide' : ''}" data-action="nav" data-to="partners/${p.id}" data-ph="${pi.phase}">
+  if (!p.ky) return `<button class="card glass pt-tile pgt ${wide ? 'wide' : ''}" data-action="nav" data-to="partners/${esc(p.id)}" data-ph="${pi.phase}">
     <span class="pgt-top">${ptAvatar(p)}<span class="pg-id"><b>${esc(p.n)}</b><span class="pg-ph"><i aria-hidden="true"></i>${ph.name}</span></span></span>
     <span class="pgt-st">${partnerStatus(pi, p)}</span></button>`;
   const { m, en, now } = ptState(p, pi);
-  return `<button class="card glass pt-tile pgt ${wide ? 'wide' : ''}" data-action="nav" data-to="partners/${p.id}" data-ph="${pi.phase}" aria-label="${esc(p.n)}: ${esc(m.w)}, ${ph.name} day ${pi.cd}, ${en}% energy">
+  return `<button class="card glass pt-tile pgt ${wide ? 'wide' : ''}" data-action="nav" data-to="partners/${esc(p.id)}" data-ph="${pi.phase}" aria-label="${esc(p.n)}: ${esc(m.w)}, ${ph.name} day ${pi.cd}, ${en}% energy">
     <span class="pgt-top">${ptAvatar(p)}<span class="pg-id"><b>${esc(p.n)}<small>day ${pi.cd}</small></b><span class="pg-ph"><i aria-hidden="true"></i>${ph.name}</span></span>
       ${wide ? `<span class="pgt-st">${partnerStatus(pi, p)}</span>` : ''}</span>
     <span class="pgt-mood"><em aria-hidden="true">${m.e}</em><span><b>${esc(m.w)}</b><small>${now ? 'Feeling today' : 'Likely feeling'}</small></span>
@@ -10600,7 +10600,7 @@ function ptTile(p, wide) {
 }
 function ptGlance(p, pi, ph) {
   const live = !!p.ky, { m, en } = ptState(p, pi);
-  return `<button class="card glass sy-card pg-card" data-action="nav" data-to="partners/${p.id}" data-ph="${pi.phase}">
+  return `<button class="card glass sy-card pg-card" data-action="nav" data-to="partners/${esc(p.id)}" data-ph="${pi.phase}">
     <span class="pg-top">${ptAvatar(p, 'lg')}<span class="pg-id"><b>${esc(p.n)}</b><span class="pg-ph"><i aria-hidden="true"></i>${ph.name} · day ${pi.cd}</span></span>${icon('chevR', 16)}</span>
     ${live ? `<span class="pg-mid">
       <span class="pg-mood"><em aria-hidden="true">${m.e}</em><span><b>${esc(m.w)}</b><small>${m.k === 'Her mood' ? 'Feeling today' : 'Likely feeling'}</small></span></span>
@@ -12937,6 +12937,7 @@ function mySnap(o = {}) {
   if (lossCare() && state.profile.lossShare && aud !== 'friend') snap.l = 1; // she chose to share it: his view shows how to support her // trying for a baby: his page shows how he can help
   if (state.profile.thumb && !o.short) snap.t = state.profile.thumb;
   Object.assign(snap, myCheckin()); // today's check-in, shared as she logs it
+  if (aud === 'friend' && snap.m) { snap.m = snap.m.filter(x => x !== 'Sexy'); if (!snap.m.length) delete snap.m; } // friends never receive it, not only never see it
   if (o.px && aud !== 'friend') { const px = myIntimate(); if (px.md) { snap.md = px.md; if (px.dr) snap.dr = px.dr; if (px.x) snap.x = px.x; } } // partners also get her desire and intimacy
 
   return snap;
@@ -14090,7 +14091,7 @@ function onbFinish() {
 }
 const actions = {
   onbTestBack: () => { if (ONB_TEST) onbTestEnd(); },
-  onbTest: () => { if (!TEST_BUILD || ONB_TEST || !state?.onboarded || !confirm('Go through onboarding and Taeri’s tour as a new user? Nothing you enter is saved. Profile › “Back to my own account” brings your data back.')) return;
+  onbTest: () => { if (!TEST_BUILD || ONB_TEST || sync.busy || !state?.onboarded || !confirm('Go through onboarding and Taeri’s tour as a new user? Nothing you enter is saved. Profile › “Back to my own account” brings your data back.')) return;
     try { localStorage.setItem('uts.onbTest', JSON.stringify(state)); } catch { return toast('Could not set your data aside, so the test did not start'); }
     ONB_HOLD = A.currentUser()?.id || ''; try { localStorage.setItem('uts.onbTestAcc', ONB_HOLD); } catch {} ONB_TEST = true; state = null; ui.onb = { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] }; ui.onbStep = 0; ui.acStep = null; wsClose(true); go('today'); render(); window.scrollTo(0, 0); },
   pickCountry: (d, el) => {
@@ -15026,7 +15027,6 @@ const actions = {
   },
   dqSkip: d => { if (!dqList(M.info).some(x => x.id === d.q)) return; const n = dqNextS(d.q); if (!n && !ui.dqS?.done.length) return; // the last one can't be skipped before she logged something
     const k = todayISO(), l = getLog(k); setLog(k, { qn: [...new Set([...(l.qn || []), d.q])] }); buzz('tick'); dqShow(n ? dqSheet(n) : dqDone()); },
-  dqFull: () => { wsClose(); setTimeout(() => go('log'), 200); },
   flowPick: (d, el) => { const v = FLOWS.some(f => f.id === d.v) || d.v === 'none' ? d.v : null; if (!v) return; const k = todayISO();
     document.querySelectorAll('.fq-o, .fq-none').forEach(b => b.classList.toggle('on', b === el)); setLog(k, { flow: v, ...(v !== 'none' ? { ny: null } : {}) }); buzz('done');
     if (el && v !== 'none') joyPop(el, 3, .6, 'soft'); M = model(); setTimeout(() => { wsClose(); dqPillUp(); }, 260); }, // no redraw: it flashed the pond (7 Dec 2026)
@@ -15441,6 +15441,7 @@ const navNative = (() => {
   const page = e => !!e.closest('#view, .statusbar, .bgx, .cal-wall') || e === document.body || e === document.documentElement || e.id === 'app';
   function read() {
     const v = document.getElementById('view'); if (!v || document.hidden) return { items: [], shown: false };
+    v.querySelectorAll('[data-nbi]').forEach(b => delete b.dataset.nbi); // a button hidden since the last look never keeps an old number
     const bs = [...v.querySelectorAll('[data-nb]')].filter(b => b.offsetParent && !b.closest('.ws, [hidden]'));
     const items = bs.map((b, i) => { const p = at(b), w = b.offsetWidth, h = b.offsetHeight; b.dataset.nbi = i;
       return { id: String(i), sym: b.dataset.nb, label: b.getAttribute('aria-label') || '', x: Math.round(p.x + w / 2), y: Math.round(p.y + h / 2), off: !!b.disabled }; }).filter(it => it.y < 200);
@@ -15456,7 +15457,7 @@ const navNative = (() => {
       .catch(() => { on = false; document.documentElement.classList.remove('nat-nav'); }) // an older app without UTSNav: the page's own buttons stay
       .finally(() => { busy = false; if (again) { again = false; sync(); } });
   }
-  try { P.addListener('tap', d => { const b = document.querySelector(`#view [data-nb][data-nbi="${CSS.escape(String(d?.id ?? ''))}"]`); if (b && !b.disabled) { b.click(); } }); } catch {}
+  try { P.addListener('tap', d => { const b = document.querySelector(`#view [data-nb][data-nbi="${CSS.escape(String(d?.id ?? ''))}"]`); if (b && !b.disabled && b.offsetParent && !b.closest('.ws, [hidden]')) { b.click(); } else soon(); }); } catch {}
   let q = 0; const soon = () => { if (!q) q = requestAnimationFrame(() => { q = 0; sync(); }); };
   new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-tone'] });
   document.addEventListener('visibilitychange', soon); window.addEventListener('resize', soon);
