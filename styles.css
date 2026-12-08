@@ -21578,3 +21578,37 @@ html body #app .view .cal-pick .cp-m button:active { opacity: .5; }
 html.nat-nav #view [data-nb] { visibility: hidden; }
 .dq-end p { max-width: 280px; font-size: 16px; color: #23335a; }
 .dq-end .dq-later { margin-top: 2px; padding: 8px 14px; font: 400 14px var(--font); color: rgba(35,51,90,.6); text-decoration: none; }
+
+/* Today's "Your people" tiles at a glance (8 Dec 2026, her ask): mood big, phase pill, hormone curve with today's dot, energy */
+.pt-split.n1 { grid-template-columns: 1fr; }
+.pt-tile.pgt { display: flex; flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 14px 13px; min-width: 0; border-radius: 26px;
+  --pg: #9a7cc0; --pg-soft: #efe8f8; background: linear-gradient(165deg, #fff 55%, var(--pg-soft)) !important; box-shadow: 0 14px 30px -22px rgba(35,51,90,.45); }
+.pt-tile.pgt[data-ph="menstrual"] { --pg: #c9506a; --pg-soft: #fbe3ea; }
+.pt-tile.pgt[data-ph="follicular"] { --pg: #6c8a3e; --pg-soft: #e9f0dc; }
+.pt-tile.pgt[data-ph="ovulatory"] { --pg: #c08a1e; --pg-soft: #fbf0d0; }
+.pgt-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.pgt .pt-av { width: 42px; height: 42px; flex: none; margin: 0; }
+.pgt.wide .pt-av { width: 52px; height: 52px; }
+.pgt .pg-id { gap: 4px; flex: 1; }
+.pgt .pg-id > b { font-size: 16px; margin: 0; }
+.pgt.wide .pg-id > b { font-size: 19px; }
+.pgt .pg-ph { font-size: 11.5px; padding: 3px 9px 3px 7px; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pgt .pg-en { margin-left: auto; padding: 8px 12px; }
+.pgt-mood { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.pgt-mood em { font-style: normal; font-size: 30px; line-height: 1; flex: none; }
+.pgt-mood > span { display: grid; gap: 1px; min-width: 0; }
+.pgt-mood b { font-size: 18px; font-weight: 500; color: #23335a; margin: 0; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgt-mood small { font-size: 11.5px; color: rgba(35,51,90,.58); }
+.pgt.wide .pgt-mood em { font-size: 34px; } .pgt.wide .pgt-mood b { font-size: 21px; }
+.pgt .pg-hz { height: 30px; }
+.pgt.wide .pg-hz { height: 40px; }
+.pgt-foot { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; font-size: 12px; color: rgba(35,51,90,.62); }
+.pgt-en b { font-family: 'Doto', monospace; font-weight: 700; font-size: 16px; color: var(--pg); }
+.pgt-st { color: #23335a; font-weight: 500; font-size: 12px; }
+.pgt .pt-fert { align-self: flex-start; margin: -2px 0 0; }
+.pgt .pg-id > b { display: flex; align-items: baseline; gap: 6px; }
+.pgt .pg-id > b small { font-size: 12px; font-weight: 400; color: rgba(35,51,90,.55); }
+.pgt.wide .pgt-top > .pgt-st { margin-left: auto; align-self: flex-start; text-align: right; max-width: 40%; padding-top: 4px; }
+.pgt-mood .pg-en { margin-left: auto; flex: none; }
+.pgt-foot .pt-fert { margin: 0; }
+.pgt.wide .pgt-foot { align-items: center; }

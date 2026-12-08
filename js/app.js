@@ -10559,37 +10559,53 @@ function partnersCard(info) {
         <span class="pc-tags"><i class="you">Your phase</i><i class="them">Their energy</i><i class="both">Best days together</i></span>
         <span class="pc-go pc-enter pxb" aria-label="${esc(T('Connect with somebody'))}"><svg class="pix-word" data-word="${esc(T('Connect'))}" data-solid="1" aria-hidden="true"></svg></span></span></button></div>`; /* 4 Dec 2026, her ask: the same pastel glass pill with pixel letters as the intro's Enter button */
   if (ps.length > 1) return `${sectionTitle('Your people', ['All', 'partners'])}
-    <div class="pt-split n${Math.min(4, ps.length)}">${ps.slice(0, 4).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100);
-      return `<button class="card glass pt-tile" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p)}<b>${esc(p.n)}</b><small>${ph.name} · day ${pi.cd}</small>${fertPill(pi, p)}
-        <span class="pt-meter"><b style="width:${en}%"></b></span><small class="pt-st">${partnerStatus(pi, p)}</small></button>`; }).join('')}</div>${ptAddBtn(ps)}`;
+    <div class="pt-split n${Math.min(4, ps.length)}">${ps.slice(0, 4).map((p, i, a) => ptTile(p, a.length === 3 && i === 0)).join('')}</div>${ptAddBtn(ps)}`;
   return `${sectionTitle('Your partner', ['All', 'partners'])}
-    ${ps.slice(0, 1).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100);
-      return `<button class="card glass partner" data-action="nav" data-to="partners/${p.id}">
-        ${ptAvatar(p)}
-        <span class="pt-b"><span class="eyebrow">${esc(p.n)} · day ${pi.cd} of ${pi.L}</span><b>${ph.name} · ${ph.season}</b>${fertPill(pi, p)}
-          <span class="pt-meter"><b style="width:${en}%"></b></span>
-          <small>${partnerStatus(pi, p)} · ${en}% energy</small>
-          <small class="pt-sync">${icon('heart', 12)} ${syncNote(info.phase, pi.phase)}</small></span>${icon('chevR', 16)}</button>
-        ${loveBtn(p)}`; }).join('')}${ptAddBtn(ps)}`;
+    ${ps.slice(0, 1).map(p => `<div class="pt-split n1">${ptTile(p, true)}</div>${loveBtn(p)}`).join('')}${ptAddBtn(ps)}`;
 }
 // Each person at a glance (8 Dec 2026, her ask: "not just a card with their picture and name"): how she feels today
 // (what she logged, else what her phase usually brings), her phase and day, her energy, and a tiny hormone curve with
 // a dot on today, so one look says where she is.
-function ptGlance(p, pi, ph) {
-  const live = !!p.ky, fr = isFr(p), m = moodOf(p, pi, fr);
-  const logged = p.md === todayISO() && +p.e >= 1 && +p.e <= 5 ? [15, 35, 55, 75, 92][p.e - 1] : 0, en = logged || Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100);
+// her mood (logged today, else what her phase usually brings) and her energy (logged, else from her hormones)
+function ptState(p, pi) {
+  const m = moodOf(p, pi, isFr(p));
+  const logged = p.md === todayISO() && +p.e >= 1 && +p.e <= 5 ? [15, 35, 55, 75, 92][p.e - 1] : 0;
+  return { m, en: logged || Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100), now: m.k === 'Her mood' };
+}
+// her month as two soft lines (estrogen pink, progesterone blue) with a dot where she is today
+function ptCurve(pi) {
   const L = pi.L, X = d => (4 + (d - 1) / Math.max(1, L - 1) * 192).toFixed(1), Y = v => (30 - v * 24).toFixed(1);
   const line = k => Array.from({ length: L }, (_, i) => `${i ? 'L' : 'M'}${X(i + 1)} ${Y(C.hormonesRel(i + 1, L, pi.P, pi.noOv)[k])}`).join(' ');
   const cd = Math.min(pi.cd, L), hr = C.hormonesRel(cd, L, pi.P, pi.noOv), top = Math.max(hr.estrogen, hr.progesterone);
+  return `<span class="pg-hz"><svg class="pg-curve" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true">
+      <path class="pg-e" d="${line('estrogen')}"/><path class="pg-p" d="${line('progesterone')}"/>
+      <line class="pg-now" x1="${X(cd)}" x2="${X(cd)}" y1="2" y2="32"/></svg>
+      <i class="pg-dot" style="left:${(+X(cd) / 2).toFixed(1)}%;top:${(+Y(top) / 34 * 100).toFixed(1)}%" aria-hidden="true"></i></span>`;
+}
+// Today's "Your people" tiles (8 Dec 2026, her ask: "put the most important thing for each person, the hormone scale or how
+// she feels"): her mood big, her phase, her hormone curve with today's dot, her energy and what comes next
+function ptTile(p, wide) {
+  const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase];
+  if (!p.ky) return `<button class="card glass pt-tile pgt ${wide ? 'wide' : ''}" data-action="nav" data-to="partners/${p.id}" data-ph="${pi.phase}">
+    <span class="pgt-top">${ptAvatar(p)}<span class="pg-id"><b>${esc(p.n)}</b><span class="pg-ph"><i aria-hidden="true"></i>${ph.name}</span></span></span>
+    <span class="pgt-st">${partnerStatus(pi, p)}</span></button>`;
+  const { m, en, now } = ptState(p, pi);
+  return `<button class="card glass pt-tile pgt ${wide ? 'wide' : ''}" data-action="nav" data-to="partners/${p.id}" data-ph="${pi.phase}" aria-label="${esc(p.n)}: ${esc(m.w)}, ${ph.name} day ${pi.cd}, ${en}% energy">
+    <span class="pgt-top">${ptAvatar(p)}<span class="pg-id"><b>${esc(p.n)}<small>day ${pi.cd}</small></b><span class="pg-ph"><i aria-hidden="true"></i>${ph.name}</span></span>
+      ${wide ? `<span class="pgt-st">${partnerStatus(pi, p)}</span>` : ''}</span>
+    <span class="pgt-mood"><em aria-hidden="true">${m.e}</em><span><b>${esc(m.w)}</b><small>${now ? 'Feeling today' : 'Likely feeling'}</small></span>
+      ${wide ? `<span class="pg-en"><b>${en}%</b><small>Energy</small></span>` : ''}</span>
+    ${ptCurve(pi)}
+    <span class="pgt-foot">${wide ? '<span class="pg-key"><i class="e"></i>Estrogen <i class="p"></i>Progesterone</span>' : `<span class="pgt-en"><b>${en}%</b> energy</span><span class="pgt-st">${partnerStatus(pi, p)}</span>`}${fertPill(pi, p)}</span></button>`;
+}
+function ptGlance(p, pi, ph) {
+  const live = !!p.ky, { m, en } = ptState(p, pi);
   return `<button class="card glass sy-card pg-card" data-action="nav" data-to="partners/${p.id}" data-ph="${pi.phase}">
     <span class="pg-top">${ptAvatar(p, 'lg')}<span class="pg-id"><b>${esc(p.n)}</b><span class="pg-ph"><i aria-hidden="true"></i>${ph.name} · day ${pi.cd}</span></span>${icon('chevR', 16)}</span>
     ${live ? `<span class="pg-mid">
       <span class="pg-mood"><em aria-hidden="true">${m.e}</em><span><b>${esc(m.w)}</b><small>${m.k === 'Her mood' ? 'Feeling today' : 'Likely feeling'}</small></span></span>
       <span class="pg-en"><b>${en}%</b><small>Energy</small></span></span>
-    <span class="pg-hz"><svg class="pg-curve" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true">
-      <path class="pg-e" d="${line('estrogen')}"/><path class="pg-p" d="${line('progesterone')}"/>
-      <line class="pg-now" x1="${X(cd)}" x2="${X(cd)}" y1="2" y2="32"/></svg>
-      <i class="pg-dot" style="left:${(+X(cd) / 2).toFixed(1)}%;top:${(+Y(top) / 34 * 100).toFixed(1)}%" aria-hidden="true"></i></span>
+    ${ptCurve(pi)}
     <span class="pg-foot"><span class="pg-key"><i class="e"></i>Estrogen <i class="p"></i>Progesterone</span><span class="pg-st">${partnerStatus(pi, p)}</span></span>
     ${fertPill(pi, p)}` : `<span class="pg-foot"><span class="pg-st">${partnerStatus(pi, p)}</span></span>`}</button>`;
 }
