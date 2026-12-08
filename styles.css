@@ -21615,3 +21615,42 @@ html.nat-nav #view [data-nb] { visibility: hidden; }
 /* sign-up: email code buttons are her pink pixel buttons too (8 Dec 2026) */
 html body .ph-auth .ac-btn.pxb.pxb.pxb { display: flex; width: calc(100% - 6px); margin: 4px auto 18px; height: 52px; border-radius: 0 !important; }
 html body .ph-auth .ac-btn.pxb.busy { opacity: .6; }
+/* 8 Dec 2026, her ask: the paywall is one screen, no scrolling down into empty space.
+   The paywall is exactly the screen; a page only scrolls inside itself on a very small phone. */
+.pwl.ul3 { height: calc(100dvh - 128px); min-height: 0; overflow: hidden; }
+.pwl-lock.pwl.ul3, .pwl.ul3.pwl-lock { height: 100dvh; }
+.pwl-track { flex: 1 1 auto; min-height: 0; align-items: stretch; }
+.pwl-p { overflow-y: auto; overscroll-behavior-y: contain; scrollbar-width: none; }
+.pwl-p::-webkit-scrollbar { display: none; }
+/* the plans page fits a normal iPhone in one view */
+.pwl-p[data-i="3"] { padding-bottom: 10px; }
+.pwl-p[data-i="3"] .pw2-lotus { width: 56px; height: 56px; }
+.pwl-p[data-i="3"] .pw2-tl { margin-top: 12px; padding: 11px 8px 10px; }
+.pwl-p[data-i="3"] .pw2-tl li > span { width: 32px; height: 32px; margin-bottom: 2px; }
+.pwl-p[data-i="3"] .pwl-plans { margin-top: 14px; }
+.pwl-p[data-i="3"] .pwl-plan { padding-top: 13px; padding-bottom: 13px; }
+.pwl-p[data-i="3"] .pw2-trust { margin-top: 12px; }
+.pwl-p[data-i="3"] .pwl-fine { margin: 8px 0 0 !important; font-size: 10.5px !important; line-height: 1.4 !important; }
+
+/* 8 Dec 2026, her ask: holding a finger on text never selects or copies it (no blue marks).
+   Typing fields still work as normal. */
+html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, [contenteditable="true"], [contenteditable=""] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img, svg, a { -webkit-touch-callout: none; -webkit-user-drag: none; }
+/* every paywall page fits one screen (8 Dec 2026) */
+.pwl-p { padding-bottom: 12px; }
+.pwl .pw2-h { margin-top: 8px; }
+.pwl .pw2-curve { margin-top: 12px; padding: 10px 12px 8px; }
+.pwl .pw2-vs { margin-top: 10px; padding-top: 10px; }
+.pwl .pw2-vs-h { padding-bottom: 5px; }
+.pwl .pw2-vs-r { padding: 6px 2px; }
+.pwl .pw2-pics { margin: 14px 0 2px; height: 98px; }
+.pwl .pw2-pol { width: 90px; height: 96px; padding-bottom: 14px; }
+.pwl .pw2-tbl { margin-top: 10px; }
+.pwl .pw2-tr { min-height: 40px; }
+.pwl .pw2-tr > span:first-child { padding: 6px 6px 6px 0; }
+.pwl .pw2-vs-r { padding: 4px 2px; }
+.pwl .pw2-curve figcaption { margin-top: 0; }
+.pwl .pw2-vs { padding-bottom: 2px; }
+.pwl-p[data-i="3"] .pw2-lotus { width: 46px; height: 46px; }
+.pwl-p[data-i="3"] .pw2-tl { padding: 9px 8px 8px; }
