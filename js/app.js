@@ -13901,13 +13901,13 @@ function socialAuth(gx) {
       ${A.oauthOK('google') ? `<button class="ac-btn ac-google" data-action="acProvider" data-p="google">${GOOGLE_SVG}<span>Continue with Google</span></button>` : ''}
       ${socialOK() ? `<button type="button" class="link ph-mail-go" data-action="acMailShow">Use email instead</button><div class="ph-or"><span>or ${gx ? 'with' : 'by'} email</span></div>` : ''}
       <div class="ph-row"><input class="field" id="ac-mail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" placeholder="Your email" value="${esc(ui.acMail || '')}" aria-label="Email"></div>
-      <button type="button" class="ac-btn ac-code-go" data-action="acMailCode">${icon('mail', 18)}<span>Email me a code</span></button>
+      <button type="button" class="ac-btn ac-code-go pxb" data-action="acMailCode" aria-label="${esc(T('Email me a code'))}">${pxLbl('Email me a code')}</button>
       ${gx ? `<p class="gate-agree">By continuing you agree that Underskin is wellness, not medical advice. <a href="#/privacy">Terms</a></p>` : ''}
     </div>
     <div class="ph-s2">
       <p class="ph-sent">We emailed a 6-digit code to <b class="ph-num">${esc(ui.acMailSent || '')}</b></p>
       <input class="field ph-code" id="ac-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" maxlength="6" enterkeyhint="done" placeholder="······" aria-label="6-digit code">
-      <button type="button" class="ac-btn ac-go" data-action="acCode"><span>Verify and continue</span></button>
+      <button type="button" class="ac-btn ac-go pxb" data-action="acCode" aria-label="${esc(T('Verify and continue'))}">${pxLbl('Verify and continue')}</button>
       <div class="ph-links"><button type="button" class="link" data-action="acMailBack">Change email</button><button type="button" class="link" data-action="acMailCode" data-again="1">Send a new code</button></div>
       <p class="ph-tip">No email? Check spam, or wait a minute and send a new code.</p>
     </div>
