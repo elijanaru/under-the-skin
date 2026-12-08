@@ -15923,8 +15923,8 @@ const TRIAL_DAYS = 30, UNLOCK_ID = 'underskin_unlock';
 const TRIAL_ID = 'underskin_trial';
 const appleTrialDay = d => { if (UTSS && realDay(String(d || ''))) UTSS.trialDay({ day: d }).then(() => trialKeep()).catch(() => {}); };
 // the prices are the App Store's own once it answers (her currency); these are only the first guess
-// 5 Dec 2026, her pick: monthly €4.99 (auto-renewing) or lifetime €39.99 (the one-time product, so early buyers and codes keep it)
-const PLANS = { life: { id: UNLOCK_ID, price: '€39.99', amt: 39.99, name: 'Lifetime' }, month: { id: 'underskin_month', price: '€4.99', amt: 4.99, name: 'Monthly' } };
+// 5 Dec 2026, her pick: monthly €4.99, changed on 8 Dec 2026 to €7.99 (auto-renewing), or lifetime €39.99 (the one-time product, so early buyers and codes keep it)
+const PLANS = { life: { id: UNLOCK_ID, price: '€39.99', amt: 39.99, name: 'Lifetime' }, month: { id: 'underskin_month', price: '€7.99', amt: 7.99, name: 'Monthly' } };
 const PLAN_KEYS = ['life', 'month'], PLAN_IDS = [PLANS.life.id, PLANS.month.id];
 const planOf = id => id === PLANS.month.id ? 'month' : id === UNLOCK_ID ? 'life' : '';
 // a start day after today (typed into the cloud copy or a moved clock) never adds free days (security, 29 Nov 2026)
