@@ -413,7 +413,7 @@ function tabbar(active, peek) {
   // the four icons are her own drawings (images/tab, 2 Dec 2026); the lotus sits in the middle of the bar with "how are you?" under it (her pick of 20 sketches)
   const items = [['today', 'home', 'Today'], ['calendar', 'calendar', 'Calendar'], ['log', 'plus', 'Log'], ['plan', 'food', 'Food guide'], ['insights', 'insights', 'Insights']];
   return `<nav class="tabbar tb-arch${peek ? ' peek' : ''}">${TB_ARCH}${items.map(([to, ic, label]) =>
-    `<button class="tab ${to === 'log' ? 'tab-main' : ''} ${active === to ? 'active' : ''}" data-action="${to === 'log' ? 'ciQuick' : 'nav'}" data-to="${to}" data-top="1" aria-label="${label}">${to === 'log' ? `<img class="tb-lotus" src="images/lotus-${PHASES[M?.info?.phase] ? M.info.phase : 'ovulatory'}.webp" alt="" aria-hidden="true" decoding="async"><small class="tb-log notranslate" translate="no" aria-hidden="true">${esc(T('How are you?'))}</small>` : `<img class="tb-ic" src="images/tab/${ic}.webp" alt="" aria-hidden="true" width="26" height="26">`}</button>`).join('')}</nav>`;
+    `<button class="tab ${to === 'log' ? 'tab-main' : ''} ${active === to ? 'active' : ''}" data-action="nav" data-to="${to}" data-top="1" aria-label="${label}">${to === 'log' ? `<img class="tb-lotus" src="images/lotus-${PHASES[M?.info?.phase] ? M.info.phase : 'ovulatory'}.webp" alt="" aria-hidden="true" decoding="async"><small class="tb-log notranslate" translate="no" aria-hidden="true">${esc(T('How are you?'))}</small>` : `<img class="tb-ic" src="images/tab/${ic}.webp" alt="" aria-hidden="true" width="26" height="26">`}</button>`).join('')}</nav>`;
 }
 // Each section on a page gets the next tone (deep green, lime glow, black glass), so sections are easy to tell apart.
 let secN = 0;
@@ -15008,7 +15008,6 @@ const actions = {
   // and the flow sizes show so she can change it with one more tap
   flowQuick: () => { wsOpen(flowSheet(), 'ws-ty fq-ws'); buzz('tick'); },
   // the lotus in the tab bar: today's quick questions, or the full check-in once they are all answered
-  ciQuick: () => dqNext(M.info) ? actions.dqOpen() : go('log'),
   dqFull: () => { wsClose(true); go('log'); },
   dqOpen: () => { const set = dqPlan(M.info); if (!set.length) return dqPillUp(); ui.dqS = { set, done: [] }; const q = dqList(M.info).find(x => x.id === set[0]);
     ui.dqCycle = false; wsOpen(dqSheet(q), 'ws-ty dq-ws'); buzz('tick');
