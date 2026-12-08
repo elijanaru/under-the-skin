@@ -398,10 +398,10 @@ function statusbar() {
 }
 function topbar(title, { back, left: lb } = {}) {
   const left = back
-    ? `<button class="icon-btn dark" data-action="back" aria-label="Back">${icon('back', 22)}</button>`
+    ? `<button class="icon-btn dark" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 22)}</button>`
     : lb || `<span class="tb-spacer"></span>`;
   return `<header class="topbar">${left}<div class="topbar-title">${title}</div>
-    ${location.hash.startsWith('#/profile') ? '<span class="tb-spacer"></span>' : `<button class="icon-btn dark" data-action="nav" data-to="profile" aria-label="Menu">${icon('menu', 22)}</button>`}</header>`;
+    ${location.hash.startsWith('#/profile') ? '<span class="tb-spacer"></span>' : `<button class="icon-btn dark" data-action="nav" data-to="profile" data-nb="line.3.horizontal" aria-label="Menu">${icon('menu', 22)}</button>`}</header>`;
 }
 // The bottom bar is a little arch window (2 Dec 2026, her pick of four sketches): a willow frame that rises into an arch in
 // the middle, and in the arch the lotus, which is the check-in button (it took the place of the plus). It is the lotus of
@@ -2546,7 +2546,7 @@ function viewOnboarding() {
   const page = pxTitles(body || '');
   const sk = s + (ui.onbWhere ? 'w' : '') + (ui.onbPreg ? 'p' : '') + (ui.onbLoss ? 'l' : '') + (ui.onbTry ? 't' : ''), still = (ui.onbStill || (!anim && ui.onbLast === sk)) ? 'still' : ''; ui.onbStill = false; ui.onbLast = sk;
   return `<div class="onb no-fig step-${s} ${s === 11 && ui.onbWhere ? 'where' : ''} ${anim} ${still}">${flash}
-    <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" aria-label="Back">${icon('back', 22)}</button>${dots}<span class="snd-sp" aria-hidden="true"></span></div>
+    <div class="onb-top"><button class="icon-btn dark" data-action="onbBack" data-nb="chevron.backward" aria-label="Back">${icon('back', 22)}</button>${dots}<span class="snd-sp" aria-hidden="true"></span></div>
     <div class="onb-body">${page}</div>
     <div class="onb-foot" ${s === 9 && ui.onbMaking ? 'hidden' : ''}>
       ${(l => `<button class="candy pxb onb-go" data-action="onbNext" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(s === 11 && !ui.onbWhere ? (gateNext() ? 'Continue' : 'Open my app') : s === 10 ? 'Start free trial' : s === 8 ? 'See my plan' : s === 9 ? 'Start my journey' : 'Continue')}
@@ -3087,7 +3087,7 @@ function calMonthSwap() {
   if (ui.calSlide) { void g.offsetWidth; g.classList.add(ui.calSlide > 0 ? 'slide-l' : 'slide-r'); } ui.calSlide = 0;
 }
 // customize: her cover picture and ink colour, from the top left of the page (8 Dec 2026: it sat oddly in a corner of the date card)
-const CAL_CUST = `<button class="icon-btn dark cal-cust" data-action="calInkPick" aria-label="Customize calendar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.2"/><circle cx="9" cy="10" r="1.7"/><path d="m4.5 17 4.6-4.2a1.6 1.6 0 0 1 2.1 0L14 15.3l1.6-1.4a1.6 1.6 0 0 1 2.1 0l2.7 2.4"/></svg></button>`;
+const CAL_CUST = `<button class="icon-btn dark cal-cust" data-action="calInkPick" data-nb="photo.on.rectangle" aria-label="Customize calendar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.2"/><circle cx="9" cy="10" r="1.7"/><path d="m4.5 17 4.6-4.2a1.6 1.6 0 0 1 2.1 0L14 15.3l1.6-1.4a1.6 1.6 0 0 1 2.1 0l2.7 2.4"/></svg></button>`;
 function viewCalendar() {
   const { stats, today } = M;
   const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(today.getFullYear(), today.getMonth(), 1);
@@ -3732,7 +3732,10 @@ document.addEventListener('visibilitychange', () => {
 });
 function lotusPoster(info) {
   const k = lpKey(info), p = k && LPOST[k]; if (!p) return '';
-  return `<img class="pond-poster pp-${lotusIn()}" src="${p.url}" data-k="${k}" data-w="${p.w}" data-h="${p.h}" data-t="${p.t}" alt="" aria-hidden="true" draggable="false">`;
+  // 8 Dec 2026 (her ask: "when I click on home it should be flawless, it should just be there"): the glow entrance only plays
+  // as the app opens (behind the splash); switching back to Home from another page shows the finished pond at once
+  const intro = !!document.querySelector('#splash:not(.out)') && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return `<img class="pond-poster${intro ? ` pp-${lotusIn()}` : ''}" src="${p.url}" data-k="${k}" data-w="${p.w}" data-h="${p.h}" data-t="${p.t}" alt="" aria-hidden="true" draggable="false">`;
 }
 // "New here" (6 Dec 2026, her ask: no more paging through screens): the first time she opens a page, one short sheet of
 // taped paper notes says the few things she needs to know there, all at once. The page itself is a piece of cardboard
@@ -3997,7 +4000,7 @@ function viewBrain(id) {
     ${isToday && acts.some(x => x.recs.some(r => r.cup)) ? `<button class="bx-gro" data-action="nav" data-to="grocery"><span class="emo" aria-hidden="true">🧺</span><span><b>Your teas are in your basket</b><small>Added to this week’s grocery list</small></span>${icon('chevR', 15)}</button>` : ''}` : ''}
     ${good.length ? `${sectionTitle('Going well')}<div class="bx-good">${good.map(g => `<div><b>🌟 ${g.t}</b>${g.p ? `<p>${g.p}</p>` : ''}</div>`).join('')}</div>` : ''}`;
   return `<section class="br-hero br2">
-    <div class="br2-top"><button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>
+    <div class="br2-top"><button class="spec-btn" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 22)}</button>
     <button class="spec-btn br2-home" data-action="nav" data-to="today" aria-label="Home">${icon('home', 20)}</button></div>
     <div class="br2-card">
       <svg class="br2-pal" viewBox="0 0 160 140" aria-hidden="true">
@@ -5120,7 +5123,7 @@ function viewStar(k) {
   const chip = (g, n, v) => `<span class="zs-chip"><small>${n}</small><b>${g ? `${g} ` : ''}${v}</b></span>`;
   return `<div class="pad zs">
     <section class="zs-photo"><img src="${u || starPhoto('sky', 1100)}" alt="" decoding="async">
-      <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button></section>
+      <button class="spec-btn" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 22)}</button></section>
     <div class="zs-head"><span class="zs-eye">${STAR_N[k] || 'Your stars'} · ${ph.name} phase</span><h1>${title}</h1>${k === 'moon' ? `<p>${Math.round(moon.illum * 100)}% lit tonight</p>` : ''}</div>
 
     ${S ? `<section class="zs-sign" style="--zc:${({ Fire: '#c2563a', Earth: '#5f7a34', Air: '#4a7ea8', Water: '#4a5aa0' })[S.el] || '#20301a'}">
@@ -5298,7 +5301,7 @@ function cosmicNight(cp, c) {
   const msg = top ? top.say : sc ? sc.el.say : `A day to move ${Z.SIGN_STYLE[mn.sign]}.`;
   const three = c ? `${sun.name} Sun · ${signOfK(c.planets[1].sign).name} Moon${c.asc ? ` · ${signOfK(c.asc.sign).name} rising` : ''}` : `${sun.name} Sun`;
   return `<section class="cn cn2">${skyDust()}
-    <div class="cn-top"><button class="cn-back" data-action="back" aria-label="Back">${icon('back', 20)}</button><span class="cn-pill">Cosmic rhythm</span><span class="cn-sp"></span></div>
+    <div class="cn-top"><button class="cn-back" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 20)}</button><span class="cn-pill">Cosmic rhythm</span><span class="cn-sp"></span></div>
     ${opalStone(sunK)}
     <div class="cn-score ${sc ? sc.tone : ''}"><small>${sc ? 'Today’s sky for you' : 'Your sign'}</small>${sc ? `<b>${sc.s}</b><span>${sc.word}</span>` : `<h1>${sun.name}</h1>`}</div>
     <div class="cn-rings">
@@ -5361,7 +5364,7 @@ function viewCosmic() {
   const birthdayField = `<input class="field" type="date" data-input="profile.birthday" value="${esc(state.profile.birthday || '')}" max="${todayISO()}">`;
   if (!cp) {
     return `<section class="cn">${skyDust()}
-      <div class="cn-top"><button class="cn-back" data-action="back" aria-label="Back">${icon('back', 20)}</button><span class="cn-pill">Cosmic rhythm</span><span class="cn-sp"></span></div>
+      <div class="cn-top"><button class="cn-back" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 20)}</button><span class="cn-pill">Cosmic rhythm</span><span class="cn-sp"></span></div>
       <div class="cn-wheel">${particleWheel(null)}<div class="cn-core"><small>Your birth chart</small><b>Waiting for you</b></div></div>
       <div class="cn-name"><small>Your big three</small><h1>Your sky at birth</h1></div>
       <p class="cn-lead">Add your birthday and we draw your chart and link it to your cycle and the Moon.</p></section>
@@ -5633,7 +5636,7 @@ function moonPage(embed) {
     ? (nearNew ? 'The new moon is here. Name up to three things you want to grow this month.' : `The next new moon is ${mnDay(mn.nextNew)}. Write your intentions now or on the night.`)
     : (nearFull ? 'The full moon is here. Write what you are ready to let go of, then release it.' : `The next full moon is ${mnDay(mn.nextFull)}. Note what feels heavy so you can release it then.`);
   return `<section class="mn-hero ${embed ? 'emb' : ''}">${skyDust()}
-      ${embed ? '' : `<button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>`}
+      ${embed ? '' : `<button class="spec-btn" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 22)}</button>`}
       <div class="mn-top"><small>The Moon tonight</small><b>${pg.theme}</b></div>
       <div class="mn-orb">${moonArt(mn.elong, 'mn-flat')}<canvas class="moon3d" data-e="${mn.elong.toFixed(1)}" aria-label="The Moon as it looks tonight, ${Math.round(mn.illum * 100)} percent lit. Drag to turn it."></canvas></div>
       <div class="mn-side l"><small>Moon day</small><b class="num">${Math.floor(mn.age) + 1}</b></div>
@@ -5684,7 +5687,7 @@ function moonPage(embed) {
 function cosmicHero(title, sub, extra = '') {
   return `<section class="mv2 cz-hero">
     <img class="mv2-bg" src="${starPhoto('sky', 1100)}" alt="" decoding="async"><span class="mv2-shade"></span>
-    <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>
+    <button class="spec-btn" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 22)}</button>
     <div class="mv2-eyebrow">Your cosmic rhythm</div>
     <h1 class="rh2-h">${title}</h1>
     <p class="mv2-now">${sub}</p>${extra}
@@ -7606,12 +7609,12 @@ function liquidArt(glyph, han, sym) {
 function specHero({ photo, glyph, han, sym, eyebrow, name, label = 'Key ingredients', rows = [], lead, desc, more = '', extra = '', media = '', block = '', stack = false, max = 3 }) {
   const nm = `<div class="spec-name">${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${name}</h1></div>`;
   if (stack) return `<section class="spec stack"><div class="spec-media ${media ? 'm-art' : photo ? '' : 'liquid'}">${media || (photo ? `<img src="${photo}" alt="" data-img="spec">` : liquidArt(glyph, han, sym))}
-    <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>${extra}</div>${nm}
+    <button class="spec-btn" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 22)}</button>${extra}</div>${nm}
     <div class="spec-sheet"><div class="spec-k">${label}</div>
       ${block}${rows.slice(0, max).map(([t, v]) => `<div class="spec-row"><b>${t}</b>${v ? `<span>${v}</span>` : ''}</div>`).join('')}
       ${lead ? `<p class="spec-lead">${lead}</p>` : ''}${desc ? `<p class="spec-desc">${desc}</p>` : ''}${more ? `<details class="spec-more"><summary>Why it works ${icon('chevD', 14)}</summary><p>${more}</p></details>` : ''}</div></section>`;
   return `<section class="spec"><div class="spec-media ${media ? 'm3d' : photo ? '' : 'liquid'}">${media || (photo ? `<img src="${photo}" alt="" data-img="spec">` : liquidArt(glyph, han, sym))}<span class="spec-shade"></span>
-    <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>${extra}
+    <button class="spec-btn" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 22)}</button>${extra}
     <div class="spec-name">${eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}<h1>${name}</h1></div></div>
     <div class="spec-sheet"><span class="spec-handle"></span><div class="spec-k">${label}</div>
       ${block}${rows.slice(0, max).map(([t, v]) => `<div class="spec-row"><b>${t}</b>${v ? `<span>${v}</span>` : ''}</div>`).join('')}
@@ -9483,7 +9486,7 @@ function viewRhythm() {
   const night = h < D.rise || h >= D.set, film = night ? 'sun-night' : 'sun-day';
   return `<section class="rh3 rh3-own${night ? ' rh3-night' : ''}">
     <video class="rh3-vid" src="images/${film}.mp4" poster="images/${film}.webp" muted loop playsinline ${still ? '' : 'autoplay'} preload="auto" aria-hidden="true"></video><span class="rh3-shade"></span>
-    <button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button>
+    <button class="spec-btn" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 22)}</button>
     <div class="rh3-copy">
       <h1 class="rh3-h">Live with the <em>sun</em></h1>
       <p class="rh3-sub">Light sets your inner clock. Follow the sun, and your sleep, mood and hormones follow.</p>
@@ -10566,6 +10569,27 @@ function partnersCard(info) {
           <small class="pt-sync">${icon('heart', 12)} ${syncNote(info.phase, pi.phase)}</small></span>${icon('chevR', 16)}</button>
         ${loveBtn(p)}`; }).join('')}${ptAddBtn(ps)}`;
 }
+// Each person at a glance (8 Dec 2026, her ask: "not just a card with their picture and name"): how she feels today
+// (what she logged, else what her phase usually brings), her phase and day, her energy, and a tiny hormone curve with
+// a dot on today, so one look says where she is.
+function ptGlance(p, pi, ph) {
+  const live = !!p.ky, fr = isFr(p), m = moodOf(p, pi, fr);
+  const logged = p.md === todayISO() && +p.e >= 1 && +p.e <= 5 ? [15, 35, 55, 75, 92][p.e - 1] : 0, en = logged || Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100);
+  const L = pi.L, X = d => (4 + (d - 1) / Math.max(1, L - 1) * 192).toFixed(1), Y = v => (30 - v * 24).toFixed(1);
+  const line = k => Array.from({ length: L }, (_, i) => `${i ? 'L' : 'M'}${X(i + 1)} ${Y(C.hormonesRel(i + 1, L, pi.P, pi.noOv)[k])}`).join(' ');
+  const cd = Math.min(pi.cd, L), hr = C.hormonesRel(cd, L, pi.P, pi.noOv), top = Math.max(hr.estrogen, hr.progesterone);
+  return `<button class="card glass sy-card pg-card" data-action="nav" data-to="partners/${p.id}" data-ph="${pi.phase}">
+    <span class="pg-top">${ptAvatar(p, 'lg')}<span class="pg-id"><b>${esc(p.n)}</b><span class="pg-ph"><i aria-hidden="true"></i>${ph.name} · day ${pi.cd}</span></span>${icon('chevR', 16)}</span>
+    ${live ? `<span class="pg-mid">
+      <span class="pg-mood"><em aria-hidden="true">${m.e}</em><span><b>${esc(m.w)}</b><small>${m.k === 'Her mood' ? 'Feeling today' : 'Likely feeling'}</small></span></span>
+      <span class="pg-en"><b>${en}%</b><small>Energy</small></span></span>
+    <span class="pg-hz"><svg class="pg-curve" viewBox="0 0 200 34" preserveAspectRatio="none" aria-hidden="true">
+      <path class="pg-e" d="${line('estrogen')}"/><path class="pg-p" d="${line('progesterone')}"/>
+      <line class="pg-now" x1="${X(cd)}" x2="${X(cd)}" y1="2" y2="32"/></svg>
+      <i class="pg-dot" style="left:${(+X(cd) / 2).toFixed(1)}%;top:${(+Y(top) / 34 * 100).toFixed(1)}%" aria-hidden="true"></i></span>
+    <span class="pg-foot"><span class="pg-key"><i class="e"></i>Estrogen <i class="p"></i>Progesterone</span><span class="pg-st">${partnerStatus(pi, p)}</span></span>
+    ${fertPill(pi, p)}` : `<span class="pg-foot"><span class="pg-st">${partnerStatus(pi, p)}</span></span>`}</button>`;
+}
 // a clear way to add one more person once she already has people (5 Dec 2026, her ask), up to 4
 const ptAddBtn = ps => ps.length >= 4 ? '' : `<button class="pt-add" data-action="ptAddNew"><span class="pt-add-p" aria-hidden="true">${icon('plus', 18, 2.4)}</span><span><b>Add someone</b><small>A partner or a friend</small></span></button>`;
 // fertile or not, on every person's card who shares it (4 Dec 2026, her ask: "show if fertile or not on everybody")
@@ -11195,8 +11219,7 @@ function viewPartners(id) {
       <span class="pt-ask-b"><button class="btn btn-dark" data-action="pairYes" data-pb="${esc(q.pb)}">Add</button><button class="btn btn-light" data-action="pairNo" data-pb="${esc(q.pb)}">Not now</button></span></div>` : ''; }).join('')}
     ${ps.length ? `${sectionTitle(`Your people · ${ps.length} of 4`)}
     ${ps.slice().sort((a, b) => !!b.pin - !!a.pin).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], zs = p.z ? Z.sunSign(+p.z.slice(0, 2), +p.z.slice(3)) : null;
-      return `<div class="sy-row"><button class="card glass sy-card" data-action="nav" data-to="partners/${p.id}">${ptAvatar(p, 'lg')}
-        <span class="pt-b"><b>${esc(p.n)}</b><small><span>${ph.name}</span> · <span>day ${pi.cd}</span> · <span>${partnerStatus(pi, p)}</span></small>${fertPill(pi, p)}</span>${icon('chevR', 16)}</button></div>${p.ky ? '' : loveBtn(p)}`; }).join('')}` : ''}
+      return `<div class="sy-row">${ptGlance(p, pi, ph)}</div>${p.ky ? '' : loveBtn(p)}`; }).join('')}` : ''}
 
     ${ps.length >= 4 ? '<p class="fine center">You’re connected with 4 people, the most Underskin keeps. Remove someone to add a new person.</p>' : ''}
     ${ps.length >= 4 ? '' : ps.length ? ptAddBtn(ps) : syFlow(ps)}
@@ -12623,7 +12646,7 @@ function viewArticle(id) {
   const nexts = all.filter(x => x !== a && (!x.month || x.month <= m)), n = nexts.find(x => !(state.read || {})[x.id]) || nexts[(i) % nexts.length];
   const ph = a.phase ? PHASES[a.phase] : null;
   if (a.id === 'seed-cycling') return seedGuidePage(a, n);
-  return `<section class="art2-hero"><div class="art2-pic">${u ? `<img src="${u}" alt="">` : glowArt('wave', 4)}<button class="spec-btn" data-action="back" aria-label="Back">${icon('back', 22)}</button></div>
+  return `<section class="art2-hero"><div class="art2-pic">${u ? `<img src="${u}" alt="">` : glowArt('wave', 4)}<button class="spec-btn" data-action="back" data-nb="chevron.backward" aria-label="Back">${icon('back', 22)}</button></div>
     <div class="art2-h"><span class="art2-tag">${a.month ? `The Underskin letter · ${MONTHS[a.month - 1]}` : `${ph ? `<i style="background:${PH_HEX[a.phase]}"></i>${ph.name} phase · ` : ''}<b class="dotnum">${a.mins}</b> min read`}</span><h1>${a.title}</h1>${a.lead ? `<p>${a.lead}</p>` : ''}</div></section>
   <div class="pad article art2">
     ${a.keys ? `<section class="card art2-keys"><small class="art2-k">Key numbers</small>${a.keys.map(([b, t]) => `<div class="a2k"><span>${t}</span><b class="${/^[<>~±≈]?\s*\d/.test(b) ? 'dotnum' : ''}">${b}</b></div>`).join('')}</section>` : ''}
@@ -12709,11 +12732,12 @@ document.addEventListener('animationend', e => { if (e.animationName === 'pcLock
 function softProfile() {
   const pad = document.querySelector('#view > .pad.pf2');
   if (!pad) return render();
-  const t = document.createElement('div'); t.innerHTML = viewProfile();
+  const t = document.createElement('div'); t.innerHTML = viewProfile(); I18N.tr(t);
   const np = t.querySelector('.pad.pf2'); if (!np) return render();
   const ac = [...pad.children], bc = [...np.children];
   bc.forEach((c, i) => { if (ac[i]) softPatch(ac[i], c); else pad.appendChild(c); });
   ac.slice(bc.length).forEach(c => c.remove());
+  pad.querySelectorAll('svg.pix-word:empty').forEach(pixWord); // 8 Dec 2026: the Send button on Features had no letters after a tab switch
 }
 // Features (6 Dec 2026): vote for the next feature, or write a wish straight to us
 function featuresTab() {
@@ -12772,7 +12796,6 @@ function viewProfile() {
   else if (tab === 'data') body = `${A.configured() || A.currentUser() ? accountCard() : ''}
     ${sectionTitle('Your data')}
     <section class="card glass">
-      <button class="list-btn" data-action="export"><span class="pf-ic">${icon('download', 16)}</span><span class="pf-lt">Export my data<small>A JSON file of everything you logged</small></span></button>
       ${A.currentUser() ? '' : `<button class="list-btn" data-action="demo"><span class="pf-ic">${icon('spark', 16)}</span><span class="pf-lt">Load sample cycles<small>See the app with example data</small></span></button>`}
       <button class="list-btn" data-action="tourStart"><span class="pf-ic">${icon('hand', 16)}</span><span class="pf-lt">Show me around<small>Taeri’s short tour of the app</small></span></button>
       <button class="list-btn" data-action="nav" data-to="privacy"><span class="pf-ic">${icon('save', 16)}</span><span class="pf-lt">Privacy<small>How your data is kept</small></span>${icon('chevR', 15)}</button>
@@ -12802,7 +12825,8 @@ function viewProfile() {
       <p class="pf-learn">${learn}</p>
       ${signedOut ? `<button class="pill-cta pf-cta" data-action="pfTab" data-v="data"${tab === 'data' ? ' hidden' : ''}>${icon('heart', 15)} Save my cycle to an account</button>` : ''}
     </section>
-    ${TEST_BUILD ? `<button class="card glass pf-link pf-onbtest" data-action="onbTest"><span>${icon('spark', 18)}</span><b>Go through onboarding<small>Test builds only. Your data comes back at the end</small></b>${icon('chevR', 16)}</button>` : ''}
+    ${ONB_TEST ? `<button class="card glass pf-link pf-onbtest" data-action="onbTestBack"><span>${icon('back', 18)}</span><b>Back to my own account<small>Ends the onboarding test. Your own data comes back</small></b>${icon('chevR', 16)}</button>`
+      : TEST_BUILD ? `<button class="card glass pf-link pf-onbtest" data-action="onbTest"><span>${icon('spark', 18)}</span><b>Go through onboarding<small>Test builds only. Your data comes back at the end</small></b>${icon('chevR', 16)}</button>` : ''}
     <div class="seg pf-seg">${PF_TABS.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-action="pfTab" data-v="${k}">${l}</button>`).join('')}</div>
     ${body}
   </div>`;
@@ -13743,7 +13767,7 @@ function viewGate() {
   const linking = !!ui.onbLink; // just signed in: her account is being read before the app opens
   const swirl = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
   return `<div class="onb no-fig gx gx2 ${anim}">${flash}
-    <div class="gx-nav">${linking ? '<span></span>' : `<button class="gx-ib" data-action="onbBack" aria-label="Back">${icon('back', 20)}</button>`}${linking ? '' : onbBar(12)}<span class="snd-sp" aria-hidden="true"></span></div>
+    <div class="gx-nav">${linking ? '<span></span>' : `<button class="gx-ib" data-action="onbBack" data-nb="chevron.backward" aria-label="Back">${icon('back', 20)}</button>`}${linking ? '' : onbBar(12)}<span class="snd-sp" aria-hidden="true"></span></div>
     <div class="ul3 ul4 gx2-body">
       <div class="ul4-stage gx2-stage">
         <svg class="ul4-sp" viewBox="0 0 360 250" aria-hidden="true">${o3Spark('#f1d58a', 40, 40, 0)}${o3Spark('#fff', 322, 30, 1.1)}${o3Spark('#c9d6a8', 330, 206, 2)}${o3Spark('#fff', 26, 196, 1.6)}<circle class="o3-sp" style="--d:.6s" cx="292" cy="232" r="2.4" fill="#fff"/><circle class="o3-sp" style="--d:1.8s" cx="70" cy="12" r="2" fill="#fff"/></svg>
@@ -14021,7 +14045,7 @@ function onbTestEnd() {
   onbTestSignOut(); // she signed into another account during the test: it leaves the phone before anything syncs
   try { checkOwned(); } catch {}
   ui.onbStep = 0; ui.acStep = null; ui.arrive = false; ui.tourDue = false; ui.scrollMem = {}; ui.navStack = [];
-  M = model(); go('today'); render(); toast('Onboarding test done. Your own data is back');
+  M = model(); go('today'); render(); toast('Welcome back. Your own account and data are back');
 }
 function onbFinish() {
   gxPop(false);
@@ -14029,7 +14053,8 @@ function onbFinish() {
   // every way in ends here, so the age tick is checked here too (skip setup, or signing in from the account page, never asked it)
   if (!ui.onb.age16) { ui.onbStep = 1; ui.onbWhere = false; ui.onbAnim = 'back'; render(); window.scrollTo(0, 0); toast('Tick “I’m 16 or older” to go on'); setTimeout(() => shake(document.querySelector('.onb-age')), 350); return; }
   try { sessionStorage.removeItem('uts.onbDraft'); } catch {}
-  if (ONB_TEST) return onbTestEnd();
+  // the onboarding test (8 Dec 2026, her ask) goes all the way: the new user's app and Taeri's tour, nothing saved;
+  // "Back to my own account" on Profile ends it (onbTestEnd)
   const o = ui.onb, logs = {};
   if (!o.noPeriod && (!/^\d{4}-\d\d-\d\d$/.test(o.last || '') || C.parseISO(o.last) > new Date())) o.last = C.iso(C.addDays(new Date(), -10)); // never a broken or future day
   const s = C.parseISO(o.last);
@@ -14037,15 +14062,16 @@ function onbFinish() {
   ui.arrive = true; ui.tourDue = true; // the welcome plays, then Taeri shows her around
   let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
   state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim() || A.givenName(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod || o.lastUnknown), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
-  if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: waits for her one yes (security review 7 Dec 2026)
+  if (pend && pend.s && pend.c && pend.ky && !ONB_TEST) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: waits for her one yes (security review 7 Dec 2026)
   if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
   const me = A.currentUser(); if (me && ui.cloudRead !== me.id) state.fresh = { ...logs }; // signed in, but her account hasn't been read yet (see cloudSync): these are the days setup itself filled in
   ui.onbStep = 0; ui.acStep = null;
   ui.scrollMem = {}; ui.navStack = []; save(); checkOwned(); go('today'); render(); toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 400); // she lands at the very top of Today
-  if (o.askG === 'granted' && !o.geo) geoLocate(false).then(() => scheduleSunNative()); else if (o.askN === 'granted') setTimeout(() => scheduleSunNative(), 600);
+  if (ONB_TEST) { /* her own reminders stay as they are during the test */ } else if (o.askG === 'granted' && !o.geo) geoLocate(false).then(() => scheduleSunNative()); else if (o.askN === 'granted') setTimeout(() => scheduleSunNative(), 600);
 }
 const actions = {
-  onbTest: () => { if (!TEST_BUILD || ONB_TEST || !state?.onboarded || !confirm('Go through onboarding as a new user? Nothing you enter is saved, and your own data comes back at the end.')) return;
+  onbTestBack: () => { if (ONB_TEST) onbTestEnd(); },
+  onbTest: () => { if (!TEST_BUILD || ONB_TEST || !state?.onboarded || !confirm('Go through onboarding and Taeri’s tour as a new user? Nothing you enter is saved. Profile › “Back to my own account” brings your data back.')) return;
     try { localStorage.setItem('uts.onbTest', JSON.stringify(state)); } catch { return toast('Could not set your data aside, so the test did not start'); }
     ONB_HOLD = A.currentUser()?.id || ''; try { localStorage.setItem('uts.onbTestAcc', ONB_HOLD); } catch {} ONB_TEST = true; state = null; ui.onb = { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] }; ui.onbStep = 0; ui.acStep = null; wsClose(true); go('today'); render(); window.scrollTo(0, 0); },
   pickCountry: (d, el) => {
@@ -15081,15 +15107,16 @@ const actions = {
     return ok;
   },
   vtRec: async (d, el) => {
-    if (vtRecNow) { const r = vtRecNow; vtRecNow = null; const { bytes, sec } = await r.stop(); if (sec < .6) { toast('Hold on a little longer, then tap stop'); vtAttSync(); return; }
+    // 8 Dec 2026: the phone only records while the page's audio is in record mode (it's 'ambient' so her music keeps playing)
+    if (vtRecNow) { const r = vtRecNow; vtRecNow = null; const { bytes, sec } = await r.stop(); audSess('ambient'); if (sec < .6) { toast('Hold on a little longer, then tap stop'); vtAttSync(); return; }
       const V = await VN(); ui.vtAtt = { ...(ui.vtAtt || {}), v: V.b64(bytes), sec: Math.round(sec) }; vtAttSync(); return; }
     if (!navigator.mediaDevices?.getUserMedia) { toast('This phone can’t record here'); return; }
     if (el.dataset.busy) return; el.dataset.busy = '1'; // the mic is still opening: a second tap must not start a second recording
-    try { const V = await VN(), h0 = location.hash; const rec = await V.record({ onLevel: l => document.querySelector('.vt-rec')?.style.setProperty('--lv', l.toFixed(2)),
+    try { audSess('play-and-record'); const V = await VN(), h0 = location.hash; const rec = await V.record({ onLevel: l => document.querySelector('.vt-rec')?.style.setProperty('--lv', l.toFixed(2)),
         onTick: t => { const e = document.querySelector('.vt-rec .vt-time'); if (e) e.textContent = `0:0${Math.min(V.VOICE_MAX, Math.floor(t))} · tap to stop`; } });
-      if (location.hash !== h0 || document.hidden) { rec.stop(); delete el.dataset.busy; return; } // she left while the mic was opening
-      vtRecNow = rec; vtAttSync(); vtRecNow.finished.then(r => { if (vtRecNow) { vtRecNow = null; ui.vtAtt = { ...(ui.vtAtt || {}), v: V.b64(r.bytes), sec: Math.round(r.sec) }; vtAttSync(); } });
-    } catch { vtRecNow = null; toast('The mic is off. Allow it in Settings to send a voice note'); vtAttSync(); } },
+      if (location.hash !== h0 || document.hidden) { rec.stop(); audSess('ambient'); delete el.dataset.busy; return; } // she left while the mic was opening
+      vtRecNow = rec; vtAttSync(); vtRecNow.finished.then(r => { audSess('ambient'); if (vtRecNow) { vtRecNow = null; ui.vtAtt = { ...(ui.vtAtt || {}), v: V.b64(r.bytes), sec: Math.round(r.sec) }; vtAttSync(); } });
+    } catch { vtRecNow = null; audSess('ambient'); toast('The mic is off. Allow it in Settings to send a voice note'); vtAttSync(); } },
   vtPlay: async (d, el) => { const V = await VN(), u = V.voiceUrl(ui.vtAtt?.v); if (u) vtPlayUrl(u, el.closest('.vt-chip')); },
   vtVoiceDel: () => { if (ui.vtAtt) delete ui.vtAtt.v; vtAttSync(); },
   vtDrawDel: () => { if (ui.vtAtt) delete ui.vtAtt.d; vtAttSync(); },
@@ -15380,6 +15407,42 @@ document.addEventListener('touchend', e => {
 // the calendar, sliders, 3D models, sheets) is left alone. The touchmove listener has to be there before the touch starts,
 // or iOS won't let it hold the page still.
 let backSwipe = null, backClear = null, backTimer = 0, backPend = null, tabIn = 0, seamLive = null, seamT = 0;
+// Apple's own buttons (8 Dec 2026, her ask: "use system buttons from Apple, don't make these buttons yourself"). In the
+// iPhone app the round top-bar buttons (back, menu, the calendar's photo button, onboarding's back) are real iOS buttons
+// drawn by the phone over the page (UTSNav in SceneDelegate.swift: Liquid Glass on iOS 26). The page keeps its own button
+// in the same spot, invisible, and a tap on the phone's button presses it. Anything that covers the top bar (a sheet, the
+// splash, a pop-up) hides them. In a browser, or an app build without UTSNav, the page's own buttons stay.
+const navNative = (() => {
+  if (!NATIVE || !/iOS/i.test(CAP?.getPlatform?.() || '')) return null;
+  let P = null; try { P = CAP.Plugins?.UTSNav || (CAP.registerPlugin ? CAP.registerPlugin('UTSNav') : null); } catch {}
+  if (!P) return null;
+  let last = '', on = false, busy = false, again = false;
+  const at = el => { let x = 0, y = 0, n = el; while (n) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return { x, y }; }; // where it sits with the page at its top (scroll and slide ignored)
+  const page = e => !!e.closest('#view, .statusbar, .bgx, .cal-wall') || e === document.body || e === document.documentElement || e.id === 'app';
+  function read() {
+    const v = document.getElementById('view'); if (!v || document.hidden) return { items: [], shown: false };
+    const bs = [...v.querySelectorAll('[data-nb]')].filter(b => b.offsetParent && !b.closest('.ws, [hidden]'));
+    const items = bs.map((b, i) => { const p = at(b), w = b.offsetWidth, h = b.offsetHeight; b.dataset.nbi = i;
+      return { id: String(i), sym: b.dataset.nb, label: b.getAttribute('aria-label') || '', x: Math.round(p.x + w / 2), y: Math.round(p.y + h / 2), off: !!b.disabled }; }).filter(it => it.y < 200);
+    // covered? whatever lies on top of each button's spot must be the page itself (a sheet, splash or pop-up is not)
+    const covered = !!backSwipe?.on || items.some(it => { const e = document.elementFromPoint(it.x, it.y); return !e || !page(e) || e.closest('.ws, .arrive, .love-sheet, #overlay, #splash, #tour, .upd-gate, .tm-wrap, .sig-pop, .rcpt, .cyc, .bzx, .gx-pop'); });
+    const tone = v.querySelector(':scope > .topbar')?.dataset.tone === 'light' ? 'light' : 'dark';
+    return { items, shown: !covered, tone };
+  }
+  function sync() {
+    if (busy) { again = true; return; }
+    const st = read(), key = JSON.stringify(st); if (key === last) return; last = key; busy = true;
+    Promise.resolve(P.set(st)).then(() => { if (!on) { on = true; document.documentElement.classList.add('nat-nav'); } })
+      .catch(() => { on = false; document.documentElement.classList.remove('nat-nav'); }) // an older app without UTSNav: the page's own buttons stay
+      .finally(() => { busy = false; if (again) { again = false; sync(); } });
+  }
+  try { P.addListener('tap', d => { const b = document.querySelector(`#view [data-nb][data-nbi="${CSS.escape(String(d?.id ?? ''))}"]`); if (b && !b.disabled) { b.click(); } }); } catch {}
+  let q = 0; const soon = () => { if (!q) q = requestAnimationFrame(() => { q = 0; sync(); }); };
+  new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-tone'] });
+  document.addEventListener('visibilitychange', soon); window.addEventListener('resize', soon);
+  setInterval(() => { if (!document.hidden) sync(); }, 400); // sheets slide and pop-ups fade: a light check a few times a second
+  return { sync: soon };
+})();
 // What a finished swipe still has to do (change the page, take the neighbour picture away) waits a moment for the slide.
 // A new touch in that moment does it at once instead of dropping it (3 Dec 2026: a quick second flick left the old page
 // under her finger and the picture of the next one lying on top of it until the app was reopened).
@@ -16682,7 +16745,9 @@ function render() {
   const html = ((Object.hasOwn(views, r.name) && views[r.name]) || viewToday)();
   const arriving = $app.querySelector('.arrive');
   if (seamLive && !fresh) seamDone();
-  const page = `${statusbar()}${views[r.name] === viewCalendar ? calWall() : ''}<div class="view ${fresh && !seamLive ? 'enter' : ''} ${again ? 'again' : ''} ${arriving ? 'arrive-in' : ''}" id="view">${html}</div>${tabs.includes(r.name) || !views[r.name] ? tabbar(r.name in views ? r.name : 'today') : r.name !== 'unlock' ? tabbar('', !NO_PEEK.includes(r.name)) : ''}${!termsOK() && r.name !== 'privacy' ? termsSheet() : ''}`;
+  // 8 Dec 2026 (her ask): switching between the tab-bar pages is instant. The page is simply there, nothing rises or fades in.
+  const tabSwap = fresh && tabs.includes(r.name) && tabs.includes((ui.prevRoute || '').split('?')[0]);
+  const page = `${statusbar()}${views[r.name] === viewCalendar ? calWall() : ''}<div class="view ${fresh && !seamLive && !tabSwap ? 'enter' : ''} ${again && !tabSwap ? 'again' : ''} ${tabSwap ? 'swap' : ''} ${arriving ? 'arrive-in' : ''}" id="view">${html}</div>${tabs.includes(r.name) || !views[r.name] ? tabbar(r.name in views ? r.name : 'today') : r.name !== 'unlock' ? tabbar('', !NO_PEEK.includes(r.name)) : ''}${!termsOK() && r.name !== 'privacy' ? termsSheet() : ''}`;
   I18N.setNames([state?.profile?.name, ...(state.partners || []).map(p => p.n)]);
   if (fresh || arriving || !prev) pageInto($app, page); else morphInto($app, page);
   if (UTSW) setTimeout(widgetSync, 800);

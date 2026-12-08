@@ -65,6 +65,7 @@ class UTSBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(UTSHealthPlugin())
         bridge?.registerPluginInstance(UTSPowerPlugin())
         bridge?.registerPluginInstance(UTSMotionPlugin())
+        bridge?.registerPluginInstance(UTSNavPlugin())
         #if SCREEN_TIME
         bridge?.registerPluginInstance(UTSBlockPlugin())
         #endif
@@ -407,4 +408,76 @@ public class UTSPowerPlugin: CAPPlugin, CAPBridgedPlugin {
     }
     deinit { if let w = watch { NotificationCenter.default.removeObserver(w) } }
     @objc func get(_ call: CAPPluginCall) { call.resolve(["low": ProcessInfo.processInfo.isLowPowerModeEnabled]) }
+}
+
+// Apple's own top-bar buttons (8 Dec 2026, her ask: "use system buttons from Apple, don't make these buttons yourself").
+// The page says which round buttons its top bar has (an SF Symbol, a label and the centre of each, in page points with the
+// page at its top) and whether anything covers them; real UIButtons are laid over the web view there, Liquid Glass on
+// iOS 26 and a white filled circle before that. A tap is sent back as "tap" with the button's id, and the page presses
+// its own (invisible) button, so every action stays in one place.
+@objc(UTSNavPlugin)
+public class UTSNavPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "UTSNavPlugin"
+    public let jsName = "UTSNav"
+    public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise)]
+    private var buttons: [String: UIButton] = [:]
+    private static let size: CGFloat = 44 // Apple's tap target for bar buttons
+    private static let symbols: Set<String> = ["chevron.backward", "line.3.horizontal", "photo.on.rectangle", "xmark", "ellipsis"]
+
+    @objc func set(_ call: CAPPluginCall) {
+        let items = call.getArray("items", JSObject.self) ?? []
+        let shown = call.getBool("shown") ?? true
+        let light = call.getString("tone") == "light"
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self, let host = self.bridge?.viewController?.view, let web = self.bridge?.webView else { call.reject("no view"); return }
+            var keep = Set<String>()
+            for it in items.prefix(4) {
+                guard let id = it["id"] as? String, id.count <= 4,
+                      let sym = it["sym"] as? String, UTSNavPlugin.symbols.contains(sym),
+                      let x = (it["x"] as? NSNumber)?.doubleValue, let y = (it["y"] as? NSNumber)?.doubleValue,
+                      x.isFinite, y.isFinite, x >= 0, y >= 0, x <= 2000, y <= 400 else { continue }
+                let b = self.buttons[id] ?? self.make(id, in: host)
+                self.style(b, symbol: sym, light: light)
+                b.accessibilityLabel = String((it["label"] as? String ?? "").prefix(40))
+                b.isEnabled = !((it["off"] as? Bool) ?? false)
+                let c = web.convert(CGPoint(x: x, y: y), to: host), s = UTSNavPlugin.size
+                b.frame = CGRect(x: c.x - s / 2, y: c.y - s / 2, width: s, height: s)
+                host.bringSubviewToFront(b)
+                keep.insert(id)
+            }
+            for (id, b) in self.buttons where !keep.contains(id) { b.removeFromSuperview(); self.buttons[id] = nil }
+            let show = shown && !keep.isEmpty
+            for b in self.buttons.values {
+                b.isUserInteractionEnabled = show
+                if b.alpha != (show ? 1 : 0) { UIView.animate(withDuration: show ? 0.18 : 0.12) { b.alpha = show ? 1 : 0 } }
+            }
+            call.resolve()
+        }
+    }
+
+    private func make(_ id: String, in host: UIView) -> UIButton {
+        let b = UIButton(type: .system)
+        b.alpha = 0
+        b.addAction(UIAction { [weak self] _ in self?.notifyListeners("tap", data: ["id": id]) }, for: .primaryActionTriggered)
+        host.addSubview(b)
+        buttons[id] = b
+        return b
+    }
+
+    private func style(_ b: UIButton, symbol: String, light: Bool) {
+        // the glyph is Apple's own label colour (white over a dark picture, when the page says so), like a navigation bar button
+        let ink = light ? UIColor.white : UIColor.label
+        var c: UIButton.Configuration
+        if #available(iOS 26.0, *) {
+            c = .glass()
+        } else {
+            c = .filled()
+            c.baseBackgroundColor = light ? UIColor.white.withAlphaComponent(0.22) : UIColor.white.withAlphaComponent(0.9)
+        }
+        c.cornerStyle = .capsule
+        c.baseForegroundColor = ink
+        c.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
+        c.contentInsets = .zero
+        b.configuration = c
+    }
 }
