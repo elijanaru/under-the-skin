@@ -8323,8 +8323,11 @@ function dqSheet(q) {
     <div class="dq-g n${q.opts.length}">${q.opts.map(([v, e, t]) => `<button class="dq-o ${cur === v ? 'on' : ''}" data-action="dqPick" data-q="${q.id}" data-v="${esc(v)}" aria-pressed="${cur === v}"><span class="dq-e emo" aria-hidden="true">${e}</span><b>${esc(t)}</b></button>`).join('')}</div>
     <div class="dq-f">${must ? `<span class="dq-up must">Tap one to finish</span>` : `<button class="dq-up" data-action="dqSkip" data-q="${q.id}">${DQ_UP}<span>Swipe up to skip</span></button>`}<button class="link" data-action="dqFull">Full check-in ${icon('chevR', 12)}</button></div></div>`;
 }
-const dqDone = () => `<div class="dq dq-end"><span class="dq-big emo" aria-hidden="true">🌸</span><h2>Logged</h2><p>Thank you. Every answer teaches me a little more about you.</p>
-  <button class="candy pxb dq-ok" data-action="wsClose">${pxLbl('Done')}</button></div>`;
+// 8 Dec 2026 (her ask): after the quick questions the button says "Log fully" with one sentence why, and no thank-you
+// (a thank-you made it sound like she was already done)
+const dqDone = () => `<div class="dq dq-end"><span class="dq-big emo" aria-hidden="true">🌸</span><p>The more you log, the sooner your predictions and tips become truly yours.</p>
+  <button class="candy pxb dq-ok" data-action="dqFull" aria-label="${esc(T('Log fully'))}">${pxLbl('Log fully')}</button>
+  <button class="link dq-later" data-action="wsClose">Not now</button></div>`;
 // the pill on Home and the sheet change in place; a period start changes her whole cycle, so that one redraws once the sheet closes
 function dqShow(html) {
   const inn = document.querySelector('.ws.dq-ws .ws-in'); if (!inn) return;
@@ -14989,6 +14992,7 @@ const actions = {
   flowQuick: () => { wsOpen(flowSheet(), 'ws-ty fq-ws'); buzz('tick'); },
   // the lotus in the tab bar: today's quick questions, or the full check-in once they are all answered
   ciQuick: () => dqNext(M.info) ? actions.dqOpen() : go('log'),
+  dqFull: () => { wsClose(true); go('log'); },
   dqOpen: () => { const set = dqPlan(M.info); if (!set.length) return dqPillUp(); ui.dqS = { set, done: [] }; const q = dqList(M.info).find(x => x.id === set[0]);
     ui.dqCycle = false; wsOpen(dqSheet(q), 'ws-ty dq-ws'); buzz('tick');
     const ws = document.querySelector('.ws.dq-ws'); if (ws) ws._onClose = () => setTimeout(() => { if (ui.dqCycle) { ui.dqCycle = false; render(); } else if (route().name === 'calendar') calRefresh(['.cal']); else dqPillUp(); }, 300); },
