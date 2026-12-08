@@ -3059,7 +3059,9 @@ function calCells(m) {
     if (k === ui.calSelected && !ui.calEdit && !ui.calAdd) cls.push('sel');
     if (hadSex(lg) && !ui.calEdit && !ui.calStart && !ui.calAdd) cls.push('sx'); // the whole day turns into a little flame with its number
     if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
-    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, best day"` : ''}><span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${evs.has(k) ? '<i class="evdot"></i>' : ''}</button>`;
+    // her egg release day (8 Dec 2026, her ask): a little egg in the calendar ink inside the fertile days
+    const egg = !!(di && di.isOvulation && !stats.noOv && di.cd <= di.L && !cls.includes('period') && !cls.includes('period-pred'));
+    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, ${egg ? 'egg release' : 'best day'}"` : egg ? ` aria-label="${n}, egg release"` : ''}><span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${egg ? '<i class="egg" aria-hidden="true"></i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${evs.has(k) ? '<i class="evdot"></i>' : ''}</button>`;
   }
   for (let i = 0; i < (7 - (offset + days) % 7) % 7; i++) cells += '<span class="cal-x" aria-hidden="true"></span>'; // pink filler boxes, like a paper calendar
   return cells;
@@ -3074,7 +3076,7 @@ function calHead(m) {
 }
 function calLegend(m) {
   const t = M.today, thisMonth = m.getFullYear() === t.getFullYear() && m.getMonth() === t.getMonth(), ym = C.iso(m).slice(0, 7);
-  return `<div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-g"></i>Best days</span><span><i class="lg-f"></i>Fertile</span>'}${dayChecked(state.logs[todayISO()]) || !thisMonth || !dqNext(M.info) ? '<span><i class="lg-l">♥</i>Checked in</span>' : '<button class="lg-ci" data-action="dqOpen"><i class="lg-l">♥</i>Check in today</button>'}${Object.keys(state.logs).some(k => k.startsWith(ym) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>`;
+  return `<div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-g"></i>Best days</span><span><i class="lg-f"></i>Fertile</span><span><i class="lg-egg"></i>Egg release</span>'}${dayChecked(state.logs[todayISO()]) || !thisMonth || !dqNext(M.info) ? '<span><i class="lg-l">♥</i>Checked in</span>' : '<button class="lg-ci" data-action="dqOpen"><i class="lg-l">♥</i>Check in today</button>'}${Object.keys(state.logs).some(k => k.startsWith(ym) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>`;
 }
 // Changing month redraws only the month name, the day boxes and the key (8 Dec 2026: the whole calendar was rebuilt, which lagged)
 function calMonthSwap() {
@@ -3104,7 +3106,7 @@ function viewCalendar() {
   const inf = M.info, fStart = nextOv ? C.addDays(nextOv, -5) : null;
   const short = d => fmt(d, { month: 'short', day: 'numeric' });
   const answer = inf ? calTop(inf, fStart, nextOv, short) : '';
-  const selLine = si ? (si.periodActual ? `Period · day ${si.cd}` : si.periodPredicted ? (si.predicted ? 'Period expected' : `Period · day ${si.cd}${C.diffDays(si.date, C.startOfDay(new Date())) > 0 ? ' · expected' : ''}`) : !stats.noOv && si.phase === 'ovulatory' && si.cd <= si.L ? 'Best days ✨ your social glow' : si.fertile || si.isOvulation ? `Fertile · ${PHASES[si.phase].name}` : `${PHASES[si.phase].name} · day ${si.cd}`) : '';
+  const selLine = si ? (si.periodActual ? `Period · day ${si.cd}` : si.periodPredicted ? (si.predicted ? 'Period expected' : `Period · day ${si.cd}${C.diffDays(si.date, C.startOfDay(new Date())) > 0 ? ' · expected' : ''}`) : !stats.noOv && si.isOvulation && si.cd <= si.L ? 'Egg release · your most fertile day' : !stats.noOv && si.phase === 'ovulatory' && si.cd <= si.L ? 'Best days ✨ your social glow' : si.fertile || si.isOvulation ? `Fertile · ${PHASES[si.phase].name}` : `${PHASES[si.phase].name} · day ${si.cd}`) : '';
   const mph = M.info ? M.info.phase : 'follicular';
   return `${topbar('Calendar', { left: CAL_CUST })}
   <div class="pad cal-ink" style="--ck:${calInk()}">

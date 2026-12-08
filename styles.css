@@ -20662,8 +20662,10 @@ html body .onb:is(.fwd, .back) .onb-body, html body .onb:is(.fwd, .back) .onb-bo
 .mk-pot .pt { fill: #ffc2d4; stroke: #e58aa9; stroke-width: 2.5; stroke-linejoin: round; } .mk-pot .pr { fill: #ffd6e3; stroke: #e58aa9; stroke-width: 2.5; }
 .mk-pot .ps { fill: #9b6b55; } .mk-pot .pe, .mk-pot .pm { stroke: #8a3a5c; stroke-width: 2; stroke-linecap: round; } .mk-pot .pk { fill: #ff8fb3; opacity: .55; }
 .mk-pot .pe.c { opacity: 0; } .mk.ready .mk-pot .pe.c { opacity: 1; } .mk.ready .mk-pot .pe.o { opacity: 0; }
-.mk.ready .mk-pot { animation: mkHop .6s cubic-bezier(.34,1.56,.64,1) 2; transform-origin: 118px 226px; }
-@keyframes mkHop { 50% { transform: translateY(-6px) scaleY(1.04); } }
+/* 8 Dec 2026, her ask: the pot stays still; only the flower does a happy little bounce when it's ready */
+.mk.ready .mk-lotus { animation: mkHop .6s cubic-bezier(.34,1.56,.64,1) 2; transform-origin: 118px 136px; }
+@keyframes mkHop { 50% { transform: translateY(-5px) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .mk.ready .mk-lotus { animation: none; } }
 .mk-spark { fill: #ffd27a; opacity: 0; transform-origin: center; transform-box: fill-box; }
 .mk.ready .mk-spark { animation: mkTw 1.4s ease-in-out infinite; animation-delay: calc(var(--i) * .2s); }
 @keyframes mkTw { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
@@ -21654,3 +21656,11 @@ img, svg, a { -webkit-touch-callout: none; -webkit-user-drag: none; }
 .pwl .pw2-vs { padding-bottom: 2px; }
 .pwl-p[data-i="3"] .pw2-lotus { width: 46px; height: 46px; }
 .pwl-p[data-i="3"] .pw2-tl { padding: 9px 8px 8px; }
+/* her egg release day on the calendar (8 Dec 2026): a small egg drawn in the calendar ink, bottom centre of the day */
+html body .cal2 .cal-d .egg { position: absolute; left: 50%; bottom: 4px; width: 8px; height: 10px; margin-left: -4px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: color-mix(in srgb, var(--ck, #3d74e0) 18%, #fff); border: 1.5px solid var(--ck, #3d74e0); pointer-events: none; }
+html body .cal2-legend .lg-egg { display: inline-block; width: 8px; height: 10px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: color-mix(in srgb, var(--ck, #3d74e0) 18%, #fff); border: 1.5px solid var(--ck, #3d74e0); vertical-align: -1px; }
+/* egg release marker, clearer (8 Dec 2026): solid calendar-ink egg, lifted off the box's bottom line */
+html body .cal2 .cal-d .egg { width: 10px; height: 12px; margin-left: -5px; bottom: 9px; border: 0; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ck, #3d74e0) 35%, #fff) 0 22%, var(--ck, #3d74e0) 60%); box-shadow: 0 1px 2px color-mix(in srgb, var(--ck, #3d74e0) 35%, transparent); }
+html body .cal2-legend .lg-egg { width: 9px; height: 11px; border: 0; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ck, #3d74e0) 35%, #fff) 0 22%, var(--ck, #3d74e0) 60%); }
+html body .cal2 .cal-d .egg { width: 8px; height: 10px; margin-left: -4px; bottom: 7px; }
+html body .cal2 .cal-d:has(.egg) > span { transform: translateY(-4px); }
