@@ -72,7 +72,7 @@ function dates(s) {
 const hasDate = vals => vals.some(x => x && (x.m != null || x.d != null));
 const fill = (t, vals) => { const o = t.replace(/\{(\d+)\}/g, (m, i) => (vals[i] ? valOf(vals[i]) : m)); return hasDate(vals) ? dates(o) : o; };
 // short pieces with no words of their own: "17d" on Today's capsules
-const BARE = { ko: { '{0}d': '{0}일', '{0}h': '{0}시간' }, es: {} };
+const BARE = { ko: { '{0}d': '{0}일', '{0}h': '{0}시간' }, es: { '{0}d': '{0} d', '{0}h': '{0} h' } };
 const WORD = /\p{L}{2}/u;
 let LC = null, LC_FOR = null;
 function look(key) {

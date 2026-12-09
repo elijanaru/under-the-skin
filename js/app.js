@@ -1705,6 +1705,11 @@ function o9Live(cd, L, P, you) {
       return `<div class="o9-lr"><span class="o9-ln"><i style="background:${x.color}"></i>${x.name}</span><span class="o9-lb"><b style="width:${Math.max(4, Math.round(h[x.key] * 100))}%;background:${x.color}"></b></span><em>${lv}</em><small>${O9_HMEAN[x.key][m]}</small></div>`; }).join('')}</div>
     <p class="o9-feel"><b>${P_.superpower.title}.</b> ${P_.superpower.text}</p>`;
 }
+// her own cycle for the live hormone map on the Hormones page (9 Dec 2026)
+function hmCtx(info) {
+  const L = info.L, P = info.P;
+  return { L, cd: Math.min(info.cd, L), ranges: C.phaseRanges(L, P), horm: Array.from({ length: L }, (_, i) => { const h = C.hormonesRel(i + 1, L, P); return [h.estrogen, h.progesterone, h.testosterone, h.lh]; }) };
+}
 // her answers, read once for "Making your app" and the analysis (js/onb-plan.js)
 function planCtx(keys) {
   const o = ui.onb, L = o.unsure ? 28 : Math.min(45, Math.max(20, Math.round(+o.cycleLength) || 28)), P = Math.min(10, Math.max(2, Math.round(+o.periodLength) || 5)), flat = !!o.noPeriod || hormonalBC(o.bc);
@@ -12335,8 +12340,10 @@ function viewInsights() {
   const tabs = [['cycle', 'Cycle'], ['patterns', 'Patterns'], ['learn', 'Learn']];
   let body = '';
   if (tab === 'cycle') body = `
-    <section class="card glass big-chart">${cycleChart(info, { id: 'ins' })}
-      <button class="cc-pill" data-action="insHx">${icon('chart', 16)} Explore your hormones ${icon('chevR', 15)}</button></section>
+    ${info.noOv || info.pillDay != null ? `<section class="card glass big-chart">${cycleChart(info, { id: 'ins' })}
+      <button class="cc-pill" data-action="insHx">${icon('chart', 16)} Explore your hormones ${icon('chevR', 15)}</button></section>`
+    : `<section class="card hm-card">${PL.hormoneMapHTML(hmCtx(info))}
+      <button class="cc-pill" data-action="insHx">${icon('chart', 16)} Explore your hormones ${icon('chevR', 15)}</button></section>`}
     ${sectionTitle('Also at work today', ['All', 'hormones'])}
     ${moleculeRow(info, ['Oestrogen', 'Progesterone', 'Testosterone'])}
     <button class="card gro-cta" data-action="nav" data-to="guide"><span class="art-ic cyc"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><g fill="none" stroke-width="5" stroke-linecap="round" transform="rotate(-90 20 20)"><circle cx="20" cy="20" r="13" stroke="#e58b9f" stroke-dasharray="13 69"/><circle cx="20" cy="20" r="13" stroke="#9cc27a" stroke-dasharray="19 63" stroke-dashoffset="-16"/><circle cx="20" cy="20" r="13" stroke="#f1c96a" stroke-dasharray="8 74" stroke-dashoffset="-38"/><circle cx="20" cy="20" r="13" stroke="#b9a2e8" stroke-dasharray="33 49" stroke-dashoffset="-49"/></g><circle cx="20" cy="20" r="4.5" fill="#fff" stroke="#f1c96a" stroke-width="1.5"/></svg></span><span class="art-t">How your cycle works<small>Slide through every day: ovary, lining, hormones</small></span>${icon('chevR', 18)}</button>
@@ -15891,7 +15898,7 @@ function mountFigures() {
   PL.runMaking(document.querySelector('#view .mk'), () => { if (ui.onbStep !== 9 || !ui.onbMaking) return; ui.onbMaking = false; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); });
   if (rateDue()) { ui.rateShown = true; setTimeout(() => { if (route().name === 'today' && !document.querySelector('.gx-pop')) rateAsk(); }, 3500); }
   if (document.querySelector('#view .gx2-lotus') && !ui.gateParty) { ui.gateParty = true; leafFall(); buzz('done'); }
-  PL.runAnalysis(document.querySelector('#view .gf')); PL.runBlueprint(document.querySelector('#view .bp2'), () => buzz('tick'));
+  PL.runAnalysis(document.querySelector('#view .gf')); PL.runBlueprint(document.querySelector('#view .bp2'), buzz); document.querySelectorAll('#view .hm').forEach(el => PL.runHormoneMap(el, buzz));
   document.querySelectorAll('canvas.welcome3d').forEach(c => {
     const wrap = c.closest('.onb-welcome');
     const fail = () => { if (!c.isConnected) return; const f = document.createElement('img'); f.className = 'welcome-still'; f.src = 'images/welcome-forest-bare.jpg'; f.alt = ''; c.replaceWith(f); wrap?.classList.add('arrived', 'no3d'); }; // no WebGL: the misty forest still, never a dark screen

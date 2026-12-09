@@ -261,16 +261,7 @@ export function blueprintHTML(c) {
 
     <div class="gf-card bp-map">
       <span class="bp-k">🧬 Your live hormone map</span>
-      <div class="bp-read"><span class="bp-mood">🙂</span><b><span class="bp-day">Day ${c.cd}</span> · <span class="bp-ph">${ph.n}</span></b><small class="bp-feel">you feel steady</small></div>
-      <div class="bp-chart"><div class="bp-plot"><svg viewBox="0 0 280 84" preserveAspectRatio="none" aria-hidden="true">
-        <defs>${HORM.filter(x => x.s === 1).map(x => `<linearGradient id="bpg-${x.k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${x.c}" stop-opacity=".34"/><stop offset="1" stop-color="${x.c}" stop-opacity="0"/></linearGradient>`).join('')}</defs>
-        <line class="bp-base" x1="0" x2="280" y1="80" y2="80"/>
-        ${HORM.map((x, k) => `<g class="bp-h ${x.k}" data-i="${k}">${x.s === 1 ? `<path class="bp-fill" d="${hormPath(k)}L280 84L0 84Z" fill="url(#bpg-${x.k})"/>` : ''}<path class="bp-line" d="${hormPath(k)}" stroke="${x.c}"/></g>`).join('')}
-        <line class="bp-cur" x1="0" x2="0" y1="0" y2="84"/></svg>
-        ${HORM.map((x, k) => `<i class="bp-dot" data-i="${k}" style="--c:${x.c}"></i>`).join('')}</div>
-        <input class="bp-scrub" type="range" min="1" max="${L}" value="${c.cd}" aria-label="Move through your cycle"></div>
-      <div class="bp-hks">${[[0, 1], [2, 3, 4]].map(row => `<div>${row.map(k => `<button type="button" class="bp-hk" data-i="${k}" aria-pressed="false"><i style="background:${HORM[k].c}"></i>${HORM[k].n}</button>`).join('')}</div>`).join('')}</div>
-      <p class="bp-hsay" aria-live="polite">Tap a hormone, drag through your cycle 👆</p>
+      ${hormoneMapHTML(c)}
     </div>
   </section>`;
 }
@@ -281,25 +272,115 @@ export function runBlueprint(root, tick = () => {}) {
   const pick = k => { chips.forEach(b => b.classList.toggle('on', b.dataset.k === k)); segs.forEach(s => s.classList.toggle('dim', s.dataset.k !== k)); if (say && PH[k]) say.textContent = PH[k].s; };
   chips.forEach(b => b.addEventListener('click', () => pick(b.dataset.k)));
   segs.forEach(s => s.addEventListener('click', () => pick(s.dataset.k)));
-  const scrub = root.querySelector('.bp-scrub'); if (!scrub) return;
-  const L = H.length, cur = root.querySelector('.bp-cur'), day = root.querySelector('.bp-day'), phn = root.querySelector('.bp-map .bp-ph'), mood = root.querySelector('.bp-mood'), feel = root.querySelector('.bp-feel');
-  const hks = [...root.querySelectorAll('.bp-hk')], hps = [...root.querySelectorAll('.bp-h')], hsay = root.querySelector('.bp-hsay'), dots = [...root.querySelectorAll('.bp-dot')];
-  let focus = -1, last = 0;
-  const show = d => { const v = H[d - 1] || [0, 0], [e, p] = v, x = ((d - 1) / Math.max(1, L - 1) * 280).toFixed(1); cur.setAttribute('x1', x); cur.setAttribute('x2', x);
-    dots.forEach(dt => { const k = +dt.dataset.i; dt.style.left = (x / 2.8) + '%'; dt.style.top = (hy(v[k] ?? 0, k) / .84) + '%'; dt.classList.toggle('dim', focus >= 0 && k !== focus); });
-    if (last && d !== last) tick(); last = d;
-    const k = (R.find(r => d >= r[1] && d <= r[2]) || R[0])[0], m = MOODS.find(([w]) => e - p * .35 >= w) || MOODS[MOODS.length - 1];
-    day.textContent = 'Day ' + d; phn.textContent = PH[k].n; mood.textContent = m[1]; feel.textContent = 'you feel ' + m[2];
-    if (hsay && focus >= 0) { const h = HORM[focus]; hsay.innerHTML = `<b style="color:${h.c}">${h.n}</b> ${lvl(v[focus] ?? 0)} · ${h.w}`; } };
-  const pickH = i => { focus = focus === i ? -1 : i;
-    hks.forEach(b => { const on = +b.dataset.i === focus; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
-    hps.forEach(pth => pth.classList.toggle('dim', focus >= 0 && +pth.dataset.i !== focus));
-    if (focus < 0 && hsay) hsay.textContent = 'Tap a hormone, drag through your cycle 👆'; show(+scrub.value); };
-  hks.forEach(b => b.addEventListener('click', () => pickH(+b.dataset.i)));
-  scrub.addEventListener('input', () => show(+scrub.value)); show(+scrub.value);
-  // the chart itself follows her finger too, so she can run along the line (her ask, 7 Dec 2026)
-  const plot = root.querySelector('.bp-plot');
-  if (plot) { const at = e => { const r = plot.getBoundingClientRect(), d = Math.max(1, Math.min(L, Math.round((e.clientX - r.left) / r.width * (L - 1)) + 1)); if (+scrub.value !== d) { scrub.value = d; show(d); } };
-    plot.addEventListener('pointerdown', e => { plot.setPointerCapture?.(e.pointerId); at(e); });
-    plot.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'touch') at(e); }); }
+  runHormoneMap(root.querySelector('.hm'), tick);
+}
+// ---------- the live hormone map (9 Dec 2026, her ask) ----------
+// One map for the Hormones page and the onboarding: drag through the cycle and it says, in plain words, how she
+// usually feels that day, what her hormones are doing and why, what she may notice, and one thing to do and one to eat.
+// Simple on top (a feeling and a day), the nuance underneath. A tick for every day, a firmer tap for each new stretch
+// of the cycle and a soft double pulse on egg-release day.
+const HM_LINES = [
+  { k: 'e', n: 'Estrogen', c: '#e8679a', w: 'glow, mood, energy', fill: 1 },
+  { k: 'p', n: 'Progesterone', c: '#9a7fe0', w: 'calm, warmth, sleep', fill: 1 },
+  { k: 't', n: 'Testosterone', c: '#ee9a3f', w: 'drive, desire, courage' },
+  { k: 'lh', n: 'LH', c: '#3fb38f', dash: 1 },
+];
+// the stretches of a cycle, each with how she usually feels and why (food stays warm and cooked from the days before the
+// period through the period, as Chinese medicine asks; nothing tells her to cut tea or coffee)
+const HM_SEG = {
+  p1: { e: '😴', f: 'tender and tired', what: 'Estrogen and progesterone are at their lowest, so your body turns its energy inward to shed the lining.', see: 'Cramps, low energy, wanting quiet.', doE: '🛌', doT: 'Rest, a warm bath and slow stretching. The hard workout can wait.', eatE: '🍲', eatT: 'Warm soups and stews, and iron-rich food to refill what you lose.' },
+  p2: { e: '🌤️', f: 'lighter every day', what: 'Bleeding eases and estrogen starts to climb again, slowly lifting your mood.', see: 'A clearer head, energy coming back bit by bit.', doE: '🚶‍♀️', doT: 'A slow walk in daylight or easy yoga.', eatE: '🥣', eatT: 'Keep meals warm and cooked, with beets, greens and broth.' },
+  f1: { e: '😊', f: 'fresh and curious', what: 'Estrogen rises day by day while FSH wakes a new egg. Your brain learns faster and feels more social.', see: 'More ideas, more patience, calmer skin.', doE: '🌱', doT: 'Start something new: a plan, a class, a fresh routine.', eatE: '🥗', eatT: 'Light, fresh food feels good now: sprouts, crisp vegetables, fruit.' },
+  f2: { e: '🤩', f: 'bright and confident', what: 'Estrogen nears its peak and testosterone climbs, so confidence, drive and desire go up.', see: 'Feeling chatty, brave and attractive.', doE: '💪', doT: 'Your strongest days: lift heavier, run faster, ask for the big thing.', eatE: '🥑', eatT: 'Protein and good fats at every meal carry this energy.' },
+  ov: { e: '✨', f: 'magnetic', what: 'A surge of LH releases your egg. Estrogen peaks and testosterone adds a little extra spark.', see: 'Glowing skin, a softer voice, more desire.', doE: '🗣️', doT: 'Pitch, present, go on the date. People hear you best now.', eatE: '🥦', eatT: 'Fibre-rich vegetables help your body clear the extra estrogen.' },
+  l1: { e: '😌', f: 'calm and steady', what: 'Progesterone rises after ovulation and smooths everything out. Estrogen gets a small second lift.', see: 'Calmer focus, a warmer body, deeper sleep.', doE: '📋', doT: 'Finish projects and tie up loose ends. Steady pilates or strength.', eatE: '🍠', eatT: 'Regular meals with slow carbs keep your energy even.' },
+  l2: { e: '🙂', f: 'cosy and inward', what: 'Progesterone is at its highest. Your body runs a little warmer and burns a little more.', see: 'More hunger, more sleepiness, wanting home.', doE: '🧘‍♀️', doT: 'Swap intensity for walks, yoga and earlier nights.', eatE: '🥔', eatT: 'A warm, filling snack is no weakness. Your body really needs a bit more now.' },
+  l3: { e: '🥺', f: 'sensitive', what: 'Estrogen and progesterone both fall fast. That drop is what brings PMS.', see: 'Mood dips, bloating, cravings, tender breasts.', doE: '🫶', doT: 'Lower the bar, say no, go to bed earlier. Be gentle with you.', eatE: '🫖', eatT: 'Only warm, cooked food now, with magnesium: seeds, greens, dark chocolate.' },
+};
+const HM_PH = { menstrual: ['🩸', 'Period'], follicular: ['🌱', 'Follicular'], ovulatory: ['☀️', 'Ovulation'], luteal: ['🌙', 'Luteal'] };
+const hmLvl = r => r < .2 ? 'Low' : r < .45 ? 'Medium' : r < .8 ? 'High' : 'Peak';
+function hmSegs(H, R) {
+  const L = H.length, pe = (R.find(r => r[0] === 'menstrual') || ['', 1, 5])[2];
+  let ov = 1; H.forEach((h, i) => { if ((h[3] ?? 0) > (H[ov - 1][3] ?? 0)) ov = i + 1; });
+  return d => d <= Math.min(2, pe) ? 'p1' : d <= pe ? 'p2' : d < ov - 3 ? 'f1' : d < ov ? 'f2' : d <= ov + 1 ? 'ov' : d <= ov + 6 ? 'l1' : d <= L - 5 ? 'l2' : 'l3';
+}
+const HM_W = 300, HM_H = 112, hmY = v => (HM_H - 8) - Math.max(0, Math.min(1, v)) * (HM_H - 22);
+export function hormoneMapHTML(c, { who = 'you' } = {}) {
+  const L = c.L, cd = Math.max(1, Math.min(L, c.cd)), R = c.ranges.map(r => [r.key, r.from, r.to]);
+  const X = d => (d - 1) / Math.max(1, L - 1) * HM_W, bx = d => (d - 1.5) / Math.max(1, L - 1) * HM_W;
+  const LI = { e: 0, p: 1, t: 2, lh: 3 };
+  const path = k => smooth(c.horm.map((h, i) => [X(i + 1), hmY((h[LI[k]] ?? 0) * (k === 't' ? .55 : k === 'lh' ? .9 : 1))]));
+  const bands = R.map(([k, a, b]) => `<rect class="hm-band ${k}" x="${Math.max(0, bx(a)).toFixed(1)}" y="0" width="${(Math.min(HM_W, bx(b + 1)) - Math.max(0, bx(a))).toFixed(1)}" height="${HM_H}"/>`).join('');
+  let ov = 1; c.horm.forEach((h, i) => { if (h[3] > c.horm[ov - 1][3]) ov = i + 1; });
+  const pct = d => (X(d) / HM_W * 100).toFixed(2);
+  return `<div class="hm" data-h='${JSON.stringify(c.horm.map(h => h.slice(0, 4).map(v => +(+v).toFixed(2))))}' data-r='${JSON.stringify(R)}' data-cd="${cd}" data-who="${esc(who)}">
+    <div class="hm-read" aria-live="polite">
+      <span class="hm-emo" aria-hidden="true">🙂</span>
+      <div class="hm-rt"><p class="hm-top"><b class="hm-day">Day ${cd}</b><span class="hm-ph"></span></p>
+        <p class="hm-feel">${who === 'you' ? 'You usually feel' : 'Usually feels'} <em>steady</em></p></div>
+      <button type="button" class="hm-back" hidden>Today</button>
+    </div>
+    <div class="hm-plot" role="slider" tabindex="0" aria-label="Move through the cycle" aria-valuemin="1" aria-valuemax="${L}" aria-valuenow="${cd}">
+      <svg viewBox="0 0 ${HM_W} ${HM_H}" preserveAspectRatio="none" aria-hidden="true">
+        <defs>${HM_LINES.filter(h => h.fill).map(h => `<linearGradient id="hmg-${h.k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${h.c}" stop-opacity=".26"/><stop offset="1" stop-color="${h.c}" stop-opacity="0"/></linearGradient>`).join('')}</defs>
+        <g class="hm-bands">${bands}</g>
+        ${HM_LINES.map(h => `<g class="hm-l ${h.k}" data-k="${h.k}">${h.fill ? `<path class="hm-fill" d="${path(h.k)}L${HM_W} ${HM_H}L0 ${HM_H}Z" fill="url(#hmg-${h.k})"/>` : ''}<path class="hm-line${h.dash ? ' dash' : ''}" d="${path(h.k)}" stroke="${h.c}"/></g>`).join('')}
+      </svg>
+      <i class="hm-cur" aria-hidden="true"></i>
+      ${HM_LINES.slice(0, 3).map(h => `<i class="hm-dot" data-k="${h.k}" style="--c:${h.c}" aria-hidden="true"></i>`).join('')}
+      <span class="hm-egg" style="left:${pct(ov)}%" aria-hidden="true">🥚</span>
+    </div>
+    <div class="hm-axis"><span>Day 1</span><span class="hm-tmark" style="left:${pct(cd)}%">Today</span><span>Day ${L}</span></div>
+    <p class="hm-hint">Drag along your cycle 👆</p>
+    <div class="hm-rows">${HM_LINES.slice(0, 3).map(h => `<button type="button" class="hm-row" data-k="${h.k}" aria-pressed="false" style="--c:${h.c}">
+      <span class="hm-rn"><i></i>${h.n}</span><span class="hm-rb"><b></b></span><span class="hm-rl"><em class="hm-lv">Low</em><small class="hm-tr">steady</small></span></button>`).join('')}</div>
+    <p class="hm-key"><i></i>LH, the spark that releases the egg 🥚</p>
+    <div class="hm-why"><p class="hm-what"></p><p class="hm-see"><b>You may notice</b> <span></span></p></div>
+    <div class="hm-tips"><div class="hm-tip"><span class="hm-te"></span><p><small>Do</small><span class="hm-tt"></span></p></div>
+      <div class="hm-tip"><span class="hm-te"></span><p><small>Eat</small><span class="hm-tt"></span></p></div></div>
+  </div>`;
+}
+export function runHormoneMap(root, buzz = () => {}) {
+  if (!root || root.dataset.run) return; root.dataset.run = '1';
+  let H = [], R = []; try { H = JSON.parse(root.dataset.h); R = JSON.parse(root.dataset.r); } catch { return; }
+  const L = H.length, today = +root.dataset.cd, segOf = hmSegs(H, R), you = root.dataset.who === 'you';
+  const $ = q => root.querySelector(q), plot = $('.hm-plot'), cur = $('.hm-cur'), emo = $('.hm-emo');
+  const dots = [...root.querySelectorAll('.hm-dot')], rows = [...root.querySelectorAll('.hm-row')], lines = [...root.querySelectorAll('.hm-l')];
+  const tips = [...root.querySelectorAll('.hm-tip')], back = $('.hm-back');
+  let d = 0, seg = '', focus = '';
+  const KI = { e: 0, p: 1, t: 2 }, SC = { e: 1, p: 1, t: .55 };
+  const show = (n, user) => {
+    n = Math.max(1, Math.min(L, n)); if (n === d) return;
+    const prev = d; d = n;
+    const x = (d - 1) / Math.max(1, L - 1) * 100, v = H[d - 1], ph = (R.find(r => d >= r[1] && d <= r[2]) || R[0])[0], sg = segOf(d), S = HM_SEG[sg];
+    root.style.setProperty('--x', x.toFixed(2) + '%'); root.dataset.ph = ph;
+    cur.style.left = x + '%';
+    dots.forEach(t => { const k = t.dataset.k; t.style.left = x + '%'; t.style.top = (hmY(v[KI[k]] * SC[k]) / HM_H * 100) + '%'; });
+    plot.setAttribute('aria-valuenow', d); plot.setAttribute('aria-valuetext', `Day ${d}, ${S.f}`);
+    $('.hm-day').textContent = 'Day ' + d; const P = HM_PH[ph] || HM_PH.follicular; $('.hm-ph').textContent = `${P[0]} ${P[1]}`;
+    $('.hm-feel em').textContent = S.f; back.hidden = d === today;
+    rows.forEach(b => { const k = b.dataset.k, i = KI[k], now = v[i], nx = (H[Math.min(L - 1, d)] || v)[i], pv = (H[Math.max(0, d - 2)] || v)[i], dl = nx - pv;
+      b.querySelector('.hm-rb b').style.width = Math.max(5, Math.round(now * 100)) + '%';
+      b.querySelector('.hm-lv').textContent = hmLvl(now); b.querySelector('.hm-tr').textContent = dl > .03 ? '↑ rising' : dl < -.03 ? '↓ falling' : '→ steady'; });
+    if (sg !== seg) {
+      seg = sg; emo.textContent = S.e; emo.classList.remove('pop'); void emo.offsetWidth; emo.classList.add('pop');
+      $('.hm-what').textContent = S.what; $('.hm-see span').textContent = S.see;
+      [[S.doE, S.doT], [S.eatE, S.eatT]].forEach(([e, t], i) => { tips[i].querySelector('.hm-te').textContent = e; tips[i].querySelector('.hm-tt').textContent = t; });
+      root.querySelector('.hm-why').classList.remove('fresh'); void root.offsetWidth; root.querySelector('.hm-why').classList.add('fresh');
+    }
+    if (user && prev) { const ovNow = sg === 'ov' && segOf(prev) !== 'ov'; buzz(ovNow ? 'done' : segOf(prev) !== sg ? 'firm' : 'tick'); }
+  };
+  root.querySelector('.hm-feel').firstChild.textContent = you ? 'You usually feel ' : 'Usually feels ';
+  const at = e => { const r = plot.getBoundingClientRect(); show(Math.round((e.clientX - r.left) / r.width * (L - 1)) + 1, true); };
+  let drag = false;
+  plot.addEventListener('pointerdown', e => { drag = true; plot.setPointerCapture?.(e.pointerId); root.classList.add('used', 'drag'); at(e); });
+  plot.addEventListener('pointermove', e => { if (drag) at(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => plot.addEventListener(ev, () => { drag = false; root.classList.remove('drag'); }));
+  plot.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (k) { e.preventDefault(); root.classList.add('used'); show(d + k, true); } else if (e.key === 'Home') show(1, true); else if (e.key === 'End') show(L, true); });
+  back.addEventListener('click', () => show(today, true));
+  rows.forEach(b => b.addEventListener('click', () => { focus = focus === b.dataset.k ? '' : b.dataset.k;
+    rows.forEach(r => { const on = r.dataset.k === focus; r.classList.toggle('on', on); r.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    lines.forEach(l => l.classList.toggle('dim', !!focus && l.dataset.k !== focus && l.dataset.k !== 'lh'));
+    dots.forEach(t => t.classList.toggle('dim', !!focus && t.dataset.k !== focus)); }));
+  show(today);
 }
