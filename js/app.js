@@ -17153,6 +17153,7 @@ function render() {
     return;
   } // the whole app takes the colour of her phase
   if (document.documentElement.dataset.phase !== ph) document.documentElement.dataset.phase = ph;
+  if (ph0 && render.sk !== ph0) { render.sk = ph0; try { localStorage.setItem('uts.sk', { menstrual: 'haze', follicular: 'mint' }[ph0] || 'pink'); } catch {} } // next launch's loading screen
   const views = viewsOf(r);
   const tabs = ['today', 'calendar', 'log', 'plan', 'insights'];
   const html = ((Object.hasOwn(views, r.name) && views[r.name]) || viewToday)();

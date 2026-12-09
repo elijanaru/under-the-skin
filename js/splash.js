@@ -27,6 +27,12 @@
   // motion, no video), the last frame shows as a still picture instead
   (function () {
     var v = document.querySelector('#splash .sx-vid'), st = document.querySelector('#splash .sx-still'); if (!v || !st) return;
+    // 10 Dec 2026 (her three loading screens): the one for her phase's inner season, chosen by the app the last time it ran
+    // (winter haze for the period, mint for the follicular spring, vintage pink for ovulation and the luteal autumn). First launch: pink.
+    var k = 'pink'; try { k = localStorage.getItem('uts.sk') || 'pink'; } catch (e) {}
+    if (!/^(pink|mint|haze)$/.test(k)) k = 'pink';
+    var sp = document.getElementById('splash'); if (sp) sp.style.backgroundColor = { pink: '#886d74', mint: '#72817c', haze: '#827e88' }[k];
+    st.style.backgroundImage = 'url(images/splash/intro-' + k + '-end.webp)'; v.src = 'images/splash/intro-' + k + '.mp4';
     var still = function () { st.classList.add('on'); }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (calm) { v.remove(); still(); return; }
     v.addEventListener('playing', function () { v.classList.add('on'); st.classList.remove('on'); clearTimeout(t); }, { once: true });
