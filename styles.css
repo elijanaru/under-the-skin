@@ -22023,3 +22023,32 @@ html .sfc.wr .sfc-det.wr-det[hidden] { display: none; }
 .pt-ask.lk-row.wait { background: rgba(255,255,255,.66); }
 .pt-ask.lk-row.wait .pt-av { opacity: .7; }
 .lk-x { width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(32,48,26,.06); color: #20301a; }
+/* 10 Dec 2026 (her ask): his setup in the same style as hers (pond, pixel titles, glass cards, pink pixel Continue) */
+.hob2-av { align-self: center; position: relative; width: 92px; height: 92px; margin: -4px 0 2px; border-radius: 50%; display: grid; place-items: center; cursor: pointer;
+  background: rgba(255,255,255,.2); border: 1px solid rgba(255,255,255,.75); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 14px 30px -16px rgba(20,28,50,.55); }
+.hob2-av > img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+.hob2-av .cat-f { width: 70%; height: auto; }
+.hob2-av > i { position: absolute; right: -2px; bottom: 2px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #23335a; box-shadow: 0 4px 10px rgba(20,28,50,.25); }
+.onb.no-fig.hob2 .onb-greet { text-align: center; }
+.onb.no-fig.hob2 .hob-pic { font-size: 24px; font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+.onb.no-fig.hob2 .onb-foot .fine { text-align: center; }
+/* his oak, in the app's colours: pearl glass card, dusk-blue ink, blush and sky accents */
+.pv2-title h1 { color: var(--title-ink, #23335a); }
+html .pv2-card.oak { padding: 16px; border-radius: 30px; background: rgba(255,255,255,.86); border: .5px solid rgba(255,255,255,.95); box-shadow: 0 16px 34px -22px rgba(35,51,90,.45); }
+.oak-stage { border-radius: 24px; background: radial-gradient(90% 80% at 50% 35%, #fff, #f3eef6); }
+.oak-meta small { color: rgba(35,51,90,.6); }
+.oak-meta > b { color: #23335a; }
+.oak-bar { background: rgba(35,51,90,.08); }
+.oak-bar i { background: linear-gradient(90deg, #f4b6cb, #b9cdee); }
+.oak-meta > span { color: rgba(35,51,90,.62); }
+.oak-meta > span b { color: #23335a; }
+.oak-streak { background: #fbe3ec; color: #b0476f !important; }
+.oak-qh { color: #23335a; }
+.oak-q button { border-color: rgba(35,51,90,.07); background: #fff; }
+.oak-qe { background: linear-gradient(160deg, #fdf1f5, #eef2fb); }
+.oak-qt b { color: #23335a; } .oak-qt small { color: rgba(35,51,90,.55); }
+.oak-q em { background: #e9effa; color: #3a4f86; }
+.oak-q button.done { background: #f6fbf2; } .oak-q button.done .oak-qt b { color: #4f6a2a; } .oak-q button.done em { background: #e3f2d9; color: #4f6a2a; }
+.oak-pop { color: #b0476f; }
+.onb.no-fig.hob2 { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; }
+.view:has(> .onb.hob2) { padding-bottom: 0 !important; }

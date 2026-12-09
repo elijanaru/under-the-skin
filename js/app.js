@@ -13449,40 +13449,79 @@ const HOB = [
   { k: 'diet', e: '🍽️', q: 'How do you eat?', o: [['all', '🍖 A bit of everything'], ['animal', '🥩 Animal-based'], ['veg', '🧀 Vegetarian'], ['vegan', '🌱 Vegan']] },
   { k: 'goal', e: '🎯', q: 'What do you want most?', o: [['energy', '⚡ More energy'], ['strong', '💪 Get stronger'], ['her', '🤍 Be there for her'], ['baby', '👶 A baby together']] },
 ];
+// 10 Dec 2026 (her ask: "the onboarding for men the same style as the women's, keep the questions"): his four questions on the
+// same pond page as her setup, with the pixel titles, glass answer cards, the diet photo cards, the sprout progress bar and the
+// pink pixel Continue pinned at the bottom. Picking only marks the answer; Continue moves on, like hers.
+const HOB_PIC = { energy: '⚡', strong: '💪', her: '💞', baby: '👶' };
+function hobBar(i) {
+  const now = .18 + .82 * (i + 1) / (HOB.length + 1), was = Math.max(.18, .18 + .82 * i / (HOB.length + 1)), lf = 'fill="#6fbf4a"';
+  const bud = `<svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 17.5V8" stroke="#4f9a35" stroke-width="1.5" stroke-linecap="round"/><path ${lf} d="M10 9.5C8.6 6.6 5.6 5.8 3.6 6.8 4.4 9.4 7.4 10.6 10 9.5Z"/><path ${lf} d="M10 9.5C11.4 6.6 14.4 5.8 16.4 6.8 15.6 9.4 12.6 10.6 10 9.5Z"/></svg>`;
+  return `<div class="onb-bar grow" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(now * 100)}" aria-label="Setup">
+    <div class="ob-track"><i class="ob-fill" style="--p:${now.toFixed(3)};--p0:${was.toFixed(3)}"><span class="ob-bud" aria-hidden="true">${bud}</span></i></div>
+    <img class="ob-goal" src="images/lotus-logo.webp" alt="" aria-hidden="true"></div>`;
+}
+function hobDone() {
+  himSave({ ...(ui.hobA || {}), at: Date.now() }); setTimeout(hiOnce, 300); const o = oakS(); if (!o.xp) { o.xp = 20; oakSave(o); }
+  ui.hob = 0; ui.hisTab = 'his'; render(); document.getElementById('view').scrollTop = 0; setTimeout(() => toast('🌰 Your oak is planted · +20 XP'), 400);
+}
 function himOnboarding(name) {
   const i = Math.min(ui.hob || 0, HOB.length - 1), Q = HOB[i], a = ui.hobA || {};
-  return `<div class="pad hob ph"><div class="hob-card">
-    <div class="hob-dots">${HOB.map((_, k) => `<i class="${k <= i ? 'on' : ''}"></i>`).join('')}</div>
-    ${i === 0 ? `<label class="hob-av">${a.ph ? `<img src="${esc(a.ph)}" alt="">` : '<span>🌳</span>'}<i>${icon(a.ph ? 'check' : 'plus', 13, 2.6)}</i><input type="file" accept="image/*" data-photo="him" hidden></label><em class="hob-avt">${a.ph ? 'Looking good' : 'Add a photo, if you like'}</em>` : `<span class="hob-e">${Q.e}</span>`}
-    <small>${i === 0 ? `Welcome. ${name} shared her rhythm with you.` : `${i + 1} of ${HOB.length}`}</small>
-    <h1>${Q.q}</h1>
-    ${Q.input ? `<input class="hob-in" id="hob-n" type="text" maxlength="24" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(a.n || '')}">
-      <button class="hob-go" data-action="hobNext">Next ${icon('chevR', 16)}</button>`
-    : `<div class="hob-o">${Q.o.map(([v, l]) => `<button class="${a[Q.k] === v ? 'on' : ''}" data-action="hobPick" data-k="${Q.k}" data-v="${v}">${l}</button>`).join('')}</div>`}
-    ${i > 0 ? `<button class="hob-back" data-action="hobBack">${icon('back', 14)} Back</button>` : ''}
-    <p class="hob-fine">Stays on this phone. It shapes your food, your plan and your game.</p></div></div>`;
+  const opt = (k, v, t, pic) => `<button class="bc-opt ${pic ? 'has-pic' : ''} ${a[k] === v ? 'on' : ''}" data-action="hobPick" data-k="${k}" data-v="${v}" aria-pressed="${a[k] === v}">${pic ? `<span class="bc-pic hob-pic" aria-hidden="true">${pic}</span>` : ''}<span class="bc-tx"><b>${esc(t)}</b></span><i>${icon('check', 14, 2.6)}</i></button>`;
+  const strip = t => t.replace(/^\S+\s/, ''); // the old answers began with an emoji
+  const body = i === 0 ? `<h2 class="onb-title">What should we <span>call you?</span></h2>
+      <label class="hob2-av ${a.ph ? 'has' : ''}" aria-label="Add a photo">${a.ph ? `<img src="${esc(a.ph)}" alt="Your photo">` : catFace('m')}<i>${icon(a.ph ? 'check' : 'plus', 13, 2.6)}</i><input type="file" accept="image/*" data-photo="him" hidden></label>
+      <input class="field big-in" id="hob-n" type="text" maxlength="24" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(a.n || '')}">
+      <p class="onb-greet on">${name} shared her rhythm with you ✦</p>`
+    : i === 1 ? `<h2 class="onb-title">How old <span>are you?</span></h2><div class="bc-list">${Q.o.map(([v, t]) => opt('age', v, t)).join('')}</div>`
+    : i === 2 ? `<h2 class="onb-title">How do <span>you eat?</span></h2>
+      <div class="dt-grid">${DIETS.map((x, k) => { const on = (a.diet || 'all') === x.k; return `<button class="dt-c ${on ? 'on' : ''}" data-action="hobPick" data-k="diet" data-v="${x.k}" style="--i:${k}" aria-pressed="${on}"><img src="images/diet-${x.k}.webp" alt="" loading="eager"><span class="dt-shade"></span><span class="dt-ok">${icon('check', 14, 2.6)}</span><span class="dt-tx"><b>${x.t}</b><small>${x.s}</small></span></button>`; }).join('')}</div>`
+    : `<h2 class="onb-title">What do you <span>want most?</span></h2><div class="bc-list">${Q.o.map(([v, t]) => opt('goal', v, strip(t), HOB_PIC[v])).join('')}</div>`;
+  const last = i === HOB.length - 1;
+  return `<div class="onb no-fig hob2 step-h${i}">
+    <div class="onb-top"><button class="icon-btn dark" data-action="hobBack" aria-label="Back" ${i ? '' : 'style="visibility:hidden"'}>${icon('back', 22)}</button>${hobBar(i)}<span class="snd-sp" aria-hidden="true"></span></div>
+    <div class="onb-body">${pxTitles(body)}</div>
+    <div class="onb-foot">
+      ${(l => `<button class="candy pxb onb-go" data-action="hobGo" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(last ? 'See my day' : 'Continue')}
+      ${i ? '<button class="onb-skip" data-action="hobSkip">Skip step</button>' : '<p class="fine">Stays on this phone. It shapes your food, your plan and your game.</p>'}
+    </div></div>`;
 }
 const OAK_LV = [[0, 'Acorn', '🌰'], [60, 'Sprout', '🌱'], [150, 'Sapling', '🌿'], [300, 'Young oak', '🌳'], [520, 'Strong oak', '🌳'], [800, 'Mighty oak', '🏆']];
 const OAK_Q = () => { const d = himP().diet;
   return [['sun', '☀️', 'Morning light', '10 min outside', 10], ['train', '🏋️', 'Train or move', 'Lift, sprint, play', 20],
-    ['food', d === 'vegan' || d === 'veg' ? '🎃' : '🥩', 'Eat well', d === 'vegan' ? 'Seeds or lentils' : d === 'veg' ? 'Eggs or seeds' : 'Beef, eggs or oysters', 10],
+    ['food', d === 'vegan' || d === 'veg' ? '🎃' : d === 'pesc' ? '🐟' : '🥩', 'Eat well', d === 'vegan' ? 'Seeds or lentils' : d === 'veg' ? 'Eggs or seeds' : d === 'pesc' ? 'Fish, eggs or oysters' : 'Beef, eggs or oysters', 10],
     ['love', '💌', 'Send her love', 'A heart or a date', 15], ['sleep', '🌙', 'Slept 7 hours', 'Last night', 20]]; };
 function oakS() { try { return JSON.parse(localStorage.getItem('uts.oak') || '{}'); } catch { return {}; } }
 function oakSave(o) { try { localStorage.setItem('uts.oak', JSON.stringify(o)); } catch {} }
 const oakLv = xp => { let i = 0; OAK_LV.forEach(([t], k) => { if (xp >= t) i = k; }); return i; };
 // the oak drawn by level: acorn, sprout, sapling, then a crown that grows fuller, gold leaves at the top level
+// 10 Dec 2026 (her ask: "redo the acorn to fit the app's style"): his oak grows inside a small glass dome on a pearl base,
+// in the app's own colours (blush to sky light, soft mint leaves, warm taupe wood, blush blossoms at the top level)
 function oakArt(lv) {
-  const g = Math.min(lv, 5), trunkH = [0, 18, 34, 52, 64, 72][g], crown = [0, 0, 16, 28, 36, 42][g], cy = 128 - trunkH;
-  const leaf = g === 5 ? '#e9b949' : '#6c9a3c', leaf2 = g === 5 ? '#f6d27a' : '#8cb85a';
+  const g = Math.min(lv, 5), trunkH = [0, 24, 38, 50, 58, 62][g], crown = [0, 0, 20, 27, 32, 35][g], cy = 120 - trunkH;
+  const L1 = '#b9dcab', L2 = '#9fcb92', L3 = '#e3f2d9', wood = '#b49a8a';
+  const blobs = (r, fill) => [[0, -.25, 1], [-.72, .2, .72], [.72, .2, .72], [-.32, -.55, .55], [.4, -.48, .5]].map(([dx, dy, k]) => `<circle cx="${(80 + dx * r).toFixed(1)}" cy="${(cy + dy * r).toFixed(1)}" r="${(r * k).toFixed(1)}" fill="${fill}"/>`).join('');
   return `<svg class="oak-art" viewBox="0 0 160 150" aria-hidden="true">
-    <ellipse cx="80" cy="132" rx="58" ry="9" fill="#5b4632" opacity=".25"/><path d="M26 132q54-12 108 0" stroke="#7a5b3c" stroke-width="5" fill="none" stroke-linecap="round"/>
-    ${g === 0 ? `<g class="oak-acorn"><ellipse cx="80" cy="120" rx="11" ry="13" fill="#b9814a"/><path d="M68 112q12-12 24 0q-12 4-24 0z" fill="#6f4a2a"/><path d="M80 101v-5" stroke="#6f4a2a" stroke-width="3" stroke-linecap="round"/></g>` : ''}
-    ${g === 1 ? `<g class="oak-sway"><path d="M80 130V${cy}" stroke="#6c9a3c" stroke-width="4" stroke-linecap="round"/><path d="M80 ${cy + 4}q-16-6-18-18q14 0 18 18zM80 ${cy + 8}q16-6 18-18q-14 0-18 18z" fill="#8cb85a"/></g>` : ''}
-    ${g >= 2 ? `<g class="oak-sway"><path d="M80 130V${cy}M80 ${cy + trunkH * .45}l-14-12M80 ${cy + trunkH * .3}l15-13" stroke="#6b4b2f" stroke-width="${4 + g * 1.6}" stroke-linecap="round" fill="none"/>
-      <g class="oak-crown"><circle cx="80" cy="${cy - crown * .2}" r="${crown}" fill="${leaf}"/><circle cx="${80 - crown * .75}" cy="${cy + crown * .25}" r="${crown * .7}" fill="${leaf}"/><circle cx="${80 + crown * .75}" cy="${cy + crown * .25}" r="${crown * .7}" fill="${leaf}"/>
-      <circle cx="${80 - crown * .3}" cy="${cy - crown * .45}" r="${crown * .45}" fill="${leaf2}" opacity=".9"/><circle cx="${80 + crown * .45}" cy="${cy - crown * .1}" r="${crown * .32}" fill="${leaf2}" opacity=".7"/>
-      ${g >= 4 ? [[-.5, .1], [.4, -.4], [.7, .4], [-.1, .5]].map(([dx, dy]) => `<ellipse cx="${80 + dx * crown}" cy="${cy + dy * crown}" rx="3.2" ry="4" fill="#b9814a"/>`).join('') : ''}</g></g>` : ''}
-    ${g === 5 ? '<g class="oak-spark"><path d="M30 40l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#f6d27a"/><path d="M134 30l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z" fill="#f6d27a"/></g>' : ''}</svg>`;
+    <defs><linearGradient id="oakSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbe3ec"/><stop offset=".55" stop-color="#f6eaf3"/><stop offset="1" stop-color="#dfe8f6"/></linearGradient>
+      <radialGradient id="oakNut" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#ecc7a6"/><stop offset="1" stop-color="#c99a78"/></radialGradient>
+      <linearGradient id="oakBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#e7e4ef"/></linearGradient>
+      <clipPath id="oakDome"><path d="M28 128V72a52 52 0 0 1 104 0v56z"/></clipPath></defs>
+    <ellipse cx="80" cy="142" rx="54" ry="5" fill="#23335a" opacity=".08"/>
+    <path d="M28 128V72a52 52 0 0 1 104 0v56z" fill="url(#oakSky)"/>
+    <g clip-path="url(#oakDome)">
+      <circle cx="58" cy="46" r="1.6" fill="#fff"/><circle cx="108" cy="58" r="1.2" fill="#fff"/><circle cx="96" cy="34" r="1" fill="#fff"/>
+      <ellipse cx="80" cy="130" rx="44" ry="11" fill="#eadbd2"/><ellipse cx="80" cy="127" rx="34" ry="6" fill="#f3e7df"/>
+      ${g === 0 ? `<g class="oak-acorn"><g transform="translate(80 112) scale(1.45) translate(-80 -112)"><ellipse cx="80" cy="113" rx="11" ry="13" fill="url(#oakNut)"/><ellipse cx="76" cy="108" rx="3" ry="4.5" fill="#fff" opacity=".45"/>
+        <path d="M67.5 104.5q12.5-12 25 0q-12.5 4.5-25 0z" fill="#9b8170"/><path d="M71 103.5h18M73 101h14" stroke="#b9a191" stroke-width="1" stroke-linecap="round"/><path d="M80 93v-4" stroke="#9b8170" stroke-width="2.6" stroke-linecap="round"/></g></g>` : ''}
+      ${g === 1 ? `<g class="oak-sway"><path d="M80 126V${cy}" stroke="#8fbf7a" stroke-width="3.2" stroke-linecap="round"/><path d="M80 ${cy + 6}q-22-7-25-25q19 0 25 25z" fill="${L1}"/><path d="M80 ${cy + 12}q22-7 25-25q-19 0-25 25z" fill="${L2}"/><circle cx="73" cy="${cy - 4}" r="1.6" fill="${L3}"/></g>` : ''}
+      ${g >= 2 ? `<g class="oak-sway"><path d="M80 126V${cy}M80 ${(cy + trunkH * .45).toFixed(1)}l-13-11M80 ${(cy + trunkH * .3).toFixed(1)}l14-12" stroke="${wood}" stroke-width="${(3.6 + g * 1.4).toFixed(1)}" stroke-linecap="round" fill="none"/>
+        <g class="oak-crown">${blobs(crown, L2)}${blobs(crown * .78, L1)}<circle cx="${80 - crown * .35}" cy="${cy - crown * .55}" r="${(crown * .3).toFixed(1)}" fill="${L3}" opacity=".9"/>
+        ${g >= 4 ? [[-.5, .15], [.42, -.35], [.66, .38], [-.1, .5]].map(([dx, dy]) => `<ellipse cx="${(80 + dx * crown).toFixed(1)}" cy="${(cy + dy * crown).toFixed(1)}" rx="2.8" ry="3.4" fill="${g === 5 ? '#f4b6cb' : '#d9b293'}"/>`).join('') : ''}
+        ${g === 5 ? [[-.2, -.3], [.15, .1], [-.6, -.1], [.55, -.05]].map(([dx, dy]) => `<circle cx="${(80 + dx * crown).toFixed(1)}" cy="${(cy + dy * crown).toFixed(1)}" r="3" fill="#fbd3e0" stroke="#fff" stroke-width=".8"/>`).join('') : ''}</g></g>` : ''}
+    </g>
+    <path d="M28 128V72a52 52 0 0 1 104 0v56" fill="none" stroke="#fff" stroke-width="2"/>
+    <path d="M40 104V74a40 40 0 0 1 20-34" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+    ${g === 5 ? '<g class="oak-spark"><path d="M38 38l1.6 4 4 1.6-4 1.6-1.6 4-1.6-4-4-1.6 4-1.6z" fill="#fff"/><path d="M128 30l1.3 3.2 3.2 1.3-3.2 1.3-1.3 3.2-1.3-3.2-3.2-1.3 3.2-1.3z" fill="#f4b6cb"/></g>' : ''}
+    <rect x="20" y="126" width="120" height="12" rx="6" fill="url(#oakBase)" stroke="#fff"/></svg>`;
 }
 function oakCard() {
   const o = oakS(), xp = o.xp || 0, lv = oakLv(xp), [t0, nm, em] = OAK_LV[lv], nx = OAK_LV[lv + 1], today = C.iso(C.startOfDay(new Date())), done = (o.days || {})[today] || [];
@@ -15510,14 +15549,15 @@ const actions = {
   mfTile: d => { ui.mfTile = ui.mfTile === +d.v ? null : +d.v; softWith(); },
   copySay: async d => { try { await navigator.clipboard.writeText(d.t); toast('Copied, now send it to her'); } catch { prompt('Copy and send', d.t); } },
   oakQ: (d, el) => oakDo(d.k, false, el),
-  hobNext: () => { const v = (document.getElementById('hob-n')?.value || '').trim(); if (!v) { document.getElementById('hob-n')?.focus(); return; } ui.hobA = { ...(ui.hobA || {}), n: v.slice(0, 24) }; ui.hob = 1; render(); },
+  hobNext: () => actions.hobGo(),
+  hobGo: () => { const i = ui.hob || 0;
+    if (i === 0) { const v = (document.getElementById('hob-n')?.value || '').trim(); if (!v) { document.getElementById('hob-n')?.focus(); return; } ui.hobA = { ...(ui.hobA || {}), n: v.slice(0, 24) }; }
+    if (i === 2 && !(ui.hobA || {}).diet) ui.hobA = { ...(ui.hobA || {}), diet: 'all' };
+    actions.hobSkip(); },
+  hobSkip: () => { const i = ui.hob || 0; if (i < HOB.length - 1) { ui.hob = i + 1; render(); document.getElementById('view').scrollTop = 0; return; } hobDone(); },
   hobBack: () => { ui.hob = Math.max(0, (ui.hob || 0) - 1); render(); },
-  hobPick: d => {
-    ui.hobA = { ...(ui.hobA || {}), [d.k]: d.v };
-    if ((ui.hob || 0) < HOB.length - 1) { ui.hob = (ui.hob || 0) + 1; render(); return; }
-    himSave({ ...ui.hobA, at: Date.now() }); setTimeout(hiOnce, 300); const o = oakS(); if (!o.xp) { o.xp = 20; oakSave(o); }
-    ui.hob = 0; ui.hisTab = 'his'; render(); document.getElementById('view').scrollTop = 0; setTimeout(() => toast('🌰 Your oak is planted · +20 XP'), 400);
-  },
+  hobPick: d => { if (!['age', 'diet', 'goal'].includes(d.k)) return; ui.hobA = { ...(ui.hobA || {}), [d.k]: String(d.v).slice(0, 12) };
+    document.querySelectorAll(`.hob2 [data-action="hobPick"][data-k="${d.k}"]`).forEach(b => { const on = b.dataset.v === d.v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); },
   trackMine: () => { try { localStorage.removeItem('uts.viewOnly'); } catch {} go('today'); },
   ptWho: d => { state.profile.ptWho = d.v; save(); syApply(); },
   ptAddNew: () => { location.hash = '#/partners/add'; },
