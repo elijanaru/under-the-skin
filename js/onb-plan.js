@@ -283,7 +283,6 @@ const HM_LINES = [
   { k: 'e', n: 'Estrogen', c: '#e8679a', w: 'glow, mood, energy', fill: 1 },
   { k: 'p', n: 'Progesterone', c: '#9a7fe0', w: 'calm, warmth, sleep', fill: 1 },
   { k: 't', n: 'Testosterone', c: '#ee9a3f', w: 'drive, desire, courage' },
-  { k: 'lh', n: 'LH', c: '#3fb38f', dash: 1 },
 ];
 // the stretches of a cycle, each with how she usually feels and why (food stays warm and cooked from the days before the
 // period through the period, as Chinese medicine asks; nothing tells her to cut tea or coffee)
@@ -317,7 +316,7 @@ export function hormoneMapHTML(c, { who = 'you' } = {}) {
     <div class="hm-read" aria-live="polite">
       <span class="hm-emo" aria-hidden="true">🙂</span>
       <div class="hm-rt"><p class="hm-top"><b class="hm-day">Day ${cd}</b><span class="hm-ph"></span></p>
-        <p class="hm-feel">${who === 'you' ? 'You usually feel' : 'Usually feels'} <em>steady</em></p></div>
+        <p class="hm-feel">${who === 'you' ? 'You usually feel' : 'She usually feels'} <em>steady</em></p></div>
       <button type="button" class="hm-back" hidden>Today</button>
     </div>
     <div class="hm-plot" role="slider" tabindex="0" aria-label="Move through the cycle" aria-valuemin="1" aria-valuemax="${L}" aria-valuenow="${cd}">
@@ -334,7 +333,6 @@ export function hormoneMapHTML(c, { who = 'you' } = {}) {
     <p class="hm-hint">Drag along your cycle 👆</p>
     <div class="hm-rows">${HM_LINES.slice(0, 3).map(h => `<button type="button" class="hm-row" data-k="${h.k}" aria-pressed="false" style="--c:${h.c}">
       <span class="hm-rn"><i></i>${h.n}</span><span class="hm-rb"><b></b></span><span class="hm-rl"><em class="hm-lv">Low</em><small class="hm-tr">steady</small></span></button>`).join('')}</div>
-    <p class="hm-key"><i></i>LH, the spark that releases the egg 🥚</p>
     <div class="hm-why"><p class="hm-what"></p><p class="hm-see"><b>You may notice</b> <span></span></p></div>
   </div>`;
 }
@@ -362,12 +360,14 @@ export function runHormoneMap(root, buzz = () => {}) {
       b.querySelector('.hm-lv').textContent = hmLvl(now); b.querySelector('.hm-tr').textContent = dl > .03 ? '↑ rising' : dl < -.03 ? '↓ falling' : '→ steady'; });
     if (sg !== seg) {
       seg = sg; emo.textContent = S.e; emo.classList.remove('pop'); void emo.offsetWidth; emo.classList.add('pop');
-      $('.hm-what').textContent = S.what; $('.hm-see span').textContent = S.see;
+      const her = t => you ? t : t.replace(/\bYour\b/g, 'Her').replace(/\byour\b/g, 'her');
+      $('.hm-what').textContent = her(S.what); $('.hm-see span').textContent = S.see;
       root.querySelector('.hm-why').classList.remove('fresh'); void root.offsetWidth; root.querySelector('.hm-why').classList.add('fresh');
     }
     if (user && prev) { const ovNow = sg === 'ov' && segOf(prev) !== 'ov'; buzz(ovNow ? 'done' : segOf(prev) !== sg ? 'firm' : 'tick'); }
   };
-  root.querySelector('.hm-feel').firstChild.textContent = you ? 'You usually feel ' : 'Usually feels ';
+  root.querySelector('.hm-feel').firstChild.textContent = you ? 'You usually feel ' : 'She usually feels ';
+  if (!you) { $('.hm-see b').textContent = 'She may notice'; $('.hm-hint').textContent = 'Drag along her cycle 👆'; }
   const at = e => { const r = plot.getBoundingClientRect(); show(Math.round((e.clientX - r.left) / r.width * (L - 1)) + 1, true); };
   let drag = false;
   plot.addEventListener('pointerdown', e => { drag = true; plot.setPointerCapture?.(e.pointerId); root.classList.add('used', 'drag'); at(e); });

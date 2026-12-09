@@ -121,14 +121,17 @@ export function pad(cv, { max = 2400, onChange } = {}) {
   const seg = (x0, y0, x1, y1) => { g.strokeStyle = INKS[cur.c] || INKS[0]; g.beginPath(); g.moveTo(x0 / 255 * W, y0 / 255 * H); g.lineTo(x1 / 255 * W, y1 / 255 * H); g.stroke(); };
   cv.style.touchAction = 'none';
   const hold = e => { if (e.cancelable) e.preventDefault(); }; // iOS: the sheet, the page and the rubber band stay still
-  cv.addEventListener('touchstart', hold, { passive: false }); cv.addEventListener('touchmove', hold, { passive: false });
-  cv.addEventListener('pointerdown', e => { if (cur) return; if (strokeBytes(strokes) >= max) { onChange && onChange(strokes, true); return; }
+  const paper = cv.parentElement || cv; // 9 Dec 2026 (her bug): a line that starts on the paper's edge must not move the page either
+  paper.addEventListener('touchstart', hold, { passive: false }); paper.addEventListener('touchmove', hold, { passive: false });
+  // and while a line is drawn, whatever scrolls around the pad is frozen, so nothing drags down with her finger
+  let frozen = null; const freeze = on => { if (on) { const sc = cv.closest('.ws-in, .ws-sh'); if (sc) { frozen = [sc, sc.style.overflow]; sc.style.overflow = 'hidden'; } } else if (frozen) { frozen[0].style.overflow = frozen[1]; frozen = null; } };
+  cv.addEventListener('pointerdown', e => { if (cur) return; freeze(true); if (strokeBytes(strokes) >= max) { onChange && onChange(strokes, true); return; }
     r = cv.getBoundingClientRect(); id = e.pointerId; try { cv.setPointerCapture(id); } catch {} cur = { c: ink, p: pt(e) }; strokes.push(cur); seg(cur.p[0], cur.p[1], cur.p[0] + .4, cur.p[1]); });
   cv.addEventListener('pointermove', e => { if (!cur || e.pointerId !== id) return;
     for (const ev of (e.getCoalescedEvents?.() || []).concat(e.getCoalescedEvents?.()?.length ? [] : [e])) {
       const [x, y] = pt(ev), p = cur.p, lx = p[p.length - 2], ly = p[p.length - 1]; if (Math.hypot(x - lx, y - ly) < 2) continue;
       if (strokeBytes(strokes) >= max) { cur = null; onChange && onChange(strokes, true); return; } p.push(x, y); seg(lx, ly, x, y); } });
-  const end = e => { if (!cur || (e && e.pointerId !== id)) return; cur = null; id = null; redraw(); onChange && onChange(strokes); };
+  const end = e => { freeze(false); if (!cur || (e && e.pointerId !== id)) return; cur = null; id = null; redraw(); onChange && onChange(strokes); };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
   return { strokes, ink: i => { ink = i; }, undo: () => { strokes.pop(); redraw(); onChange && onChange(strokes); }, clear: () => { strokes.length = 0; redraw(); onChange && onChange(strokes); }, resize: () => { [g, W, H] = prep(cv); redraw(); } };
 }

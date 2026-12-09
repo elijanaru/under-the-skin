@@ -1832,6 +1832,9 @@ function o9Live(cd, L, P, you) {
     <p class="o9-feel"><b>${P_.superpower.title}.</b> ${P_.superpower.text}</p>`;
 }
 // her own cycle for the live hormone map on the Hormones page (9 Dec 2026)
+// her hormones on his or a friend's page (9 Dec 2026, her ask): the same simple live map, or the flat chart on the pill
+const herHormones = (pi, id) => pi.noOv || pi.pillDay != null ? `<section class="card glass chart-card">${cycleChart(pi, { id, compact: true, who: 'Her' })}</section>`
+  : `<section class="card hm-card">${PL.hormoneMapHTML(hmCtx(pi), { who: 'her' })}</section>`;
 function hmCtx(info) {
   const L = info.L, P = info.P;
   return { L, cd: Math.min(info.cd, L), ranges: C.phaseRanges(L, P), horm: Array.from({ length: L }, (_, i) => { const h = C.hormonesRel(i + 1, L, P); return [h.estrogen, h.progesterone, h.testosterone, h.lh]; }) };
@@ -4404,7 +4407,7 @@ function foodExplore(phase, info) {
       <ol class="fx-bs-s">${[['leaf', 'Veg first', 'Eat the vegetables before the rest'], ['drop', 'Add protein and fat', 'Eggs, meat, butter or nuts with every carb'], ['walk', 'Walk 10 minutes', 'Right after you eat']].map(([ic, t, d], i) => `<li><b class="fx-bs-n">${i + 1}</b><span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ol></div>`;
   }
   const cat = CATS.find(c => c[0] === k);
-  return `<div class="fx-cats" role="tablist">${CATS.map(([id, t, img]) => `<button class="fx-c ${id === k ? 'on' : ''}" role="tab" aria-selected="${id === k}" data-action="fxCat" data-v="${id}"><span class="fx-fold"><img src="${id === 'guide' ? img.replace('fx/guide-', 'fx/fold-guide-') : `images/fx/fold-${id}.webp`}" alt="" loading="lazy" decoding="async"></span><b>${t}</b></button>`).join('')}</div>
+  return `<div class="fx-cats" role="tablist">${CATS.map(([id, t, img], i) => `<button class="fx-c ${id === k ? 'on' : ''}" style="--i:${i}" role="tab" aria-selected="${id === k}" data-action="fxCat" data-v="${id}"><span class="fx-orb"><img src="${img}" alt="" loading="lazy" decoding="async"></span><b>${t}</b></button>`).join('')}</div>
     ${k === 'guide' || k === 'rituals' || k === 'loss' ? `<section class="fx-p fx-guide ${k === 'rituals' ? 'fx-rit' : ''}">${body}</section>` : `<section class="fx-p"><h3>${cat[1]} in <em style="color:color-mix(in srgb, ${PH_HEX[phase]} 70%, #20301a)">${name}</em></h3><p class="fx-lead">${lead}</p>${body}
       <button class="fx-all" data-action="nav" data-to="plan/${k}">See all ${cat[1].toLowerCase()} ${icon('chevR', 14)}</button></section>`}`;
 }
@@ -11199,7 +11202,7 @@ function dtVoiceHtml(name) {
   const a = ui.vtAtt || {}, rec = !!vtRecNow;
   if (a.v && !rec) return `<div class="dv done"><button class="dv-b dv-play" data-action="vtPlay" aria-label="Play your voice note"><span class="dv-ic dv-tri" aria-hidden="true"></span></button>
     <p class="dv-l"><b>Your voice note <span class="dotnum">0:0${Math.min(7, a.sec || 0)}</span></b><small>Tap to listen. ${esc(name)} hears it when the ticket lands.</small></p>
-    <div class="dv-acts"><button class="dv-a" data-action="vtRedo">Record again</button><button class="dv-a" data-action="vtVoiceDel">Delete</button></div></div>`;
+    <div class="dv-acts"><button class="dv-a" data-action="vtRedo"><span aria-hidden="true">↺</span> Record again</button></div></div>`;
   return `<div class="dv ${rec ? 'on' : ''}"><button class="dv-b dv-rec" data-action="vtRec" aria-label="${rec ? 'Stop recording' : 'Record a voice note'}"><svg class="dv-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle class="dv-prog" cx="50" cy="50" r="47" pathLength="100"/></svg><span class="dv-ic" aria-hidden="true">${rec ? '<i class="dv-stop"></i>' : DV_MIC}</span></button>
     <p class="dv-l"><b class="vt-time">${rec ? 'Recording 0:00' : 'Tap to record'}</b><small>${rec ? 'Tap again to stop' : `Up to 7 seconds for ${esc(name)}`}</small></p></div>`;
 }
@@ -11240,9 +11243,9 @@ async function vtPadSave() {
 }
 // Ask her on a date (6 Dec 2026, her ask): one button on his page opens three small steps, the date ticket, a voice note
 // and a drawing. Each can be skipped with Next; the last screen shows the ticket and Send flies it to her phone.
-function dtTicketHtml(info, name, idea) {
+function dtTicketHtml(info, name, idea, from) {
   const her = C.energyAt(info.cd, info.L, info.P, info.noOv), w = hisWake(), warm = info.isPeriod || info.cd > info.L - 4;
-  return vtTicket({ to: name, from: dtTarget()?.me || 'Me', plan: idea[2], title: idea[1], ph: info.phase, when: warm ? 'Tonight, at home' : `Today, ${hLabel(her > .7 ? w + 7 : w + 11)}` });
+  return vtTicket({ to: name, from: from || dtTarget()?.me || 'Me', plan: idea[2], title: idea[1], ph: info.phase, when: warm ? 'Tonight, at home' : `Today, ${hLabel(her > .7 ? w + 7 : w + 11)}` });
 }
 function dtSheet() {
   const tg = dtTarget(), snap = tg?.snap; if (!snap) return '';
@@ -11264,8 +11267,11 @@ function dtSheet() {
     <div class="dt-nav">${back}<button class="candy pxb dt-next" data-action="dtSend" aria-label="Send it">${pxLbl('Send it')}</button></div></div>`;
 }
 // steps 2 and 3: Next once she recorded or drew something, else a quiet "Skip this step" (never a big pink Skip)
+// 9 Dec 2026 (her ask): once the voice note is recorded she either records again or sends right away; a drawing stays optional
 function dtNavHtml(has) {
   const back = ui.dt?.back || '<span></span>';
+  if (has && ui.dt?.step === 1) return `<div class="dt-nav">${back}<button class="candy pxb dt-next" data-action="dtSendNow" aria-label="Send it">${pxLbl('Send it')}</button></div>
+    <button class="dt-skip dt-also" data-action="dtNext">Add a drawing too</button>`;
   return `<div class="dt-nav">${back}${has ? `<button class="candy pxb dt-next" data-action="dtNext" aria-label="Next">${pxLbl('Next')}</button>` : `<button class="dt-skip" data-action="dtNext">Skip this step</button>`}</div>`;
 }
 function dtNavSync() {
@@ -11273,7 +11279,7 @@ function dtNavSync() {
   const has = st === 1 ? !!ui.vtAtt?.v : !!(vtPad ? vtPad.strokes.length : ui.vtAtt?.d);
   if (nv.dataset.has === String(has)) return;
   const t = document.createElement('div'); t.innerHTML = dtNavHtml(has); const n = t.firstElementChild; n.dataset.has = String(has);
-  nv.replaceWith(n); n.querySelectorAll('svg.pix-word').forEach(pixWord);
+  nv.parentNode.querySelector('.dt-also')?.remove(); nv.replaceWith(...t.childNodes); n.querySelectorAll('svg.pix-word').forEach(pixWord);
 }
 function dtShow() {
   const inn = document.querySelector('.ws.dt-ws .ws-in'); if (!inn) return;
@@ -11745,9 +11751,7 @@ function viewPartner(p) {
     ${fr ? '' : (st => dateCards(dateIdeas(pi, st ? 3 : 4).slice(st ? 0 : 1), st || !p.ky ? 'Date ideas' : 'More date ideas', st || !p.ky ? 'Tonight' : 'Or try'))(dateSentToday(p.id) || !p.ky || !p.pb)}
 
     ${sectionTitle('Her hormones')}
-    <section class="card glass chart-card">${cycleChart(pi, { id: 'pt', compact: true, who: 'Her' })}</section>
-    ${sectionTitle('Her next two weeks')}
-    ${ptCalendar(p, fert)}
+    ${herHormones(pi, 'pt')}
 
     ${sectionTitle('Coming up')}
     <section class="card glass ptd-ev">${events.map(e => `<div class="pe ${e.on ? 'on' : ''}"><span class="pe-d">${e.d}</span><span class="pe-t"><b>${e.t}</b>${e.sub ? `<small>${e.sub}</small>` : ''}</span></div>`).join('')}</section>
@@ -11929,15 +11933,30 @@ const ritList = () => {
   const out = mine.slice(0, 4); while ((out.length < 2 || out.length % 2) && any.length) out.push(any.shift());
   return out;
 };
+// 9 Dec 2026 (her ask: "the entire page redone whimsical"): a little snowy evening scene on top, and her rituals hang as
+// glass baubles from two garlands, swaying slowly. Tap one and its recipe card comes out under the garlands, taped on.
+const RIT_EMO = { 'Jujube & ginger tea': '🫖', 'Healing broth': '🍲', 'Overnight herbal infusion': '🫙', 'Warm feet': '🧦', 'Honey bomb': '🍯',
+  'Blackstrap molasses': '🥄', 'Morning lemon & ginger': '🍋', 'Fire cider': '🌶️', 'Figs, dates & honeycomb': '🧺', 'Deep sleep': '💤' };
+const WR_TINT = ['#f6c9d8', '#c9dcf2', '#ddd0f0', '#f5ddb8'];
 function seasonRituals(sn) {
   if (!['Autumn', 'Winter'].includes(sn)) return '';
-  const phase = M.info ? M.info.phase : null, P = { m: 'menstrual', f: 'follicular', o: 'ovulatory', l: 'luteal' };
-  const item = ({ r, i, m }) => `<button class="sfc-i" data-action="ritPick" data-i="${i}" aria-expanded="false"><img class="rd" src="${teaPhoto(r[0], 300, 300)}" alt="" loading="lazy" decoding="async"><b>${r[0]}</b><small>${m[0]}</small></button>`;
-  return `<div class="sr-wrap"><section class="sfc sr2" data-phase="${phase || ''}">
-      <header class="sfc-h"><small><i style="background:${phase ? PH_HEX[phase] : '#6c823e'}"></i>${sn} · ${MONTHS[new Date().getMonth()]}</small><h3>${sn} rituals</h3><p>${phase ? `The best warm habits for your ${PHASES[phase].name.toLowerCase()} phase this ${sn.toLowerCase()}.` : 'Small, warm habits for the cold months.'}</p></header>
-      <div class="sfc-grid">${ritList().map(item).join('')}</div>
-      <div class="sfc-det" aria-live="polite" hidden></div>
-      <footer class="sfc-f"><span>All warm, nothing iced</span><span>Pregnant or on medication? Ask your doctor first</span></footer>
+  const phase = M.info ? M.info.phase : null, list = ritList(), win = sn === 'Winter';
+  const ball = ({ r, i, m }, k) => `<button class="sfc-i wr-b" data-action="ritPick" data-i="${i}" aria-expanded="false" style="--t:${WR_TINT[k % 4]};--d:${(k * -1.3).toFixed(1)}s;--len:${[18, 34, 26, 12][k % 4]}px">
+      <i class="wr-str" aria-hidden="true"></i><span class="wr-ball" aria-hidden="true"><i class="wr-cap"></i><span class="emo">${RIT_EMO[r[0]] || '✨'}</span></span><b>${r[0]}</b><small>${m[0]}</small></button>`;
+  const rows = []; for (let k = 0; k < list.length; k += 2) rows.push(list.slice(k, k + 2));
+  return `<div class="sr-wrap"><section class="sfc sr2 wr ${win ? 'snow' : 'fall'}" data-phase="${phase || ''}">
+      <header class="wr-sky">
+        <span class="wr-flakes" aria-hidden="true"></span><span class="wr-flakes f2" aria-hidden="true"></span>
+        <small class="wr-k">${sn} · ${MONTHS[new Date().getMonth()]}</small><h3>${sn} rituals</h3>
+        <p>${phase ? `Warm little habits for your ${PHASES[phase].name.toLowerCase()} phase.` : 'Warm little habits for the cold months.'}</p>
+        <svg class="wr-hill" viewBox="0 0 360 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C60 22 120 30 180 36S300 18 360 30V60H0Z" fill="#fff"/><path d="M0 50C80 38 150 46 220 48S320 40 360 44V60H0Z" fill="#fbf4f6"/></svg>
+        <svg class="wr-home" viewBox="0 0 64 52" aria-hidden="true"><path d="M8 26 32 6l24 20v24H8Z" fill="#fff" stroke="#c9b7c4" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 28 32 4l28 24" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="26" y="30" width="12" height="12" rx="2" fill="#ffd98a"/><path d="M32 30v12M26 36h12" stroke="#e9b44c" stroke-width="1.2"/><path d="M44 12v-6h6v11" fill="#fff" stroke="#c9b7c4" stroke-width="1.6"/></svg>
+      </header>
+      <p class="wr-tip">Tap a bauble for how to make it</p>
+      ${rows.map((row, n) => `<div class="wr-row"><svg class="wr-garland" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q150 ${n ? 34 : 30} 300 4" fill="none" stroke="#c7a9b8" stroke-width="1.6" stroke-dasharray="1 5" stroke-linecap="round"/></svg>
+        <div class="sfc-grid wr-grid">${row.map((x, k) => ball(x, n * 2 + k)).join('')}</div></div>`).join('')}
+      <div class="sfc-det wr-det" aria-live="polite" hidden></div>
+      <footer class="wr-f"><span><span class="emo" aria-hidden="true">☕</span> All warm, nothing iced</span><small>Pregnant or on medication? Ask your doctor first.</small></footer>
     </section></div>`;
 }
 // The season's apothecary: superfoods for every season (and herbs in the cold half), its own page behind one widget.
@@ -13378,19 +13397,6 @@ const GIFT_EMO = [[/water bottle/i, '♨️'], [/chocolate/i, '🍫'], [/fries/i
   [/ticket/i, '🎟️'], [/class|workshop/i, '🎨'], [/dinner|reservation/i, '🍽️'], [/wear/i, '👗'], [/night|surprise/i, '✨'], [/massage/i, '💆‍♀️']];
 const ptDateEmo = t => ([[/film|movie|sofa|blanket/i, '🍿'], [/dinner|restaurant|cook|food/i, '🍽️'], [/danc|party|event/i, '💃'], [/trip|weekend|travel/i, '🧳'], [/class|workshop/i, '🎨'], [/walk|hike|nature|picnic/i, '🧺'], [/bath|spa|massage/i, '🛁']].find(([re]) => re.test(t)) || [0, '💕'])[1];
 function giftArt(g) { return `<span class="gift-emo" aria-hidden="true">${(GIFT_EMO.find(([r]) => r.test(g)) || [0, '🎁'])[1]}</span>`; }
-// Her next two weeks as a real calendar: date, phase colour, period drops, fertile days, today ringed.
-function ptCalendar(snap, showF) {
-  const today = C.startOfDay(new Date()), start = C.addDays(today, -((today.getDay() + 6) % 7)), cells = [];
-  for (let i = 0; i < 14; i++) {
-    const d = C.addDays(start, i), di = snapInfo(snap, d), past = d < today, isT = +d === +today;
-    cells.push(`<div class="pc-d ${di.phase} ${past ? 'past' : ''} ${isT ? 'today' : ''} ${di.isPeriod ? 'per' : ''} ${showF && di.fertile ? 'fert' : ''}" style="--pc:${PHASE_COLOR.dark[di.phase]}">
-      <b>${d.getDate()}</b>${di.isPeriod ? icon('drop', 11, 2) : showF && di.isOvulation ? '<i class="pc-egg"></i>' : showF && di.fertile ? '<i class="pc-dot"></i>' : '<i class="pc-none"></i>'}</div>`);
-  }
-  const wd = wdLetters().map(x => `<span>${x}</span>`).join('');
-  return `<section class="card pt-cal"><div class="pc-h"><b>${fmt(start, { month: 'long' })}${start.getMonth() !== C.addDays(start, 13).getMonth() ? ` / ${fmt(C.addDays(start, 13), { month: 'long' })}` : ''}</b><small>This week and next</small></div>
-    <div class="pc-wd">${wd}</div><div class="pc-grid">${cells.join('')}</div>
-    <div class="pc-leg">${PHASE_ORDER.map(k => `<span><b style="background:${PHASE_COLOR.dark[k]}"></b>${PHASES[k].name}</span>`).join('')}<span>${icon('drop', 11, 2)} Period</span>${showF ? '<span><i class="pc-egg"></i> Egg release</span>' : ''}</div></section>`;
-}
 // For whoever loves her: how stressed her body tends to be today, and the best foods to bring her.
 const PT_STRESS = { 'flow-start': 'Her body is working hard right now. Take things off her plate and keep plans calm.', 'flow-end': 'Stress is easing as her period ends. A slow walk together keeps it that way.', rising: 'She handles stress well now. A good time for plans and new things.', building: 'Plenty of energy. Help her wind down after busy days.', peak: 'High energy, but cortisol can climb. A calm evening helps.', settle: 'Things are steady. Cosy routines suit her now.', focus: 'Calm and focused, but less patient with chaos. Keep the evenings easy.', premenstrual: 'Stress hits harder these days. Patience, warmth and fewer plans go a long way.' };
 function partnerCare(info, name) {
@@ -13571,7 +13577,13 @@ function dtTarget() {
   const s = pvSnap(); return s ? { snap: s, ky: s.ky, pb: s.pb, n: s.n, me: himP().n || state?.profile?.name || 'Your partner' } : null;
 }
 // the "Ask on a date" card: his link page and her partner's page in the app
-const dtAskHtml = (name, pid) => dateSentToday(pid) ? '' : `<section class="dt-ask"><span class="dt-ask-tk" aria-hidden="true">🎟️</span><div class="dt-ask-t"><b>Ask ${name} on a date</b><small>A ticket, a voice note and a little drawing. Skip any step.</small></div>
+// 9 Dec 2026 (her ask): the card shows the real ticket for today, not an emoji
+function dtAskTicket(pid) {
+  try { const p = pid ? (state?.partners || []).find(x => x.id === pid) : pvSnap(); if (!p) return '';
+    const info = snapInfo(p, C.startOfDay(new Date())), me = pid ? state.profile.name || 'Me' : himP().n || state?.profile?.name || 'Me';
+    return `<div class="dt-ask-vt" data-action="dtOpen" ${pid ? `data-pid="${esc(pid)}" ` : ''}aria-hidden="true">${dtTicketHtml(info, p.n || 'her', dateIdeas(info, 1)[0], me)}</div>`; } catch { return ''; }
+}
+const dtAskHtml = (name, pid) => dateSentToday(pid) ? '' : `<section class="dt-ask"><div class="dt-ask-t"><b>Ask ${name} on a date</b><small>A ticket, a voice note and a little drawing. Skip any step.</small></div>${dtAskTicket(pid)}
       <button class="candy pxb dt-ask-go" data-action="dtOpen" ${pid ? `data-pid="${esc(pid)}" ` : ''}aria-label="Ask ${name} on a date">${pxLbl('Ask her on a date')}</button></section>`;
 const VT_TITLE = t => [[/sofa|film|blanket/i, 'Sofa Night'], [/new|class|trip/i, 'Something New'], [/danc|event|out\b/i, 'A Night Out'], [/home|cook|comfort|early/i, 'Comfort Night']].find(([r]) => r.test(t))?.[1] || 'Us Two';
 const VT_PETAL = 'M0 0C-11-13-10-33 0-46C10-33 11-13 0 0Z';
@@ -14025,9 +14037,7 @@ function viewWith(q) {
     ${sectionTitle('How to be a good friend')}<section class="pv2-card pv2-ds"><div class="pv2-dcol"><b class="y">${icon('check', 13, 2.6)} Do</b>${sup.do.map(x => `<p>${esc(x)}</p>`).join('')}</div></section>
 `}
     ${him ? '' : `${sectionTitle('Her hormones')}
-    <section class="card glass chart-card">${cycleChart(info, { id: 'with', compact: true, who: 'Her' })}</section>`}
-    ${sectionTitle('Her next two weeks')}
-    ${ptCalendar(snap, !!snap.f)}
+    ${herHormones(info, 'with')}`}
     <p class="fine center">Estimates based on her cycle. Every body is different, so ask her too.</p>
     ${mine ? '' : state && state.onboarded
       ? ((state.partners || []).some(x => x.n === snap.n && x.s === snap.s)
@@ -14872,6 +14882,7 @@ const actions = {
     if (el.closest('.sfc-det') || el.classList.contains('on')) { off(); det.hidden = true; return; }
     off(); el.classList.add('on'); el.setAttribute('aria-expanded', 'true');
     if (el.classList.contains('drt-r')) el.after(det);
+    else if (el.classList.contains('wr-b')) box.querySelector('.wr-f').before(det);
     else { const items = [...el.parentElement.querySelectorAll('.sfc-i')], k = items.indexOf(el); items[Math.min(items.length - 1, Math.floor(k / 2) * 2 + 1)].after(det); }
     const p = apoPic(x), H = (x.herb && HERB_SPEC[x.n]) || {}, cares = [x.warn, H.care].filter(Boolean), S = H.study;
     det.innerHTML = `<img class="${p.round ? 'rd' : ''}" src="${p.src}" alt=""><div><small class="sfc-o">${x.herb ? `${x.sub} · ${x.nat === 'warm' ? 'warming' : 'neutral'}` : x.sub}</small><b>${x.n}</b><p>${x.why}</p>
@@ -14902,12 +14913,13 @@ const actions = {
     if (el.closest('.sfc-det') || el.classList.contains('on')) { off(); det.hidden = true; return; }
     off(); el.classList.add('on'); el.setAttribute('aria-expanded', 'true');
     if (el.classList.contains('drt-r')) el.after(det);
+    else if (el.classList.contains('wr-b')) box.querySelector('.wr-f').before(det);
     else { const items = [...el.parentElement.querySelectorAll('.sfc-i')], k = items.indexOf(el); items[Math.min(items.length - 1, Math.floor(k / 2) * 2 + 1)].after(det); }
     const [n, how, why] = it.r, [when, takes, ph, st, care] = it.m, P = { m: 'Period', f: 'Follicular', o: 'Ovulation', l: 'Luteal' };
     const yr = st ? (st[1].match(/(19|20)\d{2}/) || [''])[0] : '';
     const H = RIT_HOW[n], PK = { m: 'menstrual', f: 'follicular', o: 'ovulatory', l: 'luteal' };
     det.innerHTML = `<div class="rtd">
-      <div class="rtd-h"><img class="rd" src="${teaPhoto(n, 300, 300)}" alt=""><span><b>${n}</b><small>${icon('clock', 12)} ${takes} · ${when}</small></span></div>
+      ${box.classList.contains('wr') ? '<span class="wr-tape" aria-hidden="true"></span>' : ''}<div class="rtd-h">${box.classList.contains('wr') ? `<span class="wr-ball sm" aria-hidden="true" style="--t:${el.style.getPropertyValue('--t')}"><span class="emo">${RIT_EMO[n] || '✨'}</span></span>` : `<img class="rd" src="${teaPhoto(n, 300, 300)}" alt="">`}<span><b>${n}</b><small>${icon('clock', 12)} ${takes} · ${when}</small></span></div>
       ${H ? `<div class="rtd-why">${H[1].map(t => `<span>${icon('check', 11, 2.6)} ${t}</span>`).join('')}</div>` : `<p class="rtd-p">${why}</p>`}
       <small class="rtd-k">How to do it</small>
       ${H ? `<ol class="rtd-st">${H[0].map(([g, t], k) => `<li><i>${icon(g, 15)}</i><em class="dotnum">${k + 1}</em><span>${t}</span></li>`).join('')}</ol>` : `<p class="rtd-p">${how}</p>`}
@@ -14927,6 +14939,7 @@ const actions = {
     if (was) { det.hidden = true; return; }
     el.classList.add('on'); el.setAttribute('aria-expanded', 'true');
     if (el.classList.contains('drt-r')) el.after(det);
+    else if (el.classList.contains('wr-b')) box.querySelector('.wr-f').before(det);
     else { const items = [...el.parentElement.querySelectorAll('.sfc-i')], k = items.indexOf(el); items[Math.min(items.length - 1, Math.floor(k / 2) * 2 + 1)].after(det); }
     const sp = DRINK_SPEC.find(([r]) => r.test(n)) || [], why = (EB_WHY.find(([r]) => r.test(n)) || [0, ''])[1], img = el.querySelector('img');
     const serve = /iced/i.test(n) ? 'Iced' : /water|juice/i.test(n) ? 'Room temperature' : /warm|tea|broth|cacao|coffee|latte|matcha/i.test(n) ? 'Hot or warm' : 'Room temperature';
@@ -14956,6 +14969,7 @@ const actions = {
     if (was) { det.hidden = true; return; }
     el.classList.add('on'); el.setAttribute('aria-expanded', 'true');
     if (el.classList.contains('drt-r')) el.after(det);
+    else if (el.classList.contains('wr-b')) box.querySelector('.wr-f').before(det);
     else { const items = [...el.parentElement.querySelectorAll('.sfc-i')], k = items.indexOf(el); items[Math.min(items.length - 1, Math.floor(k / 2) * 2 + 1)].after(det); }
     const p = szPic(i.f, null, i.kind), phase = M.info ? M.info.phase : null, warm = M.info && warmWindow(M.info), fungi = i.kind === 'fungi';
     const note = i.nature === 'cool' && warm ? 'A cooling food. Your period is close, so cook it and add ginger or cinnamon.' : NATURE[i.nature][1];
@@ -15438,6 +15452,7 @@ const actions = {
     tk.innerHTML = dtTicketHtml(info, snap.n || 'her', ideas[Math.min(ui.dt.i, ideas.length - 1)]); I18N.tr(tk); },
   dtNext: async (d, el) => { if (!ui.dt) return; if (vtRecNow) await actions.vtRec(d, el); await vtPadSave(); ui.dt.step = Math.min(3, (ui.dt.step || 0) + 1); dtShow(); },
   dtStep: async d => { if (!ui.dt) return; if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } await vtPadSave(); ui.dt.step = Math.max(0, Math.min(3, +d.s || 0)); dtShow(); },
+  dtSendNow: async () => { if (!ui.dt) return; if (vtRecNow) return; ui.dt.step = 3; dtShow(); await new Promise(r => setTimeout(r, 450)); return actions.dtSend(); },
   dtSend: async () => { const tk = document.querySelector('.ws .dt-fly'); if (!tk || tk.classList.contains('flying')) return; document.querySelector('.ws .dt-nav')?.classList.add('busy'); return actions.pvDateSend({}, tk); },
   vtInk: (d, el) => { vtPad?.ink(+d.i); document.querySelectorAll('.vtd-ink').forEach(b => b.classList.toggle('on', b === el)); },
   vtUndo: () => vtPad?.undo(), vtClear: () => vtPad?.clear(),
