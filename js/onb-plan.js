@@ -348,13 +348,23 @@ export function runHormoneMap(root, buzz = () => {}) {
   const back = $('.hm-back');
   let d = 0, seg = '', focus = '';
   const KI = { e: 0, p: 1, t: 2 }, SC = { e: 1, p: 1, t: .55 };
+  const why = $('.hm-why'), RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let drag = false, W = plot.clientWidth, Hh = plot.clientHeight;
+  // where the line and dots sit for a day position (whole or in between): transforms only, so moving them never re-lays the page
+  const place = pos => {
+    if (!W) { W = plot.clientWidth; Hh = plot.clientHeight; } if (!W) return;
+    const i = Math.max(0, Math.min(L - 1, pos - 1)), a = Math.floor(i), b = Math.min(L - 1, a + 1), t = i - a, x = i / Math.max(1, L - 1) * W;
+    cur.style.transform = `translate3d(${x.toFixed(1)}px,0,0)`;
+    dots.forEach(el => { const k = el.dataset.k, val = j => { const v = H[j]; return k === 't' ? .14 + v[2] * .26 : v[KI[k]] * SC[k]; };
+      const y = hmY(val(a) + (val(b) - val(a)) * t) / HM_H * Hh; el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`; });
+  };
+  new ResizeObserver(() => { W = plot.clientWidth; Hh = plot.clientHeight; if (!drag && d) place(d); }).observe(plot);
   const show = (n, user) => {
     n = Math.max(1, Math.min(L, n)); if (n === d) return;
     const prev = d; d = n;
-    const x = (d - 1) / Math.max(1, L - 1) * 100, v = H[d - 1], ph = (R.find(r => d >= r[1] && d <= r[2]) || R[0])[0], sg = segOf(d), S = HM_SEG[sg];
-    root.style.setProperty('--x', x.toFixed(2) + '%'); root.dataset.ph = ph;
-    cur.style.left = x + '%';
-    dots.forEach(t => { const k = t.dataset.k; t.style.left = x + '%'; t.style.top = (hmY(k === 't' ? .14 + v[2] * .26 : v[KI[k]] * SC[k]) / HM_H * 100) + '%'; });
+    const v = H[d - 1], ph = (R.find(r => d >= r[1] && d <= r[2]) || R[0])[0], sg = segOf(d), S = HM_SEG[sg];
+    if (root.dataset.ph !== ph) root.dataset.ph = ph;
+    if (!drag) place(d);
     plot.setAttribute('aria-valuenow', d); plot.setAttribute('aria-valuetext', `Day ${d}, ${S.f}`);
     $('.hm-day').textContent = 'Day ' + d; const P = HM_PH[ph] || HM_PH.follicular; $('.hm-ph').textContent = `${P[0]} ${P[1]}`;
     $('.hm-feel em').textContent = S.f; back.hidden = d === today;
@@ -362,20 +372,25 @@ export function runHormoneMap(root, buzz = () => {}) {
       b.querySelector('.hm-rb b').style.width = Math.max(5, Math.round((k === 't' ? .3 + now * .5 : now) * 100)) + '%';
       b.querySelector('.hm-lv').textContent = k === 't' ? (now < .3 ? 'Usual' : now < .7 ? 'A bit up' : 'Highest') : hmLvl(now); b.querySelector('.hm-tr').textContent = dl > .03 ? '↑ rising' : dl < -.03 ? '↓ falling' : '→ steady'; });
     if (sg !== seg) {
-      seg = sg; emo.textContent = S.e; emo.classList.remove('pop'); void emo.offsetWidth; emo.classList.add('pop');
+      seg = sg; emo.textContent = S.e; if (!RM) emo.animate([{ transform: 'scale(.6)' }, { transform: 'scale(1.12)' }, { transform: 'scale(1)' }], { duration: 420, easing: 'cubic-bezier(.3,1.6,.5,1)' });
       const her = t => you ? t : t.replace(/\bYour\b/g, 'Her').replace(/\byour\b/g, 'her');
       $('.hm-what').textContent = her(S.what); $('.hm-see span').textContent = S.see;
-      root.querySelector('.hm-why').classList.remove('fresh'); void root.offsetWidth; root.querySelector('.hm-why').classList.add('fresh');
+      if (!RM && prev) why.animate([{ opacity: .35, transform: 'translateY(4px)' }, { opacity: 1, transform: 'none' }], { duration: 380, easing: 'ease-out' });
     }
     if (user && prev) { const ovNow = sg === 'ov' && segOf(prev) !== 'ov'; buzz(ovNow ? 'done' : segOf(prev) !== sg ? 'firm' : 'tick'); }
   };
   root.querySelector('.hm-feel').firstChild.textContent = you ? 'You usually feel ' : 'She usually feels ';
   if (!you) { $('.hm-see b').textContent = 'She may notice'; $('.hm-hint').textContent = 'Drag along her cycle 👆'; }
-  const at = e => { const r = plot.getBoundingClientRect(); show(Math.round((e.clientX - r.left) / r.width * (L - 1)) + 1, true); };
-  let drag = false;
-  plot.addEventListener('pointerdown', e => { drag = true; plot.setPointerCapture?.(e.pointerId); root.classList.add('used', 'drag'); at(e); });
+  // 10 Dec 2026 (her ask: "make the sliding more seamless, it's a little laggy"): the line and dots follow the finger
+  // continuously on the GPU (transform, no layout), once per frame; only the words and bars step day by day,
+  // and on release it settles softly onto the nearest day
+  let rect = null, raf = 0, px = 0;
+  const frame = () => { raf = 0; if (!rect) return; const f = Math.max(0, Math.min(1, (px - rect.left) / rect.width)), pos = 1 + f * (L - 1);
+    place(pos); show(Math.round(pos), true); };
+  const at = e => { px = e.clientX; if (!raf) raf = requestAnimationFrame(frame); };
+  plot.addEventListener('pointerdown', e => { drag = true; rect = plot.getBoundingClientRect(); W = rect.width; Hh = rect.height; plot.setPointerCapture?.(e.pointerId); root.classList.add('used', 'drag'); at(e); });
   plot.addEventListener('pointermove', e => { if (drag) at(e); });
-  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => plot.addEventListener(ev, () => { drag = false; root.classList.remove('drag'); }));
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => plot.addEventListener(ev, () => { if (!drag) return; if (raf) { cancelAnimationFrame(raf); frame(); } drag = false; rect = null; root.classList.remove('drag'); place(d); }));
   plot.addEventListener('keydown', e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (k) { e.preventDefault(); root.classList.add('used'); show(d + k, true); } else if (e.key === 'Home') show(1, true); else if (e.key === 'End') show(L, true); });
   back.addEventListener('click', () => show(today, true));
   rows.forEach(b => b.addEventListener('click', () => { focus = focus === b.dataset.k ? '' : b.dataset.k;

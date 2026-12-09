@@ -21883,10 +21883,11 @@ html[lang^="ko"] .stage-day { display: inline-flex; flex-direction: row-reverse;
 .hm-line { fill: none; stroke-width: 2.6; stroke-linecap: round; vector-effect: non-scaling-stroke; transition: opacity .3s ease; }
 .hm-l.t .hm-line { stroke-width: 2; } .hm-line.dash { stroke-width: 1.6; stroke-dasharray: 3 4; opacity: .75; }
 .hm-l { transition: opacity .3s ease; } .hm-l.dim { opacity: .12; }
-.hm-cur { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: linear-gradient(#23335a, rgba(35,51,90,.15)); pointer-events: none; transition: left .12s ease-out; }
+.hm-cur { position: absolute; left: 0; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 2px; background: linear-gradient(#23335a, rgba(35,51,90,.15)); pointer-events: none; will-change: transform; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+.hm.drag .hm-cur, .hm.drag .hm-dot { transition: none; }
 .hm-cur::before { content: ''; position: absolute; top: -9px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--pc), 0 4px 12px rgba(35,51,90,.25); transition: box-shadow .4s ease, transform .2s ease; }
 .hm.drag .hm-cur::before { transform: scale(1.25); }
-.hm-dot { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px var(--c), 0 0 12px var(--c); pointer-events: none; transition: left .12s ease-out, top .12s ease-out, opacity .3s; }
+.hm-dot { position: absolute; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2.5px var(--c), 0 0 12px var(--c); pointer-events: none; left: 0; top: 0; will-change: transform; transition: transform .28s cubic-bezier(.2,.8,.2,1), opacity .3s ease; }
 .hm-dot.dim { opacity: 0; }
 .hm-egg { position: absolute; bottom: -2px; transform: translate(-50%, 50%); font-size: 13px; pointer-events: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,.15)); }
 .hm-axis { position: relative; display: flex; justify-content: space-between; margin: 10px 6px 0; font: 500 11px var(--font); color: rgba(35,51,90,.5); }
@@ -21898,7 +21899,7 @@ html[lang^="ko"] .stage-day { display: inline-flex; flex-direction: row-reverse;
 .hm-row.on { background: color-mix(in srgb, var(--c) 12%, #fff); }
 .hm-rn { display: flex; align-items: center; gap: 8px; } .hm-rn i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
 .hm-rb { height: 8px; border-radius: 99px; background: rgba(35,51,90,.07); overflow: hidden; }
-.hm-rb b { display: block; height: 100%; border-radius: inherit; background: var(--c); transition: width .18s ease-out; }
+.hm-rb b { display: block; height: 100%; border-radius: inherit; background: var(--c); transition: width .14s linear; }
 .hm-rl { display: grid; justify-items: end; line-height: 1.15; } .hm-lv { font-style: normal; font-weight: 600; font-size: 13px; }
 .hm-tr { font-size: 11px; color: rgba(35,51,90,.55); }
 .hm-key { display: flex; align-items: center; gap: 7px; margin: 6px 10px 0; font: 400 11.5px var(--font); color: rgba(35,51,90,.6); }
