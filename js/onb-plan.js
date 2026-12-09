@@ -287,32 +287,33 @@ const HM_LINES = [
 // the stretches of a cycle, each with how she usually feels and why (food stays warm and cooked from the days before the
 // period through the period, as Chinese medicine asks; nothing tells her to cut tea or coffee)
 const HM_SEG = {
-  p1: { e: '😴', f: 'tender and tired', what: 'Estrogen and progesterone are at their lowest, so your body turns its energy inward to shed the lining.', see: 'Cramps, low energy, wanting quiet.', doE: '🛌', doT: 'Rest, a warm bath and slow stretching. The hard workout can wait.', eatE: '🍲', eatT: 'Warm soups and stews, and iron-rich food to refill what you lose.' },
+  p1: { e: '😴', f: 'tender and tired', what: 'Progesterone has dropped, so the lining sheds. Estrogen and progesterone are at their lowest and your energy turns inward.', see: 'Cramps, low energy, wanting quiet.', doE: '🛌', doT: 'Rest, a warm bath and slow stretching. The hard workout can wait.', eatE: '🍲', eatT: 'Warm soups and stews, and iron-rich food to refill what you lose.' },
   p2: { e: '🌤️', f: 'lighter every day', what: 'Bleeding eases and estrogen starts to climb again, slowly lifting your mood.', see: 'A clearer head, energy coming back bit by bit.', doE: '🚶‍♀️', doT: 'A slow walk in daylight or easy yoga.', eatE: '🥣', eatT: 'Keep meals warm and cooked, with beets, greens and broth.' },
-  f1: { e: '😊', f: 'fresh and curious', what: 'Estrogen rises day by day while FSH wakes a new egg. Your brain learns faster and feels more social.', see: 'More ideas, more patience, calmer skin.', doE: '🌱', doT: 'Start something new: a plan, a class, a fresh routine.', eatE: '🥗', eatT: 'Light, fresh food feels good now: sprouts, crisp vegetables, fruit.' },
-  f2: { e: '🤩', f: 'bright and confident', what: 'Estrogen nears its peak and testosterone climbs, so confidence, drive and desire go up.', see: 'Feeling chatty, brave and attractive.', doE: '💪', doT: 'Your strongest days: lift heavier, run faster, ask for the big thing.', eatE: '🥑', eatT: 'Protein and good fats at every meal carry this energy.' },
-  ov: { e: '✨', f: 'magnetic', what: 'A surge of LH releases your egg. Estrogen peaks and testosterone adds a little extra spark.', see: 'Glowing skin, a softer voice, more desire.', doE: '🗣️', doT: 'Pitch, present, go on the date. People hear you best now.', eatE: '🥦', eatT: 'Fibre-rich vegetables help your body clear the extra estrogen.' },
-  l1: { e: '😌', f: 'calm and steady', what: 'Progesterone rises after ovulation and smooths everything out. Estrogen gets a small second lift.', see: 'Calmer focus, a warmer body, deeper sleep.', doE: '📋', doT: 'Finish projects and tie up loose ends. Steady pilates or strength.', eatE: '🍠', eatT: 'Regular meals with slow carbs keep your energy even.' },
+  f1: { e: '😊', f: 'fresh and curious', what: 'Estrogen rises day by day while FSH ripens a new egg. Many women feel more upbeat and social.', see: 'More ideas, more patience, calmer skin.', doE: '🌱', doT: 'Start something new: a plan, a class, a fresh routine.', eatE: '🥗', eatT: 'Light, fresh food feels good now: sprouts, crisp vegetables, fruit.' },
+  f2: { e: '🤩', f: 'bright and confident', what: 'Estrogen nears its peak and testosterone rises a little, so desire and drive often go up.', see: 'Feeling chatty, brave and attractive.', doE: '💪', doT: 'Your strongest days: lift heavier, run faster, ask for the big thing.', eatE: '🥑', eatT: 'Protein and good fats at every meal carry this energy.' },
+  ov: { e: '✨', f: 'magnetic', what: 'A surge of LH releases your egg. Estrogen peaks and testosterone adds a little extra spark.', see: 'More desire, clear stretchy discharge, sometimes a twinge on one side.', doE: '🗣️', doT: 'Pitch, present, go on the date. People hear you best now.', eatE: '🥦', eatT: 'Fibre-rich vegetables help your body clear the extra estrogen.' },
+  l1: { e: '😌', f: 'calm and steady', what: 'Progesterone rises after ovulation and smooths everything out. Estrogen gets a small second lift.', see: 'Calmer focus, a slightly warmer body, sleepier evenings.', doE: '📋', doT: 'Finish projects and tie up loose ends. Steady pilates or strength.', eatE: '🍠', eatT: 'Regular meals with slow carbs keep your energy even.' },
   l2: { e: '🙂', f: 'cosy and inward', what: 'Progesterone is at its highest. Your body runs a little warmer and burns a little more.', see: 'More hunger, more sleepiness, wanting home.', doE: '🧘‍♀️', doT: 'Swap intensity for walks, yoga and earlier nights.', eatE: '🥔', eatT: 'A warm, filling snack is no weakness. Your body really needs a bit more now.' },
-  l3: { e: '🥺', f: 'sensitive', what: 'Estrogen and progesterone both fall fast. That drop is what brings PMS.', see: 'Mood dips, bloating, cravings, tender breasts.', doE: '🫶', doT: 'Lower the bar, say no, go to bed earlier. Be gentle with you.', eatE: '🫖', eatT: 'Only warm, cooked food now, with magnesium: seeds, greens, dark chocolate.' },
+  l3: { e: '🥺', f: 'sensitive', what: 'Estrogen and progesterone both fall fast. Many women feel that drop as PMS.', see: 'Mood dips, bloating, cravings, tender breasts.', doE: '🫶', doT: 'Lower the bar, say no, go to bed earlier. Be gentle with you.', eatE: '🫖', eatT: 'Only warm, cooked food now, with magnesium: seeds, greens, dark chocolate.' },
 };
 const HM_PH = { menstrual: ['🩸', 'Period'], follicular: ['🌱', 'Follicular'], ovulatory: ['☀️', 'Ovulation'], luteal: ['🌙', 'Luteal'] };
 const hmLvl = r => r < .2 ? 'Low' : r < .45 ? 'Medium' : r < .8 ? 'High' : 'Peak';
 function hmSegs(H, R) {
   const L = H.length, pe = (R.find(r => r[0] === 'menstrual') || ['', 1, 5])[2];
-  let ov = 1; H.forEach((h, i) => { if ((h[3] ?? 0) > (H[ov - 1][3] ?? 0)) ov = i + 1; });
-  return d => d <= Math.min(2, pe) ? 'p1' : d <= pe ? 'p2' : d < ov - 3 ? 'f1' : d < ov ? 'f2' : d <= ov + 1 ? 'ov' : d <= ov + 6 ? 'l1' : d <= L - 5 ? 'l2' : 'l3';
+  let ov = 1; H.forEach((h, i) => { if ((h[3] ?? 0) > (H[ov - 1][3] ?? 0)) ov = i + 1; }); ov = Math.min(L, ov + 1); // egg release: the day after the LH peak
+  return d => d <= Math.min(2, pe) ? 'p1' : d <= pe ? 'p2' : d < ov - 4 ? 'f1' : d < ov - 1 ? 'f2' : d <= ov + 1 ? 'ov' : d <= ov + 6 ? 'l1' : d <= L - 5 ? 'l2' : 'l3';
 }
 const HM_W = 300, HM_H = 112, hmY = v => (HM_H - 8) - Math.max(0, Math.min(1, v)) * (HM_H - 22);
 export function hormoneMapHTML(c, { who = 'you' } = {}) {
   const L = c.L, cd = Math.max(1, Math.min(L, c.cd)), R = c.ranges.map(r => [r.key, r.from, r.to]);
   const X = d => (d - 1) / Math.max(1, L - 1) * HM_W, bx = d => (d - 1.5) / Math.max(1, L - 1) * HM_W;
   const LI = { e: 0, p: 1, t: 2, lh: 3 };
-  const path = k => smooth(c.horm.map((h, i) => [X(i + 1), hmY((h[LI[k]] ?? 0) * (k === 't' ? .55 : k === 'lh' ? .9 : 1))]));
+  const tY = v => .14 + v * .26; // testosterone stays near its usual level and only rises gently around ovulation
+  const path = k => smooth(c.horm.map((h, i) => [X(i + 1), hmY(k === 't' ? tY(h[2] ?? 0) : (h[LI[k]] ?? 0) * (k === 'lh' ? .9 : 1))]));
   // 10 Dec 2026 (her ask): each phase is its own soft rounded block with a hairline gap, like the cycle chart
   const bands = R.map(([k, a, b]) => { const x0 = Math.max(0, bx(a)) + 1.5, x1 = Math.min(HM_W, bx(b + 1)) - 1.5;
     return `<rect class="hm-band ${k}" x="${x0.toFixed(1)}" y="0" width="${Math.max(2, x1 - x0).toFixed(1)}" height="${HM_H}" rx="${Math.min(10, (x1 - x0) / 2).toFixed(1)}"/>`; }).join('');
-  let ov = 1; c.horm.forEach((h, i) => { if (h[3] > c.horm[ov - 1][3]) ov = i + 1; });
+  let ov = 1; c.horm.forEach((h, i) => { if (h[3] > c.horm[ov - 1][3]) ov = i + 1; }); ov = Math.min(L, ov + 1); // the day after the LH peak, as in the rest of the app
   const pct = d => (X(d) / HM_W * 100).toFixed(2);
   return `<div class="hm" data-h='${JSON.stringify(c.horm.map(h => h.slice(0, 4).map(v => +(+v).toFixed(2))))}' data-r='${JSON.stringify(R)}' data-cd="${cd}" data-who="${esc(who)}">
     <div class="hm-read" aria-live="polite">
@@ -353,13 +354,13 @@ export function runHormoneMap(root, buzz = () => {}) {
     const x = (d - 1) / Math.max(1, L - 1) * 100, v = H[d - 1], ph = (R.find(r => d >= r[1] && d <= r[2]) || R[0])[0], sg = segOf(d), S = HM_SEG[sg];
     root.style.setProperty('--x', x.toFixed(2) + '%'); root.dataset.ph = ph;
     cur.style.left = x + '%';
-    dots.forEach(t => { const k = t.dataset.k; t.style.left = x + '%'; t.style.top = (hmY(v[KI[k]] * SC[k]) / HM_H * 100) + '%'; });
+    dots.forEach(t => { const k = t.dataset.k; t.style.left = x + '%'; t.style.top = (hmY(k === 't' ? .14 + v[2] * .26 : v[KI[k]] * SC[k]) / HM_H * 100) + '%'; });
     plot.setAttribute('aria-valuenow', d); plot.setAttribute('aria-valuetext', `Day ${d}, ${S.f}`);
     $('.hm-day').textContent = 'Day ' + d; const P = HM_PH[ph] || HM_PH.follicular; $('.hm-ph').textContent = `${P[0]} ${P[1]}`;
     $('.hm-feel em').textContent = S.f; back.hidden = d === today;
     rows.forEach(b => { const k = b.dataset.k, i = KI[k], now = v[i], nx = (H[Math.min(L - 1, d)] || v)[i], pv = (H[Math.max(0, d - 2)] || v)[i], dl = nx - pv;
-      b.querySelector('.hm-rb b').style.width = Math.max(5, Math.round(now * 100)) + '%';
-      b.querySelector('.hm-lv').textContent = hmLvl(now); b.querySelector('.hm-tr').textContent = dl > .03 ? '↑ rising' : dl < -.03 ? '↓ falling' : '→ steady'; });
+      b.querySelector('.hm-rb b').style.width = Math.max(5, Math.round((k === 't' ? .3 + now * .5 : now) * 100)) + '%';
+      b.querySelector('.hm-lv').textContent = k === 't' ? (now < .3 ? 'Usual' : now < .7 ? 'A bit up' : 'Highest') : hmLvl(now); b.querySelector('.hm-tr').textContent = dl > .03 ? '↑ rising' : dl < -.03 ? '↓ falling' : '→ steady'; });
     if (sg !== seg) {
       seg = sg; emo.textContent = S.e; emo.classList.remove('pop'); void emo.offsetWidth; emo.classList.add('pop');
       const her = t => you ? t : t.replace(/\bYour\b/g, 'Her').replace(/\byour\b/g, 'her');
