@@ -25,6 +25,7 @@ import * as A from './account.js';
 import * as I18N from './i18n.js';
 import * as E2E from './e2e.js';
 import * as PL from './onb-plan.js';
+import * as MD from './method-data.js';
 const { T } = I18N;
 // One day number everywhere (25 Nov 2026): the flower on Today, the hormone pages and every card show the same day,
 // held at her cycle length while the period is late (the lateness is shown on its own).
@@ -1116,6 +1117,130 @@ function viewComeback() {
       <button class="btn btn-dark" data-action="periodStart">My period started today</button></section>
   </div>`;
 }
+// ---------- Your method (9 Dec 2026, her ask) ----------
+// For women on hormonal birth control, with a copper IUD, coming off it, or with an irregular cycle: one page that
+// adapts to her (js/method-data.js holds the words). Never pushes her on or off anything; it helps her method work for her.
+const MH_OFF_DAYS = 270; // "coming off" stays her page for 9 months after she stops
+function methodMode(p = state.profile) {
+  if (!p) return null;
+  if (hormonalBC(p.bc) && p.bcPlan === 'stop') return 'off';
+  if (p.bc === 'pill') return 'pill';
+  if (p.bc === 'hiud') return 'hiud';
+  if (p.bc === 'other') return MD.OTHER_KINDS.some(k => k[0] === p.bcSub) ? p.bcSub : 'other';
+  if (p.offAt && mhDays(p.offAt) != null && mhDays(p.offAt) <= MH_OFF_DAYS) return 'off';
+  if (p.bc === 'copper') return 'copper';
+  if (p.noPeriod) return null; // her "period back" guide covers this
+  const s = M?.stats, irr = s && s.lengths?.length >= 3 && (s.variation >= 9 || Math.min(...s.lengths) < 21 || Math.max(...s.lengths) > 40);
+  if (p.irregular || irr || (p.irrWhy || []).length) return 'irregular';
+  return null;
+}
+const mhKey = m => m === 'other' ? 'implant' : m; // before she picks which one, the progestin-only words fit best
+const mhDays = iso => /^\d{4}-\d\d-\d\d$/.test(iso || '') ? C.diffDays(C.parseISO(todayISO()), C.parseISO(iso)) : null;
+const mhStop = () => { const p = state.profile; return hormonalBC(p.bc) && p.bcPlan === 'stop' ? p.bcStop : p.offAt; };
+const mhFrom = () => { const p = state.profile; return hormonalBC(p.bc) && p.bcPlan === 'stop' ? (p.bc === 'other' ? p.bcSub || 'other' : p.bc) : p.offFrom || 'pill'; };
+const MH_NOUN = { pill: 'pill', hiud: 'hormonal IUD', implant: 'implant', shot: 'shot', ring: 'ring', patch: 'patch', copper: 'copper IUD', other: 'method' };
+const mhName = m => (MD.METHOD_NAMES[m] || ['Your method', 'Your method'])[0];
+// the four daily ticks, saved in the day's log as `mh`
+function mhHabits(m) {
+  const done = getLog(todayISO()).mh || [];
+  return `<div class="np-hb">${MD.MH_HABITS[mhKey(m)].map(([k, t, e]) => `<button class="np-h ${done.includes(k) ? 'on' : ''}" data-action="mhTick" data-v="${k}" aria-pressed="${done.includes(k)}"><span class="emo" aria-hidden="true">${e}</span><small>${t}</small><i>${icon('check', 12, 2.6)}</i></button>`).join('')}</div>`;
+}
+const mhDone = () => (getLog(todayISO()).mh || []).length;
+// where she is: [eyebrow, title, line, picture]
+function mhNow(m) {
+  const p = state.profile, info = M.info, since = mhDays(p.bcSince), yr = since != null && since >= 0 ? Math.floor(since / 365) + 1 : null;
+  const beads = (n, on, lbl) => `<div class="np-wk"><div class="np-beads mh-beads" style="--n:${n}" aria-hidden="true">${Array.from({ length: n }, (_, i) => `<i class="${i < on ? 'on' : ''}${i === on - 1 ? ' now' : ''}"></i>`).join('')}</div><p>${lbl}</p></div>`;
+  if (m === 'off') {
+    const d = Math.max(0, mhDays(mhStop()) ?? 0), st = [...MD.OFF_STEPS].reverse().find(s => d >= s[0]) || MD.OFF_STEPS[0], i = MD.OFF_STEPS.indexOf(st), from = mhFrom();
+    const pic = `<div class="mh-tl" aria-hidden="true">${MD.OFF_STEPS.map((s, j) => `<i class="${j < i ? 'done' : j === i ? 'now' : ''}"><b></b><small>${s[0] < 50 ? `wk ${Math.floor(s[0] / 7) + 1}` : `mo ${Math.round(s[0] / 30)}`}</small></i>`).join('')}</div>`;
+    return [`Day ${d + 1} off ${(MD.METHOD_NAMES[from] || MD.METHOD_NAMES.pill)[1].toLowerCase()}`, st[1], from === 'shot' && d < 300 ? `${st[2]} After the shot it often takes longer, up to a year.` : st[2], pic];
+  }
+  if (m === 'irregular') {
+    const L = (M.stats?.lengths || []).slice(-6), lo = L.length ? Math.min(...L) : null, hi = L.length ? Math.max(...L) : null, mx = Math.max(45, hi || 0);
+    const pic = L.length ? `<div class="mh-spread" role="img" aria-label="Your last cycles: ${L.join(', ')} days">${L.map(x => `<i style="--h:${Math.round(Math.max(.12, (x - 14) / (mx - 14)) * 100)}%"><b class="dotnum">${x}</b></i>`).join('')}</div>` : '';
+    const sp = lo ? hi - lo : null;
+    return [lo ? `Your cycles: ${lo === hi ? lo : `${lo} to ${hi}`} days` : 'Your irregular cycle', sp == null ? 'Let’s find your pattern' : sp >= 20 ? 'Your cycle moves a lot' : sp >= 8 ? 'Your cycle moves a little' : 'Fairly steady lately',
+      sp != null && sp < 8 ? 'Your last cycles stayed close together. Keep logging: if they start to move, you see it here first.' : MD.MH_HERO.irregular, pic];
+  }
+  if (m === 'pill') return [info?.pillDay ? `Pill day ${info.pillDay} of 28` : 'On the pill', 'Make your pill work for you', MD.MH_HERO.pill, ''];
+  if (m === 'shot') {
+    const d = mhDays(p.bcShot);
+    if (d == null || d < 0) return ['The shot', 'Add your last shot', 'We count down to your next one, so you stay covered.', ''];
+    const left = 84 - d;
+    return ['The shot', left > 0 ? `Next shot in ${plural(left, 'day')}` : left > -7 ? 'Your next shot is due now' : 'More than 13 weeks: use condoms', left > 0 ? `Around ${fmt(C.addDays(C.parseISO(p.bcShot), 84), { weekday: 'short', month: 'short', day: 'numeric' })}. ${MD.MH_HERO.shot}` : 'Book it this week, and use condoms until you have it.', beads(12, Math.min(12, Math.floor(d / 7) + 1), `<span>Week <b class="dotnum">${Math.min(13, Math.floor(d / 7) + 1)}</b> of <b class="dotnum">12</b></span><small>Latest at week 13</small>`)];
+  }
+  const life = { implant: 3, hiud: 0, copper: 0 }[m], change = life && p.bcSince ? C.addDays(C.parseISO(p.bcSince), life * 365) : null;
+  const title = { hiud: 'Your cycle can still be here', implant: 'Steady and simple', other: 'Which one do you use?', ring: 'Same hormones as the pill', patch: 'Same hormones as the pill', copper: 'Your natural cycle, no hormones' }[m];
+  return [yr ? `Year ${yr} with your ${MH_NOUN[m] || 'method'}${change ? ` · change by ${fmt(change, { month: 'short', year: 'numeric' })}` : ''}` : (MD.METHOD_NAMES[m] || ['', 'Your method'])[1], title, m === 'other' ? 'Pick it below and the page fits it.' : MD.MH_HERO[m], ''];
+}
+// her details for this method, right under the hero
+function mhSetup(m) {
+  const p = state.profile, field = (k, lbl) => `<label class="ls-f mh-f"><span>${lbl}</span><input class="field" type="date" data-input="profile.${k}" value="${esc(p[k] || '')}" max="${todayISO()}"></label>`;
+  const kinds = m === 'other' || MD.OTHER_KINDS.some(k => k[0] === m) ? `<div class="chips mh-kinds">${MD.OTHER_KINDS.map(([k, t, e]) => `<button class="chip ${p.bcSub === k ? 'on' : ''}" data-action="mhKind" data-v="${k}"><span class="emo" aria-hidden="true">${e}</span> ${t}</button>`).join('')}</div>` : '';
+  const rows = { pill: `<button class="pl-link" data-action="nav" data-to="pill">Your pack, missed pills and bleeds ${icon('chevR', 13)}</button>`,
+    shot: field('bcShot', 'My last shot'), off: field(hormonalBC(p.bc) && p.bcPlan === 'stop' ? 'bcStop' : 'offAt', 'The day I stopped'),
+    hiud: field('bcSince', 'The day it went in'), copper: field('bcSince', 'The day it went in'), implant: field('bcSince', 'The day it went in'),
+    irregular: `<div class="ls-words"><small>Why it might be irregular</small><div class="chips np-why">${MD.IRR_WHY.map(([k, t, e]) => `<button class="chip ${(p.irrWhy || []).includes(k) ? 'on' : ''}" data-action="mhWhy" data-v="${k}"><span class="emo" aria-hidden="true">${e}</span> ${t}</button>`).join('')}</div></div>` };
+  return `${kinds}${rows[m] || ''}`;
+}
+// the nutrients it uses up, food first, a safe dose behind a tap
+function mhNutrients(m) {
+  const k = mhKey(m);
+  return `<section class="card glass mh-nut"><div class="eyebrow">Refill what it uses</div><p class="mh-sub">${MD.MH_NUT_LINE[k]}</p>
+    <div class="mh-ng">${MD.MH_NUTRIENTS[k].map(n => { const [name, why, foods, dose] = MD.NUTRIENT[n];
+      return `<details class="mh-n"><summary><b>${name}</b><small>${why}</small></summary><p>${dietProse(foods.charAt(0).toUpperCase() + foods.slice(1) + '.') || foods}</p><p class="mh-dose">${dose}</p></details>`; }).join('')}</div>
+    <p class="mh-fine">Food first. Pregnant, breastfeeding or on medicine? Ask your pharmacist before any supplement. St John’s wort makes hormonal birth control work less.</p></section>`;
+}
+// how it treats her: today's chips, and what came up in the last 4 weeks
+function mhFx(m) {
+  const k = mhKey(m), list = [...(MD.MH_FX[k] || []), ...MD.MH_FX.common].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i);
+  const today = getLog(todayISO()).mfx || [], cnt = {};
+  for (let i = 0; i < 28; i++) (getLog(C.iso(C.addDays(C.parseISO(todayISO()), -i))).mfx || []).forEach(f => { cnt[f] = (cnt[f] || 0) + 1; });
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  return `<section class="card glass mh-fx"><div class="eyebrow">How it treats you</div><p class="mh-sub">Tap what you notice today. After a few weeks you see your pattern, and you can show it to your doctor.</p>
+    <div class="chips">${list.map(([f, t, e]) => `<button class="chip ${today.includes(f) ? 'on' : ''}" data-action="mhFxTap" data-v="${f}" aria-pressed="${today.includes(f)}"><span class="emo" aria-hidden="true">${e}</span> ${t}</button>`).join('')}</div>
+    ${top.length ? `<div class="mh-4w"><small>Last 4 weeks</small>${top.map(([f, n]) => { const x = list.find(y => y[0] === f) || [f, f, '•']; return `<span><i class="emo" aria-hidden="true">${x[2]}</i>${x[1]}<b class="dotnum">${n}</b></span>`; }).join('')}</div>` : ''}
+    ${(cnt.mood || 0) >= 10 ? '<p class="mh-flag">Low mood on 10 or more days. That is worth a talk with your doctor: another method can feel very different.</p>' : ''}</section>`;
+}
+function viewMethod() {
+  const m = methodMode();
+  if (!m) return `${topbar('Your method', { back: true })}<div class="pad"><p class="hs-sub">Tell us about your birth control in your profile, and this page fits it.</p>
+    <button class="np-go" data-action="nav" data-to="profile">Open your profile ${icon('chevR', 14)}</button></div>`;
+  const k = mhKey(m), [eb, t, l, pic] = mhNow(m), open = ui.mhOpen, topics = m === 'pill' ? [] : MD.MH_TOPICS[k] || [];
+  const head = { off: ['Coming', 'off'], irregular: ['Your', 'irregular cycle'] }[m] || ['Your', MH_NOUN[m] || 'method'];
+  return `${topbar(mhName(m), { back: true })}
+  <div class="pad af np mh">
+    <h1 class="page-h">${head[0]} <span>${head[1]}</span></h1>
+    <p class="hs-sub">${m === 'off' ? 'Your body finding its own rhythm again, week by week.' : m === 'irregular' ? 'Find your pattern, gently, and what helps it settle.' : 'Make it work for you: what it uses up, what’s normal, and when to act.'}</p>
+    <section class="card card-light af-now np-now mh-now"><div class="eyebrow dark">${eb}</div>
+      <h3>${t}</h3><p>${l}</p>${pic}${mhSetup(m)}
+      <div class="np-today"><span>Today</span><b><b class="dotnum">${mhDone()}</b> of <b class="dotnum">4</b></b></div>${mhHabits(m)}</section>
+    ${mhFx(m)}
+    ${mhNutrients(m)}
+    ${topics.map(x => `<section class="card glass af-t ${open === x.k ? 'open' : ''}">
+      <button class="af-th" data-action="mhOpen" data-v="${x.k}" aria-expanded="${open === x.k}">
+        <span class="af-big"><b class="dotnum">${x.big.replace(/ ?([a-z]+)$/, '<em>$1</em>')}</b><small>${x.bigS}</small></span>
+        <span class="af-tt"><span class="eyebrow">${x.t}</span><b>${x.s}</b></span>${icon('chevD', 16)}</button>
+      <ul class="af-short">${x.short.map(li => `<li>${li}</li>`).join('')}</ul>
+      ${open === x.k ? `<div class="af-more">${x.more.map(p => `<p>${p}</p>`).join('')}
+        ${x.study ? `<div class="af-study"><span class="dotnum">${x.study[1]}</span><div><b>${x.study[0]}</b><small>${x.study[2]}</small><p>${x.study[3]}</p></div></div>` : ''}</div>` : `<button class="af-read" data-action="mhOpen" data-v="${x.k}">Read more</button>`}
+    </section>`).join('')}
+    <section class="card ls-warn"><div class="eyebrow">See a doctor</div>
+      ${MD.MH_WARN[k].map(([a, b]) => `<div class="tr-r"><span>${b}</span><b class="${a === 'Right away' ? 'mh-now-b' : ''}">${a}</b></div>`).join('')}
+      <p>Tests worth asking for:</p>${MD.MH_TESTS[k].map(([a, b]) => `<div class="tr-r"><span>${b}</span><b>${a}</b></div>`).join('')}</section>
+    ${m === 'off' || m === 'irregular' ? `<section class="card card-light empty"><h3>When your period comes, tap here</h3><p>We map your cycle from that day.</p>
+      <button class="btn btn-dark" data-action="periodStart">My period started today</button></section>` : ''}
+    <p class="fine center">Every body and every brand is a little different. Your doctor or pharmacist knows your exact method.</p>
+  </div>`;
+}
+// the Today card for her method
+function methodCard() {
+  const m = methodMode(); if (!m || lossCare()) return '';
+  const [eb, t] = mhNow(m), n = mhDone(), e = { pill: '💊', hiud: '🌿', implant: '💪', shot: '💉', ring: '⭕', patch: '🩹', copper: '🌸', off: '🌱', irregular: '🌙', other: '🌿' }[m];
+  return `<button class="card ls-card mh-card" data-action="nav" data-to="method"><span class="mh-orb emo" aria-hidden="true">${e}</span><div class="ls-in">
+    <div class="eyebrow dark">${eb}</div><h3>${t}</h3><p>${n ? `${n} of 4 done today` : 'Four small things make it work for you today.'}</p>
+    <span class="af-go">${mhName(m)} ${icon('chevR', 14)}</span></div></button>`;
+}
 // Your pill (19 Nov 2026): her pack as a strip of 28 pills (today ringed, break days hollow), then how it works,
 // what's normal, what to refill, missed pills, and the signs to act on. Short lines first, more behind a tap.
 function pillPack(day, kind) {
@@ -1619,6 +1744,7 @@ function pillQ(o, onb) {
 function planKeys(p) {
   const k = [];
   if (hormonalBC(p.bc) && p.bcPlan !== 'stay') k.push('offpill');
+  else if (hormonalBC(p.bc)) k.push('onbc');
   else if (p.noPeriod && !hormonalBC(p.bc)) k.push('comeback');
   (p.focus && p.focus.length ? p.focus : ['hormones', 'energy', 'eat']).forEach(f => ROADMAP[f] && !k.includes(f) && k.push(f));
   if (k.length < 3 && !k.includes('hormones')) k.push('hormones');
@@ -1798,7 +1924,7 @@ function onbPlanHTML(keys, name) {
 const O9_GOAL_STK = { pms: ['rest', 'Cramp & PMS relief', 'for the days before'], skin: ['strawberries', 'Your skin plan', 'clearer by phase'], body: ['strong', 'Toned with your cycle', 'push and rest days'],
   bloat: ['water', 'Less bloating', 'what calms it'], sleep: ['rest', 'Deeper sleep', 'wind-down by phase'], mood: ['love', 'Steadier mood', 'kind days, all month'], energy: ['walk', 'More energy', 'when to push, when to rest'],
   eat: ['strawberries', 'Food by phase', 'what to eat now'], tcm: ['walk', 'Warm rituals', 'Chinese medicine'], hormones: ['think', 'Your hormones', 'why you feel this way'], regular: ['flowers', 'A regular cycle', 'steps to get there'],
-  offpill: ['flowers', 'Off the pill', 'your cycle coming back'], comeback: ['love', 'Your period back', 'gentle, step by step'] };
+  offpill: ['flowers', 'Off the pill', 'your cycle coming back'], onbc: ['strong', 'Your method, optimized', 'what it uses, how it treats you'], comeback: ['love', 'Your period back', 'gentle, step by step'] };
 function o9Blueprint(keys) {
   // 4 Dec 2026 (her ask, Life OS reference): a clear little dashboard of what she gets, in labelled sections, with her stickers
   const o = ui.onb, L = o.unsure ? 28 : Math.min(45, Math.max(20, Math.round(+o.cycleLength) || 28)), P = Math.min(10, Math.max(2, Math.round(+o.periodLength) || 5)), flat = !!o.noPeriod || hormonalBC(o.bc);
@@ -2741,6 +2867,7 @@ function viewToday() {
     ${conceiveCard(info)}
     ${lossCard()}
     ${afterCard()}
+    ${methodCard()}
     ${(() => { // at most three notices, most important first
       const n = [...alerts];
       if (info.cd >= info.ov - 2 && info.cd <= info.ov + 1) n.push(`<button class="al2-r" data-action="nav" data-to="relief/${encodeURIComponent('Ovulation pain')}"><span class="al2-e emo" aria-hidden="true">🌼</span><span class="al2-t"><b>Twinge on one side?</b><small>That may be ovulation</small><em>7 gentle ways to ease it</em></span>${icon('chevR', 15)}</button>`);
@@ -12945,7 +13072,9 @@ function viewProfile() {
     <span id="pf-bc" aria-hidden="true"></span>${sectionTitle('Birth control')}
     <section class="card glass"><div class="chips">${BIRTH_CONTROL.map(b => `<button class="chip ${(p.bc || 'none') === b.k ? 'on' : ''}" data-action="setBc" data-v="${b.k}">${b.t}</button>`).join('')}</div>
       ${hormonalBC(p.bc) ? `<p class="muted sm" style="margin:12px 0 8px">Coming off it?</p><div class="chips">${BC_PLAN.map(b => `<button class="chip ${p.bcPlan === b.k ? 'on' : ''}" data-action="setBcPlan" data-v="${b.k}">${b.t}</button>`).join('')}</div>` : ''}
-      ${p.bc === 'pill' && p.bcPlan !== 'stop' ? pillQ(p) : ''}</section>
+      ${p.bc === 'pill' && p.bcPlan !== 'stop' ? pillQ(p) : ''}
+      ${!hormonalBC(p.bc) ? `<div class="stepper-row mh-irr"><span>My cycle is irregular<small>Your guide for cycles that move</small></span><button class="toggle ${p.irregular ? 'on' : ''}" data-action="mhIrr" role="switch" aria-checked="${!!p.irregular}" aria-label="My cycle is irregular"><i></i></button></div>` : ''}</section>
+    ${methodMode() ? `<button class="card glass pf-link" data-action="nav" data-to="method"><span>${icon('heart', 18)}</span><b>${mhName(methodMode())}<small>What helps, what’s normal, when to act</small></b>${icon('chevR', 16)}</button>` : ''}
     <section class="card glass sxw-card">${sexWithRow(p.sexWith, 'profile')}</section>
     ${M.info ? `<button class="card glass pf-link" data-action="nav" data-to="insights"><span>${icon('chart', 18)}</span><b>Your hormones & patterns<small>What the app has learned about you</small></b>${icon('chevR', 16)}</button>` : ''}`;
   else if (tab === 'alerts') body = `${remindersSection()}
@@ -14494,7 +14623,10 @@ const actions = {
       if (!a || !v || route().name !== 'profile') return n < 12 && setTimeout(() => jump(n + 1), 80);
       v.scrollTo({ top: Math.max(0, a.getBoundingClientRect().top - v.getBoundingClientRect().top + v.scrollTop - 84), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); };
     setTimeout(jump, 260); },
-  setBc: d => { const p = state.profile; p.bc = d.v; if (!hormonalBC(d.v)) delete p.bcPlan; else p.bcPlan = p.bcPlan || 'think'; save(); render(); },
+  setBc: d => { const p = state.profile, was = p.bc, wasSub = p.bcSub;
+    if (hormonalBC(was) && !hormonalBC(d.v)) { p.offFrom = was === 'other' ? wasSub || 'other' : was; p.offAt = p.bcPlan === 'stop' && p.bcStop ? p.bcStop : todayISO(); } // she came off it: her coming-off guide starts
+    if (hormonalBC(d.v)) { delete p.offAt; delete p.offFrom; }
+    p.bc = d.v; if (!hormonalBC(d.v)) delete p.bcPlan; else p.bcPlan = p.bcPlan || 'think'; save(); render(); },
   setBcPlan: d => { const p = state.profile; p.bcPlan = d.v; if (d.v === 'stop' && !p.bcStop) p.bcStop = todayISO(); save(); render(); },
   setFocus: (d, el) => { const f = state.profile.focus = focusKeys().slice(); const i = f.indexOf(d.v); i < 0 ? f.push(d.v) : f.splice(i, 1); save();
     const card = el && el.closest('.pfc'); if (!card) return render();
@@ -14934,6 +15066,12 @@ const actions = {
   npTick: d => { const k = todayISO(), cur = getLog(k).np || []; setLog(k, { np: cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v] }); render(); },
   plOpen: d => { ui.plOpen = ui.plOpen === d.v ? null : d.v; render(); },
   npOpen: d => { ui.npOpen = ui.npOpen === d.v ? null : d.v; render(); },
+  mhIrr: () => { const p = state.profile; p.irregular = !p.irregular; save(); render(); },
+  mhOpen: d => { ui.mhOpen = ui.mhOpen === d.v ? null : d.v; render(); },
+  mhTick: d => { const k = todayISO(), cur = getLog(k).mh || []; setLog(k, { mh: cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v] }); if (!cur.includes(d.v) && cur.length === 3) buzz('done'); render(); },
+  mhFxTap: d => { const k = todayISO(), cur = getLog(k).mfx || []; setLog(k, { mfx: cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v] }); render(); },
+  mhKind: d => { if (!MD.OTHER_KINDS.some(k => k[0] === d.v)) return; state.profile.bcSub = d.v; save(); render(); },
+  mhWhy: d => { if (!MD.IRR_WHY.some(k => k[0] === d.v)) return; const p = state.profile; let w = [...(p.irrWhy || [])]; w = w.includes(d.v) ? w.filter(x => x !== d.v) : [...w.filter(x => d.v === 'unsure' ? false : x !== 'unsure'), d.v]; p.irrWhy = w; save(); render(); },
   npWhy: d => { const src = d.scope === 'onb' ? ui.onb : state.profile; let w = [...(src.npWhy || [])];
     w = w.includes(d.v) ? w.filter(x => x !== d.v) : d.v === 'unsure' ? ['unsure'] : [...w.filter(x => x !== 'unsure'), d.v];
     src.npWhy = w; document.querySelectorAll('[data-action="npWhy"]').forEach(b => b.classList.toggle('on', w.includes(b.dataset.v)));
@@ -16727,6 +16865,7 @@ function viewsOf(r) {
     score: viewScore,
     comeback: viewComeback,
     pill: viewPill,
+    method: viewMethod,
     recipe: () => viewRecipe(r.id), ritual: () => viewRitual(r.id), point: () => viewPoint(r.id), article: () => viewArticle(r.id), learn: viewLearn,
   };
 }
