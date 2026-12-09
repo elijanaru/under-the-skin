@@ -21905,11 +21905,6 @@ html[lang^="ko"] .stage-day { display: inline-flex; flex-direction: row-reverse;
 @keyframes hmIn { from { opacity: .35; transform: translateY(4px); } }
 .hm-what { margin: 0; font: 400 14.5px/1.45 var(--font); color: #23335a; }
 .hm-see { margin: 8px 0 0; font: 400 13px/1.4 var(--font); color: rgba(35,51,90,.75); } .hm-see b { font-weight: 600; color: #23335a; }
-.hm-tips { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-.hm-tip { display: flex; gap: 9px; align-items: flex-start; padding: 12px; border-radius: 18px; background: #fff; box-shadow: inset 0 0 0 1px rgba(35,51,90,.08); }
-.hm-te { font-size: 22px; line-height: 1; }
-.hm-tip p { margin: 0; font: 400 12.5px/1.35 var(--font); color: #23335a; } .hm-tip small { display: block; font: 700 10.5px var(--font); letter-spacing: .06em; text-transform: uppercase; color: #c03d6c; margin-bottom: 2px; }
-.hm-tip.fresh, .hm-why.fresh + .hm-tips .hm-tip { animation: hmIn .45s ease; }
 .bp-map .hm-card, .bp-map .hm { margin-top: 6px; }
-@media (max-width: 360px) { .hm-row { grid-template-columns: 100px 1fr 74px; } .hm-tips { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .hm-emo.pop, .hm-why.fresh, .hm-why.fresh + .hm-tips .hm-tip { animation: none; } .hm-cur, .hm-dot, .hm-rb b { transition: none; } }
+@media (max-width: 360px) { .hm-row { grid-template-columns: 100px 1fr 74px; } }
+@media (prefers-reduced-motion: reduce) { .hm-emo.pop, .hm-why.fresh { animation: none; } .hm-cur, .hm-dot, .hm-rb b { transition: none; } }

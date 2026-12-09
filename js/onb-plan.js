@@ -276,7 +276,7 @@ export function runBlueprint(root, tick = () => {}) {
 }
 // ---------- the live hormone map (9 Dec 2026, her ask) ----------
 // One map for the Hormones page and the onboarding: drag through the cycle and it says, in plain words, how she
-// usually feels that day, what her hormones are doing and why, what she may notice, and one thing to do and one to eat.
+// usually feels that day, what her hormones are doing and why, and what she may notice (the Do and Eat tips were removed, her ask 9 Dec 2026).
 // Simple on top (a feeling and a day), the nuance underneath. A tick for every day, a firmer tap for each new stretch
 // of the cycle and a soft double pulse on egg-release day.
 const HM_LINES = [
@@ -336,8 +336,6 @@ export function hormoneMapHTML(c, { who = 'you' } = {}) {
       <span class="hm-rn"><i></i>${h.n}</span><span class="hm-rb"><b></b></span><span class="hm-rl"><em class="hm-lv">Low</em><small class="hm-tr">steady</small></span></button>`).join('')}</div>
     <p class="hm-key"><i></i>LH, the spark that releases the egg 🥚</p>
     <div class="hm-why"><p class="hm-what"></p><p class="hm-see"><b>You may notice</b> <span></span></p></div>
-    <div class="hm-tips"><div class="hm-tip"><span class="hm-te"></span><p><small>Do</small><span class="hm-tt"></span></p></div>
-      <div class="hm-tip"><span class="hm-te"></span><p><small>Eat</small><span class="hm-tt"></span></p></div></div>
   </div>`;
 }
 export function runHormoneMap(root, buzz = () => {}) {
@@ -346,7 +344,7 @@ export function runHormoneMap(root, buzz = () => {}) {
   const L = H.length, today = +root.dataset.cd, segOf = hmSegs(H, R), you = root.dataset.who === 'you';
   const $ = q => root.querySelector(q), plot = $('.hm-plot'), cur = $('.hm-cur'), emo = $('.hm-emo');
   const dots = [...root.querySelectorAll('.hm-dot')], rows = [...root.querySelectorAll('.hm-row')], lines = [...root.querySelectorAll('.hm-l')];
-  const tips = [...root.querySelectorAll('.hm-tip')], back = $('.hm-back');
+  const back = $('.hm-back');
   let d = 0, seg = '', focus = '';
   const KI = { e: 0, p: 1, t: 2 }, SC = { e: 1, p: 1, t: .55 };
   const show = (n, user) => {
@@ -365,7 +363,6 @@ export function runHormoneMap(root, buzz = () => {}) {
     if (sg !== seg) {
       seg = sg; emo.textContent = S.e; emo.classList.remove('pop'); void emo.offsetWidth; emo.classList.add('pop');
       $('.hm-what').textContent = S.what; $('.hm-see span').textContent = S.see;
-      [[S.doE, S.doT], [S.eatE, S.eatT]].forEach(([e, t], i) => { tips[i].querySelector('.hm-te').textContent = e; tips[i].querySelector('.hm-tt').textContent = t; });
       root.querySelector('.hm-why').classList.remove('fresh'); void root.offsetWidth; root.querySelector('.hm-why').classList.add('fresh');
     }
     if (user && prev) { const ovNow = sg === 'ov' && segOf(prev) !== 'ov'; buzz(ovNow ? 'done' : segOf(prev) !== sg ? 'firm' : 'tick'); }
