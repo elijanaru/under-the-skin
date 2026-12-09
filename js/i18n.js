@@ -3,7 +3,7 @@
 // whole, with its bold/italic pieces as numbered tags (<t0>..</t0>), icons and pictures as <x1/>, and numbers, dates and
 // her name as {0} placeholders, so word order can change freely (Korean puts the verb last). Anything without a
 // translation yet simply stays English. The dictionaries live in js/lang/<code>.js (English sentence → translation).
-export const LANGS = { en: 'English', es: 'Español', ko: '한국어' }; // German (de) joins once its dictionary is finished (10 Dec 2026)
+export const LANGS = { en: 'English', de: 'Deutsch', es: 'Español', ko: '한국어' }; // German since 10 Dec 2026
 const LOCALE = { en: 'en-US', de: 'de-DE', es: 'es-ES', ko: 'ko-KR' };
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} return null; };
 function pick() {

@@ -6,6 +6,8 @@ const fs = require('fs'), path = require('path');
 const DIR = path.join(__dirname, 'i18n'), OUT = path.join(DIR, 'out');
 // keys.json (the main crawl) plus every keys-*.json (extra passes, e.g. keys-phases.json: all four phases and every diet)
 const keys = [...new Set(fs.readdirSync(DIR).filter(f => f === 'keys.json' || /^keys-.+\.json$/.test(f)).flatMap(f => JSON.parse(fs.readFileSync(path.join(DIR, f), 'utf8'))))];
+// German formal address: Sie/Ihr/Ihnen in the middle of a sentence (at the start of one they mean she, they or her)
+const formal = v => { const t = v.replace(/<\/?[tx]\d+\/?>/g, ''); return /\bIhnen\b/.test(t) || /(?<!^|[.!?:…]\s*|\n|\(|\s·\s)\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer)\b/.test(t.trim()); };
 const marks = s => (s.match(/<\/?[tx]\d+\/?>|\{\d+\}/g) || []).sort().join(' ');
 for (const lang of ['es', 'ko', 'de']) {
   const dict = {}, bad = [];
@@ -16,7 +18,7 @@ for (const lang of ['es', 'ko', 'de']) {
     let part; try { part = JSON.parse(fs.readFileSync(path.join(OUT, f), 'utf8')); } catch (e) { console.log(`${f}: not valid JSON (${e.message})`); continue; }
     for (const [k, v] of Object.entries(part)) {
       if (typeof v !== 'string' || !v.trim()) continue;
-      const why = marks(k) !== marks(v) ? 'placeholders' : /[—–]/.test(v) && !/[—–]/.test(k) ? 'long dash' : lang === 'ko' && /당신/.test(v) ? '당신' : /gottes\s*nahrung/i.test(v) ? 'forbidden name' : lang === 'de' && /\b(Sie|Ihnen|Ihr|Ihre|Ihren|Ihrem|Ihrer)\b/.test(v) && !/^(Sie|Ihr)\b/.test(v.trim()) ? 'Sie-form' : '';
+      const why = marks(k) !== marks(v) ? 'placeholders' : /[—–]/.test(v) && !/[—–]/.test(k) ? 'long dash' : lang === 'ko' && /당신/.test(v) ? '당신' : /gottes\s*nahrung/i.test(v) ? 'forbidden name' : lang === 'de' && formal(v) ? 'Sie-form' : '';
       if (why) { bad.push([f, why, k, v]); continue; }
       dict[k] = v;
     }
