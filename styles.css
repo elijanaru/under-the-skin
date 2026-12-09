@@ -21843,3 +21843,18 @@ html[lang^="ko"] .stage-day { display: inline-flex; flex-direction: row-reverse;
 .pwl-p[data-i="3"] .pw2-trust li span { font-size: 11.5px; }
 .pwl-p[data-i="3"] .pw2-trust { gap: 7px; } .pwl-p[data-i="3"] .pw2-trust li { font-size: 11px; letter-spacing: -.01em; }
 @media (max-width: 380px) { .pwl-p[data-i="3"] .pw2-trust { gap: 5px; } .pwl-p[data-i="3"] .pw2-trust li { font-size: 10.5px; } .pwl-p[data-i="3"] .pw2-trust li span { font-size: 10.5px; } }
+/* 9 Dec 2026, her ask: the plans page less crowded, with a checklist and a comparison; the trial is one line */
+.pwl-p[data-i="3"] .pw2-tbl-s { margin-top: 10px; padding: 2px 6px 0; border-radius: 22px; }
+.pwl-p[data-i="3"] .pw2-tbl-s .pw2-tr { min-height: 31px; grid-template-columns: 1fr 66px 76px; }
+.pwl-p[data-i="3"] .pw2-tbl-s .pw2-th { min-height: 28px; }
+.pwl-p[data-i="3"] .pw2-tbl-s .pw2-tr > span:first-child { font-size: 12.8px; padding: 4px 6px 4px 2px; }
+.pwl-p[data-i="3"] .pw2-tbl-s .pw2-th > span { font-size: 10.5px !important; }
+.pwl-p[data-i="3"] .pw2-tbl-s .pw2-ok, .pwl-p[data-i="3"] .pw2-tbl-s .pw2-ok svg { width: 18px; height: 18px; }
+.pw2-free { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 10px 0 0 !important; font: 400 12.5px/1.3 var(--font) !important; color: rgba(35,51,90,.75) !important; text-align: center; }
+.pw2-free svg { flex: none; color: #c03d6c; } .pw2-free b { font-weight: 600; color: #c03d6c; }
+.pwl-p[data-i="3"] .ul-links { margin-top: 6px; }
+.pwl-p[data-i="3"]:not(.pwl-lock *) .pw2-lotus { display: none; }
+.pwl-p[data-i="3"] .pw2-head-s .pw2-h { margin-top: 4px; }
+.pwl-p[data-i="3"] .pw2-tbl-s .pw2-tr { min-height: 28px; } .pwl-p[data-i="3"] .pw2-tbl-s .pw2-th { min-height: 26px; }
+.pwl-p[data-i="3"] .pwl-plans { gap: 7px; margin-top: 10px; }
+.pwl-p[data-i="3"] .pw2-free { margin-top: 8px !important; }

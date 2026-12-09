@@ -16072,11 +16072,13 @@ const TRIAL_ID = 'underskin_trial';
 const appleTrialDay = d => { if (UTSS && realDay(String(d || ''))) UTSS.trialDay({ day: d }).then(() => trialKeep()).catch(() => {}); };
 // the prices are the App Store's own once it answers (her currency); these are only the first guess
 // 5 Dec 2026, her pick: monthly €4.99, changed on 8 Dec 2026 to €7.99 (auto-renewing), or lifetime €39.99 (the one-time product, so early buyers and codes keep it)
-// 9 Dec 2026, her pick: a yearly plan too, €29.99 (auto-renewing, same subscription group as Monthly)
-const PLANS = { life: { id: UNLOCK_ID, price: '€39.99', amt: 39.99, name: 'Lifetime' }, year: { id: 'underskin_year', price: '€29.99', amt: 29.99, name: 'Yearly' }, month: { id: 'underskin_month', price: '€7.99', amt: 7.99, name: 'Monthly' } };
+// 9 Dec 2026, her pick after comparing Flo and Clue: Yearly €39.99 is the main plan (picked first), Monthly €6.99,
+// Lifetime €54.99 (the one-time product). Yearly and Monthly renew automatically in one subscription group.
+const PLANS = { life: { id: UNLOCK_ID, price: '€54.99', amt: 54.99, name: 'Lifetime' }, year: { id: 'underskin_year', price: '€39.99', amt: 39.99, name: 'Yearly' }, month: { id: 'underskin_month', price: '€6.99', amt: 6.99, name: 'Monthly' } };
 const PLAN_KEYS = ['life', 'year', 'month'], PLAN_IDS = PLAN_KEYS.map(k => PLANS[k].id);
 const planOf = id => PLAN_KEYS.find(k => PLANS[k].id === id) || '';
 const isSub = p => p === 'month' || p === 'year';
+const pwSel = () => PLANS[ui.pwPlan] ? ui.pwPlan : 'year'; // Yearly is picked first, like the top apps
 // a start day after today (typed into the cloud copy or a moved clock) never adds free days (security, 29 Nov 2026)
 const realDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && C.iso(C.parseISO(v)) === v; // a day that exists on the calendar
 function trialStart() { const t = todayISO(); if (!realDay(state.trialStart) || state.trialStart > t) { state.trialStart = t; save(true); trialKeep(); } return state.trialStart; }
@@ -16252,7 +16254,7 @@ document.addEventListener('visibilitychange', async () => {
   ui.onbStill = true; render();
 });
 async function buyUnlock() {
-  const p = PLANS[ui.pwPlan] ? ui.pwPlan : 'life';
+  const p = pwSel();
   if (UTSS) {
     try { ui.paying = true; render(); const r = await UTSS.buy({ productId: PLANS[p].id }); return unlocked(r?.transactionId, p); }
     catch (e) { const c = e?.code || ''; if (ui.paying) toast(c === 'cancelled' ? 'Payment cancelled' : c === 'notfound' ? 'The App Store can’t be reached right now. Please try again in a moment.' : c === 'pending' ? 'Waiting for approval. It unlocks as soon as it goes through.' : 'The payment didn’t go through. Please try again.'); }
@@ -16494,25 +16496,26 @@ function pwPage(k, lock) {
     <section class="pw2-tbl" aria-label="Underskin compared with a basic period app"><div class="pw2-tr pw2-th"><span></span><span>Period app</span><span class="pw2-us">Underskin</span></div>
       ${rows.map(([t, both], j) => `<div class="pw2-tr" style="--i:${j}"><span>${t}</span><span>${both ? `<i class="pw2-ok">${O3_TICK}</i>` : '<i class="pw2-no">–</i>'}</span><span class="pw2-us"><i class="pw2-ok on">${O3_TICK}</i></span></div>`).join('')}</section>`;
   }
-  const sel = PLANS[ui.pwPlan] ? ui.pwPlan : 'life', lm = lifeMonths(), pd = pwPerDay(), end = trialEnd();
+  const sel = pwSel(), end = trialEnd();
   const plan = (p, title, sub, per, badge) => `<button class="pwl-plan pw2-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
       <i class="pwl-radio" aria-hidden="true"></i><span class="pwl-pl"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
       <span class="pwl-pr"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b><small>${per}</small></span>${badge ? `<em class="pwl-badge">${badge}</em>` : ''}</button>`;
-  const steps = lock ? '' : `<ol class="pw2-tl"><li class="now"><span>${icon('gift', 15)}</span><b>Today</b><small>${left} free ${left === 1 ? 'day' : 'days'} left</small></li>
-      <li><span>${icon('bell', 15)}</span><b>${fmt(C.addDays(end, -2), { month: 'short', day: 'numeric' })}</b><small>We remind you</small></li>
-      <li><span>${icon('heart', 15)}</span><b>${fmt(end, { month: 'short', day: 'numeric' })}</b><small>You decide</small></li></ol>`;
+  // what she gets, next to a basic period app: a checklist and a comparison in one small table (her ask, 9 Dec 2026)
+  const rows = [['Period & fertile days', 1], ['Hormones in plain words', 0], ['Food & tea for your phase', 0], ['Letters from your body', 0]];
+  const pm = pwPerDay('year', 12), sv = yearSave();
   return `<section class="pw2-head pw2-head-s"><img class="pw2-lotus" src="images/pay/lotus-pink.webp" alt="" width="84" height="84" decoding="async">
       <h2 class="pw2-h">${lock ? 'Keep your<br><em>glow going' : `${nm ? `${nm}, your` : 'Your'} best self<br><em>starts here`}${PW_SWIRL}</em></h2>
       ${lock ? '<p class="pw2-sub">Your free cycle is over. Everything you logged is safe and waiting.</p>' : ''}</section>
-    ${steps}
+    <section class="pw2-tbl pw2-tbl-s" aria-label="What you get, compared with a basic period app"><div class="pw2-tr pw2-th"><span></span><span>Period app</span><span class="pw2-us">Underskin</span></div>
+      ${rows.map(([t, both], j) => `<div class="pw2-tr" style="--i:${j}"><span>${t}</span><span>${both ? `<i class="pw2-ok">${O3_TICK}</i>` : '<i class="pw2-no">–</i>'}</span><span class="pw2-us"><i class="pw2-ok on">${O3_TICK}</i></span></div>`).join('')}</section>
     <div class="pwl-plans" role="radiogroup" aria-label="Plans">
-      ${plan('life', 'Lifetime', lm > 1 ? `Pay once, the price of ${lm} months` : 'Pay once, yours forever', 'once', 'Best value')}
-      ${(() => { const pm = pwPerDay('year', 12), sv = yearSave(); return plan('year', 'Yearly', pm ? `Just ${pm} a month` : 'A whole year, cancel anytime', 'a year', sv >= 10 ? `Save ${sv}%` : ''); })()}
-      ${plan('month', 'Monthly', pd ? `Just ${pd} a day. Cancel anytime` : 'No commitment, cancel anytime', 'a month', '')}</div>
-    <ul class="pwl-trust pw2-trust">${[['🚫', 'No ads, ever'], ['🔒', 'Your data stays yours'], ['🎁', 'Every update included']].map(([e, t]) => `<li><span aria-hidden="true">${e}</span>${t}</li>`).join('')}</ul>
+      ${plan('year', 'Yearly', pm ? `Just ${pm} a month${sv >= 10 ? `, save ${sv}%` : ''}` : 'A whole year, cancel anytime', 'a year', 'Most popular')}
+      ${plan('life', 'Lifetime', 'Pay once, yours forever', 'once', '')}
+      ${plan('month', 'Monthly', 'Cancel anytime', 'a month', '')}</div>
+    ${lock ? '' : `<p class="pw2-free">${icon('gift', 14)}<span><b>${left} ${left === 1 ? 'day' : 'days'} free</b> · we remind you ${fmt(C.addDays(end, -2), { month: 'short', day: 'numeric' })}</span></p>`}
     <div class="ul-links"><button data-action="creatorCode">Have a creator code?</button><button data-action="restoreUnlock">Restore purchase</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
     ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
-    <p class="fine center pwl-fine">Lifetime: <span class="notranslate" translate="no">${esc(PLANS.life.price)}</span> once, it never renews. Monthly: <span class="notranslate" translate="no">${esc(PLANS.month.price)}</span> a month. Yearly: <span class="notranslate" translate="no">${esc(PLANS.year.price)}</span> a year. Both renew automatically at the same price unless you cancel at least 24 hours before the period ends. Nothing is charged until you tap to buy.
+    <p class="fine center pwl-fine">Nothing is charged until you tap to buy. Yearly and Monthly renew at the same price unless you cancel 24 hours before the period ends. Lifetime is paid once.
       <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
 function viewPaywall(lock) {
@@ -16524,7 +16527,7 @@ function viewPaywall(lock) {
   <div class="pad ul ul3 ul4 pwl${lock ? ' pwl-lock' : ''}">
     <div class="pwl-track" id="pwTrack">${Array.from({ length: PW_N }, (_, j) => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
     <div class="pwl-foot"><div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div>${last ? '<span></span>' : `<button class="pwl-skip" data-action="pwGo" data-i="${PW_N - 1}">See plans</button>`}</div>
-      ${last ? `<p class="pwl-safe"><i class="ul3-tick">${O3_TICK}</i>${isSub(ui.pwPlan) ? 'No commitment, cancel anytime' : 'One payment, no subscription'}</p>` : ''}
+      ${last ? `<p class="pwl-safe"><i class="ul3-tick">${O3_TICK}</i>${isSub(pwSel()) ? 'No commitment, cancel anytime' : 'One payment, no subscription'}</p>` : ''}
       <button class="candy pxb pwl-cta" data-action="pwCta" ${ui.paying && last ? 'disabled' : ''} aria-label="${esc(T(cta))}">${pxLbl(cta)}</button>${ui.paying && last ? `<button class="busy-x" data-action="payStop">Cancel</button>` : ''}
 </div>
   </div>`;
