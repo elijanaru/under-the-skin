@@ -309,7 +309,9 @@ export function hormoneMapHTML(c, { who = 'you' } = {}) {
   const X = d => (d - 1) / Math.max(1, L - 1) * HM_W, bx = d => (d - 1.5) / Math.max(1, L - 1) * HM_W;
   const LI = { e: 0, p: 1, t: 2, lh: 3 };
   const path = k => smooth(c.horm.map((h, i) => [X(i + 1), hmY((h[LI[k]] ?? 0) * (k === 't' ? .55 : k === 'lh' ? .9 : 1))]));
-  const bands = R.map(([k, a, b]) => `<rect class="hm-band ${k}" x="${Math.max(0, bx(a)).toFixed(1)}" y="0" width="${(Math.min(HM_W, bx(b + 1)) - Math.max(0, bx(a))).toFixed(1)}" height="${HM_H}"/>`).join('');
+  // 10 Dec 2026 (her ask): each phase is its own soft rounded block with a hairline gap, like the cycle chart
+  const bands = R.map(([k, a, b]) => { const x0 = Math.max(0, bx(a)) + 1.5, x1 = Math.min(HM_W, bx(b + 1)) - 1.5;
+    return `<rect class="hm-band ${k}" x="${x0.toFixed(1)}" y="0" width="${Math.max(2, x1 - x0).toFixed(1)}" height="${HM_H}" rx="${Math.min(10, (x1 - x0) / 2).toFixed(1)}"/>`; }).join('');
   let ov = 1; c.horm.forEach((h, i) => { if (h[3] > c.horm[ov - 1][3]) ov = i + 1; });
   const pct = d => (X(d) / HM_W * 100).toFixed(2);
   return `<div class="hm" data-h='${JSON.stringify(c.horm.map(h => h.slice(0, 4).map(v => +(+v).toFixed(2))))}' data-r='${JSON.stringify(R)}' data-cd="${cd}" data-who="${esc(who)}">
