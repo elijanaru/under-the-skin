@@ -22015,3 +22015,10 @@ html .sfc.wr .sfc-det.wr-det[hidden] { display: none; }
   background: radial-gradient(circle at 32% 24%, rgba(255,255,255,.7), rgba(255,255,255,0) 30%), radial-gradient(circle at 50% 120%, rgba(90,60,110,.18), transparent 60%); }
 .wr-cap { z-index: 1; }
 .wr-ball.sm img { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); } .wr-ball.sm::after { box-shadow: inset 0 0 0 3px var(--t); }
+/* 10 Dec 2026: people she shared her link with (viewers and invites still waiting) */
+.pt-ask.lk-row { grid-template-columns: auto 1fr auto; padding: 14px 14px 14px 16px; margin: 0 0 10px; }
+.pt-ask.lk-row .pt-av img { width: 100%; height: 100%; object-fit: cover; }
+.pt-ask.lk-row small { color: rgba(32,48,26,.62); font-size: 12.5px; }
+.pt-ask.lk-row.wait { background: rgba(255,255,255,.66); }
+.pt-ask.lk-row.wait .pt-av { opacity: .7; }
+.lk-x { width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(32,48,26,.06); color: #20301a; }

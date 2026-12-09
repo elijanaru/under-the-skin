@@ -11026,7 +11026,11 @@ async function handleSignal(m) {
     if (d.k !== 'pair' && L.to) return; // this link belongs to one person: nobody else can write letters on it
     d.f = SAFE_TXT(d.f, 40) || 'Someone'; // the name they gave themselves (her ask, 6 Dec 2026); only the person she sent this link to can still write on it
     const rl = sigRate[L.id] = (sigRate[L.id] || []).filter(t => now - t < 36e5); if (rl.length >= 20) return; rl.push(now); // at most 20 an hour from people she hasn't connected
+    // 10 Dec 2026 (her report: "I sent my friend an invite, he doesn't show in my list but he can send me love"): someone who
+    // only views her link (a man, or a friend without the app) is remembered on that link, so they show on her people page
+    if (!L.to) { if (d.f !== 'Someone') L.vn = d.f; L.vs = now; const vt = okPic(d.t); if (vt) L.vt = vt; if (d.k !== 'hi' && d.k !== 'pair') L.vc = Math.min(9999, (+L.vc || 0) + 1); }
   }
+  if (d.k === 'hi') { save(); if (route().name === 'partners') render(); return; } // they opened her link: nothing to show but their row
   if (d.k === 'pair') { // she added you from your link: her rhythm arrives here on its own
     // only the owner of this identity key can send it, a known person's role never changes from a message,
     // and someone new waits for her yes
@@ -11519,9 +11523,23 @@ function viewPartners(id) {
     ${ps.slice().sort((a, b) => !!b.pin - !!a.pin).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], zs = p.z ? Z.sunSign(+p.z.slice(0, 2), +p.z.slice(3)) : null;
       return `<div class="sy-row">${ptGlance(p, pi, ph)}</div>${p.ky ? '' : loveBtn(p)}`; }).join('')}` : ''}
 
+    ${lkRows()}
     ${ps.length >= 4 ? '<p class="fine center">You’re connected with 4 people, the most Underskin keeps. Remove someone to add a new person.</p>' : ''}
     ${ps.length >= 4 ? '' : ps.length ? ptAddBtn(ps) : syFlow(ps)}
   </div>`;
+}
+// 10 Dec 2026 (her report: "I sent my friend an invite, he doesn't appear in my friend list but he can send me love"):
+// everyone she sent a link to shows here, even when they only view it (a man, or a friend without the app). Waiting until
+// they open it, then their name and photo, and she can stop sharing with one tap.
+function lkRows() {
+  const ls = myLinks().filter(x => !x.to && !x.re); if (!ls.length) return '';
+  const role = x => x.a === 'friend' ? T('Your friend') : T('Your partner');
+  return `${sectionTitle('Sharing your rhythm with')}${ls.slice().sort((a, b) => (b.vs || b.at || 0) - (a.vs || a.at || 0)).map(x => {
+    const pic = okPic(x.vt) || `images/kitty-${x.w === 'm' ? 'm' : 'w'}.webp`, nm = x.vn || role(x);
+    const st = x.vs ? `${x.vn ? `${role(x)} · ` : ''}${T('Sees your rhythm')}${x.vc ? ` · ${x.vc} ${x.vc === 1 ? T('love note') : T('love notes')}` : ''}` : T('Invite sent · not opened yet');
+    return `<div class="pt-ask lk-row ${x.vs ? 'on' : 'wait'}"><span class="pt-av sm"><img src="${esc(pic)}" alt=""></span>
+      <span class="pt-b"><b>${esc(nm)}</b><small>${esc(st)}</small></span>
+      <button class="lk-x" data-action="lkOff" data-id="${esc(x.id)}" aria-label="${esc(T('Stop sharing'))}">${icon('close', 13, 2.2)}</button></div>`; }).join('')}`;
 }
 // Partner page: her picks only show or hide parts of the connect steps, so nothing redraws or jumps.
 // The add box (7 Dec 2026, her ask): the plus opens a page with only this box (partners/add); her people stay on their own page.
@@ -14000,6 +14018,15 @@ function viewPvMe() {
   const a = myAud(), p = { ...mySnap({ a, px: true }), a, id: '__pv', ky: 'pv', pb: 'pv' };
   return `<div class="pv-ro">${viewPartner(p)}</div><div class="preview-bar pv-me-bar">Preview: exactly what ${a === 'friend' ? 'your friend' : 'your partner'} sees <button data-action="pvDone">Done</button></div>`;
 }
+// 10 Dec 2026: whoever opens her link says hello once (their name and photo, nothing else), so she sees them on her list
+let HI_GO = false;
+async function hiOnce() {
+  const sn = pvSnap(); if (HI_GO || !sn || !sn.ky || !sn.pb || sn.pb === state?.profile?.idk?.pb) return;
+  const k = 'uts.hi.' + String(sn.pb).slice(0, 24); try { if (localStorage.getItem(k)) return; } catch { return; }
+  HI_GO = true; const h = himP(), me = h.n || (state?.onboarded && state.profile.name) || 'Someone';
+  try { if (await relayTo(sn.ky, sn.pb, { k: 'hi', f: me, t: okPic(h.ph) || (state?.onboarded ? myPic() : undefined) })) localStorage.setItem(k, '1'); } catch {}
+  HI_GO = false;
+}
 function viewWith(q) {
   const snap = inSnap(q.get('d'));
   if (!snap || !snap.s || !snap.c) return `<div class="pad"><h1 class="page-h" style="margin-top:80px">Link not valid</h1><p class="muted">Ask her for her link.</p></div>`;
@@ -14021,6 +14048,7 @@ function viewWith(q) {
   const seg = him ? `<div class="seg his-seg ${back ? 'with-back' : ''}">${[['her', `${name}'s rhythm`], ['read', 'Read'], ['his', 'My day']].map(([k, l]) => `<button class="${(ui.hisTab || 'her') === k ? 'on' : ''}" data-action="hisTab" data-v="${k}">${l}</button>`).join('')}</div>` : '';
   const herTab = !him || !ui.hisTab || ui.hisTab === 'her';
   if (him && !mine && !himP().at) return himOnboarding(name);
+  if (!mine) setTimeout(hiOnce, 1500);
   return `${mine ? `<div class="preview-bar">Preview: exactly what they see <button data-action="pvDone">Done</button></div>` : ''}
   <div class="pad pv-page">
     <div class="pv-top">${back}${seg}</div>
@@ -15304,6 +15332,7 @@ const actions = {
   },
   pairNo: d => { state.pairAsk = (state.pairAsk || []).filter(x => x.pb !== d.pb); save(); render(); },
   linkOff: d => { if (!confirm(I18N.T('Turn this link off? It stops updating for anyone who has it.'))) return; linkOff(d.id); toast('Link turned off'); render(); },
+  lkOff: d => { const L = myLinks().find(x => x.id === d.id); if (!L) return; if (!confirm(I18N.T('Stop sharing with {0}? Their link stops working.').replace('{0}', () => L.vn || (L.a === 'friend' ? T('your friend') : T('your partner'))))) return; linkOff(L.id); render(); },
   removePartner: d => { const p = (state.partners || []).find(x => x.id === d.id); if (!p || !confirm(`Remove ${p.n}?`)) return; state.partners = state.partners.filter(x => x.id !== d.id); myLinks().filter(x => x.to === p.id || x.re === p.id).forEach(x => linkOff(x.id, true)); save(); startSignals(); if (route().name === 'partners') go('partners'); else render(); }, // their link stops with them, and so does one made for them
   seasonView: d => { ui.seasonView = d.v; render(); },
   // one tap logs it (6 Dec 2026, her ask: logging her period as simple as possible): medium flow is saved at once,
@@ -15486,7 +15515,7 @@ const actions = {
   hobPick: d => {
     ui.hobA = { ...(ui.hobA || {}), [d.k]: d.v };
     if ((ui.hob || 0) < HOB.length - 1) { ui.hob = (ui.hob || 0) + 1; render(); return; }
-    himSave({ ...ui.hobA, at: Date.now() }); const o = oakS(); if (!o.xp) { o.xp = 20; oakSave(o); }
+    himSave({ ...ui.hobA, at: Date.now() }); setTimeout(hiOnce, 300); const o = oakS(); if (!o.xp) { o.xp = 20; oakSave(o); }
     ui.hob = 0; ui.hisTab = 'his'; render(); document.getElementById('view').scrollTop = 0; setTimeout(() => toast('🌰 Your oak is planted · +20 XP'), 400);
   },
   trackMine: () => { try { localStorage.removeItem('uts.viewOnly'); } catch {} go('today'); },
