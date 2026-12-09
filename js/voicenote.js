@@ -45,11 +45,14 @@ export const unb64 = s => { const t = atob(s), u = new Uint8Array(t.length); for
 
 // ---------- recording ----------
 // start() asks for the mic; onLevel(0..1) drives the little ring; resolves stop() with { bytes, sec }
-export async function record({ onLevel, onTick, maxSec = VOICE_MAX } = {}) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } });
-  try { return start(stream); } catch (e) { stream.getTracks().forEach(t => t.stop()); throw e; } // the mic never stays open after an error
+// ctx: a sound engine made inside her tap (the iPhone keeps one made later silent); one is made here if not given
+export async function record({ onLevel, onTick, maxSec = VOICE_MAX, ctx: ctx0 = null } = {}) {
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { try { ctx0?.close(); } catch {} throw e; }
+  try { return start(stream); } catch (e) { stream.getTracks().forEach(t => t.stop()); try { ctx0?.close(); } catch {} throw e; } // the mic never stays open after an error
   function start(stream) {
-  const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC();
+  const AC = window.AudioContext || window.webkitAudioContext, ctx = ctx0 && ctx0.state !== 'closed' ? ctx0 : new AC();
   const src = ctx.createMediaStreamSource(stream), node = ctx.createScriptProcessor(4096, 1, 1), chunks = [];
   let done = false, resolveStop, t0 = performance.now();
   const finished = new Promise(r => (resolveStop = r));
@@ -59,11 +62,13 @@ export async function record({ onLevel, onTick, maxSec = VOICE_MAX } = {}) {
     const sec = (performance.now() - t0) / 1000; onTick && onTick(sec); if (sec >= maxSec) stop();
   };
   src.connect(node); node.connect(ctx.destination); try { ctx.resume?.()?.catch?.(() => {}); } catch {}
+  // the clock on screen runs even before the first sound arrives, and a sleepy engine is nudged awake
+  const tick = setInterval(() => { if (done) return clearInterval(tick); if (!chunks.length) { try { ctx.resume?.()?.catch?.(() => {}); } catch {} onTick && onTick((performance.now() - t0) / 1000); } }, 250);
   // a hard stop too, and when the app goes to the background: the mic never stays on
   const cap = setTimeout(stop, maxSec * 1000 + 400), hide = () => { if (document.hidden) stop(); };
   document.addEventListener('visibilitychange', hide);
   function stop() {
-    if (done) return finished; done = true; clearTimeout(cap); document.removeEventListener('visibilitychange', hide);
+    if (done) return finished; done = true; clearTimeout(cap); clearInterval(tick); document.removeEventListener('visibilitychange', hide);
     try { node.disconnect(); src.disconnect(); } catch {} stream.getTracks().forEach(t => t.stop());
     const sr = ctx.sampleRate; ctx.close().catch(() => {});
     const n = chunks.reduce((a, c) => a + c.length, 0), all = new Float32Array(n); let o = 0; chunks.forEach(c => { all.set(c, o); o += c.length; });
@@ -107,15 +112,24 @@ export function paint(cv, strokes, animate = true) {
   requestAnimationFrame(step);
 }
 // a little notepad on a canvas: pick an ink, draw with a finger
+// Only the new bit of line is drawn as the finger moves (no redraw of the whole picture on every move), every point the
+// screen saw is used (coalesced events), and the page underneath can never scroll or move while she draws.
 export function pad(cv, { max = 2400, onChange } = {}) {
-  let [g, W, H] = prep(cv); const strokes = []; let cur = null, ink = 0;
-  const pt = e => { const r = cv.getBoundingClientRect(); return [Math.max(0, Math.min(255, Math.round((e.clientX - r.left) / r.width * 255))), Math.max(0, Math.min(255, Math.round((e.clientY - r.top) / r.height * 255)))]; };
+  let [g, W, H] = prep(cv), r = cv.getBoundingClientRect(); const strokes = []; let cur = null, ink = 0, id = null;
+  const pt = e => [Math.max(0, Math.min(255, Math.round((e.clientX - r.left) / r.width * 255))), Math.max(0, Math.min(255, Math.round((e.clientY - r.top) / r.height * 255)))];
   const redraw = () => { g.clearRect(0, 0, W, H); strokes.forEach(s => line(g, s, W, H)); };
+  const seg = (x0, y0, x1, y1) => { g.strokeStyle = INKS[cur.c] || INKS[0]; g.beginPath(); g.moveTo(x0 / 255 * W, y0 / 255 * H); g.lineTo(x1 / 255 * W, y1 / 255 * H); g.stroke(); };
   cv.style.touchAction = 'none';
-  cv.addEventListener('pointerdown', e => { if (strokeBytes(strokes) >= max) { onChange && onChange(strokes, true); return; } cv.setPointerCapture(e.pointerId); cur = { c: ink, p: pt(e) }; strokes.push(cur); redraw(); });
-  cv.addEventListener('pointermove', e => { if (!cur) return; const [x, y] = pt(e), p = cur.p; if (Math.hypot(x - p[p.length - 2], y - p[p.length - 1]) < 3) return; if (strokeBytes(strokes) >= max) { cur = null; onChange && onChange(strokes, true); return; } p.push(x, y); redraw(); });
-  const end = () => { if (!cur) return; cur = null; onChange && onChange(strokes); };
-  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  const hold = e => { if (e.cancelable) e.preventDefault(); }; // iOS: the sheet, the page and the rubber band stay still
+  cv.addEventListener('touchstart', hold, { passive: false }); cv.addEventListener('touchmove', hold, { passive: false });
+  cv.addEventListener('pointerdown', e => { if (cur) return; if (strokeBytes(strokes) >= max) { onChange && onChange(strokes, true); return; }
+    r = cv.getBoundingClientRect(); id = e.pointerId; try { cv.setPointerCapture(id); } catch {} cur = { c: ink, p: pt(e) }; strokes.push(cur); seg(cur.p[0], cur.p[1], cur.p[0] + .4, cur.p[1]); });
+  cv.addEventListener('pointermove', e => { if (!cur || e.pointerId !== id) return;
+    for (const ev of (e.getCoalescedEvents?.() || []).concat(e.getCoalescedEvents?.()?.length ? [] : [e])) {
+      const [x, y] = pt(ev), p = cur.p, lx = p[p.length - 2], ly = p[p.length - 1]; if (Math.hypot(x - lx, y - ly) < 2) continue;
+      if (strokeBytes(strokes) >= max) { cur = null; onChange && onChange(strokes, true); return; } p.push(x, y); seg(lx, ly, x, y); } });
+  const end = e => { if (!cur || (e && e.pointerId !== id)) return; cur = null; id = null; redraw(); onChange && onChange(strokes); };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end); cv.addEventListener('lostpointercapture', end);
   return { strokes, ink: i => { ink = i; }, undo: () => { strokes.pop(); redraw(); onChange && onChange(strokes); }, clear: () => { strokes.length = 0; redraw(); onChange && onChange(strokes); }, resize: () => { [g, W, H] = prep(cv); redraw(); } };
 }
 

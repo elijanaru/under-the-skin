@@ -2939,18 +2939,74 @@ const CAL_COVERS = [['pond', 'images/pond-dusk.webp', 'Pond'], ['mist', 'images/
   ['snow', 'images/season-winter.jpg', 'Snow'], ['sunset', 'images/partner-sunset.jpg', 'Golden hour']];
 let CAL_OWN = null; // object URL of her own cover
 function mediaDB() { return mediaDB.p || (mediaDB.p = new Promise((res, rej) => { try { const r = indexedDB.open('uts-media', 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } })); }
-const calOwnLoad = () => mediaDB().then(db => new Promise(done => { const q = db.transaction('m').objectStore('m').get('calCover'); q.onsuccess = () => { if (q.result instanceof Blob) CAL_OWN = URL.createObjectURL(q.result); done(); }; q.onerror = done; })).catch(() => {});
+const calOwnLoad = () => mediaDB().then(db => new Promise(done => { const os = db.transaction('m').objectStore('m'), q = os.get('calCover'), q2 = os.get('calCoverFg'); let n = 2; const one = () => { if (!--n) done(); };
+  q.onsuccess = () => { if (q.result instanceof Blob) CAL_OWN = URL.createObjectURL(q.result); one(); }; q.onerror = one;
+  q2.onsuccess = () => { if (q2.result instanceof Blob) CAL_FG = URL.createObjectURL(q2.result); one(); }; q2.onerror = one; })).catch(() => {});
+const idbPut = (k, b) => mediaDB().then(db => new Promise((ok, no) => { const t = db.transaction('m', 'readwrite'); if (b) t.objectStore('m').put(b, k); else t.objectStore('m').delete(k); t.oncomplete = ok; t.onerror = no; }));
+// 9 Dec 2026 (her ask): the cover sits where she put it (moved and zoomed in the editor, js/coveredit.js), and the depth
+// effect lays Apple's cut-out of the subject over the big date. Both only for the cover they were made for.
+let CAL_FG = null; // object URL of the depth cut-out
+const CE = () => import('./coveredit.js');
+const clamp01 = (x, d = .5) => Number.isFinite(+x) ? Math.max(0, Math.min(1, +x)) : d;
+const calFit = () => { const p = state.profile, f = p.calFit; return f && typeof f === 'object' && f.k === (p.calCover || '') ? { cx: clamp01(f.cx), cy: clamp01(f.cy), s: Math.max(1, Math.min(4, +f.s || 1)) } : { cx: .5, cy: .5, s: 1 }; };
+const calDepthOn = () => !!(state.profile.calDepth && CAL_FG && state.profile.calFgK === (state.profile.calCover || ''));
+let CE_MOD = null; CE().then(m => { CE_MOD = m; calPlaceAll(); }).catch(() => {});
+function calPlaceAll() {
+  if (!CE_MOD) return; const f = calFit(), key = `${f.cx}|${f.cy}|${f.s}|${innerWidth}x${innerHeight}`;
+  document.querySelectorAll('#app > .cal-wall img, #view .cph-fg').forEach(i => { if (i.dataset.fk === key + i.getAttribute('src')) return; i.dataset.fk = key + i.getAttribute('src'); i.classList.add('placed'); CE_MOD.place(i, f); });
+}
+addEventListener('resize', () => { if (route().name === 'calendar') { calPlaceAll(); TONE = null; calTone(); } });
+const depthPlug = () => { try { return NATIVE ? (CAP.Plugins?.UTSDepth || (CAP.registerPlugin ? CAP.registerPlugin('UTSDepth') : null)) : null; } catch { return null; } };
+async function calDepthOk() { const P = depthPlug(); if (!P) return false; try { return !!(await P.available())?.ok; } catch { return false; } }
+const loadImg = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+// the cut-out is made on the phone from a fresh copy of the picture; only a PNG back from Apple's own code is used
+async function calCutout(src) {
+  const P = depthPlug(); if (!P) return null;
+  const im = await loadImg(src), k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+  const r = await P.cutout({ image: c.toDataURL('image/jpeg', .9).split(',')[1] });
+  if (typeof r?.image !== 'string' || r.image.length > 12e6 || !/^[A-Za-z0-9+/]+=*$/.test(r.image)) return null;
+  const bin = atob(r.image), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  if (u8[0] !== 0x89 || u8[1] !== 0x50) return null; // a PNG, nothing else
+  const b = new Blob([u8], { type: 'image/png' }), url = URL.createObjectURL(b); CUT_BLOBS.set(url, b); return url;
+}
+const CUT_BLOBS = new Map();
+// the week she'll see in each ink: the row of her calendar with her egg release day (or today) in it
+function calWeekPreview() {
+  const cells = [...document.querySelectorAll('#view .cal2 .cal-grid > :is(.cal-d, .cal-x)')]; if (!cells.length) return [];
+  let i = cells.findIndex(c => c.classList.contains('ov')); if (i < 0) i = cells.findIndex(c => c.classList.contains('today')); if (i < 0) i = 0;
+  return cells.slice(i - i % 7, i - i % 7 + 7).map(c => ({ n: c.querySelector(':scope > span')?.textContent || '', k: c.matches('.period, .period-pred') ? 'p' : c.classList.contains('ov') ? 'o' : c.matches('.fertile, .glow') ? 'f' : '' }));
+}
+async function calEdit(src, isNew, blob) {
+  const M0 = await CE().catch(() => null); if (!M0) return;
+  const hc = document.querySelector('#view .cph-c'), hero = document.querySelector('#view .cph'), v = document.getElementById('view');
+  const txt = q => hc?.querySelector(q)?.textContent?.trim() || '';
+  const now = new Date(), k = state.profile.calCover || '';
+  const r = await M0.coverEditor({ src, fit: isNew ? { cx: .5, cy: .5, s: 1 } : calFit(), ink: calInk(), inks: CAL_INKS, depthOk: await calDepthOk(),
+    depth: !isNew && calDepthOn(), fg: !isNew && calDepthOn() ? CAL_FG : null, cutout: () => calCutout(src),
+    hero: { y: txt('.cph-y') || now.getFullYear(), m: txt('.cph-m') || now.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase(), wd: txt('.cph-doy'), n: txt('.cph-n') || now.getDate(), cy: txt('.cph-cy') },
+    heroH: hero && v ? hero.getBoundingClientRect().bottom + v.scrollTop - v.getBoundingClientRect().top : 0, week: calWeekPreview(), tr: x => I18N.T ? I18N.T(x) : x, toast });
+  if (!r) { CUT_BLOBS.forEach((b, u) => { if (u !== CAL_FG) URL.revokeObjectURL(u); }); CUT_BLOBS.clear(); return; }
+  try {
+    const key = isNew ? 'own' : k;
+    if (isNew) { await idbPut('calCover', blob); if (CAL_OWN) URL.revokeObjectURL(CAL_OWN); CAL_OWN = src; state.profile.calCover = 'own'; }
+    if (r.depth && r.fg && r.fg !== CAL_FG) { await idbPut('calCoverFg', CUT_BLOBS.get(r.fg)); if (CAL_FG) URL.revokeObjectURL(CAL_FG); CAL_FG = r.fg; state.profile.calFgK = key; }
+    else if (isNew && !r.depth) { await idbPut('calCoverFg', null); if (CAL_FG) URL.revokeObjectURL(CAL_FG); CAL_FG = null; state.profile.calFgK = ''; }
+    state.profile.calDepth = !!r.depth; state.profile.calFit = { k: key, ...r.fit };
+    const ik = CAL_INKS.find(x => x[1] === r.ink); if (ik) { state.profile.calInk = ik[0]; document.querySelectorAll('.cal-ink').forEach(e => e.style.setProperty('--ck', ik[1])); }
+    CUT_BLOBS.forEach((b, u) => { if (u !== CAL_FG) URL.revokeObjectURL(u); }); CUT_BLOBS.clear();
+    save(); buzz('done'); wsClose(); calCoverSync(); toast(isNew ? 'Cover saved on this phone' : 'Cover updated');
+  } catch { toast('Not enough space on this phone for the photo'); }
+}
 const calCover = () => { const k = state.profile.calCover; if (k === 'own') return CAL_OWN; const x = CAL_COVERS.find(c => c[0] === k); return x ? x[1] : null; };
 // her photo: decoded as a picture (or refused), drawn fresh at most 1400 px wide as a JPEG; nothing else from the file is kept
 function calCoverSave(f, input) {
   const url = URL.createObjectURL(f), img = new Image();
   img.onload = () => {
-    const W = Math.min(1400, img.width), H = Math.round(img.height * W / img.width), c = document.createElement('canvas'); c.width = W; c.height = Math.min(H, Math.round(W * 1.2));
-    c.getContext('2d').drawImage(img, 0, (H - c.height) / 2 * (img.height / H), img.width, c.height * img.height / H, 0, 0, W, c.height); URL.revokeObjectURL(url); input.value = '';
-    c.toBlob(b => { if (!b) return toast('Couldn’t read that photo');
-      mediaDB().then(db => new Promise((ok, no) => { const t = db.transaction('m', 'readwrite'); t.objectStore('m').put(b, 'calCover'); t.oncomplete = ok; t.onerror = no; })).then(() => {
-        if (CAL_OWN) URL.revokeObjectURL(CAL_OWN); CAL_OWN = URL.createObjectURL(b); state.profile.calCover = 'own'; save(); buzz('done'); calCoverSync(); toast('Cover saved on this phone');
-      }).catch(() => toast('Not enough space on this phone for the photo')); }, 'image/jpeg', .86);
+    // 9 Dec 2026: the whole photo is kept (at most 1600 px on its long side) so she can move and zoom it like a wallpaper
+    const k = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); input.value = '';
+    c.toBlob(b => { if (!b) return toast('Couldn’t read that photo'); calEdit(URL.createObjectURL(b), true, b); }, 'image/jpeg', .88);
   };
   img.onerror = () => { URL.revokeObjectURL(url); input.value = ''; toast('Couldn’t read that photo'); }; img.src = url;
 }
@@ -2966,11 +3022,14 @@ function calCoverApply() {
   document.querySelectorAll('.ws .cvs-o').forEach(b => { const on = b.classList.contains('cvs-up') ? k === 'own' : (b.dataset.k || '') === k; b.classList.toggle('on', on); if (b.dataset.k != null) b.setAttribute('aria-pressed', on); });
   const hero = document.querySelector('.cph'), cv = calCover(), pos = (CAL_COVERS.find(c => c[0] === k) || [])[3] || '50% 50%'; if (!hero) return;
   const app = document.getElementById('app'), wall = app?.querySelector(':scope > .cal-wall');
-  if (!cv) { wall?.remove(); hero.querySelector('.cph-veil')?.remove(); hero.classList.remove('has-cv'); calTone(); return; }
+  if (!cv) { wall?.remove(); hero.querySelector('.cph-veil')?.remove(); hero.querySelector('.cph-fgw')?.remove(); hero.classList.remove('has-cv', 'has-fg'); calTone(); return; }
   const t = document.createElement('div'); t.innerHTML = calWall(); const nw = t.firstElementChild;
   if (wall) { const a = wall.querySelector('img'), b = nw.querySelector('img'); a.style.objectPosition = pos; if (a.getAttribute('src') !== b.getAttribute('src')) a.src = b.getAttribute('src'); } else app?.insertBefore(nw, document.getElementById('view'));
   if (!hero.querySelector('.cph-veil')) { const v = document.createElement('i'); v.className = 'cph-veil'; v.setAttribute('aria-hidden', 'true'); hero.prepend(v); }
-  hero.classList.add('has-cv'); cphUp(); calTone();
+  let fgi = hero.querySelector('.cph-fg');
+  if (calDepthOn()) { if (!fgi) { const w = document.createElement('div'); w.className = 'cph-fgw'; w.setAttribute('aria-hidden', 'true'); w.innerHTML = '<img class="cph-fg" alt="">'; hero.querySelector('.cph-c')?.after(w); fgi = w.firstChild; } if (fgi.getAttribute('src') !== CAL_FG) fgi.src = CAL_FG; hero.classList.add('has-fg'); }
+  else { hero.querySelector('.cph-fgw')?.remove(); hero.classList.remove('has-fg'); }
+  hero.classList.add('has-cv'); cphUp(); calPlaceAll(); calTone();
 }
 // 8 Dec 2026 (her bug): her own photo was saved but never put on the screen (only the sheet and the date card were redrawn)
 const calCoverSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cal']); calCoverApply(); };
@@ -2982,12 +3041,11 @@ function calTone() {
   const els = v ? [...v.querySelectorAll('.cph-c, .cal-head, :scope > .topbar')] : [];
   if (!img || !v?.querySelector('.cph.has-cv')) { els.forEach(e => e.removeAttribute('data-tone')); return; }
   if (!img.complete || !img.naturalWidth) return img.addEventListener('load', calTone, { once: true });
-  const key = `${img.currentSrc || img.src}|${img.style.objectPosition}|${innerWidth}x${innerHeight}`;
+  calPlaceAll(); const fit = calFit(), key = `${img.currentSrc || img.src}|${fit.cx}|${fit.cy}|${fit.s}|${innerWidth}x${innerHeight}`;
   if (!TONE || TONE.key !== key) { try {
     const W = 36, H = Math.max(36, Math.round(W * innerHeight / innerWidth)), c = document.createElement('canvas'); c.width = W; c.height = H;
-    const g = c.getContext('2d', { willReadFrequently: true }), s = Math.max(W / img.naturalWidth, H / img.naturalHeight), dw = img.naturalWidth * s, dh = img.naturalHeight * s;
-    const [px, py] = (img.style.objectPosition || '50% 50%').split(' ').map(x => (parseFloat(x) || 50) / 100);
-    g.drawImage(img, (W - dw) * px, (H - dh) * (py ?? .5), dw, dh);
+    const g = c.getContext('2d', { willReadFrequently: true }), q = CE_MOD ? CE_MOD.geo(img.naturalWidth, img.naturalHeight, W, H, fit) : (() => { const s = Math.max(W / img.naturalWidth, H / img.naturalHeight); return { x: (W - img.naturalWidth * s) / 2, y: (H - img.naturalHeight * s) / 2, w: img.naturalWidth * s, h: img.naturalHeight * s }; })();
+    g.drawImage(img, q.x, q.y, q.w, q.h);
     const gr = g.createLinearGradient(0, 0, 0, H); [[0, 'rgba(20,28,52,.30)'], [.3, 'rgba(20,28,52,.10)'], [.48, 'rgba(20,28,52,.06)'], [.72, 'rgba(255,255,255,.22)'], [1, 'rgba(255,255,255,.36)']].forEach(([o, k]) => gr.addColorStop(o, k));
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
     const d = g.getImageData(0, 0, W, H).data, lin = x => (x /= 255) <= .04045 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4, Y = new Float32Array(W * H);
@@ -3009,6 +3067,7 @@ function calStyleSheet() {
     <div class="cvs-g"><label class="cvs-o cvs-up ${cur === 'own' ? 'on' : ''}">${cur === 'own' && CAL_OWN ? `<img src="${CAL_OWN}" alt="">` : `<i>${icon('plus', 20, 2.2)}</i>`}<span>Your photo</span><input type="file" accept="image/*" data-photo="cal" hidden></label>
       ${CAL_COVERS.map(([k, src, n]) => `<button class="cvs-o ${cur === k ? 'on' : ''}" data-action="calCoverSet" data-k="${k}" aria-pressed="${cur === k}"><img src="${src}" alt="" loading="lazy"><span>${n}</span></button>`).join('')}
       <button class="cvs-o cvs-none ${!cur ? 'on' : ''}" data-action="calCoverSet" data-k="" aria-pressed="${!cur}"><i>✕</i><span>No picture</span></button></div>
+    ${calCover() ? `<button class="cvs-adj" data-action="calAdjust">${icon('spark', 15)}<span>Move, zoom and depth effect</span></button>` : ''}
     <small class="inks-k">Ink colour</small><div class="inks-g">${CAL_INKS.map(([k, c, n]) => `<button class="inks-o ${calInk() === c ? 'on' : ''}" data-action="calInk" data-k="${k}" style="--c:${c}" aria-pressed="${calInk() === c}"><i></i><span>${n}</span></button>`).join('')}</div></div>`;
 }
 const calInk = () => (CAL_INKS.find(x => x[0] === state.profile.calInk) || CAL_INKS[0])[1];
@@ -3020,11 +3079,13 @@ function calHero(sd, si, inf) {
   const cyc = !inf ? '' : inf.noPred ? 'On the pill' : inf.isPeriod ? `Day ${inf.cd} · on your period` : inf.anyDay ? `Day ${inf.cd} · due any day` : `Day ${inf.cd} · period in ${plural(Math.max(0, inf.daysToPeriod), 'day')}`;
   // 5 Dec 2026, her ask: the cover picture (hers or one of ours) goes behind this date card, not on the calendar
   const cv = calCover(), cvPos = (CAL_COVERS.find(c => c[0] === state.profile.calCover) || [])[3] || '50% 50%';
-  return `<section class="cal3 cph ${cv ? 'has-cv' : ''}" aria-label="${esc(fmt(sd, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}">
+  const fgOn = cv && calDepthOn();
+  return `<section class="cal3 cph ${cv ? 'has-cv' : ''} ${fgOn ? 'has-fg' : ''}" aria-label="${esc(fmt(sd, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}">
     ${cv ? `<i class="cph-veil" aria-hidden="true"></i>` : ''}
     <div class="cph-c"><b class="cph-y">${sd.getFullYear()}</b><b class="cph-m" translate="no">${esc(sd.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b>
       <small class="cph-doy">${esc(wd)}</small><b class="cph-n" translate="no">${sd.getDate()}</b>
       ${isT && cyc ? `<span class="cph-cy">${cyc}</span>` : si && si.cd ? `<span class="cph-cy">Day ${si.cd}</span>` : ''}</div>
+    ${fgOn ? `<div class="cph-fgw" aria-hidden="true"><img class="cph-fg" src="${esc(CAL_FG)}" alt=""></div>` : ''}
   </section>`;
 }
 function stkSheet() {
@@ -3060,7 +3121,7 @@ function calCells(m) {
     if (hadSex(lg) && !ui.calEdit && !ui.calStart && !ui.calAdd) cls.push('sx'); // the whole day turns into a little flame with its number
     if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
     // her egg release day (8 Dec 2026, her ask): a little egg in the calendar ink inside the fertile days
-    const egg = !!(di && di.isOvulation && !stats.noOv && di.cd <= di.L && !cls.includes('period') && !cls.includes('period-pred'));
+    const egg = !!(di && di.isOvulation && !stats.noOv && di.cd <= di.L && !cls.includes('period') && !cls.includes('period-pred')); if (egg) cls.push('ov'); // 9 Dec 2026: the egg release day is filled with her ink (her ask: shown with colour)
     cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, ${egg ? 'egg release' : 'best day'}"` : egg ? ` aria-label="${n}, egg release"` : ''}><span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${egg ? '<i class="egg" aria-hidden="true"></i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${evs.has(k) ? '<i class="evdot"></i>' : ''}</button>`;
   }
   for (let i = 0; i < (7 - (offset + days) % 7) % 7; i++) cells += '<span class="cal-x" aria-hidden="true"></span>'; // pink filler boxes, like a paper calendar
@@ -10950,7 +11011,19 @@ const VN = () => import('./voicenote.js');
 const ATT_ID = /^[A-Za-z0-9_-]{8,16}$/, ATT_V = /^[A-Za-z0-9+/]+=*$/, ATT_D = /^([0-4]:[A-Za-z0-9+/]+=*)(,[0-4]:[A-Za-z0-9+/]+=*)*$/;
 let vtRecNow = null;
 addEventListener('hashchange', () => vtRecNow?.stop()); // leaving the page ends a recording: the mic never stays on
+// 9 Dec 2026 (her ask: the voice step looked like it could only be skipped): one big round button in the middle.
+// Tap to record (a ring fills over the 7 seconds and glows with her voice), tap again to stop; then play, record again or delete.
+const DV_MIC = '<svg viewBox="0 0 24 24" width="38" height="38" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.8" width="6" height="11.4" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.8 21h6.4"/></svg>';
+function dtVoiceHtml(name) {
+  const a = ui.vtAtt || {}, rec = !!vtRecNow;
+  if (a.v && !rec) return `<div class="dv done"><button class="dv-b dv-play" data-action="vtPlay" aria-label="Play your voice note"><span class="dv-ic dv-tri" aria-hidden="true"></span></button>
+    <p class="dv-l"><b>Your voice note <span class="dotnum">0:0${Math.min(7, a.sec || 0)}</span></b><small>Tap to listen. ${esc(name)} hears it when the ticket lands.</small></p>
+    <div class="dv-acts"><button class="dv-a" data-action="vtRedo">Record again</button><button class="dv-a" data-action="vtVoiceDel">Delete</button></div></div>`;
+  return `<div class="dv ${rec ? 'on' : ''}"><button class="dv-b dv-rec" data-action="vtRec" aria-label="${rec ? 'Stop recording' : 'Record a voice note'}"><svg class="dv-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="47"/><circle class="dv-prog" cx="50" cy="50" r="47" pathLength="100"/></svg><span class="dv-ic" aria-hidden="true">${rec ? '<i class="dv-stop"></i>' : DV_MIC}</span></button>
+    <p class="dv-l"><b class="vt-time">${rec ? 'Recording 0:00' : 'Tap to record'}</b><small>${rec ? 'Tap again to stop' : `Up to 7 seconds for ${esc(name)}`}</small></p></div>`;
+}
 function vtAttHtml(name, mode) {
+  if (mode === 'v') return dtVoiceHtml(name);
   const a = ui.vtAtt || {}, rec = !!vtRecNow;
   const voice = a.v ? `<span class="vt-chip vt-v"><button class="vt-play" data-action="vtPlay" aria-label="Play your voice note">▶</button><span class="vt-wave" aria-hidden="true">${'<i></i>'.repeat(9)}</span><b class="dotnum">0:0${Math.min(9, a.sec || 0)}</b><button class="vt-x" data-action="vtVoiceDel" aria-label="Delete the voice note">✕</button></span>`
     : `<button class="vt-btn vt-rec ${rec ? 'on' : ''}" data-action="vtRec" aria-label="${rec ? 'Stop recording' : 'Record a voice note'}"><span class="vt-mic" aria-hidden="true">${rec ? '■' : '🎙️'}</span><span><b>${rec ? 'Recording…' : 'Voice note'}</b><small class="vt-time">${rec ? 'tap to stop' : `${7} seconds for ${esc(name)}`}</small></span></button>`;
@@ -10963,11 +11036,12 @@ function vtAttSync() {
   const box = document.querySelector('.vt-att'); if (!box) return;
   const name = dtTarget()?.n || 'her'; box.innerHTML = vtAttHtml(name, box.dataset.m);
   const cv = box.querySelector('.vt-thumb'); if (cv && ui.vtAtt?.d) VN().then(V => V.paint(cv, V.unpackStrokes(ui.vtAtt.d), false));
+  dtNavSync();
 }
 // undo and clear (6 Dec 2026, her ask: the ↶ and ✕ glyphs looked off): drawn icons, a curved arrow back and a soft eraser
 const VTD_UNDO = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4.5 9.5 9 5"/><path d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/></svg>';
 const VTD_CLEAR = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15.5 4.5 4 4L10 18H6l-2-2 11.5-11.5Z"/><path d="m9.5 10.5 4 4"/><path d="M13 20h7"/></svg>';
-const vtPadHtml = () => `<div class="vtd-paper"><canvas class="vtd-cv" aria-label="Drawing pad"></canvas><span class="vtd-full" hidden>That’s all the ink a ticket can carry</span></div>
+const vtPadHtml = () => `<div class="vtd-paper" data-nodrag><canvas class="vtd-cv" aria-label="Drawing pad"></canvas><span class="vtd-full" hidden>That’s all the ink a ticket can carry</span></div>
     <div class="vtd-inks">${['#23335a', '#e2537f', '#6f9ddb', '#e8a23c', '#5f9e6e'].map((c, i) => `<button class="vtd-ink ${i ? '' : 'on'}" style="--ink:${c}" data-action="vtInk" data-i="${i}" aria-label="Ink ${i + 1}"></button>`).join('')}
       <span class="vtd-tools"><button class="vtd-tool" data-action="vtUndo" aria-label="Undo the last line">${VTD_UNDO}<small>Undo</small></button><button class="vtd-tool" data-action="vtClear" aria-label="Clear the drawing">${VTD_CLEAR}<small>Clear</small></button></span></div>`;
 function vtDrawSheet() {
@@ -10977,8 +11051,8 @@ function vtDrawSheet() {
 }
 async function vtPadInit() {
   const V = await VN(); requestAnimationFrame(() => { const cv = document.querySelector('.vtd-cv'); if (!cv) return;
-    vtPad = V.pad(cv, { onChange: (st, full) => { const f = document.querySelector('.vtd-full'); if (f) f.hidden = !full; } });
-    const old = ui.vtAtt?.d && V.unpackStrokes(ui.vtAtt.d); if (old) { vtPad.strokes.push(...old); vtPad.resize(); } });
+    vtPad = V.pad(cv, { onChange: (st, full) => { const f = document.querySelector('.vtd-full'); if (f) f.hidden = !full; dtNavSync(); } });
+    const old = ui.vtAtt?.d && V.unpackStrokes(ui.vtAtt.d); if (old) { vtPad.strokes.push(...old); vtPad.resize(); } dtNavSync(); });
 }
 async function vtPadSave() {
   if (!vtPad) return; const V = await VN(), t = V.packStrokes(vtPad.strokes); ui.vtAtt = { ...(ui.vtAtt || {}) }; if (t) ui.vtAtt.d = t; else delete ui.vtAtt.d; vtPad = null;
@@ -10995,21 +11069,35 @@ function dtSheet() {
   const dots = st < 3 ? `<div class="dt-dots" role="img" aria-label="Step ${st + 1} of 3">${[0, 1, 2].map(k => `<i class="${k === st ? 'on' : k < st ? 'done' : ''}"></i>`).join('')}</div>` : '';
   const back = st ? `<button class="dt-back" data-action="dtStep" data-s="${st - 1}">${icon('chevL', 15, 2.2)}<span>Back</span></button>` : '<span></span>';
   const nav = (label, act) => `<div class="dt-nav">${back}<button class="candy pxb dt-next" data-action="${act}" aria-label="${esc(label)}">${pxLbl(label)}</button></div>`;
+  if (st === 1 || st === 2) ui.dt.back = back;
   if (st === 0) return `<div class="dt">${dots}<h2 class="dt-hd">Pick your date</h2><p class="dt-sub">Chosen for where ${esc(name)} is in her cycle today.</p>
     <div class="dt-picks" role="radiogroup">${ideas.map((d, k) => `<button class="dt-pick ${k === i ? 'on' : ''}" data-action="dtPick" data-i="${k}" role="radio" aria-checked="${k === i}"><span class="emo" aria-hidden="true">${d[0]}</span><b>${esc(d[1])}</b></button>`).join('')}</div>
     <div class="dt-tk">${dtTicketHtml(info, name, ideas[i])}</div>${nav('Next', 'dtNext')}</div>`;
   if (st === 1) return `<div class="dt">${dots}<h2 class="dt-hd">Say something?</h2><p class="dt-sub">Up to 7 seconds in your own voice. She hears it when the ticket lands.</p>
-    <div class="vt-att dt-att" data-m="v">${vtAttHtml(name, 'v')}</div>${nav(a.v ? 'Next' : 'Skip', 'dtNext')}</div>`;
+    <div class="vt-att dt-att" data-m="v">${vtAttHtml(name, 'v')}</div>${dtNavHtml(!!a.v)}</div>`;
   if (st === 2) return `<div class="dt">${dots}<h2 class="dt-hd">Draw something?</h2><p class="dt-sub">A heart, a map, a little you. It appears on her ticket line by line.</p>
-    <div class="vtd dt-pad">${vtPadHtml()}</div>${nav('Next', 'dtNext')}</div>`;
+    <div class="vtd dt-pad">${vtPadHtml()}</div>${dtNavHtml(!!a.d)}</div>`;
   const extra = [a.v && 'your voice note', a.d && 'your drawing'].filter(Boolean).join(' and ');
   return `<div class="dt dt-ready"><h2 class="dt-hd">Ready to send</h2><p class="dt-sub">Send it and it flies to ${esc(name)}’s phone${extra ? `, with ${extra}` : ''}.</p>
     <section class="pv2-vt dt-tk dt-fly">${dtTicketHtml(info, name, ideas[i])}</section>
     <div class="dt-nav">${back}<button class="candy pxb dt-next" data-action="dtSend" aria-label="Send it">${pxLbl('Send it')}</button></div></div>`;
 }
+// steps 2 and 3: Next once she recorded or drew something, else a quiet "Skip this step" (never a big pink Skip)
+function dtNavHtml(has) {
+  const back = ui.dt?.back || '<span></span>';
+  return `<div class="dt-nav">${back}${has ? `<button class="candy pxb dt-next" data-action="dtNext" aria-label="Next">${pxLbl('Next')}</button>` : `<button class="dt-skip" data-action="dtNext">Skip this step</button>`}</div>`;
+}
+function dtNavSync() {
+  const st = ui.dt?.step, nv = document.querySelector('.ws.dt-ws .dt-nav'); if (!nv || (st !== 1 && st !== 2) || vtRecNow) return;
+  const has = st === 1 ? !!ui.vtAtt?.v : !!(vtPad ? vtPad.strokes.length : ui.vtAtt?.d);
+  if (nv.dataset.has === String(has)) return;
+  const t = document.createElement('div'); t.innerHTML = dtNavHtml(has); const n = t.firstElementChild; n.dataset.has = String(has);
+  nv.replaceWith(n); n.querySelectorAll('svg.pix-word').forEach(pixWord);
+}
 function dtShow() {
   const inn = document.querySelector('.ws.dt-ws .ws-in'); if (!inn) return;
   inn.innerHTML = dtSheet(); inn.scrollTop = 0; inn.querySelectorAll('svg.pix-word').forEach(pixWord);
+  const nv = inn.querySelector('.dt-nav'); if (nv) nv.dataset.has = String(!!nv.querySelector('.dt-next'));
   if (ui.dt?.step === 2) vtPadInit();
 }
 let vtPad = null;
@@ -14416,7 +14504,9 @@ const actions = {
     st.splice(i, 1); if (st.length) state.stk[k] = st; else delete state.stk[k]; save(); buzz('tick'); stkSync(); },
   calStkF: d => { ui.calStk = d.e && STK_ALL.has(d.e) ? d.e : null; calRefresh(['.cph-f', '.cal']); },
   calInkPick: () => wsOpen(calStyleSheet(), 'ink-ws'),
-  calCoverSet: d => { const k = d.k || ''; if (k && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply(); },
+  calAdjust: () => { const src = calCover(); if (src) calEdit(src, false); },
+  calCoverSet: d => { const k = d.k || ''; if (k && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply();
+    const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } },
   calInk: d => { const x = CAL_INKS.find(i => i[0] === d.k); if (!x) return; state.profile.calInk = x[0]; save(); buzz('tick');
     document.querySelectorAll('.cal-ink').forEach(e => e.style.setProperty('--ck', x[1]));
     document.querySelectorAll('.inks-o, .cal-sw').forEach(b => { const on = b.dataset.k === x[0]; b.classList.toggle('on', on); b.setAttribute(b.classList.contains('cal-sw') ? 'aria-checked' : 'aria-pressed', on); }); },
@@ -15129,20 +15219,25 @@ const actions = {
   },
   vtRec: async (d, el) => {
     // 8 Dec 2026: the phone only records while the page's audio is in record mode (it's 'ambient' so her music keeps playing)
-    if (vtRecNow) { const r = vtRecNow; vtRecNow = null; const { bytes, sec } = await r.stop(); audSess('ambient'); if (sec < .6) { toast('Hold on a little longer, then tap stop'); vtAttSync(); return; }
+    if (vtRecNow) { const r = vtRecNow; vtRecNow = null; const { bytes, sec } = await r.stop(); audSess('ambient'); if (sec < .6) { toast('That was too short. Tap, talk, then tap again'); vtAttSync(); return; }
       const V = await VN(); ui.vtAtt = { ...(ui.vtAtt || {}), v: V.b64(bytes), sec: Math.round(sec) }; vtAttSync(); return; }
     if (!navigator.mediaDevices?.getUserMedia) { toast('This phone can’t record here'); return; }
     if (el.dataset.busy) return; el.dataset.busy = '1'; // the mic is still opening: a second tap must not start a second recording
-    try { audSess('play-and-record'); const V = await VN(), h0 = location.hash; const rec = await V.record({ onLevel: l => document.querySelector('.vt-rec')?.style.setProperty('--lv', l.toFixed(2)),
-        onTick: t => { const e = document.querySelector('.vt-rec .vt-time'); if (e) e.textContent = `0:0${Math.min(V.VOICE_MAX, Math.floor(t))} · tap to stop`; } });
+    // 9 Dec 2026 (her bug: the voice step only offered Skip): the iPhone only lets the sound engine run when it starts
+    // inside her tap, so it is made here before anything waits; started later it stayed silent and nothing was recorded
+    let ctx = null; try { audSess('play-and-record'); const AC = window.AudioContext || window.webkitAudioContext; ctx = new AC(); ctx.resume?.()?.catch?.(() => {}); } catch {}
+    try { const V = await VN(), h0 = location.hash; const rec = await V.record({ ctx, onLevel: l => document.querySelector('.vt-rec, .dv')?.style.setProperty('--lv', l.toFixed(2)),
+        onTick: t => { const box = document.querySelector('.dv, .vt-rec'), e = box?.querySelector('.vt-time'); if (box?.classList.contains('dv')) box.style.setProperty('--p', Math.min(1, t / V.VOICE_MAX).toFixed(3));
+          if (e) e.textContent = box?.classList.contains('dv') ? `Recording 0:0${Math.min(V.VOICE_MAX, Math.floor(t))}` : `0:0${Math.min(V.VOICE_MAX, Math.floor(t))} · tap to stop`; } });
       if (location.hash !== h0 || document.hidden) { rec.stop(); audSess('ambient'); delete el.dataset.busy; return; } // she left while the mic was opening
       vtRecNow = rec; vtAttSync(); vtRecNow.finished.then(r => { audSess('ambient'); if (vtRecNow) { vtRecNow = null; ui.vtAtt = { ...(ui.vtAtt || {}), v: V.b64(r.bytes), sec: Math.round(r.sec) }; vtAttSync(); } });
-    } catch { vtRecNow = null; audSess('ambient'); toast('The mic is off. Allow it in Settings to send a voice note'); vtAttSync(); } },
-  vtPlay: async (d, el) => { const V = await VN(), u = V.voiceUrl(ui.vtAtt?.v); if (u) vtPlayUrl(u, el.closest('.vt-chip')); },
+    } catch { vtRecNow = null; try { ctx?.close(); } catch {} audSess('ambient'); delete el.dataset.busy; toast('The mic is off. Allow it in Settings to send a voice note'); vtAttSync(); } },
+  vtRedo: (d, el) => { if (ui.vtAtt) delete ui.vtAtt.v; vtAttSync(); const b = document.querySelector('.dv-rec'); if (b) actions.vtRec({}, b); },
+  vtPlay: async (d, el) => { const V = await VN(), u = V.voiceUrl(ui.vtAtt?.v); if (u) vtPlayUrl(u, el.closest('.vt-chip') || el); },
   vtVoiceDel: () => { if (ui.vtAtt) delete ui.vtAtt.v; vtAttSync(); },
   vtDrawDel: () => { if (ui.vtAtt) delete ui.vtAtt.d; vtAttSync(); },
   vtDraw: () => { wsOpen(vtDrawSheet(), 'ws-ty'); vtPadInit(); },
-  dtOpen: d => { ui.vtAtt = null; ui.dt = { step: 0, i: 0, ...(d?.pid ? { pid: d.pid } : {}) }; const el = wsOpen(dtSheet(), 'ws-ty dt-ws'); if (el) el._onClose = () => { if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } vtPad = null; }; },
+  dtOpen: d => { VN(); ui.vtAtt = null; ui.dt = { step: 0, i: 0, ...(d?.pid ? { pid: d.pid } : {}) }; const el = wsOpen(dtSheet(), 'ws-ty dt-ws'); if (el) el._onClose = () => { if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } vtPad = null; }; },
   dtPick: (d, el) => { if (!ui.dt) return; ui.dt.i = +d.i || 0; const box = el?.closest('.dt'); if (!box) return dtShow(); // swap the ticket in place, the sheet never redraws
     box.querySelectorAll('.dt-pick').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); buzz('tick');
     const snap = dtTarget()?.snap, tk = box.querySelector('.dt-tk'); if (!snap || !tk) return; const info = snapInfo(snap, C.startOfDay(new Date())), ideas = dateIdeas(info, 3);
@@ -15447,7 +15542,7 @@ const navNative = (() => {
     const items = bs.map((b, i) => { const p = at(b), w = b.offsetWidth, h = b.offsetHeight; b.dataset.nbi = i;
       return { id: String(i), sym: b.dataset.nb, label: b.getAttribute('aria-label') || '', x: Math.round(p.x + w / 2), y: Math.round(p.y + h / 2), off: !!b.disabled }; }).filter(it => it.y < 200);
     // covered? whatever lies on top of each button's spot must be the page itself (a sheet, splash or pop-up is not)
-    const covered = !!backSwipe?.on || items.some(it => { const e = document.elementFromPoint(it.x, it.y); return !e || !page(e) || e.closest('.ws, .arrive, .love-sheet, #overlay, #splash, #tour, .upd-gate, .tm-wrap, .sig-pop, .rcpt, .cyc, .bzx, .gx-pop'); });
+    const covered = !!backSwipe?.on || items.some(it => { const e = document.elementFromPoint(it.x, it.y); return !e || !page(e) || e.closest('.ws, .arrive, .love-sheet, #overlay, #splash, #tour, .upd-gate, .tm-wrap, .sig-pop, .rcpt, .cyc, .bzx, .gx-pop, .cve'); });
     const tone = v.querySelector(':scope > .topbar')?.dataset.tone === 'light' ? 'light' : 'dark';
     return { items, shown: !covered, tone };
   }

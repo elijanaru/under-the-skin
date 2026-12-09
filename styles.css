@@ -21664,3 +21664,125 @@ html body .cal2 .cal-d .egg { width: 10px; height: 12px; margin-left: -5px; bott
 html body .cal2-legend .lg-egg { width: 9px; height: 11px; border: 0; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ck, #3d74e0) 35%, #fff) 0 22%, var(--ck, #3d74e0) 60%); }
 html body .cal2 .cal-d .egg { width: 8px; height: 10px; margin-left: -4px; bottom: 7px; }
 html body .cal2 .cal-d:has(.egg) > span { transform: translateY(-4px); }
+
+/* ---------- date ticket: voice step and drawing (9 Dec 2026, her ask: clearer, no lag, the sheet never moves while drawing) ---------- */
+.dv { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 14px 0 4px; }
+.dv-b { position: relative; width: 116px; height: 116px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #e2537f;
+  background: radial-gradient(circle at 34% 28%, #fff 0 30%, #fde3ec 100%); box-shadow: 0 14px 34px rgba(226,83,127,.22), 0 2px 6px rgba(35,51,90,.08), inset 0 0 0 1px rgba(255,255,255,.9);
+  transition: transform .18s cubic-bezier(.34,1.56,.64,1), background .25s ease, color .25s ease; -webkit-tap-highlight-color: transparent; }
+.dv-b:active { transform: scale(.94); }
+.dv-b::before { content: ''; position: absolute; inset: -14px; border-radius: 50%; background: radial-gradient(circle, rgba(226,83,127,.22), rgba(226,83,127,0) 70%); opacity: 0; transform: scale(calc(.8 + var(--lv, 0) * .45)); transition: opacity .3s ease, transform .09s linear; pointer-events: none; }
+.dv.on .dv-b::before { opacity: 1; }
+.dv-ring { position: absolute; inset: -9px; width: calc(100% + 18px); height: calc(100% + 18px); transform: rotate(-90deg); pointer-events: none; }
+.dv-ring circle { fill: none; stroke: rgba(226,83,127,.16); stroke-width: 3.2; }
+.dv-ring .dv-prog { stroke: #e2537f; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--p, 0) * 100); transition: stroke-dashoffset .25s linear; }
+.dv:not(.on) .dv-prog { opacity: 0; }
+.dv.on .dv-b { background: radial-gradient(circle at 34% 28%, #f07fa2, #e2537f 70%); color: #fff; }
+.dv-ic { position: relative; display: grid; place-items: center; }
+.dv-stop { display: block; width: 30px; height: 30px; border-radius: 8px; background: #fff; }
+.dv-tri { width: 0; height: 0; margin-left: 8px; border-style: solid; border-width: 17px 0 17px 28px; border-color: transparent transparent transparent currentColor; }
+.dv-play.playing { background: radial-gradient(circle at 34% 28%, #f07fa2, #e2537f 70%); color: #fff; animation: dvBeat 1s ease-in-out infinite; }
+@keyframes dvBeat { 50% { transform: scale(1.04); } }
+.dv-l { margin: 0; text-align: center; }
+.dv-l b { display: block; font: 500 18px/1.2 var(--font); color: #23335a; }
+.dv-l b .dotnum { margin-left: 4px; color: #e2537f; }
+.dv-l small { display: block; margin-top: 4px; font: 400 13.5px/1.35 var(--font); color: #5d6784; }
+.dv-acts { display: flex; gap: 10px; }
+.dv-a { padding: 11px 18px; border-radius: 99px; border: 1px solid rgba(35,51,90,.14); background: #fff; font: 500 14px/1 var(--font); color: #23335a; cursor: pointer; box-shadow: 0 2px 8px rgba(35,51,90,.06); }
+.dt-skip { padding: 14px 18px; border: 0; background: none; font: 500 15px/1 var(--font); color: #5d6784; cursor: pointer; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(93,103,132,.35); }
+.dt-nav:has(> .dt-skip) { justify-content: space-between; }
+@media (prefers-reduced-motion: reduce) { .dv-b, .dv-b::before, .dv-ring .dv-prog { transition: none; } .dv-play.playing { animation: none; } }
+/* the pad sits straight (a tilted pad put the line off her finger) and owns every touch on it */
+.vtd-paper { rotate: none !important; touch-action: none; -webkit-user-select: none; user-select: none; }
+.vtd-cv { touch-action: none; }
+.ws.dt-ws .ws-in:has(.dt-pad) { overscroll-behavior: contain; }
+
+/* ---------- calendar colours (9 Dec 2026, her ask): fertile days and the egg release day shown clearly in colour ----------
+   fertile window = a clear tint of her calendar ink, egg release = filled with the ink itself, white egg, white number */
+html body .cal-ink .cal2 .cal-d.fertile:not(.period):not(.period-pred):not(.sx),
+html body .cal-ink .cal2 .cal-d.glow:not(.period):not(.period-pred):not(.sx) { background: color-mix(in srgb, var(--ck) 24%, #fff) !important; }
+html body .cal-ink .cal2 .cal-d.fertile:not(.period):not(.period-pred):not(.sx) > span,
+html body .cal-ink .cal2 .cal-d.glow:not(.period):not(.period-pred):not(.sx) > span { font-weight: 600 !important; }
+html body .cal-ink .cal2 .cal-d.ov.ov:not(.period):not(.period-pred):not(.sx) { background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--ck) 72%, #fff), var(--ck) 68%) !important; color: #fff !important; box-shadow: 0 4px 12px color-mix(in srgb, var(--ck) 35%, transparent) !important; }
+html body .cal-ink .cal2 .cal-d.ov.ov:not(.period):not(.period-pred):not(.sx) > span { color: #fff !important; -webkit-text-fill-color: #fff !important; font-weight: 700 !important; text-shadow: 0 1px 2px rgba(10,18,40,.45); }
+html body .cal-ink .cal2 .cal-d.ov .egg { background: #fff; box-shadow: 0 1px 2px rgba(10,18,40,.35); }
+html body .cal-ink .cal2 .cal-d.ov .glw { color: #fff !important; }
+html body .cal-ink .cal2-legend .lg-f { background: color-mix(in srgb, var(--ck) 26%, #fff) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ck) 40%, transparent) !important; }
+html body .cal-ink .cal2-legend .lg-egg { width: 14px; height: 14px; border-radius: 4px; background: var(--ck) !important; position: relative; }
+html body .cal-ink .cal2-legend .lg-egg::after { content: ''; position: absolute; left: 4.5px; top: 3px; width: 5px; height: 7px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #fff; }
+
+/* ---------- white words on the calendar always read (9 Dec 2026, her ask): thicker letters with a dark outline ---------- */
+html body #app .view .cph.has-cv .cph-c:not([data-tone="light"]) :is(.cph-y, .cph-m, .cph-doy) { font-weight: 700 !important;
+  text-shadow: 1px 0 0 rgba(16,24,48,.62), -1px 0 0 rgba(16,24,48,.62), 0 1px 0 rgba(16,24,48,.62), 0 -1px 0 rgba(16,24,48,.62), 1px 1px 0 rgba(16,24,48,.45), -1px -1px 0 rgba(16,24,48,.45), 1px -1px 0 rgba(16,24,48,.45), -1px 1px 0 rgba(16,24,48,.45), 0 2px 12px rgba(16,24,48,.4) !important; }
+html body #app .view .cph.has-cv .cph-c:not([data-tone="light"]) .cph-n { filter: drop-shadow(1.5px 0 0 rgba(16,24,48,.6)) drop-shadow(-1.5px 0 0 rgba(16,24,48,.6)) drop-shadow(0 1.5px 0 rgba(16,24,48,.6)) drop-shadow(0 -1.5px 0 rgba(16,24,48,.6)) drop-shadow(0 3px 10px rgba(16,24,48,.35)) !important; }
+html body #app .view .cal-head.ch2[data-tone="dark"] :is(.cal-title, .cal-title span, .ch2-b, .ch2-t) { font-weight: 700 !important;
+  text-shadow: 1px 0 0 rgba(16,24,48,.62), -1px 0 0 rgba(16,24,48,.62), 0 1px 0 rgba(16,24,48,.62), 0 -1px 0 rgba(16,24,48,.62), 1px 1px 0 rgba(16,24,48,.45), -1px -1px 0 rgba(16,24,48,.45), 0 2px 12px rgba(16,24,48,.4) !important; }
+html body #app .view .cal-head.ch2[data-tone="dark"] svg { filter: drop-shadow(1px 0 0 rgba(16,24,48,.6)) drop-shadow(-1px 0 0 rgba(16,24,48,.6)) drop-shadow(0 1px 0 rgba(16,24,48,.6)) drop-shadow(0 -1px 0 rgba(16,24,48,.6)) !important; }
+html body #app .view:has(.cph.has-cv) > .topbar:not([data-tone="light"]) .topbar-title { font-weight: 700 !important; text-shadow: 1px 0 0 rgba(16,24,48,.6), -1px 0 0 rgba(16,24,48,.6), 0 1px 0 rgba(16,24,48,.6), 0 -1px 0 rgba(16,24,48,.6), 0 2px 12px rgba(16,24,48,.4) !important; }
+/* dark ink on a bright photo gets a white outline the same way */
+html body #app .view .cph.has-cv .cph-c[data-tone="light"] :is(.cph-y, .cph-m, .cph-doy) { font-weight: 700 !important; text-shadow: 1px 0 0 rgba(255,255,255,.8), -1px 0 0 rgba(255,255,255,.8), 0 1px 0 rgba(255,255,255,.8), 0 -1px 0 rgba(255,255,255,.8), 0 0 14px rgba(255,255,255,.7) !important; }
+html body #app .view .cal-head.ch2[data-tone="light"] :is(.cal-title, .cal-title span) { font-weight: 700 !important; }
+/* white numbers on the red period days: thick, with a deep red edge */
+html body .cal2 .cal-d:is(.period, .period-pred) > span { font-weight: 700 !important; text-shadow: 0 1px 2px rgba(90,0,20,.45); }
+
+/* ---------- her cover where she put it + depth effect (9 Dec 2026) ---------- */
+.cal-wall img.placed { right: auto; bottom: auto; max-width: none; max-height: none; object-fit: fill; }
+html body #app .view .cph.has-fg { isolation: isolate; }
+html body #app .view .cph.has-fg .cph-c { z-index: auto; }
+html body #app .view .cph.has-fg .cph-c > * { position: relative; z-index: 3; }
+html body #app .view .cph.has-fg .cph-c > .cph-n { z-index: 1; }
+/* the cut-out stands in front of the big date only inside the date card; it fades into the photo at the card's foot */
+.cph-fgw { position: absolute; inset: 0; z-index: 2; pointer-events: none; clip-path: inset(0); -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.cph-fg { position: fixed; max-width: none; max-height: none; object-fit: fill; pointer-events: none; -webkit-user-drag: none; }
+
+/* ---------- the cover editor, like setting an iPhone wallpaper ---------- */
+.cve { position: fixed; inset: 0; z-index: 9000; overflow: hidden; background: #0d1222; color: #fff; --ck: #2244c4; opacity: 0; transition: opacity .28s ease; -webkit-user-select: none; user-select: none; }
+.cve.in { opacity: 1; } .cve.out { opacity: 0; }
+.cve-stage { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+.cve-stage:active { cursor: grabbing; }
+.cve-img, .cve-fg { position: absolute; max-width: none; max-height: none; object-fit: fill; pointer-events: none; -webkit-user-drag: none; }
+.cve:not(.ready) .cve-img { opacity: 0; }
+.cve-veil { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(20,28,52,.30) 0%, rgba(20,28,52,.10) 30%, rgba(20,28,52,.06) 48%, rgba(255,255,255,.22) 72%, rgba(255,255,255,.36) 100%); }
+.cve-hd { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 92px); display: flex; flex-direction: column; align-items: center; pointer-events: none; z-index: auto;
+  --ol: 1px 0 0 rgba(16,24,48,.62), -1px 0 0 rgba(16,24,48,.62), 0 1px 0 rgba(16,24,48,.62), 0 -1px 0 rgba(16,24,48,.62), 1px 1px 0 rgba(16,24,48,.45), -1px -1px 0 rgba(16,24,48,.45), 0 2px 12px rgba(16,24,48,.4); }
+.cve-hd > * { position: relative; z-index: 3; }
+.cve-y { font: 700 17px/1 var(--font); letter-spacing: .12em; text-shadow: var(--ol); }
+.cve-m { margin-top: 4px; font: 700 34px/1 var(--font); letter-spacing: .02em; text-shadow: var(--ol); }
+.cve-doy { margin-top: 6px; font: 700 12px/1 var(--font); letter-spacing: .16em; text-shadow: var(--ol); }
+.cve-n { z-index: 1; margin-top: 4px; font: 900 112px/.9 'Doto', monospace; letter-spacing: -.02em; filter: drop-shadow(1.5px 0 0 rgba(16,24,48,.6)) drop-shadow(-1.5px 0 0 rgba(16,24,48,.6)) drop-shadow(0 1.5px 0 rgba(16,24,48,.6)) drop-shadow(0 -1.5px 0 rgba(16,24,48,.6)); }
+.cve-cy { margin-top: 12px; padding: 7px 14px; border-radius: 99px; background: rgba(255,255,255,.82); color: #23335a; font: 500 13px/1 var(--font); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+.cve-fgw { position: absolute; left: 0; right: 0; top: 0; height: var(--hh, 56%); z-index: 2; pointer-events: none; overflow: hidden; -webkit-mask-image: linear-gradient(#000 78%, transparent); mask-image: linear-gradient(#000 78%, transparent); }
+.cve-top { position: absolute; z-index: 5; left: 16px; right: 16px; top: calc(env(safe-area-inset-top, 0px) + 12px); display: flex; justify-content: space-between; pointer-events: none; }
+.cve-btn { pointer-events: auto; min-width: 84px; padding: 12px 18px; border: 0; border-radius: 99px; font: 500 16px/1 var(--font); color: #fff; cursor: pointer;
+  background: rgba(30,36,56,.38); -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.35); }
+.cve-btn.go { background: rgba(255,255,255,.92); color: #23335a; font-weight: 600; }
+.cve-btn:active { transform: scale(.96); }
+.cve-hint { position: absolute; z-index: 5; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 66px); margin: 0; text-align: center; font: 500 13px/1 var(--font); color: #fff; text-shadow: 0 1px 6px rgba(16,24,48,.6); pointer-events: none; transition: opacity .4s ease; }
+.cve-hint.off { opacity: 0; }
+.cve-bot { position: absolute; z-index: 5; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); display: flex; flex-direction: column; gap: 10px; padding: 14px 12px 12px; border-radius: 30px;
+  background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); box-shadow: 0 10px 40px rgba(16,24,48,.25), inset 0 0 0 .5px rgba(255,255,255,.7); color: #23335a; }
+.cve-card { padding: 0 2px; }
+.cve-wk, .cve-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+.cve-wk span { font: 600 10.5px/1 var(--font); letter-spacing: .08em; color: color-mix(in srgb, var(--ck) 70%, #fff); }
+.cve-days { margin-top: 7px; }
+.cve-days i { position: relative; display: grid; place-items: center; height: 38px; border-radius: 11px; font: 500 15px/1 var(--font); font-style: normal; color: var(--ck); background: #fff; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--ck) 45%, #fff); transition: background .25s ease, color .25s ease; }
+.cve-days i:empty { background: none; box-shadow: none; }
+.cve-days i.k-f { background: color-mix(in srgb, var(--ck) 24%, #fff); font-weight: 600; }
+.cve-days i.k-o { background: radial-gradient(circle at 34% 26%, color-mix(in srgb, var(--ck) 72%, #fff), var(--ck) 68%); color: #fff; font-weight: 700; box-shadow: 0 3px 10px color-mix(in srgb, var(--ck) 35%, transparent); }
+.cve-days i.k-o::after { content: ''; position: absolute; left: 50%; bottom: 4px; width: 7px; height: 9px; margin-left: -3.5px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #fff; }
+.cve-days i.k-p { border-radius: 50%; background: radial-gradient(circle at 34% 28%, #d83a5c, #9b0d2c 75%); color: #fff; font-weight: 700; box-shadow: none; }
+.cve-inks { display: flex; gap: 9px; overflow-x: auto; padding: 4px 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cve-inks::-webkit-scrollbar { display: none; }
+.cve-ink { flex: 0 0 auto; width: 34px; height: 34px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center; box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .2s ease; }
+.cve-ink i { width: 26px; height: 26px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+.cve-ink.on { box-shadow: inset 0 0 0 2px var(--c); }
+.cve-depth { display: flex; align-items: center; justify-content: center; gap: 9px; padding: 12px; border: 0; border-radius: 18px; background: rgba(35,51,90,.07); font: 500 15px/1 var(--font); color: #23335a; cursor: pointer; transition: background .2s ease, color .2s ease; }
+.cve-depth.on { background: #23335a; color: #fff; }
+.cve-depth.busy { opacity: .7; pointer-events: none; }
+.cve-dic { position: relative; width: 20px; height: 16px; }
+.cve-dic i { position: absolute; width: 13px; height: 11px; border-radius: 3px; border: 1.6px solid currentColor; }
+.cve-dic i:first-child { left: 0; top: 0; opacity: .55; } .cve-dic i:last-child { right: 0; bottom: 0; background: currentColor; }
+@media (prefers-reduced-motion: reduce) { .cve, .cve-hint, .cve-days i, .cve-ink, .cve-depth { transition: none; } }
+/* the sheet: adjust the cover that's on */
+.cvs-adj { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin: 10px 0 4px; padding: 13px; border: 0; border-radius: 18px; background: #23335a; color: #fff; font: 500 15px/1 var(--font); cursor: pointer; }
+.cve-days i.k-o { padding-bottom: 7px; }

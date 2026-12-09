@@ -4,6 +4,8 @@ import StoreKit
 import WidgetKit
 import HealthKit
 import CoreMotion
+import Vision
+import CoreImage
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
@@ -66,6 +68,7 @@ class UTSBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(UTSPowerPlugin())
         bridge?.registerPluginInstance(UTSMotionPlugin())
         bridge?.registerPluginInstance(UTSNavPlugin())
+        bridge?.registerPluginInstance(UTSDepthPlugin())
         #if SCREEN_TIME
         bridge?.registerPluginInstance(UTSBlockPlugin())
         #endif
@@ -479,5 +482,38 @@ public class UTSNavPlugin: CAPPlugin, CAPBridgedPlugin {
         c.image = UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .semibold))
         c.contentInsets = .zero
         b.configuration = c
+    }
+}
+
+// Depth effect for her calendar cover (9 Dec 2026, her ask: "like Apple when changing background"). Apple's own subject
+// lift (Vision, iOS 17+) cuts the person, flower or pet out of her photo on the phone itself; the page lays that cut-out
+// over the big date so it stands in front of the number. Nothing leaves the phone. Returns no image when there is no subject.
+@objc(UTSDepthPlugin)
+public class UTSDepthPlugin: CAPPlugin, CAPBridgedPlugin {
+    public let identifier = "UTSDepthPlugin"
+    public let jsName = "UTSDepth"
+    public let pluginMethods: [CAPPluginMethod] = [
+        CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "cutout", returnType: CAPPluginReturnPromise)]
+    @objc func available(_ call: CAPPluginCall) {
+        if #available(iOS 17.0, *) { call.resolve(["ok": true]) } else { call.resolve(["ok": false]) }
+    }
+    @objc func cutout(_ call: CAPPluginCall) {
+        guard #available(iOS 17.0, *) else { call.resolve([:]); return }
+        // a plain base64 JPEG of a sane size only (the page sends its own re-drawn copy, at most 1600 px)
+        guard let b64 = call.getString("image"), b64.count < 6_000_000,
+              let data = Data(base64Encoded: b64), let src = UIImage(data: data), let cg = src.cgImage else { call.reject("bad image"); return }
+        DispatchQueue.global(qos: .userInitiated).async {
+            let handler = VNImageRequestHandler(cgImage: cg, orientation: .up, options: [:])
+            let req = VNGenerateForegroundInstanceMaskRequest()
+            do {
+                try handler.perform([req])
+                guard let res = req.results?.first, !res.allInstances.isEmpty else { call.resolve([:]); return }
+                let buf = try res.generateMaskedImage(ofInstances: res.allInstances, from: handler, croppedToInstancesExtent: false)
+                let ci = CIImage(cvPixelBuffer: buf), ctx = CIContext()
+                guard let out = ctx.createCGImage(ci, from: ci.extent), let png = UIImage(cgImage: out).pngData() else { call.resolve([:]); return }
+                call.resolve(["image": png.base64EncodedString(), "w": out.width, "h": out.height])
+            } catch { call.resolve([:]) }
+        }
     }
 }
