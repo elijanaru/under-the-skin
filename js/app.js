@@ -11942,7 +11942,7 @@ function seasonRituals(sn) {
   if (!['Autumn', 'Winter'].includes(sn)) return '';
   const phase = M.info ? M.info.phase : null, list = ritList(), win = sn === 'Winter';
   const ball = ({ r, i, m }, k) => `<button class="sfc-i wr-b" data-action="ritPick" data-i="${i}" aria-expanded="false" style="--t:${WR_TINT[k % 4]};--d:${(k * -1.3).toFixed(1)}s;--len:${[18, 34, 26, 12][k % 4]}px">
-      <i class="wr-str" aria-hidden="true"></i><span class="wr-ball" aria-hidden="true"><i class="wr-cap"></i><span class="emo">${RIT_EMO[r[0]] || '✨'}</span></span><b>${r[0]}</b><small>${m[0]}</small></button>`;
+      <i class="wr-str" aria-hidden="true"></i><span class="wr-ball" aria-hidden="true"><i class="wr-cap"></i><span class="emo">${RIT_EMO[r[0]] || '✨'}</span><img src="${teaPhoto(r[0], 200, 200)}" alt="" loading="lazy" decoding="async"></span><b>${r[0]}</b><small>${m[0]}</small></button>`;
   const rows = []; for (let k = 0; k < list.length; k += 2) rows.push(list.slice(k, k + 2));
   return `<div class="sr-wrap"><section class="sfc sr2 wr ${win ? 'snow' : 'fall'}" data-phase="${phase || ''}">
       <header class="wr-sky">
@@ -14919,7 +14919,7 @@ const actions = {
     const yr = st ? (st[1].match(/(19|20)\d{2}/) || [''])[0] : '';
     const H = RIT_HOW[n], PK = { m: 'menstrual', f: 'follicular', o: 'ovulatory', l: 'luteal' };
     det.innerHTML = `<div class="rtd">
-      ${box.classList.contains('wr') ? '<span class="wr-tape" aria-hidden="true"></span>' : ''}<div class="rtd-h">${box.classList.contains('wr') ? `<span class="wr-ball sm" aria-hidden="true" style="--t:${el.style.getPropertyValue('--t')}"><span class="emo">${RIT_EMO[n] || '✨'}</span></span>` : `<img class="rd" src="${teaPhoto(n, 300, 300)}" alt="">`}<span><b>${n}</b><small>${icon('clock', 12)} ${takes} · ${when}</small></span></div>
+      ${box.classList.contains('wr') ? '<span class="wr-tape" aria-hidden="true"></span>' : ''}<div class="rtd-h">${box.classList.contains('wr') ? `<span class="wr-ball sm" aria-hidden="true" style="--t:${el.style.getPropertyValue('--t')}"><span class="emo">${RIT_EMO[n] || '✨'}</span><img src="${teaPhoto(n, 140, 140)}" alt=""></span>` : `<img class="rd" src="${teaPhoto(n, 300, 300)}" alt="">`}<span><b>${n}</b><small>${icon('clock', 12)} ${takes} · ${when}</small></span></div>
       ${H ? `<div class="rtd-why">${H[1].map(t => `<span>${icon('check', 11, 2.6)} ${t}</span>`).join('')}</div>` : `<p class="rtd-p">${why}</p>`}
       <small class="rtd-k">How to do it</small>
       ${H ? `<ol class="rtd-st">${H[0].map(([g, t], k) => `<li><i>${icon(g, 15)}</i><em class="dotnum">${k + 1}</em><span>${t}</span></li>`).join('')}</ol>` : `<p class="rtd-p">${how}</p>`}

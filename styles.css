@@ -22008,3 +22008,10 @@ html .sfc.wr .sfc-det.wr-det[hidden] { display: none; }
 .wr-flakes.f2 { animation-name: wrSnow2; transform: none; }
 @keyframes wrGlow { 0%, 100% { fill: #ffd98a; } 50% { fill: #ffe9b8; } }
 @media (prefers-reduced-motion: reduce) { html .sfc-i.wr-b, .wr-flakes, .wr-home rect { animation: none; } }
+/* the real ritual photo inside each bauble (9 Dec 2026, her ask), under a glassy shine; the emoji stays behind it if the photo can't load */
+.wr-ball .emo { position: absolute; }
+.wr-ball img { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); border-radius: 50%; object-fit: cover; }
+.wr-ball::after { content: ''; position: absolute; inset: 0; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 5px var(--t);
+  background: radial-gradient(circle at 32% 24%, rgba(255,255,255,.7), rgba(255,255,255,0) 30%), radial-gradient(circle at 50% 120%, rgba(90,60,110,.18), transparent 60%); }
+.wr-cap { z-index: 1; }
+.wr-ball.sm img { inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); } .wr-ball.sm::after { box-shadow: inset 0 0 0 3px var(--t); }
