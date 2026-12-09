@@ -20619,4 +20619,6 @@ export default {"+{0} XP":"+{0} XP",
 "Her most open days.":"Ihre offensten Tage.",
 "Her desire peaks now, let it build.":"Ihre Lust ist jetzt am größten, lass sie wachsen.",
 "<t0>Fertile window</t0>Her fertile window is open.":"<t0>Fruchtbares Fenster</t0>Ihr fruchtbares Fenster ist offen.",
-"Add only people you know. They will see your phase and energy.":"Füg nur Menschen hinzu, die du kennst. Sie sehen deine Phase und deine Energie."};
+"Add only people you know. They will see your phase and energy.":"Füg nur Menschen hinzu, die du kennst. Sie sehen deine Phase und deine Energie.",
+"No problem: we start with 28 days and learn your real cycle as soon as you log your next period.":"Kein Problem: Wir starten mit 28 Tagen und lernen deinen echten Zyklus, sobald du deine nächste Periode einträgst.",
+"Period length in days":"Periodenlänge in Tagen"};

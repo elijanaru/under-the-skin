@@ -2650,12 +2650,12 @@ function viewOnboarding() {
         ${o.noPeriod ? `<p class="muted sm">That’s okay. We’ll help you get it back, and the app maps your cycle as soon as you log your next bleed.</p>
           <p class="muted sm np-q">Do you know why? Pick any</p>${npWhyChips(o.npWhy || [], 'onb')}`
           : `${o.lastUnknown ? '<p class="muted sm">No problem. We start with a gentle guess and learn your real days as soon as you log your next period.</p>' : ''}
-        <div class="stepper-row"><span>How many days does it usually last?</span>${stepper('periodLength', o.periodLength, 'onb')}</div>`}`,
+        <div class="pl-pick"><span>How many days does it usually last?</span><div class="cyc-pick sm">${cdialHtml(+o.periodLength || 5, 'periodLength', 2, 10, 'days', 1.65)}</div></div>`}`,
     5: `${onbCycleRing(o.unsure ? 28 : o.cycleLength || 28, o.periodLength || 5)}<h2 class="onb-title">How long is your <span>cycle, usually?</span></h2>
         <p class="muted">First day of one period to the first day of the next.</p>
-        <div class="big-stepper ${o.unsure ? 'dim' : ''}">${stepper('cycleLength', o.cycleLength, 'onb', true)}<span>days</span>${cdialHtml(o.unsure ? 28 : +o.cycleLength || 28)}</div>
+        <div class="cyc-pick ${o.unsure ? 'dim' : ''}">${cdialHtml(o.unsure ? 28 : +o.cycleLength || 28)}</div>
         <button class="chip unsure ${o.unsure ? 'on' : ''}" data-action="onbUnsure">${o.unsure ? icon('check', 14, 2.4) : ''} I’m not sure</button>
-        ${o.unsure ? '<p class="muted sm">No problem: we’ll start with 28 days and learn your real cycle automatically as soon as you log your next period.</p>' : ''}`,
+        ${o.unsure ? '<p class="muted sm cyc-note">No problem: we start with 28 days and learn your real cycle as soon as you log your next period.</p>' : ''}`,
     6: ui.onbLoss ? `<h2 class="onb-title">What would help <span>most right now?</span></h2>
         <p class="muted">Pick as many as you like. Your home screen follows this, and you can change it any time.</p>
         ${lossHelpPicker(o, 'onb')}` : ui.onbPreg ? `<h2 class="onb-title">Have you been <span>pregnant before?</span></h2>
@@ -2753,26 +2753,27 @@ function pregPicker(src, scope) {
 // 9 Dec 2026 (her reel: the age picker that feels designed): the cycle length is also a little wheel of days under the big
 // number. Drag or flick it: it glides, slows down, snaps to a whole day, clicks and buzzes for every day it passes, and the
 // numbers bend away like a real dial. Only the needle carries her colour; the − and + buttons stay for one-day taps.
-const CD = { min: 20, max: 45, w: 46 };
-function cdPos(n, pos) {
-  const d = n - pos, a = Math.max(-80, Math.min(80, d * 17)), x = Math.sin(a * Math.PI / 180) * CD.w * 3.4;
-  return `transform:translateX(${x.toFixed(1)}px) rotateY(${a.toFixed(1)}deg);opacity:${Math.max(0, 1 - Math.abs(d) * .2).toFixed(2)}`;
+// 10 Dec 2026 (her ask: "pick one and make it more aesthetic, everything on one page"): one dial instead of − / + plus a wheel.
+// The day under the notch grows into a big number as she slides; tap a number beside it to glide there.
+const CD = { w: 52 };
+function cdPos(n, pos, k) {
+  const d = n - pos, ad = Math.abs(d), a = Math.max(-75, Math.min(75, d * 16)), sx = ad < 1 ? ad * 64 : 64 + (ad - 1) * 44, x = Math.sign(d) * sx;
+  const s = 1 + (k - 1) * Math.max(0, 1 - ad);
+  return `transform:translateX(${x.toFixed(1)}px) rotateY(${a.toFixed(1)}deg) scale(${s.toFixed(3)});opacity:${Math.max(0, 1 - ad * .24).toFixed(2)}`;
 }
-function cdialHtml(v) {
-  let h = ''; for (let n = CD.min; n <= CD.max; n++) h += `<b class="cd-n${n === v ? ' on' : ''}" data-n="${n}" style="${cdPos(n, v)}">${n}</b>`;
-  return `<div class="cdial" data-v="${v}" role="slider" tabindex="0" aria-label="${esc(T('Cycle length in days'))}" aria-valuemin="${CD.min}" aria-valuemax="${CD.max}" aria-valuenow="${v}"><div class="cd-row" aria-hidden="true">${h}</div><i class="cd-needle" aria-hidden="true"></i></div>`;
+function cdialHtml(v, f = 'cycleLength', min = 20, max = 45, unit = 'days', k = 2.3) {
+  let h = ''; for (let n = min; n <= max; n++) h += `<b class="cd-n${n === v ? ' on' : ''}" data-n="${n}" style="${cdPos(n, v, k)}">${n}</b>`;
+  return `<div class="cdial" data-v="${v}" data-f="${f}" data-min="${min}" data-max="${max}" data-k="${k}" role="slider" tabindex="0" aria-label="${esc(T(f === 'cycleLength' ? 'Cycle length in days' : 'Period length in days'))}" aria-valuemin="${min}" aria-valuemax="${max}" aria-valuenow="${v}"><div class="cd-row" aria-hidden="true">${h}</div><i class="cd-needle" aria-hidden="true"></i><span class="cd-unit">${unit}</span></div>`;
 }
 function cdPaint(el, pos) {
-  el.querySelectorAll('.cd-n').forEach(b => { const n = +b.dataset.n; b.style.cssText = cdPos(n, pos); b.classList.toggle('on', n === Math.round(pos)); });
+  const k = +el.dataset.k || 2.3;
+  el.querySelectorAll('.cd-n').forEach(b => { const n = +b.dataset.n; b.style.cssText = cdPos(n, pos, k); b.classList.toggle('on', n === Math.round(pos)); });
 }
-function cdSet(el, v) { // a new whole day: same path as the − and + buttons
-  const o = ui.onb; el.setAttribute('aria-valuenow', v); el.dataset.v = v; if (!o || +o.cycleLength === v) return;
-  const d = v > +o.cycleLength ? 1 : -1; o.cycleLength = v; o.unsure = false; o.cycleSet = true;
-  buzz('tick'); try { SFX?.tick?.(); } catch {}
-  const big = el.closest('.big-stepper'), num = big?.querySelector('.stepper .num');
-  document.querySelector('.chip.unsure.on')?.classList.remove('on'); big?.classList.remove('dim');
-  if (num) { num.innerHTML = pxLbl(String(v)); num.setAttribute('aria-label', v); pixWord(num.firstElementChild); num.classList.remove('roll-up', 'roll-dn'); void num.offsetWidth; num.classList.add(d > 0 ? 'roll-up' : 'roll-dn'); }
-  ringSync(v, o.periodLength || 5);
+function cdSet(el, v) { // a new whole day
+  const o = ui.onb, f = el.dataset.f || 'cycleLength'; el.setAttribute('aria-valuenow', v); el.dataset.v = v; if (!o || +o[f] === v) return;
+  o[f] = v; buzz('tick'); try { SFX?.tick?.(); } catch {}
+  if (f === 'cycleLength') { o.unsure = false; o.cycleSet = true; document.querySelector('.chip.unsure.on')?.classList.remove('on'); document.querySelector('.cyc-note')?.remove(); el.closest('.cyc-pick')?.classList.remove('dim'); }
+  ringSync(o.unsure ? 28 : +o.cycleLength || 28, o.periodLength || 5);
 }
 function cdGo(el, from, to) { // glide to a whole day with one ease-out curve
   const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), dur = rm ? 0 : Math.min(520, 180 + Math.abs(to - from) * 60);
@@ -2783,20 +2784,20 @@ function cdGo(el, from, to) { // glide to a whole day with one ease-out curve
 document.addEventListener('pointerdown', e => {
   const el = e.target.closest?.('.cdial'); if (!el) return;
   e.preventDefault(); cancelAnimationFrame(el._raf); try { el.setPointerCapture(e.pointerId); } catch {}
-  const clamp = p => Math.max(CD.min - .4, Math.min(CD.max + .4, p));
+  const mn = +el.dataset.min, mx = +el.dataset.max, tap = e.target.closest?.('.cd-n'), clamp = p => Math.max(mn - .4, Math.min(mx + .4, p));
   let pos = +el.dataset.v, x0 = e.clientX, p0 = pos, last = [{ x: e.clientX, t: performance.now() }];
   el.classList.add('drag');
-  const mv = ev => { if (ev.pointerId !== e.pointerId) return; pos = clamp(p0 - (ev.clientX - x0) / CD.w); cdPaint(el, pos); cdSet(el, Math.max(CD.min, Math.min(CD.max, Math.round(pos))));
+  const mv = ev => { if (ev.pointerId !== e.pointerId) return; pos = clamp(p0 - (ev.clientX - x0) / CD.w); cdPaint(el, pos); cdSet(el, Math.max(mn, Math.min(mx, Math.round(pos))));
     last.push({ x: ev.clientX, t: performance.now() }); if (last.length > 6) last.shift(); };
   const up = ev => { if (ev.pointerId !== e.pointerId) return; el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.classList.remove('drag');
     const a = last[0], b = last[last.length - 1], dt = Math.max(16, b.t - a.t), vel = -(b.x - a.x) / dt / CD.w * 1000; // days per second
-    const fling = Math.abs(vel) > .6 ? vel * .28 : 0, to = Math.max(CD.min, Math.min(CD.max, Math.round(pos + fling)));
-    cdGo(el, pos, to); };
+    const fling = Math.abs(vel) > .6 && performance.now() - b.t < 90 ? vel * .28 : 0, moved = Math.abs(b.x - x0) > 6;
+    cdGo(el, pos, !moved && tap ? +tap.dataset.n : Math.max(mn, Math.min(mx, Math.round(pos + fling)))); };
   el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }, { passive: false });
 document.addEventListener('keydown', e => {
   const el = e.target.closest?.('.cdial'); if (!el || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return; e.preventDefault();
-  const v = +el.dataset.v, to = Math.max(CD.min, Math.min(CD.max, v + (/Right|Up/.test(e.key) ? 1 : -1))); cdGo(el, v, to);
+  const v = +el.dataset.v, to = Math.max(+el.dataset.min, Math.min(+el.dataset.max, v + (/Right|Up/.test(e.key) ? 1 : -1))); cdGo(el, v, to);
 });
 function stepper(field, val, scope, big) {
   // the number rolls up or down when she changes it (2 Dec 2026)
@@ -14510,7 +14511,9 @@ const actions = {
   nav: d => {
     // the bottom bar always opens a page at its top (25 Nov 2026); only the back arrow returns her to where she was
     if (d.top) { ui.navStack = []; if (ui.scrollMem) delete ui.scrollMem[d.to];
-      if (route().key === d.to) { const v = document.getElementById('view'); if (v && v.scrollTop) matchMedia('(prefers-reduced-motion: reduce)').matches ? (v.scrollTop = 0) : grGlide(0, 520); return; } }
+      if (route().key === d.to) { const v = document.getElementById('view'); // her ask 10 Dec 2026: tapping the tab of the page she's on takes her back to the top
+        if (v && v.scrollTop > 0) { v.style.overflowY = 'hidden'; void v.offsetHeight; const y = v.scrollTop; v.style.overflowY = ''; v.scrollTop = y; // stops the iPhone's swipe glide, which otherwise ignores the scroll
+          buzz('tick'); matchMedia('(prefers-reduced-motion: reduce)').matches ? (v.scrollTop = 0) : grGlide(0, Math.min(620, 300 + y / 8)); } return; } }
     const m = /^relief\/(.+)$/.exec(d.to || ''), k = m && decodeURIComponent(m[1]); if (k && RELIEF[k]) return reliefOpen(k); if (document.querySelector('.ws')) wsClose(true); go(d.to); },
   letterOpen: (d, el) => {
     const lv = el.closest('.lv'); if (!lv) return;

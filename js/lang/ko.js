@@ -21588,4 +21588,6 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "🏆 Mighty oak":"🏆 우람한 참나무",
 "Only {0} sees your name and photo. The rest stays on this phone.":"{0}만 내 이름과 사진을 볼 수 있어요. 나머지는 이 휴대폰에만 저장돼요.",
 "Only {0} sees your name and photo.":"{0}만 내 이름과 사진을 볼 수 있어요.",
-"The rest stays on this phone.":"나머지는 이 휴대폰에만 저장돼요."};
+"The rest stays on this phone.":"나머지는 이 휴대폰에만 저장돼요.",
+"No problem: we start with 28 days and learn your real cycle as soon as you log your next period.":"괜찮아요. 28일로 시작하고, 다음 생리를 기록하는 순간부터 진짜 주기를 배워요.",
+"Period length in days":"생리 기간(일)"};
