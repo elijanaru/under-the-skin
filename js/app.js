@@ -2115,6 +2115,7 @@ const PIX5 = { A: '01110100011000111111100011000110001', B: '1111010001100011111
   Q: '01110100011000110001101011001001101', R: '11110100011000111110101001001010001', S: '01111100001000001110000010000111110', T: '11111001000010000100001000010000100',
   U: '10001100011000110001100011000101110', V: '10001100011000110001100010101000100', W: '10001100011000110101101011010101010', X: '10001100010101000100010101000110001',
   Y: '10001100010101000100001000010000100', Z: '11111000010001000100010001000011111',
+  'Ä': '10001011101000110001111111000110001', 'Ö': '10001011101000110001100011000101110', 'Ü': '10001000001000110001100011000101110', // German (10 Dec 2026); ß upper-cases to SS
   '?': '01110100010000100010001000000000100', '¿': '00100000000010001000100001000101110',
   0: '01110100011001110101110011000101110', 1: '00100011000010000100001000010001110', 2: '01110100010000100010001000100011111', 3: '11111000100010000010000011000101110',
   4: '00010001100101010010111110001000010', 5: '11111100001111000001000011000101110', 6: '00110010001000011110100011000101110', 7: '11111000010001000100010000100001000',
@@ -10840,7 +10841,7 @@ function ptTile(p, wide) {
     <span class="pgt-st">${partnerStatus(pi, p)}</span></button>`;
   const { m, en, now } = ptState(p, pi);
   return `<button class="card glass pt-tile pgt ${wide ? 'wide' : ''}" data-action="nav" data-to="partners/${esc(p.id)}" data-ph="${pi.phase}" aria-label="${esc(p.n)}: ${esc(m.w)}, ${ph.name} day ${pi.cd}, ${en}% energy">
-    <span class="pgt-top">${ptAvatar(p)}<span class="pg-id"><b>${esc(p.n)}<small>day ${pi.cd}</small></b><span class="pg-ph"><i aria-hidden="true"></i>${ph.name}</span></span>
+    <span class="pgt-top">${ptAvatar(p)}<span class="pg-id"><b><span class="pg-nm">${esc(p.n)}</span><small>day ${pi.cd}</small></b><span class="pg-ph"><i aria-hidden="true"></i>${ph.name}</span></span>
       ${wide ? `<span class="pgt-st">${partnerStatus(pi, p)}</span>` : ''}</span>
     <span class="pgt-mood"><em aria-hidden="true">${m.e}</em><span><b>${esc(m.w)}</b><small>${now ? 'Feeling today' : 'Likely feeling'}</small></span>
       ${wide ? `<span class="pg-en"><b>${en}%</b><small>Energy</small></span>` : ''}</span>
@@ -11028,7 +11029,7 @@ async function handleSignal(m) {
     const rl = sigRate[L.id] = (sigRate[L.id] || []).filter(t => now - t < 36e5); if (rl.length >= 20) return; rl.push(now); // at most 20 an hour from people she hasn't connected
     // 10 Dec 2026 (her report: "I sent my friend an invite, he doesn't show in my list but he can send me love"): someone who
     // only views her link (a man, or a friend without the app) is remembered on that link, so they show on her people page
-    if (!L.to) { if (d.f !== 'Someone') L.vn = d.f; L.vs = now; const vt = okPic(d.t); if (vt) L.vt = vt; if (d.k !== 'hi' && d.k !== 'pair') L.vc = Math.min(9999, (+L.vc || 0) + 1); }
+    if (!L.to) { if (!['Someone', 'Your partner', 'Me'].includes(d.f) && !L.vn) L.vn = d.f; L.vs = now; const vt = okPic(d.t); if (vt && !L.vt) L.vt = vt; } // the first name and photo stay: someone else holding the link can't take over the row
   }
   if (d.k === 'hi') { save(); if (route().name === 'partners') render(); return; } // they opened her link: nothing to show but their row
   if (d.k === 'pair') { // she added you from your link: her rhythm arrives here on its own
@@ -11042,6 +11043,7 @@ async function handleSignal(m) {
   }
   if (d.k === 'part') return attPart(d); // a piece of a voice note or drawing for a date ticket
   const it = d.k === 'letter' ? cleanIt(d.it) : SIGNALS.some(x => x.k === d.k) ? { [d.k]: 1 } : null; if (!it) return;
+  if (!from && !L.to) L.vc = Math.min(9999, (+L.vc || 0) + 1); // a love note from someone who only views her link (counted once it is a real one)
   if (from && okPic(d.t) && from.t !== d.t) from.t = d.t; // their newest photo
   const at = (m.time || Date.now() / 1000) * 1000;
   Object.entries(it).forEach(([k, n]) => (state.sigLog = state.sigLog || []).unshift({ k, n, f: d.f, at, pid: from?.id })); state.sigLog = state.sigLog.slice(0, 30); save();
@@ -11812,7 +11814,7 @@ function myCountry() { return state?.profile?.country || SZ.guessCountry(); }
 const ctryLocal = c => { try { return new Intl.DisplayNames([I18N.LANG], { type: 'region' }).of(c) || ctryName(c) || c; } catch (e) { return ctryName(c) || c; } };
 const ctryIn = (c, the) => { const n = ctryLocal(c); return `<span translate="no">${esc(I18N.LANG === 'en' && the ? theCountry(n) : n)}</span>`; };
 const lc1 = s => { s = String(s); return /^[A-Z]\b/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1); }; // "Vitamin C" → "vitamin C", "B vitamins" stays
-const wordIn = s => { const t = I18N.T(String(s)); return `<span translate="no">${esc(lc1(I18N.LANG === 'en' ? s : t))}</span>`; }; // mid-sentence, so "Vitamina C" → "vitamina C" too
+const wordIn = s => { const t = I18N.T(String(s)); return `<span translate="no">${esc(I18N.LANG === 'de' ? t : lc1(I18N.LANG === 'en' ? s : t))}</span>`; }; // German nouns keep their capital // mid-sentence, so "Vitamina C" → "vitamina C" too
 // Country picker: a search field over the A to Z list (112 countries), the current one pinned on top. Filters in place, no re-render.
 const CP_ALIAS = { US: 'usa america united states', GB: 'uk england britain scotland wales great britain', NL: 'holland', DE: 'deutschland', AT: 'osterreich', CH: 'schweiz suisse svizzera', ES: 'espana', IT: 'italia', FR: 'francais', AE: 'uae emirates dubai abu dhabi', KR: 'korea seoul', CZ: 'czechia', HK: 'hongkong', SA: 'ksa', TW: 'taiwan', MX: 'mejico', BR: 'brasil', PL: 'polska', GR: 'hellas', TR: 'turkiye', NZ: 'aotearoa', IE: 'eire', PH: 'pilipinas', IN: 'bharat', JP: 'nippon', CN: 'zhongguo', RU: 'rossiya', UA: 'ukraina', SE: 'sverige', NO: 'norge', DK: 'danmark', FI: 'suomi', HR: 'hrvatska', HU: 'magyarorszag', LT: 'lietuva', LV: 'latvija', EE: 'eesti', MK: 'north macedonia', BA: 'bosnia herzegovina', CI: 'ivory coast' };
 const cpNorm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ');
@@ -13461,7 +13463,7 @@ function hobBar(i) {
     <img class="ob-goal" src="images/lotus-logo.webp" alt="" aria-hidden="true"></div>`;
 }
 function hobDone() {
-  himSave({ ...(ui.hobA || {}), at: Date.now() }); setTimeout(hiOnce, 300); const o = oakS(); if (!o.xp) { o.xp = 20; oakSave(o); }
+  himSave({ ...(ui.hobA || {}), at: Date.now(), pb: String(pvSnap()?.pb || '').slice(0, 120) }); hiOnce.t = 0; setTimeout(hiOnce, 300); const o = oakS(); if (!o.xp) { o.xp = 20; oakSave(o); }
   ui.hob = 0; ui.hisTab = 'his'; render(); document.getElementById('view').scrollTop = 0; setTimeout(() => toast('🌰 Your oak is planted · +20 XP'), 400);
 }
 function himOnboarding(name) {
@@ -13482,7 +13484,7 @@ function himOnboarding(name) {
     <div class="onb-body">${pxTitles(body)}</div>
     <div class="onb-foot">
       ${(l => `<button class="candy pxb onb-go" data-action="hobGo" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(last ? 'See my day' : 'Continue')}
-      ${i ? '<button class="onb-skip" data-action="hobSkip">Skip step</button>' : '<p class="fine">Stays on this phone. It shapes your food, your plan and your game.</p>'}
+      ${i ? '<button class="onb-skip" data-action="hobSkip">Skip step</button>' : `<p class="fine">Only ${name} sees your name and photo. The rest stays on this phone.</p>`}
     </div></div>`;
 }
 const OAK_LV = [[0, 'Acorn', '🌰'], [60, 'Sprout', '🌱'], [150, 'Sapling', '🌿'], [300, 'Young oak', '🌳'], [520, 'Strong oak', '🌳'], [800, 'Mighty oak', '🏆']];
@@ -13529,8 +13531,8 @@ function oakCard() {
   return `<section class="pv2-card oak" id="oak">
     <div class="oak-top"><div class="oak-stage">${oakArt(lv)}</div>
       <div class="oak-meta"><small>Your oak · level ${lv + 1}</small><b>${em} ${nm}</b>
-        <div class="oak-bar"><i style="width:${pct}%"></i></div><span><b class="dotnum">${xp}</b> XP${nx ? ` · ${nx[0] - xp} to ${nx[1]}` : ' · fully grown'}</span>
-        <span class="oak-streak">🔥 ${o.streak ? `<b class="dotnum">${o.streak}</b> day streak` : "3 quests = day 1"}</span></div></div>
+        <div class="oak-bar"><i style="width:${pct}%"></i></div><span><b class="dotnum">${+xp || 0}</b> XP${nx ? ` · ${(nx[0] - xp) | 0} to ${nx[1]}` : ' · fully grown'}</span>
+        <span class="oak-streak">🔥 ${+o.streak ? `<b class="dotnum">${+o.streak | 0}</b> day streak` : "3 quests = day 1"}</span></div></div>
     <small class="oak-qh">Today’s quests · ${done.length}/${Q.length}</small>
     <div class="oak-q">${Q.map(([k, e, t, s, x]) => `<button class="${done.includes(k) ? 'done' : ''}" data-action="oakQ" data-k="${k}" ${done.includes(k) ? 'aria-pressed="true"' : ''}><span class="oak-qe">${done.includes(k) ? '✅' : e}</span><span class="oak-qt"><b>${t}</b><small>${s}</small></span><em>+${x} XP</em></button>`).join('')}</div>
   </section>`;
@@ -14060,10 +14062,14 @@ function viewPvMe() {
 // 10 Dec 2026: whoever opens her link says hello once (their name and photo, nothing else), so she sees them on her list
 let HI_GO = false;
 async function hiOnce() {
-  const sn = pvSnap(); if (HI_GO || !sn || !sn.ky || !sn.pb || sn.pb === state?.profile?.idk?.pb) return;
+  // security review 10 Dec 2026: a woman with the app is announced by her own "Add" tap, never by just opening a link, and a
+  // man's name and photo go only to the woman whose link he set up on (any other link gets a nameless hello)
+  const sn = pvSnap(); if (HI_GO || state?.onboarded || !sn || !sn.ky || !sn.pb || sn.pb === state?.profile?.idk?.pb) return;
   const k = 'uts.hi.' + String(sn.pb).slice(0, 24); try { if (localStorage.getItem(k)) return; } catch { return; }
-  HI_GO = true; const h = himP(), me = h.n || (state?.onboarded && state.profile.name) || 'Someone';
-  try { if (await relayTo(sn.ky, sn.pb, { k: 'hi', f: me, t: okPic(h.ph) || (state?.onboarded ? myPic() : undefined) })) localStorage.setItem(k, '1'); } catch {}
+  if (Date.now() - (hiOnce.t || 0) < 6e4) return; hiOnce.t = Date.now(); // one try a minute, even if the relay is busy
+  HI_GO = true; const h = himP(); // a man set up before this rule has no pb: he sends a nameless hello (never a guess)
+  const his = h.at && h.pb === sn.pb;
+  try { if (await relayTo(sn.ky, sn.pb, his ? { k: 'hi', f: h.n || 'Someone', t: okPic(h.ph) } : { k: 'hi', f: 'Someone' })) localStorage.setItem(k, '1'); } catch {}
   HI_GO = false;
 }
 function viewWith(q) {
@@ -17108,14 +17114,14 @@ function render() {
   }
   if (r.name === 'with' && state?.onboarded && withAuto(r.q)) return;
   if (r.name === 'with') {
-    const wv = viewWith(r.q); I18N.setNames([state?.profile?.name, ...((state && state.partners) || []).map(p => p.n), ui.withName]);
+    const wv = viewWith(r.q); I18N.setNames([state?.profile?.name, ...((state && state.partners) || []).map(p => p.n), ui.withName, himP().n]); // his name too, so 'Luca’s day' is one line in every language
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${wv}</div>${appPill()}`; softWith.keep();
     if (keep) document.getElementById('view').scrollTop = keep; // a tap on his page keeps his place
     decorateStudies($app); mountFigures(); if (r.q.get('d')) refreshWith(r.q.get('d')); return;
   }
   let vo = null; if (!state || !state.onboarded) { try { vo = localStorage.getItem('uts.viewOnly'); } catch {} }
   if (vo) { // he opened her link before: the app is just her rhythm for him
-    const wv = viewWith(new URLSearchParams({ d: vo })); I18N.setNames([ui.withName]);
+    const wv = viewWith(new URLSearchParams({ d: vo })); I18N.setNames([ui.withName, himP().n]);
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${wv}</div>`; softWith.keep();
     if (keep) document.getElementById('view').scrollTop = keep;
     decorateStudies($app); mountFigures(); refreshWith(vo); return;

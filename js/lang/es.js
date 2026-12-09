@@ -21394,4 +21394,5 @@ export default {"+ Cayenne":"+ Cayena",
 "Say yes to plans.":"Di que sí a los planes.",
 "That may be ovulation":"Puede ser la ovulación",
 "Twinge on one side?":"¿Una punzada en un lado?",
-"{0} gentle ways to ease it":"{0} formas suaves de aliviarlo"};
+"{0} gentle ways to ease it":"{0} formas suaves de aliviarlo",
+"From tomorrow, keep everything open with Monthly, no commitment, or Lifetime, yours forever. Everything you logged stays.":"Desde mañana, mantenlo todo abierto con el plan Mensual, sin compromiso, o De por vida, tuyo para siempre. Todo lo que registraste se queda."};

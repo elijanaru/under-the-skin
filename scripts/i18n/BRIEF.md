@@ -49,3 +49,21 @@ Shorter is better than longer. UI labels must stay short (buttons, tabs, pills a
 
 ## Output
 A JSON object: each English string exactly as given (the key) → its translation. Valid JSON, UTF-8, nothing else in the file.
+
+## German (de), added 10 Dec 2026
+- Informal **du**, always lower case (du, dich, dir, dein). Never Sie/Ihnen/Ihr as address. Warm, modern, like a German wellness or beauty brand
+  talking to a friend: light, clear, never stiff, never Amtsdeutsch, no translationese (avoid "bezüglich", "hinsichtlich", noun chains with "-ung").
+- German runs long: keep buttons, tabs, pills and titles SHORT (pick the shorter word: "Speichern", "Mehr", "Weiter", "Los geht's").
+- She is a woman: feminine forms where a word describes her (Anfängerin, Partnerin only if the English means a female partner). A partner of unknown
+  gender stays "dein Partner" / "deine Partnerin" only when the English makes it clear; otherwise rephrase ("die Person, die du liebst").
+- Names: "{0}'s rhythm" → "Rhythmus von {0}" (never guess the genitive -s).
+- Dates: keep date placeholders in the English order; the app puts German dates in order itself.
+- Health words the way German women say them: Periode / Tage (warm lines), Menstruation (info lines), Zyklus, Eisprung, Follikelphase,
+  Lutealphase, Östrogen, Progesteron, Testosteron, LH, FSH, PMS, Traditionelle Chinesische Medizin (TCM).
+- Glossary (use these every time): raw milk = Rohmilch · bone broth = Knochenbrühe · inner season = innere Jahreszeit (inner winter/spring/summer/
+  autumn = innerer Winter/Frühling/Sommer/Herbst) · Letters From Your Body = Briefe von deinem Körper · check-in = Check-in · Today = Heute ·
+  Calendar = Kalender · Log = Eintragen · Insights = Einblicke · Profile = Profil · Day = Tag · period = Periode · cycle = Zyklus · ovulation = Eisprung ·
+  egg release = Eisprung · fertile = fruchtbar · spotting = Schmierblutung · cramps = Krämpfe · cravings = Heißhunger · bloating = Blähbauch ·
+  breathing = Atmen/Atemübung · ritual = Ritual · seed cycling = Seed Cycling · Push or slow down? = Gas geben oder runterfahren? · glow = Glow ·
+  your oak = deine Eiche · quest = Aufgabe · streak = Serie · XP = XP · free trial = kostenlose Testphase · Yearly/Monthly/Lifetime = Jährlich/Monatlich/Lebenslang.
+- Never the words "Gottes Nahrung" (the food philosophy is never named). No long dashes (– or —), even though German likes them: use a comma, colon or new sentence.

@@ -3,8 +3,8 @@
 // whole, with its bold/italic pieces as numbered tags (<t0>..</t0>), icons and pictures as <x1/>, and numbers, dates and
 // her name as {0} placeholders, so word order can change freely (Korean puts the verb last). Anything without a
 // translation yet simply stays English. The dictionaries live in js/lang/<code>.js (English sentence → translation).
-export const LANGS = { en: 'English', es: 'Español', ko: '한국어' };
-const LOCALE = { en: 'en-US', es: 'es-ES', ko: 'ko-KR' };
+export const LANGS = { en: 'English', es: 'Español', ko: '한국어' }; // German (de) joins once its dictionary is finished (10 Dec 2026)
+const LOCALE = { en: 'en-US', de: 'de-DE', es: 'es-ES', ko: 'ko-KR' };
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} return null; };
 function pick() {
   const s = store('uts.lang'); if (s && LANGS[s]) return s;
@@ -67,12 +67,15 @@ function dates(s) {
     .replace(/(\d{1,2}월) (\d{1,2})(?![\d일시분])/g, '$1 $2일').replace(/(\d{1,2})일 (\d{1,2}월)/g, '$2 $1일');
   if (LANG === 'es') return s.replace(/\b(ene|feb|mar|abr|may|jun|jul|ago|sept?|oct|nov|dic)\.? (\d{1,2})\b(?!:)/g, '$2 $1')
     .replace(/\b(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre) (\d{1,2})\b(?!:)/g, '$2 de $1');
+  // German (10 Dec 2026): "Do., 19. Nov." and "19. November"
+  if (LANG === 'de') return s.replace(/(Jan\.|Feb\.|März|Apr\.|Mai|Juni|Juli|Aug\.|Sept\.|Okt\.|Nov\.|Dez\.) (\d{1,2})\b(?![:.\d])/g, '$2. $1')
+    .replace(/\b(Januar|Februar|April|August|September|Oktober|November|Dezember) (\d{1,2})\b(?![:.\d])/g, '$2. $1');
   return s;
 }
 const hasDate = vals => vals.some(x => x && (x.m != null || x.d != null));
 const fill = (t, vals) => { const o = t.replace(/\{(\d+)\}/g, (m, i) => (vals[i] ? valOf(vals[i]) : m)); return hasDate(vals) ? dates(o) : o; };
 // short pieces with no words of their own: "17d" on Today's capsules
-const BARE = { ko: { '{0}d': '{0}일', '{0}h': '{0}시간' }, es: { '{0}d': '{0} d', '{0}h': '{0} h' } };
+const BARE = { ko: { '{0}d': '{0}일', '{0}h': '{0}시간' }, es: { '{0}d': '{0} d', '{0}h': '{0} h' }, de: { '{0}d': '{0} T.', '{0}h': '{0} Std.' } };
 const WORD = /\p{L}{2}/u;
 let LC = null, LC_FOR = null;
 function look(key) {

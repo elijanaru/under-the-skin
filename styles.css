@@ -22052,3 +22052,9 @@ html .pv2-card.oak { padding: 16px; border-radius: 30px; background: rgba(255,25
 .oak-pop { color: #b0476f; }
 .onb.no-fig.hob2 { min-height: 100vh; min-height: 100dvh; box-sizing: border-box; }
 .view:has(> .onb.hob2) { padding-bottom: 0 !important; }
+/* 10 Dec 2026 (her report: "day x cuts off" on the narrow people cards): the day always shows, only a long name shortens */
+.pgt .pg-id > b { min-width: 0; overflow: visible; }
+.pgt .pg-id > b .pg-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pgt .pg-id > b small { flex: none; white-space: nowrap; }
+.pgt:not(.wide) .pg-id > b { display: grid; gap: 1px; line-height: 1.15; }
+.pgt:not(.wide) .pg-id > b small { font-size: 11.5px; }
