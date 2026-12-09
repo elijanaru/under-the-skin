@@ -9,3 +9,8 @@ android/.gradle/
 android/app/build/
 android/build/
 release/
+
+# 9 Dec 2026: internal notes and store material stay on this Mac (they were readable on the public website)
+ACCOUNTS.md
+LAUNCH.md
+store/
