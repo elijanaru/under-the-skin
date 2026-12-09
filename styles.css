@@ -21790,3 +21790,8 @@ html body #app .view .cph.has-fg .cph-c > .cph-n { z-index: 1; }
    (images/lotus-logo-glow.webp, fading to fully clear in a circle), so no live glow effect is drawn around the logo's square */
 html body .wl6 .w6-mark img { width: 134px; height: 135px; margin: -45px -45px -46px; filter: none !important; transform: translateZ(0); }
 @media (max-height: 720px) { html body .wl6 .w6-mark img { width: 91px; height: 92px; margin: -30.5px -30.5px -31px; } }
+/* 9 Dec 2026 (her ask): onboarding questions a little bigger */
+.onb .px-title .px-t1 { height: 20px; } .onb .px-title .px-t2 { height: 28px; }
+.onb .px-title .px-t1.fine { height: 26px; } .onb .px-title .px-t2.fine { height: 35px; }
+.onb .onb-title.px-title { gap: 13px; }
+@media (max-height: 700px) { .onb .px-title .px-t1 { height: 17px; } .onb .px-title .px-t2 { height: 25px; } }
