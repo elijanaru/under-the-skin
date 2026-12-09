@@ -76,6 +76,6 @@ export function mountMoon(canvas, { elong = 180, onReady, onFail } = {}) {
     canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointermove', move);
     canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up);
     scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.normalMap?.dispose?.(); m.dispose(); }); });
-    renderer.dispose();
+    renderer.dispose(); renderer.forceContextLoss?.();
   };
 }

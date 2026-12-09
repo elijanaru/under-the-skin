@@ -1,3 +1,14 @@
+// 9 Dec 2026 (her ask: "it went back to the loading screen in the middle of Taeri's tour, make sure that never happens"):
+// when iOS runs short of memory it can restart the page inside the app, which used to replay this whole opening. If the
+// app was in use a moment ago (its heartbeat is a few seconds old) or the restart happens while the app is in the
+// background, the opening is skipped and she lands straight back where she was.
+(function () {
+  var b = null; try { b = localStorage.getItem('uts.beat'); } catch (e) {}
+  var fresh = b && b !== 'h' && Date.now() - +b < 5000;
+  if (!(fresh || document.visibilityState === 'hidden')) return;
+  window.__utsResumed = true;
+  var el = document.getElementById('splash'); if (el) el.remove();
+})();
 // The opening splash: the lotus animation and when the splash may leave. In its own file so no inline script is needed (30 Nov 2026).
   // The bud rises from the water (0.06 to 0.42 s), then the petals open ring by ring (0.27 to 1.17 s).
   (function () {

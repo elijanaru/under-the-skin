@@ -356,7 +356,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     document.removeEventListener('pointerdown', onTapFlower); natSet(false); alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', natVis);
     document.removeEventListener('pointerdown', askTilt); window.removeEventListener('pointermove', onPointer); window.removeEventListener('deviceorientation', onTilt);
     const free = () => { scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); }); });
-      pmrem.dispose(); renderer.dispose(); };
+      pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); };
     if (compiling) compiling.then(free, free); else free(); // a running shader compile would read the freed renderer
   };
 }

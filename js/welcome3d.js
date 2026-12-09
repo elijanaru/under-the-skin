@@ -231,7 +231,7 @@ export function mountWelcome3D(canvas, { onReady } = {}) {
     destroy() {
       alive = false; cancelAnimationFrame(raf); ro.disconnect();
       window.removeEventListener('pointermove', onMove); window.removeEventListener('deviceorientation', onTilt);
-      warpGeo.dispose(); dustGeo.dispose(); shellMat.dispose(); composer.dispose?.(); pmrem.dispose(); renderer.dispose();
+      warpGeo.dispose(); dustGeo.dispose(); shellMat.dispose(); composer.dispose?.(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss?.();
     },
   };
 }

@@ -15806,6 +15806,7 @@ function tourStep(d) {
   while (i < TOUR.length && TOUR[i].q && !tourRect(TOUR[i])) i++; // a part that isn't on her page today is left out
   if (i >= TOUR.length) return tourEnd(true);
   tour.i = i; const s = TOUR[i], el = tour.el, inn = el.querySelector('.tr-in');
+  try { localStorage.setItem('uts.tourAt', JSON.stringify({ i, at: Date.now() })); } catch {} // a page restart picks the tour up here
   el.querySelector('.tr-t').textContent = T(s.t); el.querySelector('.tr-p').textContent = T(s.p);
   el.querySelector('.tr-next').textContent = T(s.go || 'Next');
   el.querySelectorAll('.tr-dots i').forEach((x, k) => x.classList.toggle('on', k === i));
@@ -15843,7 +15844,8 @@ function tourOpen() {
       <h2 class="tr-t"></h2><p class="tr-p" aria-live="polite"></p>
       <div class="tr-f"><span class="tr-dots" aria-hidden="true">${TOUR.map(() => '<i></i>').join('')}</span><button type="button" class="tr-skip">${T('Skip the tour')}</button><button type="button" class="tr-next"></button></div></div></section>`;
   $app.parentElement.appendChild(el);
-  Object.assign(tour, { on: true, i: -1, el, cur: null, cy: null, calm: matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower') });
+  const from = Math.max(0, Math.min(TOUR.length - 1, ui.tourResume | 0)); delete ui.tourResume;
+  Object.assign(tour, { on: true, i: from - 1, el, cur: null, cy: null, calm: matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower') });
   el.addEventListener('click', e => { if (e.target.closest('.tr-skip')) tourEnd(); else tourStep(1); });
   document.addEventListener('keydown', tourKey);
   tourStep(1);
@@ -15851,7 +15853,7 @@ function tourOpen() {
   requestAnimationFrame(() => { el.classList.add('in'); el.focus({ preventScroll: true }); });
 }
 function tourEnd(done) {
-  if (!tour.on) return; tour.on = false; cancelAnimationFrame(tour.raf); document.removeEventListener('keydown', tourKey);
+  if (!tour.on) return; tour.on = false; cancelAnimationFrame(tour.raf); document.removeEventListener('keydown', tourKey); try { localStorage.removeItem('uts.tourAt'); } catch {}
   const el = tour.el; tour.el = null; el.classList.remove('in'); setTimeout(() => el.remove(), 380);
   if (done) buzz('done');
   const v = document.getElementById('view'); if (v && route().name === 'today') v.scrollTo({ top: 0, behavior: tour.calm ? 'auto' : 'smooth' });
@@ -16785,8 +16787,13 @@ function w6Flower(cv, src) {
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     if (!shown) { shown = true; cv.classList.add('on'); }
   };
+  // 9 Dec 2026 (the app reloaded to the splash mid-tour): when the welcome page is gone, its video and GL memory are let go
+  // right away instead of whenever the browser gets round to it, so the iPhone never runs short and restarts the page
+  let freed = false; const free = () => { if (freed) return; freed = true; clearInterval(watch); removeEventListener('resize', lay);
+    try { gl.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} try { src.pause(); src.removeAttribute('src'); src.load(); } catch {} };
+  const watch = setInterval(() => { if (!cv.isConnected) free(); }, 1000);
   const loop = () => {
-    if (!cv.isConnected) { removeEventListener('resize', lay); return; }
+    if (!cv.isConnected) return free();
     draw();
     if (src.requestVideoFrameCallback) src.requestVideoFrameCallback(loop); else requestAnimationFrame(loop);
   };
@@ -16958,7 +16965,11 @@ if ('serviceWorker' in navigator) {
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reg.update().catch(() => {}); });
   }).catch(() => {});
   let reloaded = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !reloaded) { reloaded = true; location.reload(); } });
+  // 9 Dec 2026: a new version never reloads the page while she is using it (it threw her back to the opening mid-tour);
+  // it waits until the app is in the background, and the restart then skips the opening
+  const swap = () => { if (reloaded) return; reloaded = true; location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!had || reloaded) return;
+    if (document.visibilityState === 'hidden') swap(); else document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') swap(); }); });
 }
 setInterval(() => { if (state?.onboarded) { M = model(); fireNotifications(); } }, 15 * 60 * 1000);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.querySelector('.ws')) wsClose(); });
@@ -16969,6 +16980,13 @@ window.addEventListener('hashchange', () => { wsClose(true); gxPop(false); if (r
 setInterval(() => { const sb = document.querySelector('.statusbar span'); if (sb) sb.textContent = new Date().toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M/, ''); }, 30000);
 performance.mark('uts-boot'); await I18N.ready(); await Promise.race([LP_READY, new Promise(r => setTimeout(r, 150))]); performance.mark('uts-i18n'); I18N.watch(document.body); // the saved Home lotus picture first, so even the first screen is instant
 render(); performance.mark('uts-render');
+// 9 Dec 2026: the app's heartbeat. If iOS restarts the page while she uses it, splash.js sees a fresh beat and skips the
+// opening, and an unfinished Taeri tour carries on at the step she was on
+{ const beat = () => { try { localStorage.setItem('uts.beat', document.visibilityState === 'visible' ? String(Date.now()) : 'h'); } catch {} };
+  beat(); setInterval(beat, 1500); document.addEventListener('visibilitychange', beat); addEventListener('pagehide', () => { try { localStorage.setItem('uts.beat', 'h'); } catch {} });
+  let ta = null; try { ta = JSON.parse(localStorage.getItem('uts.tourAt') || 'null'); } catch {}
+  if (window.__utsResumed && ta && Date.now() - ta.at < 10 * 60 * 1000 && state?.onboarded) { ui.tourResume = ta.i | 0; ui.tourDue = true; tourMaybe(); }
+  else if (ta) try { localStorage.removeItem('uts.tourAt'); } catch {} }
 updCheck(); // a newer version in the App Store? (iPhone app only, at most every 12 hours)
 // first screen is drawn: lift the splash (rAF never fires in a background or prewarmed webview, so a timer backs it up instead of the 7 s cut-off)
 { const ready = () => window.__appReady && window.__appReady(); requestAnimationFrame(ready); setTimeout(ready, 120); }

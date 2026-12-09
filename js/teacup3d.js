@@ -139,7 +139,7 @@ export function mountTeaCup(canvas, { onReady, onFail, model = MODEL_URL, elev: 
     canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up);
     // a shader compile still running would read the freed renderer and throw: free it once the compile is done
     const free = () => { scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { m.map?.dispose?.(); m.dispose(); }); });
-      pmrem.dispose(); renderer.dispose(); };
+      pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); };
     if (compiling) compiling.then(free, free); else free();
   };
 }
