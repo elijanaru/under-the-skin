@@ -16072,9 +16072,11 @@ const TRIAL_ID = 'underskin_trial';
 const appleTrialDay = d => { if (UTSS && realDay(String(d || ''))) UTSS.trialDay({ day: d }).then(() => trialKeep()).catch(() => {}); };
 // the prices are the App Store's own once it answers (her currency); these are only the first guess
 // 5 Dec 2026, her pick: monthly €4.99, changed on 8 Dec 2026 to €7.99 (auto-renewing), or lifetime €39.99 (the one-time product, so early buyers and codes keep it)
-const PLANS = { life: { id: UNLOCK_ID, price: '€39.99', amt: 39.99, name: 'Lifetime' }, month: { id: 'underskin_month', price: '€7.99', amt: 7.99, name: 'Monthly' } };
-const PLAN_KEYS = ['life', 'month'], PLAN_IDS = [PLANS.life.id, PLANS.month.id];
-const planOf = id => id === PLANS.month.id ? 'month' : id === UNLOCK_ID ? 'life' : '';
+// 9 Dec 2026, her pick: a yearly plan too, €29.99 (auto-renewing, same subscription group as Monthly)
+const PLANS = { life: { id: UNLOCK_ID, price: '€39.99', amt: 39.99, name: 'Lifetime' }, year: { id: 'underskin_year', price: '€29.99', amt: 29.99, name: 'Yearly' }, month: { id: 'underskin_month', price: '€7.99', amt: 7.99, name: 'Monthly' } };
+const PLAN_KEYS = ['life', 'year', 'month'], PLAN_IDS = PLAN_KEYS.map(k => PLANS[k].id);
+const planOf = id => PLAN_KEYS.find(k => PLANS[k].id === id) || '';
+const isSub = p => p === 'month' || p === 'year';
 // a start day after today (typed into the cloud copy or a moved clock) never adds free days (security, 29 Nov 2026)
 const realDay = v => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && C.iso(C.parseISO(v)) === v; // a day that exists on the calendar
 function trialStart() { const t = todayISO(); if (!realDay(state.trialStart) || state.trialStart > t) { state.trialStart = t; save(true); trialKeep(); } return state.trialStart; }
@@ -16108,7 +16110,7 @@ if (UTSS) Promise.all(PLAN_KEYS.map(p => UTSS.price({ productId: PLANS[p].id }).
   let ch = false;
   for (const [p, r] of list) { const t = String(r?.price || '').trim(), a = +r?.amount; if (!priceOK(t)) continue;
     if (t !== PLANS[p].price) ch = true; Object.assign(PLANS[p], { price: t, amt: a > 0 ? a : PLANS[p].amt, cur: String(r?.currency || '').slice(0, 3) }); }
-  try { localStorage.setItem('uts.prices', JSON.stringify({ life: PLANS.life, month: PLANS.month })); } catch {}
+  try { localStorage.setItem('uts.prices', JSON.stringify(PLANS)); } catch {}
   if (ch && state?.onboarded) render();
 });
 let TEST_BUILD = DEV_HOST; // TestFlight, Xcode or the dev server
@@ -16287,7 +16289,7 @@ function testCode() {
   if (CREATOR_CODES.includes(v)) { ui.codeOpen = false; return unlocked('creator-' + v); }
   toast('That code doesn’t work. Check the spelling?');
 }
-function unlocked(ref, plan) { state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80), plan: plan === 'month' ? 'month' : 'life' }; ui.paying = false; save(true); location.hash = '#/today'; render(); try { receiptShow(); } catch { toast('Unlocked. Welcome in'); } } // the receipt is a treat: it can never make a finished payment look failed
+function unlocked(ref, plan) { state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80), plan: PLAN_KEYS.includes(plan) ? plan : 'life' }; ui.paying = false; save(true); location.hash = '#/today'; render(); try { receiptShow(); } catch { toast('Unlocked. Welcome in'); } } // the receipt is a treat: it can never make a finished payment look failed
 // The one big celebration (2 Dec 2026): when Underskin becomes hers for good, lotus petals in the app's own colours drift
 // down once. Nothing else in the app does this, so it stays special. Rests with Reduce Motion and Low Power Mode.
 function petalFall() {
@@ -16303,8 +16305,8 @@ function petalFall() {
 // The receipt (3 Dec 2026, from her "app animations" reel): the moment Underskin becomes hers, a small paper receipt prints
 // out of a pearl slot line by line, tears off with a soft buzz and can be kept as a picture. It shows no price: Apple
 // sets the price in her currency and a creator code pays nothing. Reduce Motion and Low Power Mode get it already printed.
-const RCPT_ROWS = () => [['Plan', state.paid?.plan === 'month' ? 'Monthly' : 'Lifetime'], ['Ads', 'none'], ['Every update', 'included'], ...(state.paid?.plan === 'month' ? [['Cancel', 'any time']] : [])];
-const RCPT_TOTAL = () => state.paid?.plan === 'month' ? 'all of it' : 'yours for good';
+const RCPT_ROWS = () => [['Plan', (PLANS[state.paid?.plan] || PLANS.life).name], ['Ads', 'none'], ['Every update', 'included'], ...(isSub(state.paid?.plan) ? [['Cancel', 'any time']] : [])];
+const RCPT_TOTAL = () => isSub(state.paid?.plan) ? 'all of it' : 'yours for good';
 const rcptDate = () => fmt(state.paid?.at ? C.parseISO(state.paid.at) : new Date(), { day: 'numeric', month: 'short', year: 'numeric' });
 const rcptName = () => Array.from(String(state.profile?.name || '').trim()).slice(0, 24).join('');
 function receiptShow() {
@@ -16460,12 +16462,14 @@ function pwCurve() {
     <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
 }
 // a price for one day of Monthly, in her own currency
-function pwPerDay() {
-  const m = PLANS.month; if (!(m.amt > 0)) return '';
-  try { if (m.cur) return new Intl.NumberFormat(I18N.LOC || undefined, { style: 'currency', currency: m.cur }).format(m.amt / 30); } catch {}
+function pwPerDay(k = 'month', by = 30) {
+  const m = PLANS[k]; if (!(m.amt > 0)) return '';
+  try { if (m.cur) return new Intl.NumberFormat(I18N.LOC || undefined, { style: 'currency', currency: m.cur }).format(m.amt / by); } catch {}
   const n = String(m.price).match(/\d[\d.,\s]*\d|\d/); if (!n) return '';
-  return m.price.replace(n[0], (m.amt / 30).toFixed(2).replace('.', /,\d{2}$/.test(n[0]) ? ',' : '.'));
+  return m.price.replace(n[0], (m.amt / by).toFixed(2).replace('.', /,\d{2}$/.test(n[0]) ? ',' : '.'));
 }
+// Yearly against twelve months of Monthly, in her own prices (0 if the two can't be compared)
+const yearSave = () => { const y = PLANS.year.amt, m = PLANS.month.amt; return y > 0 && m > 0 && PLANS.year.cur === PLANS.month.cur ? Math.round((1 - y / (m * 12)) * 100) : 0; };
 function pwPage(k, lock) {
   const nm = esc(rcptName()), left = trialLeft();
   if (k === 0) {
@@ -16503,11 +16507,12 @@ function pwPage(k, lock) {
     ${steps}
     <div class="pwl-plans" role="radiogroup" aria-label="Plans">
       ${plan('life', 'Lifetime', lm > 1 ? `Pay once, the price of ${lm} months` : 'Pay once, yours forever', 'once', 'Best value')}
+      ${(() => { const pm = pwPerDay('year', 12), sv = yearSave(); return plan('year', 'Yearly', pm ? `Just ${pm} a month` : 'A whole year, cancel anytime', 'a year', sv >= 10 ? `Save ${sv}%` : ''); })()}
       ${plan('month', 'Monthly', pd ? `Just ${pd} a day. Cancel anytime` : 'No commitment, cancel anytime', 'a month', '')}</div>
     <ul class="pwl-trust pw2-trust">${[['🚫', 'No ads, ever'], ['🔒', 'Your data stays yours'], ['🎁', 'Every update included']].map(([e, t]) => `<li><span aria-hidden="true">${e}</span>${t}</li>`).join('')}</ul>
     <div class="ul-links"><button data-action="creatorCode">Have a creator code?</button><button data-action="restoreUnlock">Restore purchase</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
     ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
-    <p class="fine center pwl-fine">Lifetime: <span class="notranslate" translate="no">${esc(PLANS.life.price)}</span> once, it never renews. Monthly: <span class="notranslate" translate="no">${esc(PLANS.month.price)}</span> a month, renews automatically at the same price unless you cancel at least 24 hours before the month ends. Nothing is charged until you tap to buy.
+    <p class="fine center pwl-fine">Lifetime: <span class="notranslate" translate="no">${esc(PLANS.life.price)}</span> once, it never renews. Monthly: <span class="notranslate" translate="no">${esc(PLANS.month.price)}</span> a month. Yearly: <span class="notranslate" translate="no">${esc(PLANS.year.price)}</span> a year. Both renew automatically at the same price unless you cancel at least 24 hours before the period ends. Nothing is charged until you tap to buy.
       <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
 function viewPaywall(lock) {
@@ -16519,7 +16524,7 @@ function viewPaywall(lock) {
   <div class="pad ul ul3 ul4 pwl${lock ? ' pwl-lock' : ''}">
     <div class="pwl-track" id="pwTrack">${Array.from({ length: PW_N }, (_, j) => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
     <div class="pwl-foot"><div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div>${last ? '<span></span>' : `<button class="pwl-skip" data-action="pwGo" data-i="${PW_N - 1}">See plans</button>`}</div>
-      ${last ? `<p class="pwl-safe"><i class="ul3-tick">${O3_TICK}</i>${ui.pwPlan === 'month' ? 'No commitment, cancel anytime' : 'One payment, no subscription'}</p>` : ''}
+      ${last ? `<p class="pwl-safe"><i class="ul3-tick">${O3_TICK}</i>${isSub(ui.pwPlan) ? 'No commitment, cancel anytime' : 'One payment, no subscription'}</p>` : ''}
       <button class="candy pxb pwl-cta" data-action="pwCta" ${ui.paying && last ? 'disabled' : ''} aria-label="${esc(T(cta))}">${pxLbl(cta)}</button>${ui.paying && last ? `<button class="busy-x" data-action="payStop">Cancel</button>` : ''}
 </div>
   </div>`;
@@ -16556,7 +16561,7 @@ function pwGo(i) {
   pwGo.raf = requestAnimationFrame(step);
 }
 function viewPaid() {
-  const p = state.paid?.plan, sub = p === 'month', nm = esc(rcptName());
+  const p = state.paid?.plan, sub = isSub(p), nm = esc(rcptName());
   return `${topbar('Your plan', { back: true })}
   <div class="pad ul ul3 ul4 pwl-paid">
     <div class="pwl-lotus"><img src="images/pay/lotus-pink.webp" alt="" width="150" height="150" decoding="async"></div>
