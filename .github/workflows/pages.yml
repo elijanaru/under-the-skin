@@ -1,0 +1,36 @@
+# Publishes the website from a clean copy of the app only (9 Dec 2026 abuse check): notes like ACCOUNTS.md,
+# LAUNCH.md and store/ were readable on the public site. Starts working once GitHub Pages' source is set to
+# "GitHub Actions" (repo Settings > Pages > Build and deployment > Source).
+name: Publish website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build the app copy
+        run: |
+          node scripts/build-www.mjs
+          cp privacy.html support.html www/
+          touch www/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: www
+      - id: deployment
+        uses: actions/deploy-pages@v4

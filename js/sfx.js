@@ -149,3 +149,11 @@ export function press({ vol = .3 } = {}) {
   const s = c.createBufferSource(), g = c.createGain(); s.buffer = pressBuf; g.gain.value = vol;
   s.connect(g); g.connect(out(c)); s.start();
 }
+// 9 Dec 2026 (her reel: "you see and hear every year pass"): a tiny wooden click for each day the cycle dial passes
+export function tick({ vol = 0.05 } = {}) {
+  const c = ac(); if (!c) return;
+  const t = c.currentTime, s = noise(c, 0.025), bp = c.createBiquadFilter(), g = c.createGain();
+  bp.type = 'bandpass'; bp.frequency.value = 2600; bp.Q.value = 3.5;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.02);
+  s.connect(bp); bp.connect(g); g.connect(out(c)); s.start(t); s.stop(t + 0.025);
+}

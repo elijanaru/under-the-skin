@@ -56,7 +56,6 @@ export function boot() {
 const fail = error => { if (error) throw new Error(nice(error.message)); };
 function nice(m = '') {
   if (/invalid login/i.test(m)) return 'Email or password is not right.';
-  if (/already registered/i.test(m)) return 'This email already has an account. Sign in instead.';
   if (/password.*(6|characters)/i.test(m)) return 'Choose a password with at least 8 characters.';
   if (/email not confirmed/i.test(m)) return 'Please confirm your email first. Check your inbox.';
   if (/rate limit/i.test(m)) return 'Too many tries. Wait a minute and try again.';
@@ -135,22 +134,8 @@ export async function verifyEmailCode(email, token) {
   const { error } = await c.auth.verifyOtp({ email, token, type: 'email' });
   fail(error);
 }
-export async function signUp(email, password) {
-  const c = await client();
-  const { data, error } = await c.auth.signUp({ email, password, options: { emailRedirectTo: redirect() } });
-  fail(error);
-  return { confirm: !data.session }; // true when the project asks for email confirmation first
-}
-export async function signIn(email, password) {
-  const c = await client();
-  const { error } = await c.auth.signInWithPassword({ email, password });
-  fail(error);
-}
-export async function resetPassword(email) {
-  const c = await client();
-  const { error } = await c.auth.resetPasswordForEmail(email, { redirectTo: redirect() });
-  fail(error);
-}
+// 9 Dec 2026 (abuse check): the unused email + password sign-up, sign-in and reset were removed. Sign-in is by email code,
+// Apple or Google only, so nothing here can tell a stranger which emails have an account.
 export async function setPassword(password) {
   const c = await client();
   const { error } = await c.auth.updateUser({ password });

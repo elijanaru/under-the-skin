@@ -115,7 +115,8 @@ function save(quiet) {
   if (ONB_TEST) return; // the onboarding test run never overwrites her data
   logStamp();
   if (state && !quiet) state.updatedAt = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* storage unavailable */ }
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { // storage full or unavailable: tell her once, so nothing is lost silently (9 Dec 2026 abuse check)
+    if (!save.warned) { save.warned = true; setTimeout(() => { try { toast(T('Your phone’s storage for the app is full, so new entries can’t be saved. Free up some space')); } catch {} }, 0); } }
   if (!quiet) { cloudSoon(); calSoon(); clearTimeout(save.lt); save.lt = setTimeout(() => { scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); scheduleTrialNative(); }, 2500); } // letters for the next days follow a newly logged period
 }
 
@@ -2515,7 +2516,7 @@ function viewOnboarding() {
         <div class="stepper-row"><span>How many days does it usually last?</span>${stepper('periodLength', o.periodLength, 'onb')}</div>`}`,
     5: `${onbCycleRing(o.unsure ? 28 : o.cycleLength || 28, o.periodLength || 5)}<h2 class="onb-title">How long is your <span>cycle, usually?</span></h2>
         <p class="muted">First day of one period to the first day of the next.</p>
-        <div class="big-stepper ${o.unsure ? 'dim' : ''}">${stepper('cycleLength', o.cycleLength, 'onb', true)}<span>days</span></div>
+        <div class="big-stepper ${o.unsure ? 'dim' : ''}">${stepper('cycleLength', o.cycleLength, 'onb', true)}<span>days</span>${cdialHtml(o.unsure ? 28 : +o.cycleLength || 28)}</div>
         <button class="chip unsure ${o.unsure ? 'on' : ''}" data-action="onbUnsure">${o.unsure ? icon('check', 14, 2.4) : ''} I’m not sure</button>
         ${o.unsure ? '<p class="muted sm">No problem: we’ll start with 28 days and learn your real cycle automatically as soon as you log your next period.</p>' : ''}`,
     6: ui.onbLoss ? `<h2 class="onb-title">What would help <span>most right now?</span></h2>
@@ -2612,6 +2613,54 @@ function pregPicker(src, scope) {
       </div>` : ''}
     ${what ? `<p class="pg-what pg-what2">${icon('heart', 15)}<span><b>What this changes for you</b>${what}</span></p>` : ''}`;
 }
+// 9 Dec 2026 (her reel: the age picker that feels designed): the cycle length is also a little wheel of days under the big
+// number. Drag or flick it: it glides, slows down, snaps to a whole day, clicks and buzzes for every day it passes, and the
+// numbers bend away like a real dial. Only the needle carries her colour; the − and + buttons stay for one-day taps.
+const CD = { min: 20, max: 45, w: 46 };
+function cdPos(n, pos) {
+  const d = n - pos, a = Math.max(-80, Math.min(80, d * 17)), x = Math.sin(a * Math.PI / 180) * CD.w * 3.4;
+  return `transform:translateX(${x.toFixed(1)}px) rotateY(${a.toFixed(1)}deg);opacity:${Math.max(0, 1 - Math.abs(d) * .2).toFixed(2)}`;
+}
+function cdialHtml(v) {
+  let h = ''; for (let n = CD.min; n <= CD.max; n++) h += `<b class="cd-n${n === v ? ' on' : ''}" data-n="${n}" style="${cdPos(n, v)}">${n}</b>`;
+  return `<div class="cdial" data-v="${v}" role="slider" tabindex="0" aria-label="${esc(T('Cycle length in days'))}" aria-valuemin="${CD.min}" aria-valuemax="${CD.max}" aria-valuenow="${v}"><div class="cd-row" aria-hidden="true">${h}</div><i class="cd-needle" aria-hidden="true"></i></div>`;
+}
+function cdPaint(el, pos) {
+  el.querySelectorAll('.cd-n').forEach(b => { const n = +b.dataset.n; b.style.cssText = cdPos(n, pos); b.classList.toggle('on', n === Math.round(pos)); });
+}
+function cdSet(el, v) { // a new whole day: same path as the − and + buttons
+  const o = ui.onb; el.setAttribute('aria-valuenow', v); el.dataset.v = v; if (!o || +o.cycleLength === v) return;
+  const d = v > +o.cycleLength ? 1 : -1; o.cycleLength = v; o.unsure = false; o.cycleSet = true;
+  buzz('tick'); try { SFX?.tick?.(); } catch {}
+  const big = el.closest('.big-stepper'), num = big?.querySelector('.stepper .num');
+  document.querySelector('.chip.unsure.on')?.classList.remove('on'); big?.classList.remove('dim');
+  if (num) { num.innerHTML = pxLbl(String(v)); num.setAttribute('aria-label', v); pixWord(num.firstElementChild); num.classList.remove('roll-up', 'roll-dn'); void num.offsetWidth; num.classList.add(d > 0 ? 'roll-up' : 'roll-dn'); }
+  ringSync(v, o.periodLength || 5);
+}
+function cdGo(el, from, to) { // glide to a whole day with one ease-out curve
+  const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = performance.now(), dur = rm ? 0 : Math.min(520, 180 + Math.abs(to - from) * 60);
+  const step = now => { const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3), p = from + (to - from) * e;
+    cdPaint(el, p); cdSet(el, Math.round(p)); if (k < 1) el._raf = requestAnimationFrame(step); };
+  cancelAnimationFrame(el._raf); el._raf = requestAnimationFrame(step);
+}
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest?.('.cdial'); if (!el) return;
+  e.preventDefault(); cancelAnimationFrame(el._raf); try { el.setPointerCapture(e.pointerId); } catch {}
+  const clamp = p => Math.max(CD.min - .4, Math.min(CD.max + .4, p));
+  let pos = +el.dataset.v, x0 = e.clientX, p0 = pos, last = [{ x: e.clientX, t: performance.now() }];
+  el.classList.add('drag');
+  const mv = ev => { if (ev.pointerId !== e.pointerId) return; pos = clamp(p0 - (ev.clientX - x0) / CD.w); cdPaint(el, pos); cdSet(el, Math.max(CD.min, Math.min(CD.max, Math.round(pos))));
+    last.push({ x: ev.clientX, t: performance.now() }); if (last.length > 6) last.shift(); };
+  const up = ev => { if (ev.pointerId !== e.pointerId) return; el.removeEventListener('pointermove', mv); el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', up); el.classList.remove('drag');
+    const a = last[0], b = last[last.length - 1], dt = Math.max(16, b.t - a.t), vel = -(b.x - a.x) / dt / CD.w * 1000; // days per second
+    const fling = Math.abs(vel) > .6 ? vel * .28 : 0, to = Math.max(CD.min, Math.min(CD.max, Math.round(pos + fling)));
+    cdGo(el, pos, to); };
+  el.addEventListener('pointermove', mv); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+}, { passive: false });
+document.addEventListener('keydown', e => {
+  const el = e.target.closest?.('.cdial'); if (!el || !/^Arrow(Left|Right|Up|Down)$/.test(e.key)) return; e.preventDefault();
+  const v = +el.dataset.v, to = Math.max(CD.min, Math.min(CD.max, v + (/Right|Up/.test(e.key) ? 1 : -1))); cdGo(el, v, to);
+});
 function stepper(field, val, scope, big) {
   // the number rolls up or down when she changes it (2 Dec 2026)
   const r = ui.stepRoll, roll = r && r.f === field && r.s === scope && Date.now() - r.at < 400 ? (r.d > 0 ? ' roll-up' : ' roll-dn') : '';
@@ -3473,7 +3522,7 @@ function journalCard(d, di, l, isToday) {
   return `<div class="jr" style="--jc:${PH_HEX[phase]}">
     <div class="jr-top"><small><i></i>${label}</small><button class="jr-shuf" data-action="jpNext" aria-label="Another prompt">${JR_SHUF}<span>Another</span></button></div>
     <p class="jr-q" id="jr-q">${esc(q)}</p>
-    <div class="nt-wrap jr-nt"><textarea class="lg-note jr-ta" rows="4" placeholder="Write a few honest lines…" data-input="log.notes" data-jp="${esc(q)}">${esc(l.notes || '')}</textarea>${NOTE_SAVE}</div>
+    <div class="nt-wrap jr-nt"><textarea class="lg-note jr-ta" rows="4" maxlength="5000" placeholder="Write a few honest lines…" data-input="log.notes" data-jp="${esc(q)}">${esc(l.notes || '')}</textarea>${NOTE_SAVE}</div>
     <p class="jr-fine">${icon('check', 12, 2.4)} Private, saved as you type. A new prompt every day.</p>
     ${past.length ? `<details class="jr-past"><summary>Your journal <small>${past.length} ${past.length === 1 ? 'entry' : 'entries'}</small>${icon('chevD', 13)}</summary>${past.map(k => { const x = state.logs[k]; return `<div class="jr-e"><small>${fmt(C.parseISO(k), { weekday: 'short', month: 'short', day: 'numeric' })}</small>${x.jp ? `<b>${esc(x.jp)}</b>` : ''}<p>${esc(x.notes)}</p></div>`; }).join('')}</details>` : ''}
   </div>`;
@@ -5721,11 +5770,11 @@ function moonPage(embed) {
         ${maniFeel()}
         <details class="mm-more"><summary>Show me how ${icon('chevR', 14)}</summary>
           <ol class="mm-steps">${T.steps.map(x => `<li>${x}</li>`).join('')}</ol>
-          <label class="mm-scene"><span>My scene, in the present tense</span><textarea class="field mn-ta" data-input="mani.today" rows="2" placeholder="I am… / I have… / It feels so good that…">${esc(scene)}</textarea></label>
+          <label class="mm-scene"><span>My scene, in the present tense</span><textarea class="field mn-ta" data-input="mani.today" rows="2" maxlength="5000" placeholder="I am… / I have… / It feels so good that…">${esc(scene)}</textarea></label>
           <p class="mm-src">After Neville Goddard’s teaching in <i>Feeling is the Secret</i>: live the wish first as a feeling. A spiritual practice for reflection.</p></details></section>`; })()}
 
     <section class="card mn-ask"><div class="mn-k"><small>Tonight's reflection</small><b>${pg.ask}</b></div>
-      <textarea class="field mn-ta" data-input="moonj.today" rows="3" placeholder="Write freely. Only you can see this.">${esc(tj)}</textarea>
+      <textarea class="field mn-ta" data-input="moonj.today" rows="3" maxlength="5000" placeholder="Write freely. Only you can see this.">${esc(tj)}</textarea>
       <div class="mn-prac">${icon('spark', 16)}<p><b>One-minute practice · </b>${pg.practice}</p></div></section>
 
     ${sectionTitle('Moon ritual')}
@@ -14457,7 +14506,7 @@ const actions = {
     if (d.scope === 'onb') { // in place (4 Dec 2026: tapping it sent her back to the top)
       const sp = el?.closest('.stepper'), num = sp?.querySelector('.num'), big = el?.closest('.big-stepper');
       if (num && !(d.field === 'cycleLength' && document.querySelector('.chip.unsure.on'))) {
-        if (num.classList.contains('px-num')) { num.innerHTML = pxLbl(String(tgt[d.field])); num.setAttribute('aria-label', tgt[d.field]); pixWord(num.firstElementChild); } else num.textContent = tgt[d.field]; num.classList.remove('roll-up', 'roll-dn'); void num.offsetWidth; if (ui.stepRoll) num.classList.add(ui.stepRoll.d > 0 ? 'roll-up' : 'roll-dn'); big?.classList.remove('dim'); if (d.field === 'cycleLength') ringSync(tgt.cycleLength, tgt.periodLength || 5); return; }
+        if (num.classList.contains('px-num')) { num.innerHTML = pxLbl(String(tgt[d.field])); num.setAttribute('aria-label', tgt[d.field]); pixWord(num.firstElementChild); } else num.textContent = tgt[d.field]; num.classList.remove('roll-up', 'roll-dn'); void num.offsetWidth; if (ui.stepRoll) num.classList.add(ui.stepRoll.d > 0 ? 'roll-up' : 'roll-dn'); big?.classList.remove('dim'); if (d.field === 'cycleLength') { ringSync(tgt.cycleLength, tgt.periodLength || 5); const cd = big?.querySelector('.cdial'); if (cd) cdGo(cd, +cd.dataset.v, tgt.cycleLength); } return; }
       ui.onbStill = true;
     }
     render();
@@ -15409,9 +15458,9 @@ document.addEventListener('input', e => {
   if (f.startsWith('moon.')) { (ui.moonDraft = ui.moonDraft || {})[f.slice(5)] = e.target.value; return; }
   if (f.startsWith('scene.')) { const S = state.maniScene = state.maniScene || {}, k = f.slice(6); if (e.target.value.trim()) S[k] = e.target.value; else delete S[k]; save();
     const box = e.target.closest('.msb'); if (box) { e.target.closest('.msb-f').classList.toggle('on', !!e.target.value.trim()); box.querySelector('.msb-line').innerHTML = sceneLine(S); box.querySelector('.msb-n .dotnum').textContent = SCENE_F.filter(([x]) => (S[x] || '').trim()).length; } return; }
-  if (f === 'mani.today') { const j = state.manifest = state.manifest || {}; if (e.target.value.trim()) j[todayISO()] = e.target.value; else delete j[todayISO()]; save(); return; }
-  if (f === 'moonj.today') { const j = state.moonJournal = state.moonJournal || {}; if (e.target.value.trim()) j[todayISO()] = e.target.value; else delete j[todayISO()]; save(); return; }
-  const [scope, key] = f.split('.'), v = e.target.value, isDate = e.target.type === 'date';
+  if (f === 'mani.today') { const j = state.manifest = state.manifest || {}; if (e.target.value.trim()) j[todayISO()] = e.target.value.slice(0, 5000); else delete j[todayISO()]; save(); return; }
+  if (f === 'moonj.today') { const j = state.moonJournal = state.moonJournal || {}; if (e.target.value.trim()) j[todayISO()] = e.target.value.slice(0, 5000); else delete j[todayISO()]; save(); return; }
+  const [scope, key] = f.split('.'), v = e.target.value.slice(0, 5000), isDate = e.target.type === 'date';
   if (isDate && v && +v.slice(0, 4) < 1900) return; // still typing the year (0001, 0019, 0199…): wait for all four digits
   if (scope === 'onb') { ui.onb[key] = v; // (the name is optional since 2 Dec 2026: Continue never waits for it)
     if (key === 'last') ui.onb.lastSet = true; // the exact day counts as an answer for her lotus piece
