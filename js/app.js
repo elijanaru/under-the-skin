@@ -78,12 +78,14 @@ function load() { try { return JSON.parse(localStorage.getItem(KEY)); } catch { 
 // a real calendar day (2026-11-31 is not one): the only keys a link or a synced copy may address
 const isDay = k => typeof k === 'string' && /^\d{4}-\d\d-\d\d$/.test(k) && C.iso(C.parseISO(k)) === k;
 // a day that arrives from her account is only taken in the shape the app itself writes (lists of short words, plain values)
-const DAY_LISTS = ['symptoms', 'moods', 'down', 'intim', 'disrupt'];
+const DAY_LISTS = ['symptoms', 'moods', 'down', 'intim', 'disrupt', 'habits', 'np', 'qn', 'mh', 'mfx'];
 function dayOK(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return false;
   const ks = Object.keys(v); if (ks.length > 40) return false;
   return ks.every(k => { const x = v[k];
-    if (DAY_LISTS.includes(k)) return Array.isArray(x) && x.length <= 60 && x.every(y => typeof y === 'string' && y.length <= 80);
+    // 10 Dec 2026 security review: every list the app writes (habits, quick check-ins, method ticks, side effects…) is a
+    // list of short words; a day holding one used to be dropped whole on sync, flow and all
+    if (DAY_LISTS.includes(k) || Array.isArray(x)) return Array.isArray(x) && x.length <= 60 && x.every(y => typeof y === 'string' && y.length <= 80);
     if (k === 'flow') return x === 'none' || FLOWS.some(f => f.id === x);
     if (k === 'energy' || k === 'drive') return Number.isInteger(x) && x >= 1 && x <= 5;
     return x === null || typeof x === 'boolean' || (typeof x === 'number' && Number.isFinite(x)) || (typeof x === 'string' && x.length <= 6000); });
@@ -1137,7 +1139,7 @@ function methodMode(p = state.profile) {
 const mhKey = m => m === 'other' ? 'implant' : m; // before she picks which one, the progestin-only words fit best
 const mhDays = iso => /^\d{4}-\d\d-\d\d$/.test(iso || '') ? C.diffDays(C.parseISO(todayISO()), C.parseISO(iso)) : null;
 const mhStop = () => { const p = state.profile; return hormonalBC(p.bc) && p.bcPlan === 'stop' ? p.bcStop : p.offAt; };
-const mhFrom = () => { const p = state.profile; return hormonalBC(p.bc) && p.bcPlan === 'stop' ? (p.bc === 'other' ? p.bcSub || 'other' : p.bc) : p.offFrom || 'pill'; };
+const mhFrom = () => { const p = state.profile; return hormonalBC(p.bc) && p.bcPlan === 'stop' ? (p.bc === 'other' ? p.bcSub || 'other' : p.bc) : Object.hasOwn(MD.METHOD_NAMES, p.offFrom || '') || p.offFrom === 'other' ? p.offFrom : 'pill'; };
 const MH_NOUN = { pill: 'pill', hiud: 'hormonal IUD', implant: 'implant', shot: 'shot', ring: 'ring', patch: 'patch', copper: 'copper IUD', other: 'method' };
 const mhName = m => (MD.METHOD_NAMES[m] || ['Your method', 'Your method'])[0];
 // the four daily ticks, saved in the day's log as `mh`
@@ -1199,7 +1201,7 @@ function mhFx(m) {
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4);
   return `<section class="card glass mh-fx"><div class="eyebrow">How it treats you</div><p class="mh-sub">Tap what you notice today. After a few weeks you see your pattern, and you can show it to your doctor.</p>
     <div class="chips">${list.map(([f, t, e]) => `<button class="chip ${today.includes(f) ? 'on' : ''}" data-action="mhFxTap" data-v="${f}" aria-pressed="${today.includes(f)}"><span class="emo" aria-hidden="true">${e}</span> ${t}</button>`).join('')}</div>
-    ${top.length ? `<div class="mh-4w"><small>Last 4 weeks</small>${top.map(([f, n]) => { const x = list.find(y => y[0] === f) || [f, f, '•']; return `<span><i class="emo" aria-hidden="true">${x[2]}</i>${x[1]}<b class="dotnum">${n}</b></span>`; }).join('')}</div>` : ''}
+    ${top.length ? `<div class="mh-4w"><small>Last 4 weeks</small>${top.map(([f, n]) => { const x = list.find(y => y[0] === f) || [f, esc(String(f)), '•']; return `<span><i class="emo" aria-hidden="true">${x[2]}</i>${x[1]}<b class="dotnum">${n}</b></span>`; }).join('')}</div>` : ''}
     ${(cnt.mood || 0) >= 10 ? '<p class="mh-flag">Low mood on 10 or more days. That is worth a talk with your doctor: another method can feel very different.</p>' : ''}</section>`;
 }
 function viewMethod() {
@@ -6349,7 +6351,7 @@ function dueReminders() {
     if (sl) { const pats = (() => { try { return patterns().list; } catch { return []; } })(), body = bodyNote(new Date(), sl[2], info, pats);
       if (body) out.push({ id: 'letter-' + sl[2], icon: 'mail', title: LETTER_TITLE[sl[2]], body, to: 'log' }); }
   }
-  if (!state.paid && trialLeft() === 1) out.push({ id: 'trial-last', icon: 'gift', title: 'Your last free day', body: 'From tomorrow, keep everything open with Monthly, no commitment, or Lifetime, yours forever. Everything you logged stays.', to: 'unlock' });
+  if (!state.paid && trialLeft() === 1) out.push({ id: 'trial-last', icon: 'gift', title: 'Your last free day', body: 'From tomorrow, keep everything open with Yearly, Monthly or Lifetime. Everything you logged stays.', to: 'unlock' });
   if (postpartum()) out.push({ id: 'postpartum', icon: 'heart', title: 'Your cycle after birth', body: state.profile.bf
     ? 'While breastfeeding, periods can pause or come irregularly, and you can ovulate before your first period returns. Predictions stay rough until your cycle settles.'
     : 'In the first year after birth, cycles often run irregular. Your predictions sharpen with every period you log.' });
@@ -15082,8 +15084,8 @@ const actions = {
   npOpen: d => { ui.npOpen = ui.npOpen === d.v ? null : d.v; render(); },
   mhIrr: () => { const p = state.profile; p.irregular = !p.irregular; save(); render(); },
   mhOpen: d => { ui.mhOpen = ui.mhOpen === d.v ? null : d.v; render(); },
-  mhTick: d => { const k = todayISO(), cur = getLog(k).mh || []; setLog(k, { mh: cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v] }); if (!cur.includes(d.v) && cur.length === 3) buzz('done'); render(); },
-  mhFxTap: d => { const k = todayISO(), cur = getLog(k).mfx || []; setLog(k, { mfx: cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v] }); render(); },
+  mhTick: d => { if (typeof d.v !== 'string' || d.v.length > 40) return; const k = todayISO(), cur = getLog(k).mh || []; setLog(k, { mh: cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v] }); if (!cur.includes(d.v) && cur.length === 3) buzz('done'); render(); },
+  mhFxTap: d => { if (!Object.values(MD.MH_FX).flat().some(y => y[0] === d.v)) return; const k = todayISO(), cur = getLog(k).mfx || []; setLog(k, { mfx: cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v] }); render(); },
   mhKind: d => { if (!MD.OTHER_KINDS.some(k => k[0] === d.v)) return; state.profile.bcSub = d.v; save(); render(); },
   mhWhy: d => { if (!MD.IRR_WHY.some(k => k[0] === d.v)) return; const p = state.profile; let w = [...(p.irrWhy || [])]; w = w.includes(d.v) ? w.filter(x => x !== d.v) : [...w.filter(x => d.v === 'unsure' ? false : x !== 'unsure'), d.v]; p.irrWhy = w; save(); render(); },
   npWhy: d => { const src = d.scope === 'onb' ? ui.onb : state.profile; let w = [...(src.npWhy || [])];
@@ -15437,7 +15439,7 @@ const actions = {
     try { const V = await VN(), h0 = location.hash; const rec = await V.record({ ctx, onLevel: l => document.querySelector('.vt-rec, .dv')?.style.setProperty('--lv', l.toFixed(2)),
         onTick: t => { const box = document.querySelector('.dv, .vt-rec'), e = box?.querySelector('.vt-time'); if (box?.classList.contains('dv')) box.style.setProperty('--p', Math.min(1, t / V.VOICE_MAX).toFixed(3));
           if (e) e.textContent = box?.classList.contains('dv') ? `Recording 0:0${Math.min(V.VOICE_MAX, Math.floor(t))}` : `0:0${Math.min(V.VOICE_MAX, Math.floor(t))} · tap to stop`; } });
-      if (location.hash !== h0 || document.hidden) { rec.stop(); audSess('ambient'); delete el.dataset.busy; return; } // she left while the mic was opening
+      if (location.hash !== h0 || document.hidden || !el.isConnected || el.closest('.ws.down')) { rec.stop(); audSess('ambient'); delete el.dataset.busy; return; } // she left while the mic was opening
       vtRecNow = rec; vtAttSync(); vtRecNow.finished.then(r => { audSess('ambient'); if (vtRecNow) { vtRecNow = null; ui.vtAtt = { ...(ui.vtAtt || {}), v: V.b64(r.bytes), sec: Math.round(r.sec) }; vtAttSync(); } });
     } catch { vtRecNow = null; try { ctx?.close(); } catch {} audSess('ambient'); delete el.dataset.busy; toast('The mic is off. Allow it in Settings to send a voice note'); vtAttSync(); } },
   vtRedo: (d, el) => { if (ui.vtAtt) delete ui.vtAtt.v; vtAttSync(); const b = document.querySelector('.dv-rec'); if (b) actions.vtRec({}, b); },
