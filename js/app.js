@@ -2462,7 +2462,7 @@ function viewOnboarding() {
       ? `<video class="w6-src" src="images/welcome-bloom.mp4" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video><img class="w6-vid w6-bg" src="images/welcome-pond-bg.jpg" alt="" aria-hidden="true">`
       : `<video class="w6-vid" src="images/welcome-pond.mp4" poster="images/welcome-pond.jpg" autoplay muted loop playsinline disablepictureinpicture preload="auto" aria-hidden="true"></video>`}<i class="w6-glow" aria-hidden="true"></i>
       <div class="w5-ui w6-ui">
-        <p class="w6-mark" aria-label="Underskin"><img src="images/lotus-logo.webp" alt=""></p>
+        <p class="w6-mark" aria-label="Underskin"><img src="images/lotus-logo-glow.webp" alt="" decoding="sync" fetchpriority="high"></p>
         <h1 class="wl-slogan w6-slogan" aria-label="${esc(T('your cycle'))} ${esc(T('finally on your side'))}"><img class="w6-art" src="images/welcome-slogan.webp" alt=""><span class="w6-txt" aria-hidden="true"><span>your cycle</span> <span>finally on your side</span></span></h1>
         <button class="w6-enter pxb" data-action="onbEnter" aria-label="${esc(T('Enter'))}"><svg class="pix-word" data-word="${esc(T('Enter'))}" data-solid="1" aria-hidden="true"></svg></button>
         ${gateNext() ? '<button class="w6-have" data-action="nav" data-to="account">I already have an account</button>' : ''}
