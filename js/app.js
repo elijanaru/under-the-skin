@@ -26,6 +26,10 @@ import * as I18N from './i18n.js';
 import * as E2E from './e2e.js';
 import * as PL from './onb-plan.js';
 import * as MD from './method-data.js';
+// 10 Dec 2026 (her ask): intimate things never leave her phone. Only these check-in items are ever shared with friends, family
+// or a partner (period, discharge, pain, breasts, gut, dizziness and the like stay private); the receiving side filters too
+const SHARE_SY = ['Energetic', 'Fatigue', 'Brain fog', 'Glowing skin', 'Cravings', 'Headache'], SHARE_DS = ['Travel', 'Big stress', 'Late night', 'Hard training', 'Illness'];
+const shareOnly = (a, ok) => (a || []).filter(x => ok.includes(x));
 const { T } = I18N;
 // One day number everywhere (25 Nov 2026): the flower on Today, the hormone pages and every card show the same day,
 // held at her cycle length while the period is late (the lateness is shown on its own).
@@ -1675,8 +1679,7 @@ function bindCharts() {
     hit.addEventListener('pointermove', e => { if (e.buttons || e.pointerType === 'mouse') move(e); });
     const reset = () => { last = null; scrub.style.opacity = 0; el.classList.remove('scrubbing'); read.innerHTML = readout(cdRaw, L, P, true, flat, pill); };
     hit.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') reset(); });
-    hit.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') { clearTimeout(el._t); el._t = setTimeout(reset, 3500); } });
-    hit.addEventListener('pointercancel', () => { clearTimeout(el._t); el._t = setTimeout(reset, 3500); });
+    // 10 Dec 2026 (her ask): the day she lets go on stays; it no longer slides back to today by itself
   });
 }
 
@@ -1847,7 +1850,7 @@ function planCtx(keys) {
   const ago = o.last ? C.diffDays(new Date(), C.parseISO(o.last)) : (+o.ago || 0), cd = flat ? 1 : ((ago % L) + L) % L + 1;
   const ranges = C.phaseRanges(L, P), ph = (ranges.find(r => cd >= r.from && cd <= r.to) || {}).key || 'menstrual';
   const goals = o.focus && o.focus.length ? o.focus : [];
-  return { name: o.name.trim(), L, P, cd, ph, ranges, flat, unsure: !!o.unsure || !!o.lastUnknown, lastKnown: !!o.lastSet && !o.lastUnknown, goals,
+  return { name: o.name.trim(), L, P, cd, ph, ranges, ov: C.ovulationDay(L, P), flat, unsure: !!o.unsure || !!o.lastUnknown, lastKnown: !!o.lastSet && !o.lastUnknown, goals,
     goalNames: [...new Set(keys.filter(k => ROADMAP[k]).map(k => ROADMAP[k].o))], phaseName: PHASES[ph].name,
     lean: { menstrual: 'time to rest', follicular: 'energy rising', ovulatory: 'your brightest days', luteal: 'turning inward' }[ph],
     meals: RECIPES.filter(r => fitsDiet(r, o.diet || 'all')).length, teas: Object.keys(TEA_PROFILES).length,
@@ -2521,23 +2524,23 @@ function onbAsk(o) {
       <p class="o3-sign">with love, from Underskin… always <i>♡</i></p></section>
   </div>`;
 }
+// 10 Dec 2026 (her ask: "too much text, more whimsical and cute"): one line, a big 30-day gift tag, the three honest steps
+// (reminder 2 days before, nothing charged by itself) and the promises as little stickers instead of a long list
 function onbPromise() {
-  const no = [['card needed', 'Your free month asks for nothing'], ['ads', 'Never, not even small ones'], ['hidden fees, no subscription trap', 'We hate subscriptions too, so there’s a lifetime plan: pay once, yours forever'], ['selling your data', 'It stays yours, always'], ['popups', 'No nagging to upgrade']];
   const due = C.addDays(C.startOfDay(new Date()), TRIAL_DAYS); // always a full 30 days, whatever period date she enters
-  const steps = [['gift', 'Today', 'Full app, free'], ['bell', fmt(C.addDays(due, -2), { month: 'short', day: 'numeric' }), 'We remind you'], ['calendar', fmt(due, { month: 'short', day: 'numeric' }), 'You decide, no pressure']];
-  const x = O3_X;
+  const steps = [['gift', 'Today', 'Full app, free'], ['bell', fmt(C.addDays(due, -2), { month: 'short', day: 'numeric' }), 'We remind you'], ['calendar', fmt(due, { month: 'short', day: 'numeric' }), 'You decide']];
+  const stick = [['💳', 'No card needed'], ['🙅‍♀️', 'No ads'], ['🔕', 'No auto-charge'], ['🔒', 'Your data stays yours'], ['♾️', 'Lifetime plan too'], ['🌷', 'Helps fund research on women']];
   return `<div class="op op2 op3">
     ${o3Hero()}
-    <section class="o3-note" aria-label="Try it all, free">
+    <section class="o3-note o3n2" aria-label="Try it all, free">
       <h2><span>Try it all,</span> <em>free<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 40 9, 70 17, 104 11 S 170 8, 196 12"/></svg></em></h2>
-      <p class="o3-sub">No commitment, no paying. A whole cycle, 30 days, on us.</p>
-      <p class="o3-lead">We’re a <mark>small team</mark> and this is our <mark>passion project</mark>. Try everything free <mark>for 30 days</mark>, a whole cycle, so you see it all first. If you love it, pick a plan. <mark>Nothing is charged by itself</mark>, and we’ll remind you 2 days before your free month ends.</p>
-      <p class="o3-sign">with love, from Underskin <i>♡</i></p>
+      <div class="o3-gift" aria-label="${TRIAL_DAYS} days free"><span class="o3-bow" aria-hidden="true">🎀</span><b>${TRIAL_DAYS}</b><span>days<br>on us</span></div>
+      <p class="o3-sub">A whole cycle to try everything.</p>
     </section>
     <section class="op-card o3-path">${steps.map(([ic, t, d], i) => `<div class="o3-st ${i === 0 ? 'now' : ''}"><span>${icon(ic, 18)}</span><b>${t}</b><small>${d}</small></div>`).join('')}
       <svg class="o3-trail" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M30 18 C 70 4, 100 28, 150 15 S 230 6, 270 18"/></svg></section>
-    <section class="op-card o3-no"><ul class="op-no">${no.map(([a, b]) => `<li><span class="op-x o3-x">${x}</span><div><b>No ${a}</b><small>${b}</small></div></li>`).join('')}
-      <li class="o3-yes"><span class="op-x o3-heart">${icon('heart', 15, 2.2)}</span><div><b>Yes to research on women</b><small>Women’s health is underfunded. A small part of every payment helps fund new studies.</small></div></li></ul></section>
+    <ul class="o3-stk" aria-label="Our promises">${stick.map(([e, t], i) => `<li style="--i:${i}"><span aria-hidden="true">${e}</span>${t}</li>`).join('')}</ul>
+    <p class="o3-sign o3-sign2">with love, from a small team <i>♡</i></p>
   </div>`;
 }
 // The cycle question shows her actual cycle: four phase arcs sized from the length she picks, redrawn on every tap.
@@ -3875,13 +3878,17 @@ function phonePop(r) {
     try { seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; } catch { seen = {}; } if (seen[k] === day) return; // another render already showed it
     seen[k] = day; try { localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {}
     const host = document.getElementById('app') || document.body, el = document.createElement('div');
-    el.className = 'mphone nbar'; el.setAttribute('role', 'status');
-    el.innerHTML = `<div class="nb-in"><img class="nb-ic" src="images/lotus-logo.webp" alt="" aria-hidden="true"><div class="nb-tx">
-      <div class="nb-hd"><span translate="no">UNDERSKIN</span><time>${esc(T('now'))}</time></div><b>${esc(msg[0])}</b><p>${esc(msg[1])}</p></div></div>`;
+    // 10 Dec 2026 (her ask): it floats softly into the middle of the screen with only the one thing that matters, big, so she
+    // knows it at a glance before she swipes it away
+    el.className = 'mphone nmid'; el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="nm-in"><img class="nm-ic" src="images/lotus-logo.webp" alt="" aria-hidden="true"><b>${esc(msg[0])}</b><p>${esc(msg[1])}</p></div>`;
     I18N.tr(el); host.appendChild(el); buzz('tick');
-    const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 520); };
-    el.addEventListener('click', close); nbSwipe(el, close); requestAnimationFrame(() => el.classList.add('in'));
-    setTimeout(close, 6500); window.addEventListener('hashchange', close, { once: true });
+    const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 700); };
+    el.addEventListener('click', close); nbSwipe(el, close);
+    let sx = null; el.addEventListener('pointerdown', e => { sx = [e.clientX, e.clientY]; }, { passive: true });
+    el.addEventListener('pointermove', e => { if (sx && Math.hypot(e.clientX - sx[0], e.clientY - sx[1]) > 24) { sx = null; close(); } }, { passive: true }); // a swipe any way sends it off
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
+    setTimeout(close, 4800); window.addEventListener('hashchange', close, { once: true });
   };
   setTimeout(show, 900);
 }
@@ -11715,7 +11722,7 @@ const CI_ENERGY = [['🪫', 'Very low', 'Keep today cosy and quiet'], ['🌙', '
 const CI_DRIVE = ['Cuddles with no expectations', 'Slow and affectionate', 'A little romance goes a long way', 'She’s in the mood. Make time for each other', 'Clear the evening for the two of you'];
 function herCheckin(p, fr) {
   if (p.md !== todayISO()) return '';
-  const items = [...(p.sy || []), ...(p.m || []).filter(m => !(fr && m === 'Sexy')), ...(p.ds || [])].filter(n => CI_HELP[n]);
+  const items = [...shareOnly(p.sy, SHARE_SY), ...(p.m || []).filter(m => !(fr && m === 'Sexy')), ...shareOnly(p.ds, SHARE_DS)].filter(n => CI_HELP[n]); // older data on her phone obeys the same rule
   const e = +p.e >= 1 && +p.e <= 5 ? CI_ENERGY[p.e - 1] : null, dr = !fr && +p.dr >= 1 && +p.dr <= 5 ? +p.dr : 0, x = fr ? [] : (p.x || []);
   if (!items.length && !e && !dr && !x.length) return '';
   const emo = n => LOG_DRAWN[n] ? `<img src="images/emoji/log-${LOG_DRAWN[n]}.svg" alt="">` : (LOG_EMOJI[n] || '•');
@@ -11761,7 +11768,7 @@ function viewPartner(p) {
       return `<section class="card glass feel-card"><div class="eyebrow">${real ? `${esc(p.n)} logged today` : 'How she’s feeling'}</div>
         <div class="feel-chips">${(real ? p.m.map(esc) : moods).map(m => `<span class="${real ? 'real' : ''}">${m}</span>`).join('')}</div>
         <p class="body sm">${partnerRead(pi, p).split('. ').slice(1, 2).join('')}.</p></section>`; })()}
-    ${(() => { const got = (state.sigLog || []).filter(x => x.pid === p.id).slice(0, 3); return got.length ? `<section class="card glass sig-log"><div class="eyebrow">From ${esc(p.n)}</div>${got.map(x => { const g = SIGNALS.find(y => y.k === x.k); return `<div class="sl">${g ? `<img class="sl-stk" src="${stk(g)}" alt="">` : '<span>❤️</span>'}<b>${g ? g.t : ''}${x.n > 1 ? ` ×${Number(x.n)}` : ''}</b><small>${fmtAgo(x.at)}</small></div>`; }).join('')}</section>` : ''; })()}
+    ${'' /* 10 Dec 2026 (her ask): the 'From her' sticker list with how long ago is removed from a person's page */}
     ${SIG_Q.length && ui.mailSnooze ? `<button class="mail-wait" data-action="mailOpen"><img src="images/stk/envelope.webp" alt=""><span>A letter is waiting for you</span></button>` : ''}
     ${loveBtn(p, true)}
     ${p.l ? pvLoss(esc(p.n)) : ''}
@@ -13191,7 +13198,7 @@ function cleanSnap(o) {
   const md = ISO_D(o.md);
   if (md) {
     r.md = md;
-    const m = SAFE_TAGS(o.m, 6), sy = SAFE_TAGS(o.sy, 8), ds = SAFE_TAGS(o.ds, 4), e = NUM_IN(o.e, 1, 5), dr = NUM_IN(o.dr, 1, 5);
+    const m = SAFE_TAGS(o.m, 6), sy = shareOnly(SAFE_TAGS(o.sy, 8), SHARE_SY), ds = shareOnly(SAFE_TAGS(o.ds, 4), SHARE_DS), e = NUM_IN(o.e, 1, 5), dr = NUM_IN(o.dr, 1, 5);
     if (m?.length) r.m = m; if (sy?.length) r.sy = sy; if (ds?.length) r.ds = ds; if (e) r.e = Math.round(e);
     if (r.a === 'partner' && dr) r.dr = Math.round(dr);
     if (r.a === 'partner' && Array.isArray(o.x)) { const x = o.x.filter(v => INTIMACY.some(([n]) => n === v)).slice(0, 6); if (x.length) r.x = x; }
@@ -13230,7 +13237,7 @@ const myAud = () => state.profile.ptRel || ui.shareAudience || 'partner';
 // Desire and intimacy go only to partners: they are only put into what a partner link can read.
 function myCheckin() {
   if (state.profile.noMood) return {};
-  const l = getLog(todayISO()), o = {}, mo = l.moods || [], sy = l.symptoms || [], ds = (l.disrupt || []).filter(x => x !== 'Drugs');
+  const l = getLog(todayISO()), o = {}, mo = l.moods || [], sy = shareOnly(l.symptoms, SHARE_SY), ds = shareOnly(l.disrupt, SHARE_DS);
   if (mo.length) o.m = mo.slice(0, 6); if (sy.length) o.sy = sy.slice(0, 8); if (l.energy) o.e = +l.energy; if (ds.length) o.ds = ds.slice(0, 4);
   if (Object.keys(o).length) o.md = todayISO();
   return o;
@@ -16161,12 +16168,14 @@ function mountFigures() {
     if (pp && document.querySelector('#splash:not(.out)')) { pp.style.animationPlayState = 'paused'; afterSplash(() => { if (pp) pp.style.animationPlayState = 'running'; }); } // at launch it plays as the splash lifts
     if (pp) { animDone = getComputedStyle(pp).animationName === 'none'; pp.addEventListener('animationend', () => { if (!pp) return; pp.className = 'pond-poster'; animDone = true; ppGone(); }, { once: true }); }
     const cw = c.clientWidth, ch = c.clientHeight;
-    import('./lotus3d.js').then(m => {
+    // 10 Dec 2026 (her ask: "the friends page is laggy"): on someone else's page the 3D pond starts once the page has faded in
+    const later = f => guest ? setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : f()), 300) : f();
+    later(() => import('./lotus3d.js').then(m => {
       if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
       unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: guest ? null : new Promise(r => afterSplash(r)), butterfly: !guest && butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail,
-        poster: pp ? { t0: +pp.dataset.t || 0 } : null, onFirst: () => { first = true; ppGone(); }, motion: motionBridge(), onTap: () => buzz('tap'),
+        poster: pp ? { t0: +pp.dataset.t || 0 } : null, onFirst: () => { first = true; ppGone(); c.parentElement?.classList.add('p3-on'); }, motion: motionBridge(), onTap: () => buzz('tap'),
         onPoster: guest || pp ? null : (blob, t) => { const k = lpKey({ cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, noPred: c.dataset.stage != null }); if (k && cw && ch) lpSave(k, blob, cw, ch, t); } }));
-    }).catch(fail);
+    }).catch(fail));
   });
   // The phone's tilt from the native motion sensor (UTSMotion, iOS app only); the pond starts and stops it as the lotus comes
 // and goes. Each start replaces the last listener, so only one stream ever runs.
@@ -17132,6 +17141,7 @@ function render() {
   if (!state || !state.onboarded) {
     document.documentElement.dataset.phase = '';
     const still = ui.onbStill, wy = window.scrollY; // a pick on the same step keeps her place instead of jumping to the top
+    I18N.setNames([ui.onb?.name?.trim()]); // her name during setup, so 'made just for Mia' translates as one line
     $app.innerHTML = `${statusbar()}<div class="view onb-view ${fresh ? 'enter' : ''}" id="view">${viewOnboarding()}</div>`;
     if (still && !fresh) { if (keep) document.getElementById('view').scrollTop = keep; if (wy) window.scrollTo(0, wy); }
     mountFigures();
@@ -17168,7 +17178,8 @@ function render() {
   const html = ((Object.hasOwn(views, r.name) && views[r.name]) || viewToday)();
   const arriving = $app.querySelector('.arrive');
   if (seamLive && !fresh) seamDone();
-  // 8 Dec 2026 (her ask): switching between the tab-bar pages is instant. The page is simply there, nothing rises or fades in.
+  // 8 Dec 2026: tab-bar pages switched instantly. 10 Dec 2026 (her ask: "every single thing I click should fade in seamlessly"): every page
+  // now fades in softly as one piece (styles.css .view.enter / .view.swap), quick enough never to feel slow
   const tabSwap = fresh && tabs.includes(r.name) && tabs.includes((ui.prevRoute || '').split('?')[0]);
   const page = `${statusbar()}${views[r.name] === viewCalendar ? calWall() : ''}<div class="view ${fresh && !seamLive && !tabSwap ? 'enter' : ''} ${again && !tabSwap ? 'again' : ''} ${tabSwap ? 'swap' : ''} ${arriving ? 'arrive-in' : ''}" id="view">${html}</div>${tabs.includes(r.name) || !views[r.name] ? tabbar(r.name in views ? r.name : 'today') : r.name !== 'unlock' ? tabbar('', !NO_PEEK.includes(r.name)) : ''}${!termsOK() && r.name !== 'privacy' ? termsSheet() : ''}`;
   I18N.setNames([state?.profile?.name, ...(state.partners || []).map(p => p.n)]);

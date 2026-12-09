@@ -78,16 +78,20 @@ function planDoes(k, c) {
       : [`Next period: ${c.nextMon.charAt(0) + c.nextMon.slice(1).toLowerCase()} ${c.nextDay}`, 'Predicted from your answers, and sharper with every cycle you log.', `in ${c.inDays} days`];
   }
 }
+// 10 Dec 2026 (her ask: "the biggest levers, too much text; more salesy, whimsical, cute"): three sticker tiles of a few words
+// each, then what's waiting for her in big pixel numbers
+const SHORT = { energy: 'Your big days, marked', mood: 'A letter every morning', sleep: 'Deeper sleep', skin: 'Clearer skin', body: 'Move with your energy',
+  gut: 'A happier belly', food: 'Meals for your phase', cycle: 'Your period, predicted' };
 export function glowUpsHTML(c) {
   const S = areaScores(c), picked = S.filter(s => s.picked), rest = ['energy', 'cycle', 'mood'].map(k => S.find(s => s.k === k));
   const top = [...picked, ...rest].filter((s, i, a) => a.indexOf(s) === i).slice(0, 3);
   return `<section class="gf gf-only" aria-label="What your plan does for you">
-    <div class="gf-card gf-ups">
-      <small class="gu-eye">Built from your answers</small>
-      <h3>Your biggest levers</h3>
-      <ul>${top.map((s, i) => { const [t, line, chip] = planDoes(s.k, c);
-        return `<li style="--i:${i}"><span class="gf-ic" style="background:${TINT[s.k] || '#fff0f5'}">${s.e}</span><div><b>${esc(t)}</b><small>${esc(line)}</small></div><span class="gf-up">${esc(chip)}</span></li>`; }).join('')}</ul>
-      <p class="gf-note">Every check-in makes it more yours.</p>
+    <div class="gf-card gw">
+      <small class="gw-eye">made from your answers</small>
+      <h3 class="gw-h">What’s waiting for <em>you</em></h3>
+      <ul class="gw-tiles">${top.map((s, i) => { const [, , chip] = planDoes(s.k, c);
+        return `<li style="--i:${i};--t:${TINT[s.k] || '#fff0f5'}"><span class="gw-ic">${s.e}</span><b>${esc(SHORT[s.k] || s.t)}</b><span class="gw-chip">${esc(chip)}</span></li>`; }).join('')}</ul>
+      <div class="gw-nums"><span><b>${c.meals}</b><small>recipes</small></span><span><b>${c.teas}</b><small>teas</small></span><span><b>${c.L}</b><small>days mapped</small></span></div>
     </div>
   </section>`;
 }
@@ -222,45 +226,42 @@ const hy = (v, k) => 78 - v * HORM[k].s * 66;
 const smooth = P => P.map((p, i) => { if (!i) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
   const a = P[i - 2] || P[i - 1], b = P[i - 1], d = P[i + 1] || p, f = x => x.toFixed(1);
   return `C${f(b[0] + (p[0] - a[0]) / 6)} ${f(b[1] + (p[1] - a[1]) / 6)} ${f(p[0] - (d[0] - b[0]) / 6)} ${f(p[1] - (d[1] - b[1]) / 6)} ${f(p[0])} ${f(p[1])}`; }).join('');
+// 10 Dec 2026 (her ask: "a big picture in the front that catches me, made for me; then superfood, tea, the hormone map; less text,
+// more cute"): the page opens on her own lotus for today on the pond, with her name and day on it. The cycle card is folded into it.
 export function blueprintHTML(c) {
-  const R = c.ranges, L = c.L, ring = (() => { let a0 = -90, out = '';
-    for (const r of R) { const n = r.to - r.from + 1, a1 = a0 + n / L * 360, big = a1 - a0 > 180 ? 1 : 0, p = a => [60 + 46 * Math.cos(a * Math.PI / 180), 60 + 46 * Math.sin(a * Math.PI / 180)].map(x => x.toFixed(1));
-      const [x0, y0] = p(a0 + 1.5), [x1, y1] = p(a1 - 1.5); out += `<path class="bp-seg ${r.key}" data-k="${r.key}" d="M${x0} ${y0} A46 46 0 ${big} 1 ${x1} ${y1}" stroke="${PH[r.key].c}"/>`; a0 = a1; }
-    const ay = -90 + (c.cd - .5) / L * 360, [yx, yy] = [60 + 46 * Math.cos(ay * Math.PI / 180), 60 + 46 * Math.sin(ay * Math.PI / 180)];
-    return `${out}<circle class="bp-you" cx="${yx.toFixed(1)}" cy="${yy.toFixed(1)}" r="7"/>`; })();
-  const hormPath = k => smooth(c.horm.map((h, i) => [i / (L - 1) * 280, hy(h[k], k)]));
-  const ph = PH[c.ph] || PH.follicular;
-  return `<section class="bp2" aria-label="Your blueprint" data-h='${JSON.stringify(c.horm.map(h => h.map(v => +v.toFixed(2))))}' data-r='${JSON.stringify(R.map(r => [r.key, r.from, r.to]))}' data-cd="${c.cd}">
-    <h2 class="gf-h">${c.name ? `${esc(c.name)}, your` : 'Your'} plan is <em>ready</em></h2>
-
-    <div class="gf-card bp-here">
-      ${c.flat ? `<span class="bp-k">Your cycle</span><p class="bp-big">Day 1 of your plan</p><p class="bp-say">Log your next bleed and your cycle map fills in.</p>` : `
-      <div class="bp-top"><div><span class="bp-k">Your cycle today</span><p class="bp-dayof">Day <b>${c.cd}</b> of ${L}</p></div>
-        <span class="bp-ph" style="--c:${ph.c}">${ph.e} ${ph.n}</span></div>
-      <div class="bp-track" style="--you:${((c.cd - .5) / L * 100).toFixed(2)}%">
-        ${R.map(r => `<button type="button" class="bp-seg ${r.key}" data-k="${r.key}" style="flex:${r.to - r.from + 1};--c:${PH[r.key].c}" aria-label="${PH[r.key].n}, days ${r.from} to ${r.to}"></button>`).join('')}
-        <span class="bp-pin" aria-hidden="true"><b>Today</b></span></div>
-      <div class="bp-ends"><span>Day 1</span><span>🩸 Next period ${esc(c.nextMon.charAt(0) + c.nextMon.slice(1).toLowerCase())} ${c.nextDay} · in ${c.inDays} days</span></div>
-      <div class="bp-chips" role="tablist">${R.map(r => `<button class="bp-chip ${r.key === c.ph ? 'on' : ''}" data-k="${r.key}" role="tab" style="--c:${PH[r.key].c}"><i></i>${PH[r.key].n}<small>${r.from}–${r.to}</small></button>`).join('')}</div>
-      <p class="bp-say" aria-live="polite">${ph.s}</p>`}
-      ${c.doNow ? `<div class="bp-do"><span class="bp-do-ic">✅</span><div><small>Do this today</small><b>${esc(c.doNow.t)}</b><p>${esc(c.doNow.s)}</p></div></div>` : ''}
+  const R = c.ranges, L = c.L, ph = PH[c.ph] || PH.follicular, nm = c.name ? esc(c.name) : '';
+  const nextP = c.flat ? '' : `${esc(c.nextMon.charAt(0) + c.nextMon.slice(1).toLowerCase())} ${c.nextDay}`;
+  return `<section class="bp2" aria-label="Your plan" data-h='${JSON.stringify(c.horm.map(h => h.map(v => +v.toFixed(2))))}' data-r='${JSON.stringify(R.map(r => [r.key, r.from, r.to]))}' data-cd="${c.cd}">
+    <div class="phx" style="--c:${ph.c}">
+      <div class="phx-scene"><img class="phx-bg" src="images/pond-dusk.webp" alt="" decoding="async"><img class="phx-fl" src="images/lotus-${c.flat ? 'follicular' : c.ph}.webp" alt="" decoding="async">
+        <canvas class="pond3d" data-guest="1" data-cd="${c.cd}" data-l="${L}" data-p="${c.P}" data-ov="${c.ov}"${c.flat ? ' data-stage="2"' : ''} role="img" aria-label="Your lotus for day ${c.cd}"></canvas></div>
+      <div class="phx-top"><span class="phx-eye">made just for ${nm || 'you'}</span>
+        <h2 class="phx-h">${nm ? `${nm}, your` : 'Your'} plan is <em>ready</em></h2></div>
+      <div class="phx-glass">
+        ${c.flat ? `<p class="phx-one"><b>Day 1</b> of your plan</p><p class="phx-say">Your lotus grows with you, every day.</p>` : `
+        <div class="phx-row"><span class="phx-day"><small>Day</small><b>${c.cd}</b></span>
+          <span class="phx-mid"><span class="phx-ph">${ph.e} ${ph.n}</span><span class="phx-say">${esc(c.lean.charAt(0).toUpperCase() + c.lean.slice(1))}</span></span>
+          <span class="phx-nx"><small>Next period</small><b>${nextP}</b></span></div>
+        <div class="phx-track" style="--you:${((c.cd - .5) / L * 100).toFixed(2)}%">${R.map(r => `<i style="flex:${r.to - r.from + 1};--c:${PH[r.key].c}"></i>`).join('')}<span class="phx-pin" aria-hidden="true"></span></div>
+        <p class="phx-note">This lotus is yours. It opens and closes with your cycle.</p>`}
+      </div>
     </div>
 
     <div class="bp-row">
-      <div class="gf-card bp-tea">
-        <span class="bp-k">🍵 Your tea today</span>
-        <span class="cup3d-w bp-3d"><img src="${esc(c.tea.img)}" alt="" decoding="async">${c.tea.model ? `<canvas class="teacup3d" data-model="models/${esc(c.tea.model)}.glb" data-fit="1.25" aria-label="${esc(c.tea.n)}, turning slowly"></canvas>` : ''}</span>
-        <b class="bp-tn">${esc(c.tea.n)}</b><small class="bp-tw">${esc(c.tea.w)}</small>
-      </div>
       ${c.sf ? `<div class="gf-card bp-sf">
-        <span class="bp-k">✨ Your superfood</span>
+        <span class="bp-tag">✨ your superfood</span>
         <span class="bp-sfp"><img src="${esc(c.sf.img)}" alt="" decoding="async"></span>
         <b class="bp-tn">${esc(c.sf.n)}</b><small class="bp-tw">${esc(c.sf.why || c.sf.does)}</small>
       </div>` : ''}
+      <div class="gf-card bp-tea">
+        <span class="bp-tag">🍵 your tea today</span>
+        <span class="cup3d-w bp-3d"><img src="${esc(c.tea.img)}" alt="" decoding="async">${c.tea.model ? `<canvas class="teacup3d" data-model="models/${esc(c.tea.model)}.glb" data-fit="1.25" aria-label="${esc(c.tea.n)}, turning slowly"></canvas>` : ''}</span>
+        <b class="bp-tn">${esc(c.tea.n)}</b><small class="bp-tw">${esc(c.tea.w)}</small>
+      </div>
     </div>
 
     <div class="gf-card bp-map">
-      <span class="bp-k">🧬 Your live hormone map</span>
+      <span class="bp-tag">🧬 your live hormone map</span>
       ${hormoneMapHTML(c)}
     </div>
   </section>`;
