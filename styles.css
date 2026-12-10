@@ -22277,3 +22277,12 @@ html .view.enter:not(.onb-view), html .view.swap { animation: viewIn .34s cubic-
 .osc-ch li span { font-weight: 700; } .osc-ch .up { background: #e7f6ec; } .osc-ch .up span { color: #2f8a5a; } .osc-ch .down { background: #fdecf2; } .osc-ch .down span { color: #c2566f; } .osc-ch .lk { background: #efeaff; } .osc-ch .lk span { color: #7a5cd6; }
 @media (prefers-reduced-motion: reduce) { .osc-lotus { animation: none; } }
 @media (max-width: 360px) { .osc-lv b { font-size: 10.5px; } .osb-r { width: 50px; height: 50px; } }
+/* 10 Dec 2026 (her ask: "this flower is not it"): a glowing pearl bead rides where her score ends, with a twinkling sparkle */
+.osc-pearl { position: absolute; left: var(--lx); top: var(--ly); width: 24px; height: 24px; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 22%, #ffe6f1 45%, #f3c4dc 75%, #e3a8d8 100%);
+  box-shadow: 0 0 0 3px #fff, 0 0 18px 4px rgba(255,126,182,.55), 0 4px 10px rgba(160,58,98,.35); animation: oscGlow 3.2s ease-in-out infinite; }
+.osc-pearl i { position: absolute; top: -14px; right: -12px; width: 15px; height: 15px; background: linear-gradient(135deg, #ff9ccc, #a98bff); filter: drop-shadow(0 0 4px rgba(255,255,255,.95));
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%); animation: oscTwinkle 2.4s ease-in-out infinite; }
+@keyframes oscGlow { 50% { box-shadow: 0 0 0 3px #fff, 0 0 26px 8px rgba(180,140,255,.55), 0 4px 10px rgba(160,58,98,.35); } }
+@keyframes oscTwinkle { 0%, 100% { scale: .6; opacity: .5; rotate: 0deg; } 50% { scale: 1.1; opacity: 1; rotate: 45deg; } }
+@media (prefers-reduced-motion: reduce) { .osc-pearl, .osc-pearl i { animation: none; } }
