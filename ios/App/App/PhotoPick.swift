@@ -37,6 +37,10 @@ public class UTSPhotoPlugin: CAPPlugin, CAPBridgedPlugin, PHPickerViewController
         // (a 200 MP photo would be ~800 MB). The thumbnail keeps the photo's own rotation and drops its metadata.
         item.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, _ in
             guard let url = url, let src = CGImageSourceCreateWithURL(url as CFURL, nil) else { call.resolve([:]); return }
+            // refuse anything over 100 MP before decoding: some formats (PNG, TIFF) can't be read at a smaller size
+            if let pr = CGImageSourceCopyPropertiesAtIndex(src, 0, nil) as? [CFString: Any],
+               let w = pr[kCGImagePropertyPixelWidth] as? Int, let h = pr[kCGImagePropertyPixelHeight] as? Int,
+               w <= 0 || h <= 0 || w > 100_000_000 / h { call.resolve([:]); return } // division, so absurd sizes can't overflow
             let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
                                          kCGImageSourceThumbnailMaxPixelSize: 1600, kCGImageSourceShouldCacheImmediately: true]
             guard let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary),

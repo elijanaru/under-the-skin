@@ -289,7 +289,7 @@ private struct MediumView: View {
                     Spacer(minLength: 0)
                 }
             }.frame(width: 136)
-            Link(destination: URL(string: d.go ?? "underskin://open#/do/tea") ?? URL(string: "underskin://open")!) {
+            Link(destination: utsURL(d.go, "underskin://open#/do/tea")) {
                 VStack(spacing: 1) {
                     Eyebrow(t: d.teaS ?? "Tea")
                     if hasCup(d) { TeaCup(cup: d.cup, size: 62).padding(.top, 2) }
@@ -325,7 +325,7 @@ private struct LargeView: View {
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack(spacing: 7) {
-                    Link(destination: URL(string: now?.link ?? d.go ?? "underskin://open#/log") ?? URL(string: "underskin://open")!) {
+                    Link(destination: utsURL(now?.link ?? d.go, "underskin://open#/log")) {
                         Pearl(pad: 10) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Eyebrow(t: now?.feelT ?? "How you feel")
@@ -338,7 +338,7 @@ private struct LargeView: View {
                             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         }
                     }
-                    Link(destination: URL(string: d.go ?? "underskin://open#/do/tea") ?? URL(string: "underskin://open")!) {
+                    Link(destination: utsURL(d.go, "underskin://open#/do/tea")) {
                         Pearl(pad: 7) {
                             Group {
                                 if hasCup(d) {
@@ -401,7 +401,7 @@ struct DayWidgetView: View {
                 LargeView(d: d, now: e.now).gardenBack()
             default:
                 SmallView(d: d).gardenBack()
-            } }.widgetURL(d.go.flatMap { URL(string: $0) })
+            } }.widgetURL(d.go == nil ? nil : utsURL(d.go, "underskin://open"))
         } else {
             switch family {
             case .accessoryCircular, .accessoryRectangular, .accessoryInline:
@@ -425,4 +425,10 @@ struct DayWidget: Widget {
             .description("Your day and your phase, or how she feels today and how to help.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
+}
+
+// Security review 10 Dec 2026: the widget only ever opens the app itself, never a web page, phone number or other app
+func utsURL(_ s: String?, _ fallback: String) -> URL {
+    if let s = s, let u = URL(string: s), u.scheme?.lowercased() == "underskin" { return u }
+    return URL(string: fallback) ?? URL(string: "underskin://open")!
 }

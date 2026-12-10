@@ -155,7 +155,7 @@ function cloudPhoto(src) {
   return CPH.get(src);
 }
 // voice notes, drawings and unopened letters stay on this phone (security, 5 Dec 2026): they never go up to her account
-const PHONE_ONLY = ['att', 'attP', 'mailbox', 'hk', 'hkAt'];
+const PHONE_ONLY = ['att', 'attP', 'mailbox', 'hk', 'hkAt', 'hkOn', 'hkFull']; // Apple Health stays per phone: an iPad without Health must not think it is connected
 async function cloudCopy(s) { const ph = await cloudPhoto(s?.profile?.photo); const o = { ...s }; for (const k of PHONE_ONLY) delete o[k]; if (ph !== s?.profile?.photo) o.profile = { ...s.profile, photo: ph }; return o; }
 async function cloudPush(s, uid) { await A.push(await cloudCopy(s)); cloudMark(uid, s.updatedAt); }
 function cloudSoon() { if (!A.currentUser() || !state?.onboarded) return; clearTimeout(cloudSoon.t); cloudSoon.t = setTimeout(cloudSync, 1500); }
@@ -329,6 +329,7 @@ async function saveFile(name, text, type) {
   const F = NATIVE && CAP.Plugins?.Filesystem, S = NATIVE && CAP.Plugins?.Share;
   if (F && S) {
     try { const { uri } = await F.writeFile({ path: name, data: text, directory: 'CACHE', encoding: 'utf8' }); await S.share({ title: name, files: [uri] }); } catch { /* cancelled */ }
+    F.deleteFile({ path: name, directory: 'CACHE' }).catch(() => {}); // her full data export never stays in the cache
     return;
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
@@ -3164,7 +3165,7 @@ function calWeekCard() {
   const nHard = L.filter(e => { const di = C.dayInfo(new Date(e.s), M.stats); return di && rough.has(dayWindow(di)); }).length;
   return `<div class="cwk">${sectionTitle('Your next two weeks')}
     <section class="card glass cwk-c"><p class="cwk-s">${nHard ? `${plural(nHard, 'plan')} ${nHard === 1 ? 'lands' : 'land'} on a low-energy day. Keep the evening after free if you can.` : 'Nothing lands on a low-energy day. Nice timing.'}</p>${rows}
-      <p class="fine">Read from your phone’s calendar to show it here. It never leaves your phone.</p></section></div>`;
+      <p class="fine">Read from your phone’s calendar to show it here. It never leaves your phone. <button class="linkbtn" data-action="calReadOff">Stop showing</button></p></section></div>`;
 }
 // Calendar top: one dial of her cycle with today's marker, the big number, and three bubbles.
 const PH_HEX = { menstrual: '#d9768f', follicular: '#6c823e', ovulatory: '#d6a443', luteal: '#9b87c4' };
@@ -3785,7 +3786,7 @@ function calSyncCard() {
       <p class="body sm">Your next 6 months in Google or Apple Calendar: one word for each part of your cycle, plus the plans you add here, so you see it all at a glance.</p>
       ${calPlugin() ? (state.profile.calSync
         ? `<div class="cs-on">${icon('check', 14, 2.4)} Syncing to “${esc(state.profile.calName || 'My cycle')}”. It updates by itself.</div>
-           <div class="cs-acts"><button class="link" data-action="calSync">Change calendar</button><button class="link" data-action="calStop">Stop syncing</button></div>`
+           <div class="cs-acts"><button class="link" data-action="calSync">Change calendar</button><button class="link" data-action="calStop">Stop syncing</button>${state.profile.calRead ? '<button class="link" data-action="calReadOff">Stop reading my plans</button>' : ''}</div>`
         : `<button class="btn btn-light btn-block" data-action="calSync">${icon('calendar', 16)} Sync with my calendar</button>`)
       : `<button class="btn btn-light btn-block" data-action="calSync">${icon('calendar', 16)} ${stale ? 'Update my calendar' : added ? 'Add again' : 'Add to my calendar'}</button>
       ${stale ? '<p class="fine" style="margin:8px 0 0">You logged a new period since you added it. Add it again so the dates match.</p>' : ''}`}
@@ -7712,7 +7713,7 @@ async function docReport() {
 async function docShare() {
   const cv = ui.docCv; if (!cv) return; const name = 'cycle-report.png', F = NATIVE && CAP.Plugins?.Filesystem, S = NATIVE && CAP.Plugins?.Share;
   try {
-    if (F && S) { const { uri } = await F.writeFile({ path: name, data: cv.toDataURL('image/png').split(',')[1], directory: 'CACHE' }); try { await S.share({ files: [uri] }); } catch { /* cancelled */ } return; }
+    if (F && S) { const { uri } = await F.writeFile({ path: name, data: cv.toDataURL('image/png').split(',')[1], directory: 'CACHE' }); try { await S.share({ files: [uri] }); } catch { /* cancelled */ } F.deleteFile({ path: name, directory: 'CACHE' }).catch(() => {}); return; } // the report holds health details: never left lying in the cache
     const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Saved to your downloads');
@@ -8635,7 +8636,7 @@ function stepChart(rg, sel) {
 }
 function viewSteps() {
   const info = M.info, goal = info ? STEP_GOAL[dayWindow(info)] || 8000 : 8000, n = stepsNow(), hk = stepsHK(), live = hk && state.hkOn, on = !!(state.hkOn && Object.keys(state.hk || {}).length), today = C.startOfDay(new Date());
-  if (live) { setTimeout(stepHoursLoad, 300); if (!state.hkAt || Date.now() - state.hkAt > 10 * 60e3) setTimeout(() => hkDaily(false), 600); }
+  if (live) { setTimeout(stepHoursLoad, 300); if ((!state.hkAt || Date.now() - state.hkAt > 10 * 60e3) && (!ui.hkFail || Date.now() - ui.hkFail > 10 * 60e3)) setTimeout(() => hkDaily(false), 600); }
   const H = stepHist(), st = stepStreak(), hkT = (state.hk || {})[todayISO()] || {}, v = n || 0;
   const km = Number.isFinite(hkT.km) ? hkT.km : v * .0007, done = n != null && n >= goal;
   // 10 Dec 2026 (her reference): an open gauge with little ticks, the number and goal inside, three stats under it, then the week as a soft line chart
@@ -8679,20 +8680,20 @@ function viewSteps() {
 const HU_TYPICAL = { 'flow-start': 'Cramps', 'flow-end': 'Fatigue', rising: null, building: null, peak: 'Ovulation pain', settle: 'Bloating', focus: 'Cravings', premenstrual: 'Bloating' };
 const HU_MOOD_HELP = 'Warm food, a walk in daylight and an earlier night take the edge off. Be gentle with yourself.';
 function headsUp(info) {
-  const seen = {}, tk = todayISO(), toEnd = info.L - info.cd;
-  for (const k in state.logs) { if (k >= tk) continue; const l = state.logs[k], list = [...(l.symptoms || []), ...(l.moods || []).filter(m => HARD_FEEL.includes(m))].filter(x => !GOOD_FEELINGS.includes(x)); if (!list.length) continue;
+  const seen = new Map(), tk = todayISO(), toEnd = info.L - info.cd;
+  for (const k in state.logs) { if (k >= tk) continue; const l = state.logs[k] || {}, list = [...(Array.isArray(l.symptoms) ? l.symptoms : []).filter(x => typeof x === 'string' && SYMPTOMS.includes(x)), ...(Array.isArray(l.moods) ? l.moods : []).filter(m => HARD_FEEL.includes(m))].filter(x => !GOOD_FEELINGS.includes(x)); if (!list.length) continue;
     const di = C.dayInfo(C.parseISO(k), M.stats); if (!di) continue;
     const near = info.cd > info.L - 10 ? Math.abs((di.L - di.cd) - toEnd) <= 1 : Math.abs(di.cd - info.cd) <= 1; if (!near) continue;
-    const cy = C.iso(di.cycleStart); list.forEach(x => (seen[x] = seen[x] || new Set()).add(cy)); }
-  const top = Object.entries(seen).map(([n, c]) => [n, c.size]).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1])[0];
+    const cy = C.iso(di.cycleStart); list.forEach(x => { if (!seen.has(x)) seen.set(x, new Set()); seen.get(x).add(cy); }); }
+  const top = [...seen].map(([n, c]) => [n, c.size]).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1])[0];
   if (top) return { n: top[0], cycles: top[1], mine: true };
   const t = HU_TYPICAL[dayWindow(info)]; return t ? { n: t, mine: false } : null;
 }
 function headsUpTile(info) {
   const h = headsUp(info), w = dayWindow(info);
   if (!h) return tile0('t-heads ok', 'insights', '🌤️', 'Heads-up', 'Clear skies', w === 'peak' || w === 'building' ? 'Your body usually feels its best now. Enjoy it.' : 'Nothing your body usually struggles with right now.');
-  const f = SYMPTOM_FOODS[h.n], help = f ? f.tip.split('. ')[0].replace(/\.$/, '') + '.' : HARD_FEEL.includes(h.n) ? HU_MOOD_HELP : 'Warm food, water and rest help most.';
-  return tile0('t-heads', 'insights', LOG_EMOJI[h.n] || '🌙', 'Heads-up', h.mine ? `${h.n} often shows up now` : `${h.n} is common now`, `${h.mine ? `You logged it around this day in ${h.cycles} cycles. ` : ''}${help}`);
+  const f = Object.hasOwn(SYMPTOM_FOODS, h.n) ? SYMPTOM_FOODS[h.n] : null, help = f ? f.tip.split('. ')[0].replace(/\.$/, '') + '.' : HARD_FEEL.includes(h.n) ? HU_MOOD_HELP : 'Warm food, water and rest help most.';
+  return tile0('t-heads', 'insights', (Object.hasOwn(LOG_EMOJI, h.n) && LOG_EMOJI[h.n]) || '🌙', 'Heads-up', h.mine ? `${esc(h.n)} often shows up now` : `${esc(h.n)} is common now`, `${h.mine ? `You logged it around this day in ${h.cycles} cycles. ` : ''}${help}`);
 }
 const tile0 = (cls, to, e, k, t, s_) => `<button class="dpt ${cls}" data-action="nav" data-to="${to}"><span class="hu-e" aria-hidden="true">${e}</span><span class="dpt-k">${k}</span><b>${t}</b><small>${s_}</small></button>`;
 // the in-season tile: the first fresh food for her phase that has its own cut-out picture
@@ -11524,7 +11525,7 @@ async function handleSignal(m) {
     // 10 Dec 2026 (her report: "I sent my friend an invite, he doesn't show in my list but he can send me love"): someone who
     // only views her link (a man, or a friend without the app) is remembered on that link, so they show on her people page
     if (!L.to) { // the first name and photo stay, and only the key that first said hello counts: someone else holding the link can't take over the row
-      if (L.vp && L.vp !== P) return;
+      if (L.vp && L.vp !== P && d.k !== 'pair') return; // a second person on a forwarded link can still ask to pair (it waits for her yes); only the row's name and photo stay with the first
       if (!L.vp && (d.k === 'hi' || d.k === 'letter')) L.vp = P;
       const lc = String(d.f).toLowerCase(), taken = ps.some(x => String(x.n || '').toLowerCase() === lc) || (state.links || []).some(x => x !== L && String(x.vn || '').toLowerCase() === lc);
       if (!['Someone', 'Your partner', 'Me'].includes(d.f) && !L.vn && !taken && L.vp === P) L.vn = d.f;
@@ -11537,7 +11538,7 @@ async function handleSignal(m) {
     // and someone new waits for her yes
     const snap = inSnap(d.d); if (!snap || !snap.ky || snap.pb !== P) return;
     if (from) { if (+d.ts < (from.pts || 0)) return; from.pts = +d.ts; const { a, ...rest } = snap; Object.assign(from, rest, { t: okPic(d.t) || okPic(snap.t) || from.t }); } // never an older picture of them
-    else if (autoOK(L)) autoPair({ pb: P, d: d.d, t: d.t, ml: L.id });
+    else if (autoOK(L) && (!L.vp || L.vp === P)) autoPair({ pb: P, d: d.d, t: d.t, ml: L.id }); // a second person on a forwarded link always waits for her yes
     else askPair({ pb: P, d: d.d, t: d.t, ml: L.id });
     save(); if (['partners', 'today'].includes(route().name)) render(); return;
   }
@@ -12230,7 +12231,7 @@ const CI_DRIVE = ['Cuddles with no expectations', 'Slow and affectionate', 'A li
 function herCheckin(p, fr) {
   if (p.md !== todayISO()) return '';
   const items = [...shareOnly(p.sy, SHARE_SY), ...(p.m || []).filter(m => !(fr && m === 'Sexy')), ...shareOnly(p.ds, SHARE_DS)].filter(n => CI_HELP[n]); // older data on her phone obeys the same rule
-  const e = +p.e >= 1 && +p.e <= 5 ? CI_ENERGY[p.e - 1] : null, dr = !fr && +p.dr >= 1 && +p.dr <= 5 ? +p.dr : 0, x = fr ? [] : (p.x || []);
+  const e = +p.e >= 1 && +p.e <= 5 ? CI_ENERGY[p.e - 1] : null, dr = !fr && +p.dr >= 1 && +p.dr <= 5 ? +p.dr : 0, x = [];
   if (!items.length && !e && !dr && !x.length) return '';
   const emo = n => LOG_DRAWN[n] ? `<img src="images/emoji/log-${LOG_DRAWN[n]}.svg" alt="">` : (LOG_EMOJI[n] || '•');
   return `<section class="card ci">
@@ -13793,7 +13794,7 @@ function cleanSnap(o) {
     const m = SAFE_TAGS(o.m, 6), sy = shareOnly(SAFE_TAGS(o.sy, 8), SHARE_SY), ds = shareOnly(SAFE_TAGS(o.ds, 4), SHARE_DS), e = NUM_IN(o.e, 1, 5), dr = NUM_IN(o.dr, 1, 5);
     if (m?.length) r.m = m; if (sy?.length) r.sy = sy; if (ds?.length) r.ds = ds; if (e) r.e = Math.round(e);
     if (r.a === 'partner' && dr) r.dr = Math.round(dr);
-    if (r.a === 'partner' && Array.isArray(o.x)) { const x = o.x.filter(v => INTIMACY.some(([n]) => n === v)).slice(0, 6); if (x.length) r.x = x; }
+    // intimacy tags from older app versions are dropped on arrival (her rule, 10 Dec 2026)
   }
   return r;
 }
@@ -13837,7 +13838,7 @@ function myCheckin() {
 function myIntimate() {
   if (state.profile.noMood) return {};
   const l = getLog(todayISO()), o = {};
-  if (l.drive) o.dr = +l.drive; if ((l.intim || []).length) o.x = l.intim.slice(0, 6);
+  if (l.drive) o.dr = +l.drive; // her sex and intimacy logs never leave the phone, not even to a partner (her rule, 10 Dec 2026; security review)
   if (Object.keys(o).length) o.md = todayISO();
   return o;
 }
@@ -13854,7 +13855,7 @@ function mySnap(o = {}) {
   if (state.profile.thumb && !o.short) snap.t = state.profile.thumb;
   Object.assign(snap, myCheckin()); // today's check-in, shared as she logs it
   if (aud === 'friend' && snap.m) { snap.m = snap.m.filter(x => x !== 'Sexy'); if (!snap.m.length) delete snap.m; } // friends never receive it, not only never see it
-  if (o.px && aud !== 'friend') { const px = myIntimate(); if (px.md) { snap.md = px.md; if (px.dr) snap.dr = px.dr; if (px.x) snap.x = px.x; } } // partners also get her desire and intimacy
+  if (o.px && aud !== 'friend') { const px = myIntimate(); if (px.md) { snap.md = px.md; if (px.dr) snap.dr = px.dr; } } // partners also get her desire level (never her sex or intimacy logs)
 
   return snap;
 }
@@ -15562,6 +15563,7 @@ const actions = {
   docReport: () => { docReport(); },
   docShare: () => { docShare(); },
   calReadOn: () => { state.profile.calRead = 1; save(); CAL_READ = null; render(); calReadWeek(); },
+  calReadOff: () => { delete state.profile.calRead; CAL_READ = null; save(); render(); }, // security review: reading her calendar can be switched off again
   plAdd: (d, el) => { if (!/^\d{4}-\d\d-\d\d$/.test(d.date || '') || !Object.hasOwn(PLAN_FIT, d.k)) return;
     const ex = events().find(e => e.date === d.date && e.kind === d.k);
     if (ex && ex.src !== 'pl') return toast('Already in your plans'); // her own event stays: the tick only takes back what it added
@@ -17103,15 +17105,17 @@ async function hkDaily(ask) {
   if (!UTSH?.daily || ui.hkBusy) return;
   ui.hkBusy = true; if (ask) render();
   try {
-    const r = await UTSH.daily({ days: 400 }), H = {}; // a year for the Steps page
+    const full = !state.hkFull || Date.now() - state.hkFull > 864e5 || !state.hkOn, r = await UTSH.daily({ days: full ? 400 : 60 }), H = {}; // a full year for the Steps page at most once a day (security review: it was a heavy query on every refresh)
     for (const x of (r && r.days) || []) {
       if (!isDay(x?.d) || x.d > todayISO()) continue;
       const o = {}; for (const k in HK_OK) { const v = +x[k]; if (Number.isFinite(v) && v >= HK_OK[k][0] && v <= HK_OK[k][1]) o[k] = v; }
       if (Object.keys(o).length) H[x.d] = o;
     }
-    state.hk = H; state.hkOn = true; state.hkAt = Date.now(); scoreV++; save();
+    const got = Object.keys(H).length; // an empty full read (a Health hiccup) keeps the year she already has and tries again next time
+    if (full && got) state.hkFull = Date.now(); else { const keep = C.iso(C.addDays(new Date(), -400)), cut = full ? '9999' : C.iso(C.addDays(new Date(), -60)); for (const k in state.hk || {}) if (!H[k] && k >= keep && k < cut) H[k] = state.hk[k]; }
+    state.hk = H; state.hkOn = true; state.hkAt = Date.now(); scoreV++; save(true); // quiet: Health numbers never leave the phone, so a refresh is not an edit and must not upload or look newer than her other phone
     if (ask) toast(Object.keys(H).length ? 'Apple Health connected' : 'Nothing found in Apple Health yet');
-  } catch { if (ask) toast('Apple Health is not available right now'); }
+  } catch (e) { ui.hkFail = Date.now(); if (/unavailable/i.test(String(e?.message || e)) && state.hkOn) { state.hkOn = false; save(true); } if (ask) toast('Apple Health is not available right now'); ui.hkBusy = false; if (ask) render(); return; } // a quiet failure never redraws (it looped on an iPad, security review)
   ui.hkBusy = false;
   if (ask || route().name === 'steps') render(); else { const t = document.querySelector('.t-steps'); if (t && M.info) t.outerHTML = stepsTile(M.info); } // a quiet refresh never redraws the page under her
 }
@@ -17309,7 +17313,7 @@ async function receiptSave() {
     [...TK3_BARS, ...TK3_BARS].forEach((w, k) => { if (!(k % 2)) g.fillRect(bx, y, w * unit, 96); bx += (w + 1) * unit; }); y += 160;
     g.textAlign = 'center'; g.font = '300 34px Outfit, sans-serif'; g.fillStyle = INK; const ty = T('Thank you'), tw = g.measureText(ty).width; g.fillText(ty, cx - 22, y); g.fillStyle = '#e2779c'; g.fillText('♡', cx + tw / 2 + 4, y);
     const name = 'underskin-receipt.png', F = NATIVE && CAP.Plugins?.Filesystem, S = NATIVE && CAP.Plugins?.Share;
-    if (F && S) { const { uri } = await F.writeFile({ path: name, data: cv.toDataURL('image/png').split(',')[1], directory: 'CACHE' }); try { await S.share({ files: [uri] }); } catch { /* cancelled */ } return; }
+    if (F && S) { const { uri } = await F.writeFile({ path: name, data: cv.toDataURL('image/png').split(',')[1], directory: 'CACHE' }); try { await S.share({ files: [uri] }); } catch { /* cancelled */ } F.deleteFile({ path: name, directory: 'CACHE' }).catch(() => {}); return; }
     const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], name, { type: 'image/png' });
     if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Saved to your downloads');
