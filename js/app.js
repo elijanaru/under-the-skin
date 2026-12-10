@@ -8629,7 +8629,7 @@ function stepChart(rg, sel) {
       <g class="sp-vl">${vl}</g><line class="sp-gl" x1="${l}" x2="${W - r}" y1="${gy.toFixed(1)}" y2="${gy.toFixed(1)}"/>
       <path d="${d}L${X(N - 1).toFixed(1)} ${base}L${X(0).toFixed(1)} ${base}Z" fill="url(#spLA2)"/><path d="${d}" class="sp-ll2"/>${dots}
       <circle cx="${sp[0].toFixed(1)}" cy="${sp[1].toFixed(1)}" r="8" class="sp-lsel"/></svg>
-      <span class="sp-tip" style="left:${(sp[0] / W * 100).toFixed(1)}%;top:${(sp[1] / Hc * 100).toFixed(1)}%">${tv == null ? '–' : stepFmt(tv)}</span>${hit}</div>
+      ${S.days ? `<span class="sp-tip" style="left:${(sp[0] / W * 100).toFixed(1)}%;top:${(sp[1] / Hc * 100).toFixed(1)}%">${tv == null ? '–' : stepFmt(tv)}</span>` : `<p class="sp-empty">👟 Your steps fill in here from Apple Health on your iPhone</p>`}${hit}</div>
     <p class="sp-tipd">${esc(S.tip(P[si]))}${rg === 'y' ? ' · a day on average' : rg === 'm' ? ' · line = 7-day average' : ''} <i class="sp-gk2"></i> your goal</p>
     <div class="sp-ws"><span><b class="dotnum">${stepShort(S.tot)}</b><small>${rg === 'w' ? 'this week' : rg === 'm' ? 'in 30 days' : 'this year'}</small></span><span><b class="dotnum">${stepShort(avg)}</b><small>a day</small></span>
       <span class="${ch == null ? '' : ch >= 0 ? 'up' : 'dn'}"><b>${ch == null ? '–' : `${ch >= 0 ? '↑' : '↓'} ${Math.abs(ch)}%`}</b><small>vs ${S.word}</small></span></div>`;
@@ -8649,7 +8649,7 @@ function viewSteps() {
       ${gp ? `<circle cx="${gc}" cy="${gc}" r="${gR}" class="sp-gp" stroke="url(#spgG)" stroke-dasharray="${(gC * .75 * gp).toFixed(1)} ${gC.toFixed(1)}" transform="rotate(135 ${gc} ${gc})"/>` : ''}
       <g class="sp-tk">${ticks}</g></svg>
       ${gp ? `<span class="sp-gk" style="left:${((gc + gR * Math.cos(ea)) / G * 100).toFixed(1)}%;top:${((gc + gR * Math.sin(ea)) / G * 100).toFixed(1)}%" aria-hidden="true"></span>` : ''}
-      <span class="sp-gc"><i aria-hidden="true">👟</i><b class="dotnum">${n == null ? '–' : stepFmt(n)}</b><small>steps</small><em>Goal: ${stepFmt(goal)}</em></span>
+      <span class="sp-gc"><i aria-hidden="true">👟</i><b class="dotnum">${stepFmt(n || 0)}</b><small>steps</small><em>Goal: ${stepFmt(goal)}</em></span>
       ${done ? '<span class="sp-sp" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i></span>' : ''}</div>
     <div class="sp-sts2"><span><i aria-hidden="true" class="k">📍</i><b>${km.toFixed(1)} km</b></span><span><i aria-hidden="true" class="c">🔥</i><b>${Math.round(v * .04)} kcal</b></span><span><i aria-hidden="true" class="t">⏱️</i><b>${(v / 110 / 60).toFixed(1)} h</b></span></div>
     ${done ? '<p class="sp-yay">Goal reached! Your legs say thank you 💗</p>' : ''}</section>`;
@@ -8660,7 +8660,7 @@ function viewSteps() {
     <div class="sp-bds">${badges}</div></section>`;
   // the month as little rings
   const m0 = new Date(today.getFullYear(), today.getMonth(), 1), dim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate(), lead = (m0.getDay() + 6) % 7;
-  const ring = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="mr-bg"/><circle cx="12" cy="12" r="9" class="mr-fg" stroke-dasharray="${(56.5 * Math.min(1, p)).toFixed(1)} 56.5" transform="rotate(-90 12 12)"/></svg>`;
+  const ring = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="mr-bg"/>${p > 0 ? `<circle cx="12" cy="12" r="9" class="mr-fg" stroke-dasharray="${(56.5 * Math.min(1, p)).toFixed(1)} 56.5" transform="rotate(-90 12 12)"/>` : ''}</svg>`;
   const month = `${sectionTitle(fmt(today, { month: 'long' }))}<section class="card glass sp-mo"><div class="sp-mg">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<small>${x}</small>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({ length: dim }, (_, i) => { const d = new Date(today.getFullYear(), today.getMonth(), i + 1), v = stepsOn(d), g = stepGoalOn(d), fut = d > today;
       return `<span class="sp-md ${fut ? 'fu' : ''} ${v != null && v >= g ? 'hit' : ''} ${+d === +today ? 'now' : ''}">${fut ? '' : ring(v == null ? 0 : v / g)}<b>${i + 1}</b></span>`; }).join('')}</div></section>`;
   // across her cycle
@@ -8672,7 +8672,7 @@ function viewSteps() {
     <p class="sp-note">${topP ? `You walk most in your <b>${PHASES[topP].name.toLowerCase()}</b> days. That is your body, not a lack of willpower: energy moves with your hormones.` : ''}</p></section>` : '';
   return `${topbar('Steps', { back: true })}<div class="pad sp-pad">
     <div class="sp-ph"><span class="sp-day">${info ? `Day ${info.cd} · ${PHASES[info.phase].name}` : 'Today'}</span><span class="sp-goal">${icon('spark', 12)} Goal today ${stepFmt(goal)}</span></div>
-    ${hero}${connect}${on ? sectionTitle('Your steps') + week : ''}<div class="sp-hr-w">${on ? stepHours() : ''}</div>${on ? streak + month + cyc : ''}
+    ${hero}${connect}${sectionTitle('Your steps') + week}<div class="sp-hr-w">${on ? stepHours() : ''}</div>${streak + month + (on ? cyc : '')}
     <p class="fine center">Distance, energy and active minutes are estimates when your phone doesn’t record them.</p></div>`;
 }
 // Heads-up (10 Dec 2026, her ask: "put something helpful there"): what her own body usually does around this day of her
