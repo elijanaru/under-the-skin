@@ -3888,7 +3888,7 @@ function phonePop(r) {
     let sx = null; el.addEventListener('pointerdown', e => { sx = [e.clientX, e.clientY]; }, { passive: true });
     el.addEventListener('pointermove', e => { if (sx && Math.hypot(e.clientX - sx[0], e.clientY - sx[1]) > 24) { sx = null; close(); } }, { passive: true }); // a swipe any way sends it off
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('in')));
-    setTimeout(close, 4800); window.addEventListener('hashchange', close, { once: true });
+    setTimeout(close, 3000); window.addEventListener('hashchange', close, { once: true }); // 10 Dec 2026 (her ask): gone after 3 s
   };
   setTimeout(show, 900);
 }
