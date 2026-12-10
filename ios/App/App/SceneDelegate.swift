@@ -279,6 +279,7 @@ public class UTSHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "available", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "periods", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "daily", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "hourly", returnType: CAPPluginReturnPromise),
     ]
     private let store = HKHealthStore()
     @objc func available(_ call: CAPPluginCall) { call.resolve(["ok": HKHealthStore.isHealthDataAvailable()]) }
@@ -321,6 +322,7 @@ extension UTSHealthPlugin {
         let days = min(max(call.getInt("days") ?? 60, 1), 120)
         var qty: [(String, HKQuantityTypeIdentifier, HKStatisticsOptions, HKUnit)] = [
             ("st", .stepCount, .cumulativeSum, .count()),
+            ("km", .distanceWalkingRunning, .cumulativeSum, .meterUnit(with: .kilo)),
             ("rhr", .restingHeartRate, .discreteAverage, HKUnit.count().unitDivided(by: .minute())),
             ("hrv", .heartRateVariabilitySDNN, .discreteAverage, .secondUnit(with: .milli)),
         ]
@@ -365,6 +367,22 @@ extension UTSHealthPlugin {
             }
             group.notify(queue: .main) { call.resolve(["days": box.list()]) }
         }
+    }
+    // Steps page (10 Dec 2026): today's steps hour by hour, read-only, for the little bar chart.
+    @objc func hourly(_ call: CAPPluginCall) {
+        guard HKHealthStore.isHealthDataAvailable(), let type = HKQuantityType.quantityType(forIdentifier: .stepCount) else { call.reject("unavailable"); return }
+        let cal = Calendar.current, start = cal.startOfDay(for: Date()), end = Date()
+        let q = HKStatisticsCollectionQuery(quantityType: type, quantitySamplePredicate: HKQuery.predicateForSamples(withStart: start, end: end, options: []),
+                                            options: .cumulativeSum, anchorDate: start, intervalComponents: DateComponents(hour: 1))
+        q.initialResultsHandler = { _, res, _ in
+            var hours = [Int](repeating: 0, count: 24)
+            res?.enumerateStatistics(from: start, to: end) { st, _ in
+                let h = cal.component(.hour, from: st.startDate)
+                if h >= 0 && h < 24, let v = st.sumQuantity()?.doubleValue(for: .count()) { hours[h] = Int(v.rounded()) }
+            }
+            DispatchQueue.main.async { call.resolve(["h": hours]) }
+        }
+        store.execute(q)
     }
 }
 

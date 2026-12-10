@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Underskin reads your period days, sleep, steps, resting heart rate, heart rate variability and wrist temperature from Apple Health to know your cycle and work out your hormone score. It stays on your phone and never writes to Health.</string>
+	<string>Underskin reads your period days, sleep, steps, walking distance, resting heart rate, heart rate variability and wrist temperature from Apple Health to know your cycle and work out your hormone score. It stays on your phone and never writes to Health.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Underskin only reads your period days from Apple Health. It never adds or changes anything in Health.</string>
 	<key>CAPACITOR_DEBUG</key>

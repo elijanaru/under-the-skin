@@ -1346,35 +1346,33 @@ function viewScore() {
   if (!sc) return `${topbar('Your balance', { back: true })}<div class="pad"><p class="hs-sub">Log your period first, and your score starts from there.</p></div>`;
   const R = 54, Cc = 2 * Math.PI * R, P = SC.PILLARS.map(p => sc.pillars[p.id]), pct = sc.pct, ph = M.info?.phase || 'follicular';
   const weak = P.filter(p => p.v != null).sort((a, b) => a.v - b.v)[0];
-  const a = (pct / 100 * 360 - 90) * Math.PI / 180, lx = 50 + 42.2 * Math.cos(a), ly = 50 + 42.2 * Math.sin(a); // where the arc ends, in % of the ring
   const LV = [['🌱', 'Needs care', 'Under 58', 0], ['🌸', 'Finding balance', '58–71', 58], ['🌷', 'In balance', '72–84', 72], ['✨', 'Thriving', '85+', 85]];
   const lv = LV.reduce((k, x, i) => pct >= x[3] ? i : k, 0);
   const LVS = ['Start with your best next step below.', 'One or two pillars need a little love.', 'A good base, small things to add.', 'Your hormones get everything they need.'];
-  const r2 = 24, c2 = 2 * Math.PI * r2;
-  const bub = p => `<li class="${p.v == null ? 'off' : ''}"><span class="osb-r"><svg viewBox="0 0 56 56" aria-hidden="true"><circle class="t" cx="28" cy="28" r="${r2}"/>${p.v == null ? '' : `<circle class="p" cx="28" cy="28" r="${r2}" stroke-dasharray="${(c2 * p.v / 100).toFixed(1)} ${c2.toFixed(1)}" transform="rotate(-90 28 28)"/>`}</svg><i aria-hidden="true">${p.e}</i></span>
-    <b>${p.n}</b><small>${p.v == null ? 'Log it' : `<span class="dotnum">${p.v}</span>`}</small></li>`;
-  const chip = (t, k) => `<li class="${k}"><span aria-hidden="true">${k === 'up' ? '↑' : k === 'down' ? '↓' : '✦'}</span>${esc(t)}</li>`;
+  // 10 Dec 2026 (her ask: "the circle and the colours look vibe coded, make it Apple professional"): an Apple Health style page:
+  // one solid ring, one quiet colour per pillar, plain rows with thin bars, and this week split into what helped and what pulled it down
+  const PC = { sleep: ['#5b63d3', 'moon'], nourish: ['#3f9a5b', 'bowl'], move: ['#ef8a3a', 'bolt'], calm: ['#2fa39b', 'leaf'], cycle: ['#e0558f', 'drop'] };
+  const row = p => { const [c, ic] = PC[p.id] || ['#8a8fa3', 'spark'];
+    return `<li class="${p.v == null ? 'off' : ''}" style="--c:${c}"><span class="osr-i">${icon(ic, 17, 2)}</span><span class="osr-t"><b>${p.n}</b><span class="osr-b"><i style="width:${p.v == null ? 0 : Math.max(3, p.v)}%"></i></span></span><span class="osr-v">${p.v == null ? '<small>Log it</small>' : `<b class="dotnum">${p.v}</b>`}</span></li>`; };
+  const wk = (list, k, h) => list.length ? `<div class="osw ${k}"><p class="osw-h"><span aria-hidden="true">${k === 'up' ? '↑' : '↓'}</span>${h}</p><ul>${list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '';
+  const chip = (t, k) => `<li class="${k}"><span aria-hidden="true">✦</span>${esc(t)}</li>`;
   return `${topbar('Your balance', { back: true })}
-  <div class="pad osc osc2">
-    <section class="osc-hero2">
-      <span class="osc-tag">how optimized you are for your hormones</span>
-      <div class="osc-ring2" role="img" aria-label="${pct} percent, ${SC.scoreWord(pct)}" style="--lx:${lx.toFixed(1)}%;--ly:${ly.toFixed(1)}%">
-        <svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="oscg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7eb6"/><stop offset=".5" stop-color="#b48cff"/><stop offset="1" stop-color="#6fb8ff"/></linearGradient></defs>
-          <circle class="t" cx="64" cy="64" r="${R}"/><circle class="p" cx="64" cy="64" r="${R}" stroke-dasharray="${(Cc * pct / 100).toFixed(1)} ${Cc.toFixed(1)}" transform="rotate(-90 64 64)"/></svg>
-        <span class="osc-pearl" aria-hidden="true"><i></i></span>
-        <span class="osc-mid"><b>${pct}<small>%</small></b></span>
+  <div class="pad osc osc3">
+    <section class="card card-light osc-hero3">
+      <div class="osc-ring3" role="img" aria-label="${pct} percent, ${SC.scoreWord(pct)}">
+        <svg viewBox="0 0 128 128" aria-hidden="true"><circle class="t" cx="64" cy="64" r="${R}"/><circle class="p" cx="64" cy="64" r="${R}" stroke-dasharray="${(Cc * pct / 100).toFixed(1)} ${Cc.toFixed(1)}" transform="rotate(-90 64 64)"/></svg>
+        <span class="osc-mid3"><b class="dotnum">${pct}</b><small>of 100</small></span>
       </div>
-      <span class="osc-word">${LV[lv][0]} ${SC.scoreWord(pct)}</span>
-      <p class="osc-sub2">${sc.logged >= 3 ? `From ${plural(sc.logged, 'day')} of check-ins. It grows as good days add up.` : 'A starting point. Log 3 days and it becomes yours.'}</p>
+      <div class="osc-h3"><small>How optimized you are for your hormones</small><b>${SC.scoreWord(pct)}</b>
+        <span class="osc-seg" aria-label="Level ${lv + 1} of 4: ${LV[lv][1]}">${LV.map((x, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span><span class="osc-lvn">${LV[lv][1]} · ${LVS[lv]}</span>
+        <p>${sc.logged >= 3 ? `From ${plural(sc.logged, 'day')} of check-ins.` : 'A starting point. Log 3 days and it becomes yours.'}</p></div>
     </section>
-    <section class="card card-light osc-lv"><span class="bp-tag">🎀 your level</span>
-      <ol>${LV.map(([e, n, r], i) => `<li class="${i === lv ? 'on' : i < lv ? 'past' : ''}"><span class="osc-le" aria-hidden="true">${e}</span><b>${n}</b><small>${r}</small>${i === lv ? '<i class="osc-here">you</i>' : ''}</li>`).join('')}</ol>
-      <p class="osc-lvs">${LVS[lv]}</p></section>
-    <section class="card card-light osc-pill2"><span class="bp-tag osc-t2">🫧 your five pillars</span><ul class="osb">${P.map(bub).join('')}</ul></section>
-    <section class="card card-light osc-next2"><span class="osc-ne2" aria-hidden="true">${weak ? weak.e : '🌱'}</span><span><small>your best next step</small><b>${SC.NEXT_STEP[weak ? weak.id : 'cycle']}</b></span></section>
-    ${sc.up.length || sc.down.length ? `<section class="card card-light osc-card"><span class="bp-tag osc-t3">📅 this week</span><ul class="osc-ch">${sc.up.map(t => chip(t, 'up')).join('')}${sc.down.map(t => chip(t, 'down')).join('')}</ul></section>` : ''}
-    ${sc.markers.length ? `<section class="card card-light osc-card"><span class="bp-tag osc-t3">🌸 your cycle markers</span>${sc.markers.map(([n, v, t]) => `<div class="osc-m"><span><b>${n}</b><small>${esc(t)}</small></span><i class="osc-dot ${v >= 90 ? 'g' : v >= 70 ? 'o' : 'l'}" aria-label="${v >= 90 ? 'Healthy range' : v >= 70 ? 'Okay' : 'Worth watching'}"></i></div>`).join('')}</section>` : ''}
-    <section class="card card-light osc-card"><span class="bp-tag osc-t2">💡 learned about you</span>${sc.links.length ? `<ul class="osc-ch">${sc.links.map(x => chip(x.t, 'lk')).join('')}</ul>` : '<p class="osc-fine">After a few weeks of check-ins, we show which habits change how you feel.</p>'}</section>
+    <p class="osc-sh">Your five pillars</p>
+    <section class="card card-light osc-rows"><ul>${P.map(row).join('')}</ul></section>
+    <p class="osc-sh">Your best next step</p><section class="card card-light osc-next3" style="--c:${(PC[weak ? weak.id : 'cycle'] || PC.cycle)[0]}"><span class="osr-i">${icon((PC[weak ? weak.id : 'cycle'] || PC.cycle)[1], 17, 2)}</span><span><b>${SC.NEXT_STEP[weak ? weak.id : 'cycle']}</b></span></section>
+    ${sc.up.length || sc.down.length ? `<p class="osc-sh">This week</p><section class="card card-light osc-wk3">${wk(sc.up, 'up', 'Raised your score')}${wk(sc.down, 'down', 'Lowered your score')}</section>` : ''}
+    ${sc.markers.length ? `<p class="osc-sh">Your cycle markers</p><section class="card card-light osc-card osc-c3">${sc.markers.map(([n, v, t]) => `<div class="osc-m"><span><b>${n}</b><small>${esc(t)}</small></span><i class="osc-dot ${v >= 90 ? 'g' : v >= 70 ? 'o' : 'l'}" aria-label="${v >= 90 ? 'Healthy range' : v >= 70 ? 'Okay' : 'Worth watching'}"></i></div>`).join('')}</section>` : ''}
+    <p class="osc-sh">Learned about you</p><section class="card card-light osc-card osc-c3">${sc.links.length ? `<ul class="osc-ch">${sc.links.map(x => chip(x.t, 'lk')).join('')}</ul>` : '<p class="osc-fine">After a few weeks of check-ins, we show which habits change how you feel.</p>'}</section>
     ${hkCard()}
     <button class="candy pxb osc-go" data-action="nav" data-to="log" aria-label="Log today">${pxLbl('Log today')}</button>
     <p class="osc-fine">Not a blood test: it comes from what you log and how your cycle behaves. If something feels off, talk to a doctor.</p>
@@ -3120,56 +3118,25 @@ function planBest(kind, n = 3, span = 56) {
   const low = all.find(x => x.sc === 0);
   return { best: best.sort((a, b) => a.d - b.d), low };
 }
+const PLAN_EMO = { talk: '🎤', date: '💕', sport: '🏃‍♀️', trip: '✈️', deep: '📚', party: '🎉', exam: '✏️', rest: '🛁' };
 function calPlanner() {
   if (!M.info || M.stats.noOv) return '';
   const k = Object.hasOwn(PLAN_FIT, ui.plGoal || '') ? ui.plGoal : 'talk', { best, low } = planBest(k), g = EV_GROUP;
   const lbl = (PLAN_GOALS.find(x => x[0] === k) || [])[1], has = d => events().some(e => e.date === C.iso(d) && e.kind === k);
+  const where = state.profile.calSync ? `Added plans show on your calendar above, under Coming up, and in “${esc(state.profile.calName || 'My cycle')}” in your iPhone calendar.`
+    : `Added plans show on your calendar above and under Coming up.${calPlugin() ? ' Turn on calendar sync to see them in your iPhone calendar too.' : ''}`;
   return `${sectionTitle('Plan around your cycle')}
-    <section class="card glass cpl" data-k="${k}">
+    <section class="card glass cpl cpl2" data-k="${k}">
       <p class="cpl-q">What do you want to plan?</p>
-      <div class="cpl-g" role="radiogroup">${PLAN_GOALS.map(([v, t]) => `<button class="cpl-c ${v === k ? 'on' : ''}" role="radio" aria-checked="${v === k}" data-action="plGoal" data-v="${v}">${icon(evKind(v)[1], 14)} ${t}</button>`).join('')}</div>
+      <div class="cpl-g" role="radiogroup">${PLAN_GOALS.map(([v, t]) => `<button class="cpl-c ${v === k ? 'on' : ''}" role="radio" aria-checked="${v === k}" data-action="plGoal" data-v="${v}"><i aria-hidden="true">${PLAN_EMO[v] || '✦'}</i>${t}</button>`).join('')}</div>
       <div class="cpl-l">${best.map((x, i) => { const iso = C.iso(x.d), on = has(x.d);
-        return `<div class="cpl-d" style="--i:${i}"><span class="cpl-dt"><small>${esc(fmt(x.d, { weekday: 'short' }))}</small><b class="doto">${x.d.getDate()}</b><small>${esc(fmt(x.d, { month: 'short' }))}</small></span>
+        return `<div class="cpl-d ${on ? 'on' : ''}" style="--i:${i};--pc:${PH_HEX[x.di.phase]}">${i === 0 ? '<span class="cpl-best" aria-hidden="true">best ✦</span>' : ''}<span class="cpl-dt"><small>${esc(fmt(x.d, { weekday: 'short' }))}</small><b class="doto">${x.d.getDate()}</b><small>${esc(fmt(x.d, { month: 'short' }))}</small></span>
           <span class="cpl-t"><b>Day ${x.di.cd} · ${PHASES[x.di.phase].name}</b><small>${(EV_PREP[k] || EV_PREP.other)[g[x.w]]}</small></span>
-          <button class="cpl-add ${on ? 'on' : ''}" data-action="plAdd" data-k="${k}" data-date="${iso}" aria-label="${on ? 'Planned' : `Plan ${lbl} on ${esc(fmt(x.d, { month: 'short', day: 'numeric' }))}`}">${icon(on ? 'check' : 'plus', 15, 2.4)}</button></div>`; }).join('') || '<p class="body sm">Log a period first and your best days show up here.</p>'}</div>
-      ${low ? `<p class="cpl-low">${icon('moon', 13)} If you can, skip <b>${esc(fmt(low.d, { weekday: 'short', month: 'short', day: 'numeric' }))}</b>: ${k === 'rest' ? 'your energy is high, use it.' : `day ${low.di.cd}, ${low.di.isPeriod ? 'your period' : 'your lowest-energy days'}.`}</p>` : ''}
-      ${state.profile.calSync ? `<p class="cpl-sy">${icon('check', 12, 2.4)} Plans go to “${esc(state.profile.calName || 'My cycle')}” too</p>` : ''}
+          <button class="cpl-add ${on ? 'on' : ''}" data-action="plAdd" data-k="${k}" data-date="${iso}" aria-label="${on ? 'Planned' : `Plan ${lbl} on ${esc(fmt(x.d, { month: 'short', day: 'numeric' }))}`}">${on ? PLAN_EMO[k] || icon('check', 15, 2.4) : icon('plus', 15, 2.4)}</button></div>`; }).join('') || '<p class="body sm">Log a period first and your best days show up here.</p>'}</div>
+      ${low ? `<p class="cpl-low"><i aria-hidden="true">🌙</i> If you can, skip <b>${esc(fmt(low.d, { weekday: 'short', month: 'short', day: 'numeric' }))}</b>: ${k === 'rest' ? 'your energy is high, use it.' : `day ${low.di.cd}, ${low.di.isPeriod ? 'your period' : 'your lowest-energy days'}.`}</p>` : ''}
+      <p class="cpl-where"><i aria-hidden="true">📌</i>${where}</p>
     </section>`;
 }
-// Trip or event forecast (10 Dec 2026, her yes to the gaps women name online): she picks the first day and how many days,
-// we show each day's phase, whether her period is likely to land in it and what to pack. One tap puts it in her plans.
-function tripCard() {
-  if (!M.info || M.stats.noPred) return '';
-  const t1 = C.iso(C.addDays(M.today, 1)), s = /^\d{4}-\d\d-\d\d$/.test(ui.trS || '') && ui.trS >= t1 ? C.parseISO(ui.trS) : C.addDays(M.today, 14);
-  const n = Math.min(21, Math.max(1, +ui.trN || 5)), iso = C.iso(s), days = [];
-  for (let i = 0; i < n; i++) { const d = C.addDays(s, i), di = C.dayInfo(d, M.stats); if (di) days.push({ d, di, w: dayWindow(di), i }); }
-  if (!days.length) return '';
-  const per = days.filter(x => x.di.isPeriod), pre = days.filter(x => !x.di.isPeriod && x.di.cd > x.di.L - 5), hi = days.filter(x => ['building', 'peak', 'rising'].includes(x.w));
-  const end = C.addDays(s, n - 1), after = C.dayInfo(C.addDays(end, 1), M.stats), soonAfter = !per.length && after && (after.isPeriod || after.cd > after.L - 2);
-  const verdict = per.length ? (per[0].i === 0 ? `Your period is likely on for the first ${plural(per.length, 'day')}.` : `Your period is likely to start around <b>${esc(fmt(per[0].d, { weekday: 'short', month: 'short', day: 'numeric' }))}</b>, day ${per[0].i + 1} of ${n}.`)
-    : soonAfter ? 'No period expected, but it is likely to start right after. Pack for it, just in case.'
-    : pre.length ? `No period expected. The last ${plural(pre.length, 'day')} fall in the week before it: keep those evenings light.`
-    : hi.length >= Math.ceil(n / 2) ? 'No period expected and your energy is high for most of it. Good timing.' : 'No period expected. Good timing.';
-  const pack = [];
-  if (per.length || soonAfter) pack.push(['🩸', 'More pads, tampons or a cup than you think'], ['🩲', 'Period pants for travel days'], ['🔥', 'A heat patch for cramps'], ['🍲', 'Warm, cooked meals on those days']);
-  if (pre.length) pack.push(['👖', 'Soft, loose clothes for bloating'], ['🌰', 'Nuts, dates and dark chocolate for cravings']);
-  pack.push(['🍵', per.length ? 'Ginger tea bags' : 'Your favourite tea bags'], ['💧', 'A water bottle']);
-  if (!per.length && !pre.length && hi.length) pack.unshift(['👟', 'Shoes for walking and moving']);
-  const chips = days.map(x => `<span class="trp-d ${x.di.isPeriod ? 'p' : ''}" style="--c:${PH_HEX[x.di.phase]}" title="${esc(PHASES[x.di.phase].name)}"><small>${esc(fmt(x.d, { weekday: 'narrow' }))}</small><b>${x.d.getDate()}</b><i>${x.di.isPeriod ? icon('drop', 10) : ''}</i></span>`).join('');
-  const on = events().some(e => e.date === iso && e.kind === 'trip');
-  return `<div class="trp">${sectionTitle('Trip or event forecast')}
-    <section class="card glass trp-c">
-      <div class="trp-in"><label><small>First day</small><input class="field trp-s" type="date" data-trip="s" value="${iso}" min="${t1}"></label>
-        <span class="trp-n"><small>Days</small><span><button data-action="trN" data-v="-1" aria-label="One day less"><span aria-hidden="true">−</span></button><b class="doto">${n}</b><button data-action="trN" data-v="1" aria-label="One day more">${icon('plus', 14, 2.4)}</button></span></span></div>
-      <div class="trp-days" aria-label="Your phase on each day">${chips}</div>
-      <p class="trp-v">${verdict}</p>
-      <div class="trp-k"><small>Pack</small>${pack.slice(0, 6).map(([e, t]) => `<span><i aria-hidden="true">${e}</i>${t}</span>`).join('')}</div>
-      <p class="fine">Cycles move, so give or take a few days.</p>
-      <button class="cpl-add trp-add ${on ? 'on' : ''}" data-action="plAdd" data-k="trip" data-date="${iso}">${icon(on ? 'check' : 'plus', 15, 2.4)} ${on ? 'In your plans' : 'Add to my plans'}</button>
-    </section></div>`;
-}
-function trSwap() { const c = document.querySelector('#view .trp'); if (!c) return render(); const t = document.createElement('div'); t.innerHTML = tripCard(); if (t.firstElementChild) c.replaceWith(t.firstElementChild); }
-document.addEventListener('change', e => { if (e.target.dataset?.trip !== 's' || !/^\d{4}-\d\d-\d\d$/.test(e.target.value)) return; ui.trS = e.target.value; trSwap(); buzz('tick'); });
 // Her real calendar, read against her cycle (only on the phone, only after she let us sync, only read here, never sent anywhere):
 // the next two weeks of her own events, each with the part of her cycle it falls in and a heads-up on the tough days.
 let CAL_READ = null;
@@ -3573,7 +3540,6 @@ function viewCalendar() {
     ${events().some(e => e.date >= todayISO()) ? upcomingEvents() : ''}
     ${calWeekCard()}
     ${calPlanner()}
-    ${tripCard()}
     ${M.info ? calSyncCard() : ''}
   </div>
 `;
@@ -8563,13 +8529,147 @@ const TEA_STEEP = {
 // (gentler on her period and before it). Without Apple Health it shows today's goal and a tap connects it on the iPhone.
 const STEP_GOAL = { 'flow-start': 6000, 'flow-end': 7000, rising: 8000, building: 9000, peak: 10000, settle: 8500, focus: 8000, premenstrual: 7000 };
 function stepsNow() { const h = (state.hk || {})[todayISO()]; return h && Number.isFinite(h.st) ? Math.round(h.st) : null; }
-function stepsTile(info) {
-  const goal = STEP_GOAL[dayWindow(info)] || 8000, n = stepsNow(), hk = (() => { try { return !!UTSH; } catch { return false; } })(), on = hk && state.hkOn;
-  const p = n == null ? 0 : Math.min(1, n / goal), R = 30, Cc = 2 * Math.PI * R, fmtN = v => v.toLocaleString(I18N.LOC || 'en').replace(/ /g, ' ');
-  const sub = n == null ? (hk && !on ? 'Tap to connect Apple Health' : `Goal today: ${fmtN(goal)}`) : n >= goal ? 'Goal reached today ✦' : `${fmtN(goal - n)} to go · goal ${fmtN(goal)}`;
-  return `<button class="dpt t-steps" data-action="stepsTap"><span class="stp-ring" aria-hidden="true"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="${R}" class="stp-bg"/><circle cx="36" cy="36" r="${R}" class="stp-fg" stroke-dasharray="${(Cc * p).toFixed(1)} ${Cc.toFixed(1)}"/></svg><span>👟</span></span>
-    <span class="dpt-k">Steps today</span><b class="stp-n"><em class="dotnum">${n == null ? '–' : fmtN(n)}</em></b><small>${sub}</small></button>`;
+const stepFmt = v => v.toLocaleString(I18N.LOC || 'en').replace(/ /g, ' ');
+const stepShort = v => v >= 10000 ? `${Math.round(v / 1000)}k` : v >= 1000 ? `${(v / 1000).toFixed(1).replace(/\.0$/, '')}k` : `${v}`;
+const stepGoalOn = d => { const di = M?.stats && C.dayInfo(d, M.stats); return (di && STEP_GOAL[dayWindow(di)]) || 8000; };
+const stepsOn = d => { const h = (state.hk || {})[C.iso(d)]; return h && Number.isFinite(h.st) ? Math.round(h.st) : null; };
+function stepStreak() { // days in a row at her goal, counting today only once it is reached
+  let n = 0, d = C.startOfDay(new Date()); const t = stepsOn(d); if (!(t != null && t >= stepGoalOn(d))) d = C.addDays(d, -1);
+  for (let i = 0; i < 60; i++, d = C.addDays(d, -1)) { const v = stepsOn(d); if (v != null && v >= stepGoalOn(d)) n++; else break; }
+  return n;
 }
+const stepsHK = () => { try { return !!UTSH; } catch { return false; } };
+// The little ring: a pink-to-peach line with her sneaker riding its end; a week of tiny bars and a flame for her streak.
+function stepRing(p, size, id) {
+  const R = size / 2 - size * .1, c = size / 2, Cc = 2 * Math.PI * R, a = (-90 + 360 * Math.min(.999, p)) * Math.PI / 180;
+  return `<svg viewBox="0 0 ${size} ${size}" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8fb7"/><stop offset=".55" stop-color="#ffb38a"/><stop offset="1" stop-color="#b9a3ec"/></linearGradient></defs>
+    <circle cx="${c}" cy="${c}" r="${R}" class="sr-bg"/><circle cx="${c}" cy="${c}" r="${R}" class="sr-fg" stroke="url(#${id})" stroke-dasharray="${(Cc * Math.min(1, p)).toFixed(1)} ${Cc.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/></svg>
+    <span class="sr-shoe" style="left:${((c + R * Math.cos(a)) / size * 100).toFixed(1)}%;top:${((c + R * Math.sin(a)) / size * 100).toFixed(1)}%">👟</span>`;
+}
+function stepsTile(info) {
+  const goal = STEP_GOAL[dayWindow(info)] || 8000, n = stepsNow(), hk = stepsHK(), on = hk && state.hkOn, p = n == null ? 0 : n / goal, st = stepStreak();
+  const wk = Array.from({ length: 7 }, (_, i) => { const d = C.addDays(new Date(), i - 6), v = stepsOn(d), g = stepGoalOn(d); return `<i class="${v != null && v >= g ? 'hit' : ''}${i === 6 ? ' now' : ''}" style="--h:${v == null ? 8 : Math.max(10, Math.min(100, v / g * 100)).toFixed(0)}%"></i>`; }).join('');
+  const sub = n == null ? (hk && !on ? 'Tap to connect Apple Health' : `Goal today: ${stepFmt(goal)}`) : n >= goal ? 'Goal reached, yay ✦' : `${stepFmt(goal - n)} to go`;
+  return `<button class="dpt t-steps st2 ${n != null && n >= goal ? 'done' : ''}" data-action="stepsTap">
+    <span class="st2-top"><span class="st2-ring">${stepRing(p, 72, 'stgT')}<span class="st2-c"><b class="dotnum">${n == null ? '–' : stepShort(n)}</b></span></span>${st >= 2 ? `<span class="st2-fire" aria-label="${st} days in a row">🔥<b>${st}</b></span>` : ''}</span>
+    <span class="dpt-k">Steps today</span>
+    <span class="st2-wk" aria-hidden="true">${wk}</span>
+    <small>${sub}</small>${n != null && n >= goal ? '<span class="st2-sp" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i></span>' : ''}</button>`;
+}
+// ---------- the Steps page (10 Dec 2026, her ask: "what the top step tracking apps do, super whimsical and cute") ----------
+// Today's ring with distance, energy and active minutes; today by the hour; this week against each day's own goal; her
+// streak and sticker badges; the month as little rings; and what no other step app knows: how she walks across her cycle.
+const STEP_BADGES = [
+  ['🐣', 'First steps', 'A day with 1,000 steps', h => h.days.some(v => v >= 1000)],
+  ['🌱', 'Three in a row', 'Your goal 3 days running', h => h.best >= 3],
+  ['🌸', 'Full week', 'Your goal 7 days running', h => h.best >= 7],
+  ['🌟', '10k day', '10,000 steps in one day', h => h.days.some(v => v >= 10000)],
+  ['🎀', '50k week', '50,000 steps in 7 days', h => h.wk >= 50000],
+  ['🌙', 'Gentle mover', 'Your goal on a period day', h => h.per],
+  ['🏅', 'Marathon month', '42 km in 30 days', h => h.km30 >= 42],
+  ['🦋', '15k day', '15,000 steps in one day', h => h.days.some(v => v >= 15000)],
+];
+function stepHist() {
+  const today = C.startOfDay(new Date()), days = [], all = []; let best = 0, run = 0, wk = 0, per = false, km30 = 0;
+  for (let i = 59; i >= 0; i--) { const d = C.addDays(today, -i), v = stepsOn(d), g = stepGoalOn(d), di = M?.stats && C.dayInfo(d, M.stats), h = (state.hk || {})[C.iso(d)] || {};
+    all.push({ d, v, g, di }); if (v != null) days.push(v);
+    if (v != null && v >= g) { run++; best = Math.max(best, run); if (di?.isPeriod) per = true; } else run = 0;
+    if (i < 7 && v) wk += v; if (i < 30 && v) km30 += Number.isFinite(h.km) ? h.km : v * .0007; }
+  return { all, days, best, wk, per, km30 };
+}
+function stepHours() {
+  const H = ui.stHr?.h; if (!Array.isArray(H) || !H.some(Boolean)) return '';
+  const mx = Math.max(...H, 1), now = new Date().getHours(), top = H.indexOf(Math.max(...H));
+  return `${sectionTitle('Today by the hour')}<section class="card glass sp-hr"><div class="sp-hb">${H.map((v, h) => `<i class="${h === top && v ? 'top' : ''}${h > now ? ' fu' : ''}" style="--h:${(v / mx * 100).toFixed(0)}%" title="${h}:00 · ${v}"></i>`).join('')}</div>
+    <div class="sp-hx"><span>12am</span><span>6am</span><span>12pm</span><span>6pm</span><span>12am</span></div>
+    <p class="sp-note">${H[top] ? `Your busiest hour: <b>${top % 12 || 12}${top < 12 ? 'am' : 'pm'}</b>, ${stepFmt(H[top])} steps.` : ''}</p></section>`;
+}
+async function stepHoursLoad() {
+  let u; try { u = UTSH; } catch { return; } if (!u?.hourly || !state.hkOn) return;
+  if (ui.stHr && Date.now() - ui.stHr.at < 5 * 60e3) return;
+  try { const r = await u.hourly(); const h = Array.isArray(r?.h) ? r.h.slice(0, 24).map(v => Math.max(0, Math.min(50000, +v || 0))) : null; ui.stHr = { at: Date.now(), h };
+    const el = document.querySelector('#view .sp-hr-w'); if (el) el.innerHTML = stepHours(); } catch { ui.stHr = { at: Date.now(), h: null }; }
+}
+// the week as a soft line chart (her reference): grid, axis numbers, round points, a dark tooltip on the chosen day (today first)
+function stepWeekChart(w7, sel) {
+  const W = 320, Hc = 170, l = 38, r = 10, t = 14, b = 26, vals = w7.map(x => x.v || 0), top0 = Math.max(...vals, 1000);
+  const stepU = top0 > 15000 ? 5000 : top0 > 6000 ? 2000 : 1000, mx = Math.ceil(top0 * 1.08 / stepU) * stepU, rows = mx / stepU;
+  const X = k => l + k * (W - l - r) / 6, Y = v => t + (1 - v / mx) * (Hc - t - b);
+  const pts = vals.map((v, k) => [X(k), Y(v)]), si = Number.isInteger(sel) && sel >= 0 && sel < 7 ? sel : 6;
+  const line = pts.map((p, k) => `${k ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+  const grid = Array.from({ length: rows + 1 }, (_, k) => { const v = k * stepU, y = Y(v); return `<line x1="${l}" x2="${W - r}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text x="${l - 6}" y="${(y + 3.5).toFixed(1)}">${v >= 1000 ? `${v / 1000}k` : v}</text>`; }).join('');
+  const vgrid = pts.map(p => `<line x1="${p[0].toFixed(1)}" x2="${p[0].toFixed(1)}" y1="${t}" y2="${Hc - b}"/>`).join('');
+  const days = w7.map((x, k) => `<text class="${k === si ? 'on' : ''}" x="${X(k).toFixed(1)}" y="${Hc - 6}">${esc(fmt(x.d, { weekday: 'short' }))}</text>`).join('');
+  const hit = w7.map((x, k) => `<button class="sp-lh" data-action="stSel" data-i="${k}" style="left:${(X(k) / W * 100).toFixed(1)}%" aria-label="${esc(fmt(x.d, { weekday: 'long' }))}: ${x.v == null ? 'no steps' : stepFmt(x.v) + ' steps'}"></button>`).join('');
+  const sp = pts[si], tv = vals[si];
+  return `<div class="sp-lw"><svg viewBox="0 0 ${W} ${Hc}" aria-hidden="true"><defs><linearGradient id="spLA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff9fc0" stop-opacity=".45"/><stop offset="1" stop-color="#ffc48a" stop-opacity=".04"/></linearGradient></defs>
+    <g class="sp-lg">${grid}${vgrid}</g><path d="${line}L${X(6).toFixed(1)} ${Y(0).toFixed(1)}L${X(0).toFixed(1)} ${Y(0).toFixed(1)}Z" fill="url(#spLA)"/><path d="${line}" class="sp-ll"/>
+    ${pts.map((p, k) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${k === si ? 5.5 : 4}" class="sp-lp ${k === si ? 'on' : ''}"/>`).join('')}<g class="sp-ld">${days}</g></svg>
+    <span class="sp-tip" style="left:${(sp[0] / W * 100).toFixed(1)}%;top:${(sp[1] / Hc * 100).toFixed(1)}%">${stepFmt(tv)}</span>${hit}</div>
+    <div class="sp-ws"><span><b class="dotnum">${stepShort(vals.reduce((a, b) => a + b, 0))}</b><small>this week</small></span><span><b class="dotnum">${stepShort(Math.round(vals.reduce((a, b) => a + b, 0) / 7))}</b><small>a day</small></span><span><b class="dotnum">${w7.filter(x => x.v != null && x.v >= x.g).length}/7</b><small>goal days</small></span></div>`;
+}
+function viewSteps() {
+  const info = M.info, goal = info ? STEP_GOAL[dayWindow(info)] || 8000 : 8000, n = stepsNow(), hk = stepsHK(), live = hk && state.hkOn, on = !!(state.hkOn && Object.keys(state.hk || {}).length), today = C.startOfDay(new Date());
+  if (live) { setTimeout(stepHoursLoad, 300); if (!state.hkAt || Date.now() - state.hkAt > 10 * 60e3) setTimeout(() => hkDaily(false), 600); }
+  const H = stepHist(), st = stepStreak(), hkT = (state.hk || {})[todayISO()] || {}, v = n || 0;
+  const km = Number.isFinite(hkT.km) ? hkT.km : v * .0007, done = n != null && n >= goal;
+  // 10 Dec 2026 (her reference): an open gauge with little ticks, the number and goal inside, three stats under it, then the week as a soft line chart
+  const G = 260, gc = G / 2, gR = 112, gC = 2 * Math.PI * gR, gp = n == null ? 0 : Math.min(1, n / goal);
+  const ticks = Array.from({ length: 37 }, (_, k) => { const a = (135 + k * 7.5) * Math.PI / 180, r = gR - 26; return `<circle cx="${(gc + r * Math.cos(a)).toFixed(1)}" cy="${(gc + r * Math.sin(a)).toFixed(1)}" r="${k % 4 ? 1.1 : 1.8}" class="${k / 36 <= gp && gp ? 'on' : ''}"/>`; }).join('');
+  const ea = (135 + 270 * Math.max(.001, gp)) * Math.PI / 180;
+  const hero = `<section class="sp-hero2 ${done ? 'done' : ''}">
+    <div class="sp-g"><svg viewBox="0 0 ${G} ${G}" aria-hidden="true"><defs><linearGradient id="spgG" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff8fb7"/><stop offset=".6" stop-color="#ffa98f"/><stop offset="1" stop-color="#ffc48a"/></linearGradient></defs>
+      <circle cx="${gc}" cy="${gc}" r="${gR}" class="sp-gt" stroke-dasharray="${(gC * .75).toFixed(1)} ${gC.toFixed(1)}" transform="rotate(135 ${gc} ${gc})"/>
+      ${gp ? `<circle cx="${gc}" cy="${gc}" r="${gR}" class="sp-gp" stroke="url(#spgG)" stroke-dasharray="${(gC * .75 * gp).toFixed(1)} ${gC.toFixed(1)}" transform="rotate(135 ${gc} ${gc})"/>` : ''}
+      <g class="sp-tk">${ticks}</g></svg>
+      ${gp ? `<span class="sp-gk" style="left:${((gc + gR * Math.cos(ea)) / G * 100).toFixed(1)}%;top:${((gc + gR * Math.sin(ea)) / G * 100).toFixed(1)}%" aria-hidden="true"></span>` : ''}
+      <span class="sp-gc"><i aria-hidden="true">👟</i><b class="dotnum">${n == null ? '–' : stepFmt(n)}</b><small>steps</small><em>Goal: ${stepFmt(goal)}</em></span>
+      ${done ? '<span class="sp-sp" aria-hidden="true"><i>✦</i><i>✧</i><i>✦</i><i>✧</i></span>' : ''}</div>
+    <div class="sp-sts2"><span><i aria-hidden="true" class="k">📍</i><b>${km.toFixed(1)} km</b></span><span><i aria-hidden="true" class="c">🔥</i><b>${Math.round(v * .04)} kcal</b></span><span><i aria-hidden="true" class="t">⏱️</i><b>${(v / 110 / 60).toFixed(1)} h</b></span></div>
+    ${done ? '<p class="sp-yay">Goal reached! Your legs say thank you 💗</p>' : ''}</section>`;
+  const connect = !on && !live ? `<section class="card glass sp-cn"><span class="sp-cn-e" aria-hidden="true">👟</span><div><b>${hk ? 'Connect Apple Health' : 'Your steps live in the iPhone app'}</b><small>${hk ? 'Your steps, distance and hours come straight from your iPhone or Watch. Read only, it stays on your phone.' : 'Open Underskin on your iPhone and connect Apple Health to see your steps here.'}</small></div>${hk ? `<button class="candy pxb sp-cn-go" data-action="hkConnect">${pxLbl('Connect')}</button>` : ''}</section>` : '';
+  const week = `<section class="card glass sp-lc">${stepWeekChart(H.all.slice(-7), ui.stSel)}</section>`;
+  const badges = STEP_BADGES.map(([e, t, s, f]) => { const got = !!f(H); return `<span class="sp-bd ${got ? 'got' : ''}"><i aria-hidden="true">${e}</i><b>${t}</b><small>${got ? 'Earned' : s}</small></span>`; }).join('');
+  const streak = `${sectionTitle('Streak & stickers')}<section class="card glass sp-sk"><div class="sp-skh"><span class="sp-fl" aria-hidden="true">🔥</span><div><b class="dotnum">${st}</b><small>${st === 1 ? 'day' : 'days'} in a row at your goal</small></div><span class="sp-best">Best <b class="dotnum">${H.best}</b></span></div>
+    <div class="sp-bds">${badges}</div></section>`;
+  // the month as little rings
+  const m0 = new Date(today.getFullYear(), today.getMonth(), 1), dim = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate(), lead = (m0.getDay() + 6) % 7;
+  const ring = p => `<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" class="mr-bg"/><circle cx="12" cy="12" r="9" class="mr-fg" stroke-dasharray="${(56.5 * Math.min(1, p)).toFixed(1)} 56.5" transform="rotate(-90 12 12)"/></svg>`;
+  const month = `${sectionTitle(fmt(today, { month: 'long' }))}<section class="card glass sp-mo"><div class="sp-mg">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<small>${x}</small>`).join('')}${'<span></span>'.repeat(lead)}${Array.from({ length: dim }, (_, i) => { const d = new Date(today.getFullYear(), today.getMonth(), i + 1), v = stepsOn(d), g = stepGoalOn(d), fut = d > today;
+      return `<span class="sp-md ${fut ? 'fu' : ''} ${v != null && v >= g ? 'hit' : ''} ${+d === +today ? 'now' : ''}">${fut ? '' : ring(v == null ? 0 : v / g)}<b>${i + 1}</b></span>`; }).join('')}</div></section>`;
+  // across her cycle
+  const by = {}; H.all.forEach(x => { if (x.v != null && x.di) (by[x.di.phase] = by[x.di.phase] || []).push(x.v); });
+  const avg = p => by[p]?.length ? Math.round(by[p].reduce((a, b) => a + b, 0) / by[p].length) : null, mx = Math.max(...PHASE_ORDER.map(p => avg(p) || 0), 1);
+  const topP = PHASE_ORDER.filter(p => avg(p) != null).sort((a, b) => avg(b) - avg(a))[0];
+  const cyc = Object.keys(by).length >= 2 ? `${sectionTitle('Across your cycle')}<section class="card glass sp-cy"><div class="sp-cyb">${PHASE_ORDER.map(p => { const a = avg(p);
+      return `<span class="sp-cyc ${info && p === info.phase ? 'now' : ''}" style="--c:${PH_HEX[p]};--h:${a == null ? 4 : (a / mx * 100).toFixed(0)}%"><b class="dotnum">${a == null ? '–' : stepShort(a)}</b><i></i><small>${PHASES[p].name}</small></span>`; }).join('')}</div>
+    <p class="sp-note">${topP ? `You walk most in your <b>${PHASES[topP].name.toLowerCase()}</b> days. That is your body, not a lack of willpower: energy moves with your hormones.` : ''}</p></section>` : '';
+  return `${topbar('Steps', { back: true })}<div class="pad sp-pad">
+    <div class="sp-ph"><span class="sp-day">${info ? `Day ${info.cd} · ${PHASES[info.phase].name}` : 'Today'}</span><span class="sp-goal">${icon('spark', 12)} Goal today ${stepFmt(goal)}</span></div>
+    ${hero}${connect}${on ? sectionTitle('This week') + week : ''}<div class="sp-hr-w">${on ? stepHours() : ''}</div>${on ? streak + month + cyc : ''}
+    <p class="fine center">Distance, energy and active minutes are estimates when your phone doesn’t record them.</p></div>`;
+}
+// Heads-up (10 Dec 2026, her ask: "put something helpful there"): what her own body usually does around this day of her
+// cycle, read from her past check-ins (seen in 2 or more cycles), and what helps. Without enough logs, what is common now.
+const HU_TYPICAL = { 'flow-start': 'Cramps', 'flow-end': 'Fatigue', rising: null, building: null, peak: 'Ovulation pain', settle: 'Bloating', focus: 'Cravings', premenstrual: 'Bloating' };
+const HU_MOOD_HELP = 'Warm food, a walk in daylight and an earlier night take the edge off. Be gentle with yourself.';
+function headsUp(info) {
+  const seen = {}, tk = todayISO(), toEnd = info.L - info.cd;
+  for (const k in state.logs) { if (k >= tk) continue; const l = state.logs[k], list = [...(l.symptoms || []), ...(l.moods || []).filter(m => HARD_FEEL.includes(m))].filter(x => !GOOD_FEELINGS.includes(x)); if (!list.length) continue;
+    const di = C.dayInfo(C.parseISO(k), M.stats); if (!di) continue;
+    const near = info.cd > info.L - 10 ? Math.abs((di.L - di.cd) - toEnd) <= 1 : Math.abs(di.cd - info.cd) <= 1; if (!near) continue;
+    const cy = C.iso(di.cycleStart); list.forEach(x => (seen[x] = seen[x] || new Set()).add(cy)); }
+  const top = Object.entries(seen).map(([n, c]) => [n, c.size]).filter(x => x[1] >= 2).sort((a, b) => b[1] - a[1])[0];
+  if (top) return { n: top[0], cycles: top[1], mine: true };
+  const t = HU_TYPICAL[dayWindow(info)]; return t ? { n: t, mine: false } : null;
+}
+function headsUpTile(info) {
+  const h = headsUp(info), w = dayWindow(info);
+  if (!h) return tile0('t-heads ok', 'relief', '🌤️', 'Heads-up', 'Clear skies', w === 'peak' || w === 'building' ? 'Your body usually feels its best now. Enjoy it.' : 'Nothing your body usually struggles with right now.');
+  const f = SYMPTOM_FOODS[h.n], help = f ? f.tip.split('. ')[0].replace(/\.$/, '') + '.' : HARD_FEEL.includes(h.n) ? HU_MOOD_HELP : 'Warm food, water and rest help most.';
+  return tile0('t-heads', 'relief', LOG_EMOJI[h.n] || '🌙', 'Heads-up', h.mine ? `${h.n} often shows up now` : `${h.n} is common now`, `${h.mine ? `You logged it around this day in ${h.cycles} cycles. ` : ''}${help}`);
+}
+const tile0 = (cls, to, e, k, t, s_) => `<button class="dpt ${cls}" data-action="nav" data-to="${to}"><span class="hu-e" aria-hidden="true">${e}</span><span class="dpt-k">${k}</span><b>${t}</b><small>${s_}</small></button>`;
 // the in-season tile: the first fresh food for her phase that has its own cut-out picture
 function homeSeason(ph) {
   const sz = szMine(myCountry(), new Date().getMonth() + 1), it = sz.find(x => x.ph.includes(ph) && szCut(x.f)) || sz.find(x => szCut(x.f));
@@ -8614,9 +8714,7 @@ function todayTiles(info, only) {
       ${stepsTile(info)}
       ${tile(`calm lv${lvl} t-cort t-mol`, { to: 'breathe/stress' }, `<span class="cup3d-w"><img class="dpt-cup" src="images/cortisol-mol.webp" alt="" loading="lazy"><canvas class="teacup3d" data-model="models/cortisol.glb" data-elev="0.3" data-fit="1.9" data-steam="0" data-shadow="0" aria-label="The cortisol molecule, turning slowly"></canvas></span>`, 'Cortisol', `${['', 'Low', 'Rising', 'High'][lvl]}<span class="cv-lv" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</span>`, `${['', 'Calm and settled', 'Building up', 'Full, let it out'][lvl]}<span class="dpt-go">${icon('leaf', 13)} Breathe now</span>`)}
       ${tile('t-tea t-cup', { to: 'do/tea' }, `<span class="cup3d-w"><img class="dpt-cup" src="${teaCupImg(td[1])}" alt="" loading="lazy">${teaCupAttr(td[1]) ? `<canvas class="teacup3d"${teaCupAttr(td[1])} aria-label="${td[1]}, turning slowly"></canvas>` : ''}</span>`, 'Tea for today', td[1], td[2])}
-      ${(sz => sz ? tile('t-tea t-cup t-szn', { to: 'season' }, `<span class="cup3d-w"><img class="dpt-cup" src="${sz.p}" alt="" loading="lazy"></span>`, 'In season now', sz.f, sz.n) : '')(homeSeason(ph))}
-      ${tile('t-glow ph-full ph-vid ph-tree t-sx', { to: 'desire' }, `<img class="dpt-vid" src="images/gate-rose.webp" alt="" loading="lazy" decoding="async"><i></i>`, 'Sex & desire', SXD.DESIRE[ph].t, '')}
-      ${tile('t-sage ph-full ph-vid', { to: 'relief' }, `<video class="dpt-vid" src="images/move-stardust.mp4" poster="images/move-stardust.webp" muted loop playsinline preload="none" aria-hidden="true"></video><i></i>`, 'Hormones', 'Your daily balance', 'Three moves for today')}
+      ${headsUpTile(info)}
 
     </div>
     <div class="hub-tip ${open && (open === 'eat' || open === 'tea' || tips[open]) ? 'on' : ''}" id="hub-tip">${open ? tipBody(open) : ''}</div>`;
@@ -15436,7 +15534,6 @@ const actions = {
   planKind: d => { const name = document.getElementById('ev-name')?.value; ui.planKind = d.v; calRefresh(['.day-panel']); const i = document.getElementById('ev-name'); if (i && name) i.value = name; },
   planSave: d => { const t = (document.getElementById('ev-name')?.value || '').trim().slice(0, 40); events().push({ id: Date.now().toString(36), date: d.date, kind: ui.planKind || 'date', t }); ui.planOpen = null; save(); render(); toast('Planned ✓'); },
   plGoal: (d, el) => { ui.plGoal = d.v; const c = document.querySelector('#view .cpl'); if (!c) return render(); const t = document.createElement('div'); t.innerHTML = calPlanner(); const n = t.querySelector('.cpl'); if (n) { c.replaceWith(n); n.classList.add('swap'); } buzz('tick'); },
-  trN: d => { ui.trN = Math.min(21, Math.max(1, (+ui.trN || 5) + (+d.v || 0))); trSwap(); buzz('tick'); },
   docReport: () => { docReport(); },
   docShare: () => { docShare(); },
   calReadOn: () => { state.profile.calRead = 1; save(); CAL_READ = null; render(); calReadWeek(); },
@@ -15773,7 +15870,8 @@ const actions = {
     setLog(k, patch); nextFrame(render);
   },
   hkConnect: () => hkDaily(true),
-  stepsTap: () => { let u; try { u = UTSH; } catch {} if (u && !state.hkOn) return hkDaily(true); go('move'); },
+  stepsTap: () => { go('steps'); },
+  stSel: d => { ui.stSel = Math.max(0, Math.min(6, +d.i || 0)); const el = document.querySelector('#view .sp-lc'); if (el) el.innerHTML = stepWeekChart(stepHist().all.slice(-7), ui.stSel); buzz('tick'); },
   featVote: async d => {
     if (ui.fvBusy || !FT.FEATURES.some(f => f.id === d.v) || state.fvote === d.v) return;
     ui.fvBusy = true; render();
@@ -16974,7 +17072,7 @@ function healthCard() {
   return `<button class="card glass pf-link" data-action="healthImport" ${ui.healthBusy ? 'disabled' : ''}><span>${icon('heart', 18)}</span><b>${ui.healthBusy ? 'Reading Apple Health…' : 'Bring in periods from Apple Health'}<small>${h ? `Last time ${fmt(new Date(h.at), { month: 'short', day: 'numeric' })} · ${plural(h.n, 'new period day')}` : 'Your past periods, so your rhythm is right from day one'}</small></b>${icon('chevR', 16)}</button>`;
 }
 // Hormone score: sleep, steps, resting pulse, HRV and wrist temperature per day (last 60 days). Only finite numbers in sane ranges are kept.
-const HK_OK = { sl: [0, 16], st: [0, 100000], rhr: [25, 200], hrv: [1, 300], wt: [30, 45] };
+const HK_OK = { sl: [0, 16], st: [0, 100000], km: [0, 150], rhr: [25, 200], hrv: [1, 300], wt: [30, 45] };
 async function hkDaily(ask) {
   if (!UTSH?.daily || ui.hkBusy) return;
   ui.hkBusy = true; if (ask) render();
@@ -16989,7 +17087,7 @@ async function hkDaily(ask) {
     if (ask) toast(Object.keys(H).length ? 'Apple Health connected' : 'Nothing found in Apple Health yet');
   } catch { if (ask) toast('Apple Health is not available right now'); }
   ui.hkBusy = false;
-  if (ask) render(); else { const t = document.querySelector('.t-steps'); if (t && M.info) t.outerHTML = stepsTile(M.info); } // a quiet refresh never redraws the page under her
+  if (ask || route().name === 'steps') render(); else { const t = document.querySelector('.t-steps'); if (t && M.info) t.outerHTML = stepsTile(M.info); } // a quiet refresh never redraws the page under her
 }
 function hkCard() {
   let u; try { u = UTSH; } catch { return ''; } // declared further down; an early render must not trip on it
@@ -17523,7 +17621,7 @@ function pageInto(el, html) { const t = document.createElement('template'); t.in
 // every page of the app by its name (r is the route it is drawn for)
 function viewsOf(r) {
   return {
-    today: viewToday, saved: viewSaved, ground: viewIntimacy, desire: viewIntimacy, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrain(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? viewTeaItem(r.id) : viewTea()), drink: () => viewDrink(r.id), quiet: () => viewQuiet(), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), pvme: viewPvMe, hormones: viewHormones, move: viewMove, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
+    today: viewToday, saved: viewSaved, ground: viewIntimacy, desire: viewIntimacy, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrain(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? viewTeaItem(r.id) : viewTea()), drink: () => viewDrink(r.id), quiet: () => viewQuiet(), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), pvme: viewPvMe, hormones: viewHormones, move: viewMove, steps: viewSteps, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
     unlock: viewUnlock,
     touch: viewTouch,
     after: viewAfter,
