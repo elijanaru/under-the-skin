@@ -2981,7 +2981,7 @@ function viewToday() {
 function exploreGrid(info) {
   // her own painted orbs (from Canva) with a little airbrushed motif: bee, ring of 28 days, a soft yin-yang on her heart orb, soft lungs on her starburst orb, a steaming cup
   const tiles = [['super', 'leaf', 'Superfoods', 'Spices & superfoods for your phase', 'images/xb/aura-super.webp'], ['guide', 'chart', 'Cycle guide', `Day ${dayNo(info)}, day by day`, 'images/xb/aura-guide.webp'],
-    ['relief', 'heart', 'Balance hormones', 'Step by step, fundamentals first', 'images/xb/aura-relief.webp'],
+    // 'Balance hormones' folder removed for now (her ask, 10 Dec 2026)
     ['tea', 'cup', 'Tea guide', 'For every need', 'images/xb/aura-tea.webp'], ['breathe', 'leaf', 'Breathe', 'Meditate & breathe', 'images/xb/aura-breathe.webp'],
     ['quiet', 'moon', 'Quiet phone', 'Pause the apps that pull you in', 'images/xb/aura-quiet.webp']];
   // 5 Dec 2026 (her ask): each one is a glossy pink folder, open, with a pixelated picture sliding out of it
@@ -8691,9 +8691,9 @@ function headsUp(info) {
 }
 function headsUpTile(info) {
   const h = headsUp(info), w = dayWindow(info);
-  if (!h) return tile0('t-heads ok', 'relief', '🌤️', 'Heads-up', 'Clear skies', w === 'peak' || w === 'building' ? 'Your body usually feels its best now. Enjoy it.' : 'Nothing your body usually struggles with right now.');
+  if (!h) return tile0('t-heads ok', 'insights', '🌤️', 'Heads-up', 'Clear skies', w === 'peak' || w === 'building' ? 'Your body usually feels its best now. Enjoy it.' : 'Nothing your body usually struggles with right now.');
   const f = SYMPTOM_FOODS[h.n], help = f ? f.tip.split('. ')[0].replace(/\.$/, '') + '.' : HARD_FEEL.includes(h.n) ? HU_MOOD_HELP : 'Warm food, water and rest help most.';
-  return tile0('t-heads', 'relief', LOG_EMOJI[h.n] || '🌙', 'Heads-up', h.mine ? `${h.n} often shows up now` : `${h.n} is common now`, `${h.mine ? `You logged it around this day in ${h.cycles} cycles. ` : ''}${help}`);
+  return tile0('t-heads', 'insights', LOG_EMOJI[h.n] || '🌙', 'Heads-up', h.mine ? `${h.n} often shows up now` : `${h.n} is common now`, `${h.mine ? `You logged it around this day in ${h.cycles} cycles. ` : ''}${help}`);
 }
 const tile0 = (cls, to, e, k, t, s_) => `<button class="dpt ${cls}" data-action="nav" data-to="${to}"><span class="hu-e" aria-hidden="true">${e}</span><span class="dpt-k">${k}</span><b>${t}</b><small>${s_}</small></button>`;
 // the in-season tile: the first fresh food for her phase that has its own cut-out picture
