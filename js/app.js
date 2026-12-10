@@ -3124,7 +3124,7 @@ function calPlanner() {
   const k = Object.hasOwn(PLAN_FIT, ui.plGoal || '') ? ui.plGoal : 'talk', { best, low } = planBest(k), g = EV_GROUP;
   const lbl = (PLAN_GOALS.find(x => x[0] === k) || [])[1], has = d => events().some(e => e.date === C.iso(d) && e.kind === k);
   const where = state.profile.calSync ? `Added plans show on your calendar above and in “${esc(state.profile.calName || 'My cycle')}” in your iPhone calendar.`
-    : `Added plans show on your calendar above.${calPlugin() ? ' Turn on calendar sync to see them in your iPhone calendar too.' : ''}`;
+    : `Added plans show on your calendar above.${calPlugin() ? ' Turn on calendar sync in Settings to see them in your iPhone calendar too.' : ''}`;
   return `${sectionTitle('Plan around your cycle')}
     <section class="card glass cpl cpl2" data-k="${k}">
       <p class="cpl-q">What do you want to plan?</p>
@@ -3534,7 +3534,6 @@ function viewCalendar() {
     </section>
     ${calWeekCard()}
     ${calPlanner()}
-    ${M.info ? calSyncCard() : ''}
   </div>
 `;
 }
