@@ -389,14 +389,14 @@ export function runHormoneMap(root, buzz = () => {}) {
   const frame = () => { raf = 0; if (!rect) return; const f = Math.max(0, Math.min(1, (px - rect.left) / rect.width)), pos = 1 + f * (L - 1);
     place(pos); show(Math.round(pos), true); };
   const at = e => { px = e.clientX; if (!raf) raf = requestAnimationFrame(frame); };
-  // 10 Dec 2026 (her ask): a few seconds after she lets go, the line glides back to today by itself
+  // 10 Dec 2026 (her ask): 2 seconds after she lets go, the line glides back to today by itself
   let homeT = 0, homeR = 0;
   const stopHome = () => { clearTimeout(homeT); cancelAnimationFrame(homeR); homeT = homeR = 0; };
   const goHome = () => { stopHome(); if (d === today) return;
     homeT = setTimeout(() => { if (drag || !root.isConnected) return; const from = d, t0 = performance.now(), dur = RM ? 0 : 900;
       const step = now => { const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = 1 - Math.pow(1 - k, 3), pos = from + (today - from) * e;
         show(Math.round(pos)); place(pos); if (k < 1) homeR = requestAnimationFrame(step); else { homeR = 0; place(today); } };
-      homeR = requestAnimationFrame(step); }, 3500); };
+      homeR = requestAnimationFrame(step); }, 2000); };
   plot.addEventListener('pointerdown', e => { stopHome(); drag = true; rect = plot.getBoundingClientRect(); W = rect.width; Hh = rect.height; plot.setPointerCapture?.(e.pointerId); root.classList.add('used', 'drag'); at(e); });
   plot.addEventListener('pointermove', e => { if (drag) at(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(ev => plot.addEventListener(ev, () => { if (!drag) return; if (raf) { cancelAnimationFrame(raf); frame(); } drag = false; rect = null; root.classList.remove('drag'); place(d); goHome(); }));
