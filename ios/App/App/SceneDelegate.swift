@@ -319,7 +319,7 @@ final class HKDayBox {
 extension UTSHealthPlugin {
     @objc func daily(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable() else { call.reject("unavailable"); return }
-        let days = min(max(call.getInt("days") ?? 60, 1), 120)
+        let days = min(max(call.getInt("days") ?? 60, 1), 400) // 400 for the Steps year view (10 Dec 2026)
         var qty: [(String, HKQuantityTypeIdentifier, HKStatisticsOptions, HKUnit)] = [
             ("st", .stepCount, .cumulativeSum, .count()),
             ("km", .distanceWalkingRunning, .cumulativeSum, .meterUnit(with: .kilo)),
