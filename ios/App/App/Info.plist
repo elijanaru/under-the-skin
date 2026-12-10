@@ -21,7 +21,9 @@
 	<key>CFBundleLocalizations</key>
 	<array>
 		<string>en</string>
+		<string>de</string>
 		<string>es</string>
+		<string>fr</string>
 		<string>ko</string>
 	</array>
 	<key>CFBundleName</key>
@@ -56,7 +58,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>Underskin adds your cycle phases and plans to a “My cycle” calendar and keeps it up to date.</string>
+	<string>Underskin adds your cycle phases and plans to a “My cycle” calendar and keeps it up to date. If you choose, it also shows your next two weeks of plans next to your cycle. They never leave your phone.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Underskin adds your cycle phases and plans to a “My cycle” calendar.</string>
 	<key>NSMicrophoneUsageDescription</key>

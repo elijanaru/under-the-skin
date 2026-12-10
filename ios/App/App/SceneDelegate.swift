@@ -69,6 +69,7 @@ class UTSBridgeViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(UTSMotionPlugin())
         bridge?.registerPluginInstance(UTSNavPlugin())
         bridge?.registerPluginInstance(UTSDepthPlugin())
+        bridge?.registerPluginInstance(UTSPhotoPlugin())
         #if SCREEN_TIME
         bridge?.registerPluginInstance(UTSBlockPlugin())
         #endif
@@ -501,8 +502,12 @@ public class UTSDepthPlugin: CAPPlugin, CAPBridgedPlugin {
     @objc func cutout(_ call: CAPPluginCall) {
         guard #available(iOS 17.0, *) else { call.resolve([:]); return }
         // a plain base64 JPEG of a sane size only (the page sends its own re-drawn copy, at most 1600 px)
-        guard let b64 = call.getString("image"), b64.count < 6_000_000,
-              let data = Data(base64Encoded: b64), let src = UIImage(data: data), let cg = src.cgImage else { call.reject("bad image"); return }
+        guard let b64 = call.getString("image"), b64.count < 6_000_000, let data = Data(base64Encoded: b64),
+              let isrc = CGImageSourceCreateWithData(data as CFData, nil),
+              let props = CGImageSourceCopyPropertiesAtIndex(isrc, 0, nil) as? [CFString: Any],
+              let pw = props[kCGImagePropertyPixelWidth] as? Int, let ph = props[kCGImagePropertyPixelHeight] as? Int,
+              pw > 0, ph > 0, pw * ph <= 4_200_000, // a tiny file can still decode to a giant picture: at most ~4 MP (the page sends 1600 px)
+              let src = UIImage(data: data), let cg = src.cgImage else { call.reject("bad image"); return }
         DispatchQueue.global(qos: .userInitiated).async {
             let handler = VNImageRequestHandler(cgImage: cg, orientation: .up, options: [:])
             let req = VNGenerateForegroundInstanceMaskRequest()
@@ -517,3 +522,4 @@ public class UTSDepthPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 }
+

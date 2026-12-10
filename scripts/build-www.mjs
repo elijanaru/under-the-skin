@@ -4,7 +4,7 @@ import { cpSync, rmSync, mkdirSync, readdirSync, readFileSync, writeFileSync } f
 const FILES = ['index.html', 'styles.css', 'manifest.json', 'sw.js', 'icon.svg', 'js', 'images', 'icons', 'models', 'vendor', 'sounds', 'fonts', 'uts_chime.wav'];
 rmSync('www', { recursive: true, force: true });
 mkdirSync('www');
-for (const f of FILES) cpSync(f, `www/${f}`, { recursive: true, filter: src => !src.includes('stk-src') }); // her raw drawings stay out of the app
+for (const f of FILES) cpSync(f, `www/${f}`, { recursive: true, filter: src => !src.includes('stk-src') && !src.includes('/bg/exp') }); // her raw drawings and background experiments stay out of the app
 
 // Security policy check (30 Nov 2026): the page allows no inline script. The only inline block is the import map, allowed by its exact fingerprint.
 { const { createHash } = await import('node:crypto'), html = readFileSync('index.html', 'utf8');

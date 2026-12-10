@@ -24,6 +24,7 @@
 		C0FFEE000000000000000004 /* LetterViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000001 /* LetterViewController.swift */; };
 		C0FFEE000000000000000005 /* LetterView.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000003 /* LetterView.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10C00000000000000000006 /* QuietPhone.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10C00000000000000000003 /* QuietPhone.swift */; };
+		B10C0000000000000000A0B1 /* PhotoPick.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10C0000000000000000A0F1 /* PhotoPick.swift */; };
 		B10C00000000000000000007 /* BlockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10C00000000000000000001 /* BlockShared.swift */; };
 		B10C00000000000000000014 /* BlockMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10C00000000000000000008 /* BlockMonitor.swift */; };
 		B10C00000000000000000015 /* BlockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10C00000000000000000001 /* BlockShared.swift */; };
@@ -112,6 +113,7 @@
 		B10C00000000000000000001 /* BlockShared.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockShared.swift; sourceTree = "<group>"; };
 		B10C00000000000000000002 /* ShieldIcon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ShieldIcon.png; sourceTree = "<group>"; };
 		B10C00000000000000000003 /* QuietPhone.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietPhone.swift; sourceTree = "<group>"; };
+		B10C0000000000000000A0F1 /* PhotoPick.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoPick.swift; sourceTree = "<group>"; };
 		B10C00000000000000000004 /* App.debug.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.debug.entitlements; sourceTree = "<group>"; };
 		B10C00000000000000000008 /* BlockMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BlockMonitor.swift; sourceTree = "<group>"; };
 		B10C00000000000000000009 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -226,6 +228,7 @@
 				504EC3131FED79650016851F /* Info.plist */,
 				A1B2C3D4E5F60718293A4B5C /* PrivacyInfo.xcprivacy */,
 				B10C00000000000000000003 /* QuietPhone.swift */,
+				B10C0000000000000000A0F1 /* PhotoPick.swift */,
 				B10C00000000000000000004 /* App.debug.entitlements */,
 				2FAD9762203C412B000D30F8 /* config.xml */,
 				50B271D01FEDC1A000F3C39B /* public */,
@@ -551,6 +554,7 @@
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9582B6832FE993A70072D4E8 /* SceneDelegate.swift in Sources */,
 				B10C00000000000000000006 /* QuietPhone.swift in Sources */,
+				B10C0000000000000000A0B1 /* PhotoPick.swift in Sources */,
 				B10C00000000000000000007 /* BlockShared.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

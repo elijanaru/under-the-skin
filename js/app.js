@@ -18,6 +18,8 @@ import * as SZ from './seasonal.js';
 import { WORLD, worldOf, PHASE_EAT, PANTRY } from './world.js';
 import { TRAIN_SAFE, TRAIN_SAFE_CREDIT, TRAIN_WHEN, TRAIN_NUM } from './athlete.js';
 import { BODY_MAP, BODY_PIN } from './bodymap.js';
+import * as SXD from './intimacy.js';
+import { SZ_EAT } from './season-eat.js';
 import { GROUND_NOW, GROUND_WHERE, GROUND_PHASE, GROUND_MOON, GROUND_STUDIES, GROUND_CAUTION, GROUND_PLACES, GROUND_GUIDE, GROUND_WINTER, GROUND_GOOD, GROUND_WAYS, GROUND_BEST } from './ground.js';
 import { MOLECULES, MOL_BALL } from './molecules.js';
 import { sunTimes, sunAltitude, COUNTRY_GEO } from './sun.js';
@@ -763,6 +765,64 @@ function trainSafe() {
         <span class="ts4-t"><b>${ti}</b><small>${dos[0]}</small>${focus(k) ? `<em class="now">${icon('spark', 11)} Matters now</em>` : always(k) ? `<em class="all"><span class="ts4-dots">${PHASE_ORDER.map(p => `<i style="--c:${PH_HEX[p]}"></i>`).join('')}</span>Every phase</em>` : `<em class="later">${TRAIN_WHEN[k].map(p => `<i style="--c:${PH_HEX[p]}"></i>${PHASES[p].name}`).join(' & ')}</em>`}</span>
         <span class="ts4-go">${icon(k === open ? 'chevD' : 'chevR', 15)}</span></button>${k === open ? more(t) : ''}`; }).join('')}</div>
     <p class="ts-credit">${TRAIN_SAFE_CREDIT}</p>`;
+}
+// ---------- Sex & desire (10 Dec 2026, her ask: it takes the place of Grounding for now) ----------
+// What women wonder about: desire across her cycle, what is normal and what isn't, solo, better sex, pain and staying safe.
+// One hero with her desire curve and today on it, myth stickers, then sub-tabs. Frank, shame-free, never explicit.
+const SX_TABS = [['normal', '🤍', 'Is it normal?'], ['solo', '🌸', 'Solo'], ['better', '✨', 'Better sex'], ['pain', '🌡️', 'Pain'], ['period', '🩸', 'On your period'], ['safe', '🛡️', 'Stay safe']];
+const AGE_BANDS = [['16-19', '16 to 19'], ['20-29', '20s'], ['30-39', '30s'], ['40-44', '40 to 44'], ['45+', '45 or older']];
+// what her age changes about her cycle (10 Dec 2026, her ask: personalize by age group); upbeat, never alarming
+const AGE_NOTE = { '16-19': 'In the first years of periods, cycles of 21 to 45 days are normal. They settle with time, so the app learns gently.',
+  '20-29': 'Your hormones are usually at their most regular now: the best time to learn your own pattern.',
+  '30-39': 'Progesterone often starts to dip in the late 30s. Warm, steady meals and good sleep in your second half help most.',
+  '40-44': 'Perimenopause can begin now. Shorter cycles, heavier periods or warm nights are common signs, and worth logging here.',
+  '45+': 'Cycles often change now. Logging warm flushes, sleep and mood shows you and your doctor the pattern.' };
+const myAge = () => AGE_BANDS.some(b => b[0] === state?.profile?.age) ? state.profile.age : '';
+function sxCurve(info) {
+  // desire across the cycle: low on the period, rising, a peak at egg release, a gentle fall before the next period
+  const W = 320, H = 92, L = info ? info.L : 28, ov = info ? info.ov || L - 14 : 14, x = d => 8 + (W - 16) * (d - 1) / Math.max(1, L - 1);
+  const pts = []; for (let d = 1; d <= L; d++) { const g = Math.exp(-Math.pow((d - ov) / (L * .16), 2)), base = d <= (info?.P || 5) ? .22 : d < ov ? .22 + .5 * (d / ov) : .62 - .38 * ((d - ov) / Math.max(1, L - ov)); pts.push([x(d), H - 10 - (H - 22) * Math.min(1, base * .7 + g * .45)]); }
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' '), me = info ? pts[Math.min(L, Math.max(1, info.cd)) - 1] : null;
+  return `<svg class="sx-cv" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><linearGradient id="sxg" x1="0" x2="1"><stop offset="0" stop-color="#e48aab"/><stop offset=".5" stop-color="#ff7fb0"/><stop offset="1" stop-color="#b79cf0"/></linearGradient></defs>
+    <path d="${path} L${W - 8} ${H} L8 ${H}Z" fill="url(#sxg)" opacity=".16"/><path d="${path}" fill="none" stroke="url(#sxg)" stroke-width="3" stroke-linecap="round"/>
+    ${me ? `<circle cx="${me[0].toFixed(1)}" cy="${me[1].toFixed(1)}" r="7" fill="#fff" stroke="#e8679a" stroke-width="3"/>` : ''}</svg>
+    <div class="sx-cv-k"><span>Period</span><span>Rising</span><span>Egg release</span><span>Before your period</span></div>`;
+}
+function sxMine() {
+  // her own logged sex drive, by phase, once there is enough of it
+  const by = {}; for (const [d, l] of Object.entries(state.logs || {})) { if (!l || !l.drive) continue; const i = C.dayInfo(C.parseISO(d), M.stats); if (!i) continue; (by[i.phase] = by[i.phase] || []).push(+l.drive); }
+  const avg = Object.entries(by).filter(([, v]) => v.length >= 2).map(([k, v]) => [k, v.reduce((a, b) => a + b, 0) / v.length]);
+  if (avg.length < 2) return '';
+  avg.sort((a, b) => b[1] - a[1]);
+  return `<p class="sx-mine">${icon('heart', 13)} <span>From your check-ins: your desire runs highest in your <b>${PHASES[avg[0][0]].name.toLowerCase()}</b> phase and lowest in your <b>${PHASES[avg[avg.length - 1][0]].name.toLowerCase()}</b> phase.</span></p>`;
+}
+function viewIntimacy() {
+  const info = M.info, ph = info ? info.phase : 'follicular', D = SXD.DESIRE[ph], tab = SX_TABS.some(t => t[0] === ui.sxTab) ? ui.sxTab : 'normal', age = myAge(), bc = hormonalBC(state.profile.bc);
+  const lv = ['Low', 'Gentle', 'Rising', 'High'][D.lvl] || 'Gentle';
+  let body = '';
+  if (tab === 'normal') body = SXD.SX_NORMAL.map(x => `<details class="sx-q"><summary><span class="sx-qe" aria-hidden="true">${x.e}</span><span><b>${x.q}</b><small>${x.a}</small></span>${icon('chevD', 14)}</summary>
+      <p>${x.more}</p>${x.flag ? `<p class="sx-flag">${icon('bell', 13)} <span><b>Get it checked:</b> ${x.flag}</span></p>` : ''}</details>`).join('');
+  else if (tab === 'solo') { const S = SXD.SX_SOLO; body = `<p class="sx-lead">${S.lead}</p>
+      <div class="sx-tiles">${S.why.map(([e, t, l]) => `<div class="sx-t"><span aria-hidden="true">${e}</span><b>${t}</b><small>${l}</small></div>`).join('')}</div>
+      <h4 class="sx-h">Little tips</h4><ul class="sx-ul">${S.tips.map(t => `<li>${t}</li>`).join('')}</ul>
+      <h4 class="sx-h">Myth or true?</h4>${S.myths.map(([m, t]) => `<div class="sx-myth"><s>${m}</s><b>${t}</b></div>`).join('')}`; }
+  else if (tab === 'better') body = SXD.SX_BETTER.map(([e, t, l, more]) => `<details class="sx-q"><summary><span class="sx-qe" aria-hidden="true">${e}</span><span><b>${t}</b><small>${l}</small></span>${icon('chevD', 14)}</summary><p>${more}</p></details>`).join('');
+  else if (tab === 'pain') { const P = SXD.SX_PAIN; body = `<p class="sx-lead">${P.lead}</p>
+      <div class="sx-tiles one">${P.causes.map(([t, l]) => `<div class="sx-t"><b>${t}</b><small>${l}</small></div>`).join('')}</div>
+      <div class="sx-see"><b>${icon('bell', 14)} See a doctor if</b><ul>${P.see.map(t => `<li>${t}</li>`).join('')}</ul></div>`; }
+  else { const L = tab === 'period' ? SXD.SX_PERIOD : SXD.SX_SAFE; body = `<div class="sx-tiles">${L.map(([e, t, l]) => `<div class="sx-t"><span aria-hidden="true">${e}</span><b>${t}</b><small>${l}</small></div>`).join('')}</div>`; }
+  return `${topbar('Sex & desire', { back: true })}<div class="pad sx-page" data-phase="${ph}">
+    <section class="sx-hero"><div class="sx-hero-top"><span class="sx-pill">${info ? `Day ${info.cd} · ${PHASES[ph].name}` : PHASES[ph].name}</span><span class="sx-lv">${icon('heart', 12)} ${lv}</span></div>
+      <small class="sx-eb">Your desire right now</small><h2 class="sx-t1">${D.t}</h2><p class="sx-s">${D.s}</p>
+      ${sxCurve(info)}
+      <div class="sx-try">${D.try.map((t, i) => `<span style="--i:${i}">${t}</span>`).join('')}</div>${sxMine()}</section>
+    ${age && SXD.SX_AGE[age] ? `<p class="sx-note"><b>In your ${(AGE_BANDS.find(b => b[0] === age) || [])[1]}</b> ${SXD.SX_AGE[age]}</p>` : ''}
+    ${bc ? `<p class="sx-note"><b>On hormonal birth control</b> ${SXD.SX_BC.join(' ')}</p>` : ''}
+    <div class="sx-myths">${SXD.SX_MYTHS.map(([m, t], i) => `<div class="sx-stk" style="--i:${i}"><s>${m}</s><b>${t}</b></div>`).join('')}</div>
+    <div class="sx-tabs" role="tablist">${SX_TABS.map(([k, e, t]) => `<button class="${k === tab ? 'on' : ''}" role="tab" aria-selected="${k === tab}" data-action="sxTab" data-v="${k}"><span aria-hidden="true">${e}</span>${t}</button>`).join('')}</div>
+    <section class="card glass sx-body">${body}</section>
+    <p class="fine center">Health information, not medical advice. Pain, bleeding or worry: your doctor has heard it all before.</p>
+  </div>`;
 }
 // ---------- grounding: bare skin on the earth ----------
 const GROUND_ART = [
@@ -2529,6 +2589,7 @@ function onbAsk(o) {
     <section class="o3-note pa-note"><h2><span>Two tiny</span> <em>favours<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 40 9, 70 17, 104 11 S 170 8, 196 12"/></svg></em></h2>
       <p class="o3-sub">So your app can feel made just for you.</p>
       ${card('n', '<img src="images/stk/envelope.webp" alt="">', 'Letters from your body', 'A little note when to rest, when to shine, and when your period is near. Never spammy, pinky promise.', 'Yes, send me letters', o.askN === 'granted' && 'Letters on', o.askN === 'denied', o.askN === 'blocked')}
+      ${(() => { let u; try { u = UTSH; } catch {} return u?.daily ? card('h', '<span class="pa-hk">👟</span>', 'Your steps and sleep', 'Home shows your steps for the day, and sleep and heart rhythm make your balance score smarter. Read only, it stays on your phone.', 'Yes, connect Apple Health', o.askH === 'granted' && 'Apple Health on', o.askH === 'denied') : ''; })()}
       ${card('g', sun, 'Your patch of sky', 'Your sunrise, sunset and UV. Only your area, never your street.', 'Yes, use my area', o.askG === 'granted' && 'Sunshine on', o.askG === 'denied', o.askG === 'blocked')}
       <p class="pa-promise">We don’t sell your data. We sweaaar 🤞<br>We just want to make it personal.</p>
       <p class="o3-sign">with love, from Underskin… always <i>♡</i></p></section>
@@ -2644,8 +2705,9 @@ function viewOnboarding() {
     1: `<h2 class="onb-title tw-title">What should we <span>call you?</span></h2>
         <input class="field big-in" data-input="onb.name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
         <p class="onb-greet ${o.name.trim() ? 'on' : ''}">Nice to meet you, <b>${esc(o.name.trim())}</b> ✦</p>
-        ${!o.age16 || ui.onbAgeShown ? (ui.onbAgeShown = true, `<button class="onb-age pxb ${o.age16 ? 'on' : ''}" data-action="onbAge" role="checkbox" aria-checked="${o.age16 ? 'true' : 'false'}" aria-label="${esc(T('I’m 16 or older'))}"><i class="px-box" aria-hidden="true">${o.age16 ? PX_TICK : ''}</i>${pxLbl('I’m 16 or older')}</button>
-        <button class="link onb-young" data-action="onbYoung">I’m younger than 16</button>`) : ''}`,
+        <div class="onb-ages"><p class="onb-ak">How old are you?</p><div class="onb-ag" role="radiogroup" aria-label="${esc(T('How old are you?'))}">${AGE_BANDS.map(([k, l]) => `<button class="onb-a ${o.age === k ? 'on' : ''}" role="radio" aria-checked="${o.age === k}" data-action="onbAgeBand" data-v="${k}">${l}</button>`).join('')}</div>
+        <small class="onb-aw">Cycles change with age, so your tips follow yours.</small>
+        <button class="link onb-young" data-action="onbYoung">I’m younger than 16</button></div>`,
     2: `<h2 class="onb-title">How do <span>you eat?</span></h2>
         <p class="muted">Your recipes, food guide and supplements follow this. Change it anytime in Profile.</p>
         <div class="dt-grid">${DIETS.map((x, i) => `<button class="dt-c ${(o.diet || 'all') === x.k ? 'on' : ''}" data-action="onbDiet" data-v="${x.k}" style="--i:${i}" aria-pressed="${(o.diet || 'all') === x.k}"><img src="images/diet-${x.k}.webp" alt="" loading="eager"><span class="dt-shade"></span><span class="dt-ok">${icon('check', 14, 2.6)}</span><span class="dt-tx"><b>${x.t}</b><small>${x.s}</small></span></button>`).join('')}</div>
@@ -3000,7 +3062,7 @@ function logChips(l) {
 }
 
 // ---------- plan ahead: events on future days, with how to prepare for that part of the cycle ----------
-const EV_KINDS = [['date', 'heart', 'Date'], ['exam', 'book', 'Exam'], ['trip', 'plane', 'Trip'], ['talk', 'mic', 'Presentation'], ['party', 'star', 'Party'], ['sport', 'bolt', 'Sport event'], ['other', 'spark', 'Other']];
+const EV_KINDS = [['date', 'heart', 'Date'], ['exam', 'book', 'Exam'], ['trip', 'plane', 'Trip'], ['talk', 'mic', 'Presentation'], ['party', 'star', 'Party'], ['sport', 'bolt', 'Sport event'], ['other', 'spark', 'Other'], ['rest', 'moon', 'Rest day'], ['deep', 'book', 'Deep work']];
 const EV_GROUP = { 'flow-start': 'men', 'flow-end': 'men', rising: 'fol', building: 'fol', peak: 'ovu', settle: 'lut', focus: 'lut', premenstrual: 'pre' };
 const EV_PREP = {
   date: { men: 'Plan something cosy: dinner in, a film, warm food. Bring supplies.', fol: 'Try something new together. You feel curious and light.', ovu: 'Your most radiant, social days. Go out and dress up.', lut: 'Choose calm and warm: a slow dinner or a long walk.', pre: 'Eat before you go and keep it cosy, close to home.' },
@@ -3009,6 +3071,8 @@ const EV_PREP = {
   talk: { men: 'Keep it simple, rehearse early and rest the day before.', fol: 'Fresh energy: a good day for it.', ovu: 'Many women feel most social and outgoing now.', lut: 'Prepare notes and breathe out slowly before you start.', pre: 'Prepare well ahead, eat protein before, box breathing right before you go on.' },
   party: { men: 'Go if you feel like it and leave early, guilt-free. Warm drinks.', fol: 'Say yes: you’ll enjoy meeting people.', ovu: 'Your sparkling days. Enjoy it fully.', lut: 'Eat a real meal first so you don’t crash.', pre: 'Eat before you go. Alcohol can hit harder now, so plan to leave early.' },
   sport: { men: 'Go easier: longer warm-up, lighter pace, keep warm after.', fol: 'Energy is rising: push a bit harder in training if you feel like it.', ovu: 'Energy is often high. Warm up well, your joints may be looser.', lut: 'Steady pace. Drink more, you run hotter.', pre: 'Lower the intensity, focus on technique, extra carbs the day before.' },
+  rest: { men: 'Perfect timing: your body asks for this now. Warmth, sleep in, nothing planned after.', fol: 'A calm day to recharge before your busy days.', ovu: 'Even on your bright days a pause pays off. Keep it gentle.', lut: 'Lovely now: a slow day steadies your mood and cravings.', pre: 'Perfect timing: a slow, warm day right before your period.' },
+  deep: { men: 'Short blocks with breaks. Review and plan rather than start big things.', fol: 'Fresh focus for starting new projects and learning.', ovu: 'Better for talking than desk work, but your sharp mind helps.', lut: 'Your best detail days: finish, edit and tidy up.', pre: 'Keep it to checking and finishing. Snacks and breaks.' },
   other: { men: 'Keep the day light, stay warm and rest when you can.', fol: 'Fresh energy: a good time for new things.', ovu: 'Your most outgoing, confident days.', lut: 'Steady and focused. Eat regularly and plan a calm evening.', pre: 'Plan buffers, warm food and an early night before.' },
 };
 function events() { return state.events = state.events || []; }
@@ -3032,6 +3096,74 @@ function planForm(date) {
   const kind = ui.planKind || 'date';
   return `<div class="ev-form"><div class="ev-kinds">${EV_KINDS.map(([k, g, n]) => `<button class="${k === kind ? 'on' : ''}" data-action="planKind" data-v="${k}">${icon(g, 14)} ${n}</button>`).join('')}</div>
     <div class="dp-actions"><button class="btn btn-outline-dark" data-action="planOpen" data-date="">Cancel</button><button class="btn btn-dark" data-action="planSave" data-date="${date}">${icon('check', 16)} Save</button></div></div>`;
+}
+// ---------- plan your life around your cycle (10 Dec 2026, her ask: "structure women's lives around their cycle") ----------
+// Pick what she wants to plan and we show her three best days in the next 8 weeks, each with why, and the days to avoid.
+// One tap puts it in her plans (and on to her phone / Google calendar when sync is on).
+const PLAN_FIT = { // how well each stretch of the cycle suits it, 0 to 3
+  talk: { 'flow-start': 0, 'flow-end': 1, rising: 2, building: 3, peak: 3, settle: 2, focus: 1, premenstrual: 0 },
+  exam: { 'flow-start': 0, 'flow-end': 1, rising: 2, building: 3, peak: 2, settle: 3, focus: 2, premenstrual: 0 },
+  date: { 'flow-start': 0, 'flow-end': 1, rising: 2, building: 3, peak: 3, settle: 2, focus: 1, premenstrual: 0 },
+  party: { 'flow-start': 0, 'flow-end': 1, rising: 2, building: 3, peak: 3, settle: 1, focus: 1, premenstrual: 0 },
+  sport: { 'flow-start': 0, 'flow-end': 1, rising: 3, building: 3, peak: 3, settle: 2, focus: 1, premenstrual: 0 },
+  trip: { 'flow-start': 0, 'flow-end': 2, rising: 3, building: 3, peak: 2, settle: 2, focus: 1, premenstrual: 0 },
+  rest: { 'flow-start': 3, 'flow-end': 2, rising: 1, building: 0, peak: 0, settle: 1, focus: 2, premenstrual: 3 },
+  deep: { 'flow-start': 0, 'flow-end': 2, rising: 2, building: 3, peak: 1, settle: 3, focus: 3, premenstrual: 1 },
+};
+const PLAN_GOALS = [['talk', 'Big meeting'], ['date', 'Date'], ['sport', 'Hard workout'], ['trip', 'Trip'], ['deep', 'Deep work'], ['party', 'Party'], ['exam', 'Exam'], ['rest', 'Rest day']];
+function planBest(kind, n = 3, span = 56) {
+  const fit = Object.hasOwn(PLAN_FIT, kind) ? PLAN_FIT[kind] : {}, all = [];
+  for (let i = 1; i <= span; i++) { const d = C.addDays(M.today, i), di = C.dayInfo(d, M.stats); if (!di) continue; const w = dayWindow(di); all.push({ d, di, w, sc: fit[w] ?? 1 }); }
+  const best = [], top = Math.max(...all.map(x => x.sc), 0);
+  // the best score first, the soonest first, never two picks within 3 days of each other
+  for (const x of all.filter(x => x.sc === top).concat(all.filter(x => x.sc === top - 1))) { if (best.length >= n) break; if (best.every(b => Math.abs(C.diffDays(b.d, x.d)) > 3)) best.push(x); }
+  const low = all.find(x => x.sc === 0);
+  return { best: best.sort((a, b) => a.d - b.d), low };
+}
+function calPlanner() {
+  if (!M.info || M.stats.noOv) return '';
+  const k = Object.hasOwn(PLAN_FIT, ui.plGoal || '') ? ui.plGoal : 'talk', { best, low } = planBest(k), g = EV_GROUP;
+  const lbl = (PLAN_GOALS.find(x => x[0] === k) || [])[1], has = d => events().some(e => e.date === C.iso(d) && e.kind === k);
+  return `${sectionTitle('Plan around your cycle')}
+    <section class="card glass cpl" data-k="${k}">
+      <p class="cpl-q">What do you want to plan?</p>
+      <div class="cpl-g" role="radiogroup">${PLAN_GOALS.map(([v, t]) => `<button class="cpl-c ${v === k ? 'on' : ''}" role="radio" aria-checked="${v === k}" data-action="plGoal" data-v="${v}">${icon(evKind(v)[1], 14)} ${t}</button>`).join('')}</div>
+      <div class="cpl-l">${best.map((x, i) => { const iso = C.iso(x.d), on = has(x.d);
+        return `<div class="cpl-d" style="--i:${i}"><span class="cpl-dt"><small>${esc(fmt(x.d, { weekday: 'short' }))}</small><b class="doto">${x.d.getDate()}</b><small>${esc(fmt(x.d, { month: 'short' }))}</small></span>
+          <span class="cpl-t"><b>Day ${x.di.cd} · ${PHASES[x.di.phase].name}</b><small>${(EV_PREP[k] || EV_PREP.other)[g[x.w]]}</small></span>
+          <button class="cpl-add ${on ? 'on' : ''}" data-action="plAdd" data-k="${k}" data-date="${iso}" aria-label="${on ? 'Planned' : `Plan ${lbl} on ${esc(fmt(x.d, { month: 'short', day: 'numeric' }))}`}">${icon(on ? 'check' : 'plus', 15, 2.4)}</button></div>`; }).join('') || '<p class="body sm">Log a period first and your best days show up here.</p>'}</div>
+      ${low ? `<p class="cpl-low">${icon('moon', 13)} If you can, skip <b>${esc(fmt(low.d, { weekday: 'short', month: 'short', day: 'numeric' }))}</b>: ${k === 'rest' ? 'your energy is high, use it.' : `day ${low.di.cd}, ${low.di.isPeriod ? 'your period' : 'your lowest-energy days'}.`}</p>` : ''}
+      ${state.profile.calSync ? `<p class="cpl-sy">${icon('check', 12, 2.4)} Plans go to “${esc(state.profile.calName || 'My cycle')}” too</p>` : ''}
+    </section>`;
+}
+// Her real calendar, read against her cycle (only on the phone, only after she let us sync, only read here, never sent anywhere):
+// the next two weeks of her own events, each with the part of her cycle it falls in and a heads-up on the tough days.
+let CAL_READ = null;
+async function calReadWeek() {
+  const P = calPlugin(); if (!P || !state.profile.calSync || !state.profile.calRead || !M.info) return; // reading is its own yes (10 Dec 2026, security review)
+  if (CAL_READ && Date.now() - CAL_READ.at < 5 * 60e3) return;
+  try {
+    const from = +C.startOfDay(new Date()), to = +C.addDays(C.startOfDay(new Date()), 14), mine = new Set(state.profile.calEv || []);
+    const r = (await P.listEventsInRange({ from, to }))?.result || [];
+    const list = r.filter(e => e && !mine.has(e.id) && e.calendarId !== (state.profile.calOwn !== false ? state.profile.calId : '') && typeof e.title === 'string' && Number.isFinite(+e.startDate))
+      .sort((a, b) => a.startDate - b.startDate).slice(0, 12).map(e => ({ t: e.title.slice(0, 60), s: +e.startDate, ad: !!e.isAllDay }));
+    CAL_READ = { at: Date.now(), list };
+    const el = document.querySelector('#view .cwk'); if (el) { const t = document.createElement('div'); t.innerHTML = calWeekCard(); el.replaceWith(t.firstElementChild || document.createComment('')); }
+  } catch { CAL_READ = { at: Date.now(), list: [] }; }
+}
+function calWeekCard() {
+  if (!calPlugin() || !state.profile.calSync || !M.info) return '';
+  if (!state.profile.calRead) return `<section class="cwk cwk-ask"><div class="cwk-h"><b>Your next two weeks</b><small>Show your own plans next to your cycle, so you see which ones land on a low-energy day. Read only, never leaves your phone.</small></div><button class="cwk-on" data-action="calReadOn">Show my plans here</button></section>`;
+  if (!CAL_READ) return '<div class="cwk" hidden></div>';
+  const L = CAL_READ.list; if (!L.length) return '<div class="cwk" hidden></div>';
+  const rough = new Set(['flow-start', 'premenstrual']);
+  const rows = L.map(e => { const d = new Date(e.s), di = C.dayInfo(d, M.stats); if (!di) return ''; const w = dayWindow(di), hard = rough.has(w);
+    return `<div class="cwk-r ${hard ? 'hard' : ''}"><span class="cwk-d"><b>${esc(fmt(d, { weekday: 'short' }))}</b><small>${esc(fmt(d, { month: 'short', day: 'numeric' }))}${e.ad ? '' : ' · ' + esc(d.toLocaleTimeString(I18N.LOC || 'en-US', { hour: 'numeric', minute: '2-digit' }))}</small></span>
+      <span class="cwk-t"><b translate="no">${esc(e.t)}</b><small><i class="cwk-dot" data-ph="${di.phase}"></i>Day ${di.cd} · ${PHASES[di.phase].name}${hard ? ` · ${COMPASS[w].ease}` : ''}</small></span></div>`; }).join('');
+  const nHard = L.filter(e => { const di = C.dayInfo(new Date(e.s), M.stats); return di && rough.has(dayWindow(di)); }).length;
+  return `<div class="cwk">${sectionTitle('Your next two weeks')}
+    <section class="card glass cwk-c"><p class="cwk-s">${nHard ? `${plural(nHard, 'plan')} ${nHard === 1 ? 'lands' : 'land'} on a low-energy day. Keep the evening after free if you can.` : 'Nothing lands on a low-energy day. Nice timing.'}</p>${rows}
+      <p class="fine">Read from your phone’s calendar to show it here. It never leaves your phone.</p></section></div>`;
 }
 function upcomingEvents() {
   const t = todayISO(), list = events().filter(e => e.date >= t).sort((a, b) => a.date < b.date ? -1 : 1);
@@ -3176,7 +3308,9 @@ const CUT_BLOBS = new Map();
 function calWeekPreview() {
   const cells = [...document.querySelectorAll('#view .cal2 .cal-grid > :is(.cal-d, .cal-x)')]; if (!cells.length) return [];
   let i = cells.findIndex(c => c.classList.contains('ov')); if (i < 0) i = cells.findIndex(c => c.classList.contains('today')); if (i < 0) i = 0;
-  return cells.slice(i - i % 7, i - i % 7 + 7).map(c => ({ n: c.querySelector(':scope > span')?.textContent || '', k: c.matches('.period, .period-pred') ? 'p' : c.classList.contains('ov') ? 'o' : c.matches('.fertile, .glow') ? 'f' : '' }));
+  // 10 Dec 2026: two weeks, so the period, fertile days and egg day all show in her ink while she picks it
+  const r0 = Math.max(0, Math.min(i - i % 7, cells.length - 14));
+  return cells.slice(r0, r0 + 14).map(c => ({ n: c.querySelector(':scope > span')?.textContent || '', k: c.matches('.period, .period-pred') ? 'p' : c.classList.contains('ov') ? 'o' : c.matches('.fertile, .glow') ? 'f' : c.classList.contains('today') ? 't' : '' }));
 }
 async function calEdit(src, isNew, blob) {
   const M0 = await CE().catch(() => null); if (!M0) return;
@@ -3211,6 +3345,20 @@ function calCoverSave(f, input) {
   };
   img.onerror = () => { URL.revokeObjectURL(url); input.value = ''; toast('Couldn’t read that photo'); }; img.src = url;
 }
+// 10 Dec 2026 (her ask): on the phone, tapping "Your photo" opens Apple's own picker, which returns the moment she taps a
+// photo (the web picker stopped on "1 photo selected"), and the editor opens straight away. Only a real JPEG comes back.
+const photoPlug = () => { try { return NATIVE ? (CAP.Plugins?.UTSPhoto || (CAP.registerPlugin ? CAP.registerPlugin('UTSPhoto') : null)) : null; } catch { return null; } };
+document.addEventListener('click', async e => {
+  const lb = e.target.closest?.('label.cvs-up'), P = lb && photoPlug(); if (!P) return;
+  e.preventDefault(); e.stopPropagation(); if (lb.dataset.busy) return; lb.dataset.busy = '1';
+  try {
+    const r = await P.pick();
+    if (typeof r?.image !== 'string' || !r.image || r.image.length > 8e6 || !/^[A-Za-z0-9+/]+=*$/.test(r.image)) return;
+    const bin = atob(r.image), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    if (u8[0] !== 0xFF || u8[1] !== 0xD8) return; // a JPEG, nothing else
+    calCoverSave(new Blob([u8], { type: 'image/jpeg' }), lb.querySelector('input') || { value: '' });
+  } catch { toast('Couldn’t open your photos'); } finally { delete lb.dataset.busy; }
+}, true);
 // picking a cover (6 Dec 2026, her ask: it refreshed the whole page): only the tile and the picture change
 // 7 Dec 2026 (her ask): the cover is a wallpaper like the iPhone's: it fills the whole calendar screen behind everything,
 // cropped to fit (never stretched), and stays still while the page scrolls over it
@@ -3389,6 +3537,9 @@ function viewCalendar() {
       ${calDayLine(sd, si, slog, selLine, isFuture)}`}
     </section>
     ${events().some(e => e.date >= todayISO()) ? upcomingEvents() : ''}
+    ${calWeekCard()}
+    ${calPlanner()}
+    ${M.info ? calSyncCard() : ''}
   </div>
 `;
 }
@@ -3553,7 +3704,7 @@ function calStretches(days = 182, start = M.today) {
 function calItems() {
   // from the start of this cycle, so today's stretch shows in full
   const out = calStretches(182 + C.diffDays(M.today, M.info.cycleStart), M.info.cycleStart).map(x => { const [g, ph, word] = CAL_WORD[x.w], c = COMPASS[x.w];
-    return { k: `${ymdOf(x.from)}-${x.w}`, t: `${g} ${ph} · ${word}`, from: x.from, to: x.to, d: `${c.mode}. ${c.why}\nLean into: ${c.work}\n\nAn estimate from Underskin, not contraception.` }; });
+    return { k: `${ymdOf(x.from)}-${x.w}`, t: `${g} ${ph} · ${word}`, from: x.from, to: x.to, d: `${c.mode}. ${c.why}\nPut here: ${c.work}\nGo easy on: ${c.ease}\nYour body: ${c.body}\n\nAn estimate from Underskin, not contraception.` }; });
   events().filter(e => e.date >= todayISO()).forEach(e => { const x = evInfo(e), d = C.parseISO(e.date);
     out.push({ k: 'e' + e.id, t: evName(e), from: d, to: d, d: x ? `Day ${x.di.cd} · ${PHASES[x.di.phase].name} phase. ${x.prep}` : '' }); });
   return out.map(x => ({ ...x, t: T(x.t), d: T(x.d) }));
@@ -3888,12 +4039,12 @@ function phonePop(r) {
     try { seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; } catch { seen = {}; } if (seen[k] === day) return; // another render already showed it
     seen[k] = day; try { localStorage.setItem('uts.ptip', JSON.stringify(seen)); } catch {}
     const host = document.getElementById('app') || document.body, el = document.createElement('div');
-    // 10 Dec 2026 (her ask): it floats softly into the middle of the screen with only the one thing that matters, big, so she
-    // knows it at a glance before she swipes it away
-    el.className = 'mphone nmid'; el.setAttribute('role', 'status');
-    el.innerHTML = `<div class="nm-in"><img class="nm-ic" src="images/lotus-logo.webp" alt="" aria-hidden="true"><b>${esc(msg[0])}</b><p>${esc(msg[1])}</p></div>`;
-    I18N.tr(el); host.appendChild(el); buzz('tick');
-    const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 700); };
+    // 10 Dec 2026 (her ask, later that day): the middle felt annoying, so it is a slim banner at the top again: icon, the one
+    // line that matters and a short second line, no buzz, gone after 3 s
+    el.className = 'mphone nbar nslim'; el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="nb-in"><img class="nb-ic" src="images/lotus-logo.webp" alt="" aria-hidden="true"><div class="nb-tx"><b>${esc(msg[0])}</b><p>${esc(msg[1])}</p></div></div>`;
+    I18N.tr(el); host.appendChild(el);
+    const close = () => { if (!el.isConnected || el.classList.contains('out')) return; el.classList.add('out'); setTimeout(() => el.remove(), 520); };
     el.addEventListener('click', close); nbSwipe(el, close);
     let sx = null; el.addEventListener('pointerdown', e => { sx = [e.clientX, e.clientY]; }, { passive: true });
     el.addEventListener('pointermove', e => { if (sx && Math.hypot(e.clientX - sx[0], e.clientY - sx[1]) > 24) { sx = null; close(); } }, { passive: true }); // a swipe any way sends it off
@@ -4364,7 +4515,7 @@ const PLAN_TITLE = { recipes: 'Recipes', foods: 'Superfoods', drinks: 'Drinks & 
 // Food page, after the plate: a row of picture options (cut-out photo + title). The chosen one shows a short line and
 // its best picks for this phase underneath, with a pill into the full page.
 // tab pictures are trimmed, square and centred copies (images/fx) so every tile sits the same
-const FX_CATS = [['recipes', 'Recipes'], ['season', 'In season'], ['foods', 'Superfoods'], ['drinks', 'Drinks'], ['sugar', 'Blood sugar']].map(([k, t]) => [k, t, `images/fx/${k}.webp`]);
+const FX_CATS = [['season', 'In season'], ['recipes', 'Recipes'], ['foods', 'Superfoods'], ['drinks', 'Drinks'], ['sugar', 'Blood sugar']].map(([k, t]) => [k, t, `images/fx/${k}.webp`]);
 // her diet guide sits right after Superfoods: Vegan guide, Veggie guide, Pesci guide, Primal guide, or Diet guides when she eats everything
 const FX_GUIDE = { vegan: 'Vegan guide', veg: 'Veggie guide', pesc: 'Pesci guide', animal: 'Primal guide', all: 'Your food guide' };
 function fxCats() { const d = myDiet(), L = [...FX_CATS], sn = apoSeason(); L.splice(3, 0, ['guide', FX_GUIDE[d] || 'Diet guides', `images/fx/guide-${FX_GUIDE[d] ? d : 'all'}.webp`]);
@@ -4374,7 +4525,7 @@ function fxCats() { const d = myDiet(), L = [...FX_CATS], sn = apoSeason(); L.sp
   if (state?.profile?.preg === 'loss' && !lossQuiet()) L.splice(4, 0, ['loss', 'Recovery', 'images/lotus-menstrual.webp']);
   return L; }
 function foodExplore(phase, info) {
-  const CATS = fxCats(), k = CATS.some(c => c[0] === ui.fxCat) ? ui.fxCat : 'recipes', name = PHASES[phase].name, warm = warmWindow(info);
+  const CATS = fxCats(), k = CATS.some(c => c[0] === ui.fxCat) ? ui.fxCat : CATS.some(c => c[0] === 'season') ? 'season' : 'recipes', name = PHASES[phase].name, warm = warmWindow(info);
   const tile = (img, t, act, round) => `<button class="fx-t" ${act}><span class="fx-ti ${round ? 'rd' : ''}">${img ? `<img src="${img}" alt="" loading="lazy" decoding="async">` : ''}</span><b>${t}</b></button>`;
   let lead = '', body = '';
   if (k === 'recipes') {
@@ -4384,7 +4535,14 @@ function foodExplore(phase, info) {
   } else if (k === 'season') {
     const m = new Date().getMonth() + 1, sz = szMine(myCountry(), m), seen = new Set(), its = sz.filter(x => x.ph.includes(phase) && szCut(x.f)).concat(sz.filter(x => !x.ph.includes(phase) && szCut(x.f))).filter(x => { const c = szCut(x.f); if (seen.has(c)) return false; seen.add(c); return true; }).slice(0, 9); // one tile per picture, no repeats
     lead = `${SZ.seasonName(myCountry(), m)} foods where you live, the ones for your phase first.`;
-    body = `<div class="fx-g">${its.map(x => tile(szCut(x.f), x.f.charAt(0).toUpperCase() + x.f.slice(1), `data-action="seasonGo" data-f="${esc(x.f)}"`)).join('')}</div>`;
+    // 10 Dec 2026 (her ask: "not enough in it"): the numbers, what just arrived and is about to go, tonight's dish, then the foods
+    const c0 = myCountry(), Y = szYear(c0), nx = m === 12 ? 1 : m + 1, pv = m === 1 ? 12 : m - 1, mine = sz.filter(x => x.ph.includes(phase)).length;
+    const fresh = Y.filter(i => i.months.includes(m) && i.months.length < 12 && !i.months.includes(pv)), going = Y.filter(i => i.months.includes(m) && i.months.length < 12 && !i.months.includes(nx));
+    const dish = (d => d.filter(x => !(warm && !x.warm) && !(!x.warm && /oyster|raw egg/i.test(x.name + ' ' + x.how)) && dietProse(x.name))[0])(SZ.dishesFor(sz, SZ.countryRegion(c0)));
+    body = `<div class="fxs-n"><span><b class="doto">${sz.length}</b><small>fresh now</small></span><span><b class="doto">${mine}</b><small>for your phase</small></span><span><b class="doto">${fresh.length}</b><small>just arrived</small></span></div>
+      <div class="fx-g">${its.map(x => tile(szCut(x.f), x.f.charAt(0).toUpperCase() + x.f.slice(1), `data-action="seasonGo" data-f="${esc(x.f)}"`)).join('')}</div>
+      ${going.length ? `<p class="fxs-l">${icon('clock', 13)} <b>Last chance:</b> ${going.slice(0, 4).map(i => esc(i.f)).join(', ')}</p>` : ''}
+      ${dish ? `<button class="fxs-d" data-action="nav" data-to="season"><span class="szd-tag ${dish.warm ? 'w' : 'r'}">${dish.warm ? 'Warm' : 'Fresh'}</span><span><small>Cook it tonight</small><b>${esc(dish.name)}</b></span>${icon('chevR', 15)}</button>` : ''}`;
   } else if (k === 'guide') {
     body = dietGuidePanel(phase);
   } else if (k === 'rituals') {
@@ -7060,25 +7218,40 @@ function cuddleCard(info, name) {
       <span class="cdl-more">Another idea ${icon('chevR', 12)}</span>
     </button>`;
 }
+// 10 Dec 2026 (her ask: "not helpful, not easy to fit into my life"): Balance is now a plan for today, not a lesson.
+// First the three moves that matter most in her phase, each with when, what to do and a tick. Then her whole day in four
+// slots (morning, midday, afternoon, evening) so she sees where each habit fits, then how to plan her week, and the
+// "why" (the pyramid) last for whoever wants it. Grounding is left out for now (her ask, same day).
+const HB_TOP = { menstrual: ['heat-belly', 'red-date-tea', 'early-night'], follicular: ['morning-sun', 'protein-bfast', 'walk'], ovulatory: ['morning-sun', 'carrot-salad', 'walk'], luteal: ['protein-bfast', 'walk', 'mag-night'] };
+const HB_SLOT = [['am', 'sun', 'Morning', /waking|^morning|first hour|breakfast|shower/i], ['mid', 'bowl', 'Midday', /daytime|after meals|lunch|any time/i], ['pm', 'leaf', 'Afternoon', /afternoon|last days/i], ['eve', 'moon', 'Evening', /evening|bed/i]];
+function hbList(phase) { const F0 = PHASE_FUNDAMENTALS[phase]; return F0.list.filter(x => forAnimal(x[2]) && x[0] !== 'ground'); }
 function viewReliefIndex() {
-  const recent = new Set();
-  for (let i = 0; i < 4; i++) { const l = getLog(C.iso(C.addDays(new Date(), -i))); [...(l.symptoms || []), ...(l.moods || [])].forEach(s => { const k = reliefKey(s); if (k) recent.add(k); }); }
-  const keys = Object.keys(RELIEF).sort((a, b) => recent.has(b) - recent.has(a));
-  const info = M.info, w = info && dayWindow(info);
-  const likely = [...new Set([...recent, ...(w ? RELIEF_WINDOW[w] : [])])].filter(k => RELIEF[k]).slice(0, 3);
-  const chip = k => `<button class="rx2-chip" data-action="nav" data-to="relief/${encodeURIComponent(k)}"><img src="${reliefPhoto(k, 120)}" alt="">${k}${recent.has(k) ? '<i>logged</i>' : ''}</button>`;
-  const done = habitsDone(todayISO()), H = habitsBlock();
+  const info = M.info, phase = info ? info.phase : 'follicular', F0 = PHASE_FUNDAMENTALS[phase], L = hbList(phase), done = habitsDone(todayISO());
+  const top = (HB_TOP[phase] || []).map(id => L.find(x => x[0] === id)).filter(Boolean), N = L.length, n = L.filter(x => done.includes(x[0])).length;
+  const w = info && dayWindow(info), cp = w && COMPASS[w], R = 26, Cc = 2 * Math.PI * R;
+  const tick = (id, on) => `<button class="bl-tk ${on ? 'on' : ''}" data-action="blTick" data-id="${id}" aria-pressed="${on}" aria-label="${on ? 'Done today' : 'Mark as done today'}">${icon('check', 15, 2.6)}</button>`;
+  const big = ([id, img, t, when, does, , how], i) => { const on = done.includes(id);
+    return `<div class="bl-big ${on ? 'on' : ''}" style="--i:${i}"><button class="bl-pic" data-action="hbcOpen" data-id="${id}" aria-label="${esc(t)}"><img src="${hbImg(img, id)}" alt="" decoding="async"></button>
+      <div class="bl-tx" data-action="hbcOpen" data-id="${id}"><small>${i + 1} · ${when}</small><b>${HB_LABEL[id] || t}</b><p>${how ? splitSentences(how)[0] : does}</p><em>${does}</em></div>${tick(id, on)}</div>`; };
+  const slot = ([k, ic, name, re]) => { const its = L.filter(x => re.test(x[3]) && !top.includes(x)); if (!its.length) return '';
+    return `<div class="bl-slot"><div class="bl-sh"><span class="bl-si">${icon(ic, 15, 2)}</span><b>${name}</b></div>
+      ${its.map(([id, img, t, when, does]) => { const on = done.includes(id); return `<div class="bl-row ${on ? 'on' : ''}"><button class="bl-rp" data-action="hbcOpen" data-id="${id}"><img src="${hbImg(img, id)}" alt="" loading="lazy" decoding="async"><span><b>${HB_LABEL[id] || t}</b><small>${does}</small></span></button>${tick(id, on)}</div>`; }).join('')}</div>`; };
   return `${topbar('Balance', { back: true })}
-  <div class="pad hg fb">
-    ${hormonePyramid()}
+  <div class="pad bl-page" data-phase="${phase}">
+    <section class="bl-hero"><div class="bl-ht"><div><small class="bl-eb">${info ? `Day ${info.cd} · ${PHASES[phase].name}` : PHASES[phase].name}</small><h2>${F0.t}</h2><p>${F0.s}</p></div>
+      <span class="bl-ring" aria-label="${n} of ${N} done today"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="${R}" class="bg"/><circle cx="32" cy="32" r="${R}" class="fg" stroke-dasharray="${(Cc * n / Math.max(1, N)).toFixed(1)} ${Cc.toFixed(1)}"/></svg><b class="dotnum">${n}/${N}</b></span></div>
+      ${AGE_NOTE[myAge()] ? `<p class="bl-age">${icon('leaf', 13)} ${AGE_NOTE[myAge()]}</p>` : ''}
+      <small class="bl-k">If you only do three things today</small>
+      <div class="bl-bigs">${top.map(big).join('')}</div></section>
+    ${sectionTitle('Fit the rest into your day')}
+    <section class="card glass bl-day">${HB_SLOT.map(slot).join('')}<p class="bl-hint">Tap one for how and why. Ticks reset every morning.</p></section>
+    ${cp ? `${sectionTitle('Plan your week around it')}
+    <section class="card glass bl-week"><div class="bl-wm"><span class="bl-mode">${cp.mode}</span><p>${cp.why}</p></div>
+      <div class="bl-wg"><div><small>${icon('check', 12, 2.4)} Put here</small><b>${cp.work}</b></div><div><small>${icon('heart', 12)} Go easy on</small><b>${cp.ease}</b></div><div><small>${icon('leaf', 12)} Your body</small><b>${cp.body}</b></div></div>
+      <button class="bl-cal" data-action="nav" data-to="calendar">${icon('calendar', 15)} See your best days in the calendar ${icon('chevR', 14)}</button></section>` : ''}
     <button class="tch-ask tch-link" data-action="nav" data-to="touch"><span>${emoRaw('🫂')}</span><span><b>Touch &amp; oxytocin</b><small>Your calm hormone, released in 20 seconds</small></span>${icon('chevR', 16)}</button>
-    <section class="bgx2 dp-w dp-hbc">
-      ${sectionTitle('Your daily plan')}
-      <p class="bgx2-sub">Your habits for hormone balance today. Tap one for how and why.</p>
-      ${hhCard(info)}
-    </section>
-    ${H.fert.length ? feminineFlow() : ''}
-    <section class="hg-end"><b>You are not the problem.</b><p>The modern world runs against your rhythm. Start with one ritual, and let the rest follow.</p></section>
+    <details class="bl-why"><summary><span><b>Why this works</b><small>How your hormones stack, from the base up</small></span>${icon('chevD', 15)}</summary>${hormonePyramid()}</details>
+    ${habitsBlock().fert.length ? feminineFlow() : ''}
     <p class="fine center">General information, not medical advice. Check with a doctor or pharmacist before starting supplements.</p>
   </div>`;
 }
@@ -8230,6 +8403,22 @@ const TEA_STEEP = {
   focus: ['5 to 7 min', 'Morning and evening'],
   premenstrual: ['10 min, covered', 'Evening, warm'],
 };
+// 10 Dec 2026 (her ask): her daily steps from Apple Health on the front of Home, with a goal that follows her phase
+// (gentler on her period and before it). Without Apple Health it shows today's goal and a tap connects it on the iPhone.
+const STEP_GOAL = { 'flow-start': 6000, 'flow-end': 7000, rising: 8000, building: 9000, peak: 10000, settle: 8500, focus: 8000, premenstrual: 7000 };
+function stepsNow() { const h = (state.hk || {})[todayISO()]; return h && Number.isFinite(h.st) ? Math.round(h.st) : null; }
+function stepsTile(info) {
+  const goal = STEP_GOAL[dayWindow(info)] || 8000, n = stepsNow(), hk = (() => { try { return !!UTSH; } catch { return false; } })(), on = hk && state.hkOn;
+  const p = n == null ? 0 : Math.min(1, n / goal), R = 30, Cc = 2 * Math.PI * R, fmtN = v => v.toLocaleString(I18N.LOC || 'en').replace(/ /g, ' ');
+  const sub = n == null ? (hk && !on ? 'Tap to connect Apple Health' : `Goal today: ${fmtN(goal)}`) : n >= goal ? 'Goal reached today ✦' : `${fmtN(goal - n)} to go · goal ${fmtN(goal)}`;
+  return `<button class="dpt t-steps" data-action="stepsTap"><span class="stp-ring" aria-hidden="true"><svg viewBox="0 0 72 72"><circle cx="36" cy="36" r="${R}" class="stp-bg"/><circle cx="36" cy="36" r="${R}" class="stp-fg" stroke-dasharray="${(Cc * p).toFixed(1)} ${Cc.toFixed(1)}"/></svg><span>👟</span></span>
+    <span class="dpt-k">Steps today</span><b class="stp-n"><em class="dotnum">${n == null ? '–' : fmtN(n)}</em></b><small>${sub}</small></button>`;
+}
+// the in-season tile: the first fresh food for her phase that has its own cut-out picture
+function homeSeason(ph) {
+  const sz = szMine(myCountry(), new Date().getMonth() + 1), it = sz.find(x => x.ph.includes(ph) && szCut(x.f)) || sz.find(x => szCut(x.f));
+  return it ? { f: it.f, p: szCut(it.f), n: `${plural(sz.length, 'food')} fresh now` } : null;
+}
 function todayTiles(info, only) {
   const w = dayWindow(info), g = MOVE_GUIDE[w], [lvl] = CALM[w], ph = info.phase, warm = warmWindow(info);
   const best = MOVES.filter(m => g.r[m.k] === 3);
@@ -8266,10 +8455,12 @@ function todayTiles(info, only) {
       ${(() => { const D = dayMoments(info), h = nowH(), cur = momentAt(D, h); // her own films (2 Dec 2026): the sun over the water by day, and the full moon once the sun has set where she is
         const night = h < D.rise || h >= D.set, film = night ? 'sun-night' : 'sun-day';
         return tile(`t-deep ph-full keep ph-fr ph-vid ph-sun ph-sun2${night ? ' ph-moon' : ''}`, { to: 'rhythm' }, `<video class="dpt-vid" src="images/${film}.mp4" poster="images/${film}.webp" muted loop playsinline preload="none" aria-hidden="true"></video><i></i>`, `<span class="dsun-badge">${icon(night ? 'moon' : 'sun', 14, 2.2)}</span>Follow the sun`, (SUN_DO[cur.id] || SUN_DO.midday)[0], `Rise ${hLabel(D.rise)} · Set ${hLabel(D.set)}`); })()}
-      ${tile('t-sage ph-full ph-vid', { to: 'relief' }, `<video class="dpt-vid" src="images/move-stardust.mp4" poster="images/move-stardust.webp" muted loop playsinline preload="none" aria-hidden="true"></video><i></i>`, 'Hormones', 'Balance step by step', 'Start with the fundamentals')}
+      ${stepsTile(info)}
       ${tile(`calm lv${lvl} t-cort t-mol`, { to: 'breathe/stress' }, `<span class="cup3d-w"><img class="dpt-cup" src="images/cortisol-mol.webp" alt="" loading="lazy"><canvas class="teacup3d" data-model="models/cortisol.glb" data-elev="0.3" data-fit="1.9" data-steam="0" data-shadow="0" aria-label="The cortisol molecule, turning slowly"></canvas></span>`, 'Cortisol', `${['', 'Low', 'Rising', 'High'][lvl]}<span class="cv-lv" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</span>`, `${['', 'Calm and settled', 'Building up', 'Full, let it out'][lvl]}<span class="dpt-go">${icon('leaf', 13)} Breathe now</span>`)}
       ${tile('t-tea t-cup', { to: 'do/tea' }, `<span class="cup3d-w"><img class="dpt-cup" src="${teaCupImg(td[1])}" alt="" loading="lazy">${teaCupAttr(td[1]) ? `<canvas class="teacup3d"${teaCupAttr(td[1])} aria-label="${td[1]}, turning slowly"></canvas>` : ''}</span>`, 'Tea for today', td[1], td[2])}
-      ${tile('t-glow ph-full ph-vid ph-tree', { to: 'ground' }, `<img class="dpt-vid" src="images/ground-hero.webp" alt="" loading="lazy" decoding="async"><i></i>`, 'Ground', GROUND_PHASE[ph].t, '')}
+      ${(sz => sz ? tile('t-tea t-cup t-szn', { to: 'season' }, `<span class="cup3d-w"><img class="dpt-cup" src="${sz.p}" alt="" loading="lazy"></span>`, 'In season now', sz.f, sz.n) : '')(homeSeason(ph))}
+      ${tile('t-glow ph-full ph-vid ph-tree t-sx', { to: 'desire' }, `<img class="dpt-vid" src="images/gate-rose.webp" alt="" loading="lazy" decoding="async"><i></i>`, 'Sex & desire', SXD.DESIRE[ph].t, '')}
+      ${tile('t-sage ph-full ph-vid', { to: 'relief' }, `<video class="dpt-vid" src="images/move-stardust.mp4" poster="images/move-stardust.webp" muted loop playsinline preload="none" aria-hidden="true"></video><i></i>`, 'Hormones', 'Your daily balance', 'Three moves for today')}
 
     </div>
     <div class="hub-tip ${open && (open === 'eat' || open === 'tea' || tips[open]) ? 'on' : ''}" id="hub-tip">${open ? tipBody(open) : ''}</div>`;
@@ -8495,7 +8686,7 @@ const SPORES = Array.from({ length: 16 }, (_, i) => `<i style="--x:${(i * 37) % 
 // o.nav false = a partner's view: the same flower stage, nothing to tap into her own pages
 function stageHero(info, energy, o = {}) {
   const ph = PHASES[info.phase], L = info.L, cd = Math.min(info.cd, L), nav = o.nav !== false;
-  const cap = (ic, v, pct, k, to) => `<${nav && to ? 'button' : 'div'} class="cap" ${nav && to ? `data-action="nav" data-to="${to}"` : ''}><span class="cap-pill"><svg class="cap-o" viewBox="0 0 120 52" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="capg-${ic}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="120" y2="52"><stop offset="0" stop-color="#ff5fa8"/><stop offset=".4" stop-color="#b07dff"/><stop offset=".75" stop-color="#4fa9ff"/><stop offset="1" stop-color="#8fe6ff"/></linearGradient></defs><rect class="cap-t" x="1.5" y="1.5" width="117" height="49" rx="24.5"/><rect class="cap-p" x="1.5" y="1.5" width="117" height="49" rx="24.5" pathLength="100" style="stroke:url(#capg-${ic})" stroke-dasharray="${Math.max(2, Math.round(pct))} 100"/><rect class="cap-s" x="1.5" y="1.5" width="117" height="49" rx="24.5" pathLength="100" stroke-dasharray="6 100" style="--p:${Math.max(8, Math.round(pct))}"/></svg><img class="cap-ic ci-${ic}" src="images/cap/${ic}.webp" alt="" aria-hidden="true" decoding="async"><b class="${/\d/.test(v) ? '' : 'word'}">${v}</b></span><small>${k}</small></${nav && to ? 'button' : 'div'}>`;
+  const cap = (ic, v, pct, k, to) => `<${nav && to ? 'button' : 'div'} class="cap" ${nav && to ? `data-action="nav" data-to="${to}"` : ''}><span class="cap-pill"><svg class="cap-o" viewBox="0 0 120 52" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="capg-${ic}" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="120" y2="52"><stop offset="0" stop-color="#ff5fa8"/><stop offset=".45" stop-color="#ff86bb"/><stop offset=".8" stop-color="#f7a3c6"/><stop offset="1" stop-color="#ffc8dd"/></linearGradient></defs><rect class="cap-t" x="1.5" y="1.5" width="117" height="49" rx="24.5"/><rect class="cap-p" x="1.5" y="1.5" width="117" height="49" rx="24.5" pathLength="100" style="stroke:url(#capg-${ic})" stroke-dasharray="${Math.max(2, Math.round(pct))} 100"/><rect class="cap-s" x="1.5" y="1.5" width="117" height="49" rx="24.5" pathLength="100" stroke-dasharray="6 100" style="--p:${Math.max(8, Math.round(pct))}"/></svg><img class="cap-ic ci-${ic}" src="images/cap/${ic}.webp" alt="" aria-hidden="true" decoding="async"><b class="${/\d/.test(v) ? '' : 'word'}">${v}</b></span><small>${k}</small></${nav && to ? 'button' : 'div'}>`;
   const nextP = Math.max(0, info.daysToPeriod);
   const perCap = cap('drop', nextP === 0 ? 'Today' : `${nextP}d`, nextP === 0 ? 100 : (1 - nextP / L) * 100, info.pillDay ? 'Next bleed' : 'Next period', 'calendar');
   const perCapX = info.noPred ? cap('drop', 'Pill', 0, 'No bleed due', nav ? 'pill' : 'calendar') : info.away ? cap('drop', 'Paused', 0, 'Period', nav ? 'comeback' : 'calendar') : perCap;
@@ -10959,10 +11150,16 @@ function linkOff(id, quiet) {
   if (!quiet) startSignals();
 }
 // one sealed message to a person: `ky` is the link key they gave, `pb` their identity key
+// Someone who only views her link (a man, a friend without the app) keeps one identity on this phone (10 Dec 2026,
+// security review): her People page pins the first key that says hello, so nobody else holding the link can post as him.
+async function viewerIdk() {
+  try { const k = JSON.parse(localStorage.getItem('uts.viewIdk') || 'null'); if (E2E.okIdentity(k)) return k; } catch {}
+  try { const k = await E2E.newIdentity(); localStorage.setItem('uts.viewIdk', JSON.stringify(k)); return k; } catch { return null; }
+}
 async function relayTo(ky, pb, payload) {
   if (!ky || !pb || !navigator.onLine) return false;
   try {
-    const T = await E2E.topics(ky), me = state?.onboarded ? await myIdk() : null, msg = { ...payload, ts: Date.now() };
+    const T = await E2E.topics(ky), me = state?.onboarded ? await myIdk() : await viewerIdk(), msg = { ...payload, ts: Date.now() };
     let body = await E2E.seal(ky, pb, msg, me);
     if (body.length > 3900 && msg.t) { delete msg.t; body = await E2E.seal(ky, pb, msg, me); } // the relay takes 4096 bytes: the photo stays home
     if (body.length > 3900) return false;
@@ -11047,7 +11244,13 @@ async function handleSignal(m) {
     const rl = sigRate[L.id] = (sigRate[L.id] || []).filter(t => now - t < 36e5); if (rl.length >= 20) return; rl.push(now); // at most 20 an hour from people she hasn't connected
     // 10 Dec 2026 (her report: "I sent my friend an invite, he doesn't show in my list but he can send me love"): someone who
     // only views her link (a man, or a friend without the app) is remembered on that link, so they show on her people page
-    if (!L.to) { if (!['Someone', 'Your partner', 'Me'].includes(d.f) && !L.vn) L.vn = d.f; L.vs = now; const vt = okPic(d.t); if (vt && !L.vt) L.vt = vt; } // the first name and photo stay: someone else holding the link can't take over the row
+    if (!L.to) { // the first name and photo stay, and only the key that first said hello counts: someone else holding the link can't take over the row
+      if (L.vp && L.vp !== P) return;
+      if (!L.vp && (d.k === 'hi' || d.k === 'letter')) L.vp = P;
+      const lc = String(d.f).toLowerCase(), taken = ps.some(x => String(x.n || '').toLowerCase() === lc) || (state.links || []).some(x => x !== L && String(x.vn || '').toLowerCase() === lc);
+      if (!['Someone', 'Your partner', 'Me'].includes(d.f) && !L.vn && !taken && L.vp === P) L.vn = d.f;
+      if (L.vp === P && (d.k === 'hi' || d.k === 'letter')) { L.vs = now; const vt = okPic(d.t); if (vt && !L.vt) L.vt = vt; }
+    }
   }
   if (d.k === 'hi') { save(); if (route().name === 'partners') render(); return; } // they opened her link: nothing to show but their row
   if (d.k === 'pair') { // she added you from your link: her rhythm arrives here on its own
@@ -11061,7 +11264,7 @@ async function handleSignal(m) {
   }
   if (d.k === 'part') return attPart(d); // a piece of a voice note or drawing for a date ticket
   const it = d.k === 'letter' ? cleanIt(d.it) : SIGNALS.some(x => x.k === d.k) ? { [d.k]: 1 } : null; if (!it) return;
-  if (!from && !L.to) L.vc = Math.min(9999, (+L.vc || 0) + 1); // a love note from someone who only views her link (counted once it is a real one)
+  if (!from && !L.to) { L.vc = Math.min(9999, (+L.vc || 0) + 1); L.vl = now; } // a love note from someone who only views her link (counted once it is a real one)
   if (from && okPic(d.t) && from.t !== d.t) from.t = d.t; // their newest photo
   const at = (m.time || Date.now() / 1000) * 1000;
   Object.entries(it).forEach(([k, n]) => (state.sigLog = state.sigLog || []).unshift({ k, n, f: d.f, at, pid: from?.id })); state.sigLog = state.sigLog.slice(0, 30); save();
@@ -11443,8 +11646,9 @@ async function letterFlush(sheet) {
   if (pv) {
     const snap = pvSnap(); if (!snap) return; who = snap.n || 'her';
     if (!snap.ky) return toast(`This link is an older one. Ask ${snap.n || 'her'} for her new link, then this can reach her`);
-    const me = himP().n || (state && state.profile && state.profile.name) || 'Your partner';
-    ok = await relayTo(snap.ky, snap.pb, { k: 'letter', it, f: me, t: okPic(himP().ph) });
+    const own = !!state?.onboarded || (!!himP().at && himP().pb === snap.pb); // his name and photo only go to the link he set up on (10 Dec 2026, security review)
+    const me = own ? himP().n || (state && state.profile && state.profile.name) || 'Your partner' : 'Someone';
+    ok = await relayTo(snap.ky, snap.pb, { k: 'letter', it, f: me, ...(own ? { t: okPic(himP().ph) } : {}) });
     if (ok) oakDo('love', true);
   } else {
     const p = (state.partners || []).find(x => x.id === ui.loveFor) || (state.partners || []).find(x => x.id === sheet?.dataset.pid); if (!p) return; who = p.n;
@@ -11539,9 +11743,10 @@ function viewPartners(id) {
     ${(state.pairAsk || []).map(q => { const sn = inSnap(q.d); return sn ? `<div class="pt-ask">${ptAvatar({ ...sn, t: q.t || sn.t })}
       <span class="pt-b"><b>${esc(sn.n)} wants to connect</b><small>Add only people you know. They will see your phase and energy.</small></span>
       <span class="pt-ask-b"><button class="btn btn-dark" data-action="pairYes" data-pb="${esc(q.pb)}">Add</button><button class="btn btn-light" data-action="pairNo" data-pb="${esc(q.pb)}">Not now</button></span></div>` : ''; }).join('')}
-    ${ps.length ? `${sectionTitle(`Your people · ${ps.length} of 4`)}
+    ${ps.length || hmLinks().length ? `${sectionTitle(ps.length ? `Your people · ${ps.length} of 4` : 'Your people')}
     ${ps.slice().sort((a, b) => !!b.pin - !!a.pin).map(p => { const pi = snapInfo(p, new Date()), ph = PHASES[pi.phase], zs = p.z ? Z.sunSign(+p.z.slice(0, 2), +p.z.slice(3)) : null;
-      return `<div class="sy-row">${ptGlance(p, pi, ph)}</div>${p.ky ? '' : loveBtn(p)}`; }).join('')}` : ''}
+      return `<div class="sy-row">${ptGlance(p, pi, ph)}</div>${p.ky ? '' : loveBtn(p)}`; }).join('')}
+    ${hmLinks().map(x => `<div class="sy-row">${hmGlance(x)}</div>`).join('')}` : ''}
 
     ${lkRows()}
     ${ps.length >= 4 ? '<p class="fine center">You’re connected with 4 people, the most Underskin keeps. Remove someone to add a new person.</p>' : ''}
@@ -11551,8 +11756,21 @@ function viewPartners(id) {
 // 10 Dec 2026 (her report: "I sent my friend an invite, he doesn't appear in my friend list but he can send me love"):
 // everyone she sent a link to shows here, even when they only view it (a man, or a friend without the app). Waiting until
 // they open it, then their name and photo, and she can stop sharing with one tap.
+// 10 Dec 2026 (her ask): a man she shared her link with shows as one of her people as soon as he opens it and sets up: his
+// photo and name, that he follows her rhythm, when he last checked on her and when he last sent love. No cycle, no curve.
+const agoTxt = t => { const m = Math.max(0, (Date.now() - t) / 6e4); return m < 60 ? T('just now') : m < 1440 ? T('{0} h ago').replace('{0}', Math.round(m / 60)) : C.diffDays(new Date(), new Date(t)) === 1 ? T('yesterday') : T('{0} days ago').replace('{0}', C.diffDays(new Date(), new Date(t))); };
+const hmLinks = () => myLinks().filter(x => !x.to && !x.re && x.w === 'm' && x.vs);
+function hmGlance(x) {
+  const pic = okPic(x.vt), nm = x.vn || T(x.a === 'friend' ? 'Your friend' : 'Your partner'), seen = C.diffDays(new Date(), new Date(x.vs)) === 0;
+  return `<div class="card glass sy-card pg-card hm-card">
+    <span class="pg-top"><span class="pt-av lg${pic ? '' : ' pet'}"><img src="${esc(pic || 'images/kitty-m.webp')}" alt=""></span><span class="pg-id"><b>${esc(nm)}</b><span class="pg-ph hm-r">${x.a === 'friend' ? 'Your friend' : 'Your partner'} · follows your rhythm</span></span>
+      <button class="lk-x" data-action="lkOff" data-id="${esc(x.id)}" aria-label="${esc(T('Stop sharing'))}">${icon('close', 13, 2.2)}</button></span>
+    <span class="hm-mid"><span class="hm-st ${seen ? 'on' : ''}"><em aria-hidden="true">👀</em><span><b>${seen ? 'Checked on you today' : 'Checked on you'}</b><small>${esc(agoTxt(x.vs))}</small></span></span>
+      <span class="hm-st ${x.vl && Date.now() - x.vl < 864e5 ? 'on' : ''}"><em aria-hidden="true">💌</em><span><b>${x.vc ? plural(x.vc, 'love note') : 'No love yet'}</b><small>${x.vl ? esc(T('last {0}').replace('{0}', agoTxt(x.vl))) : 'He can send you love'}</small></span></span></span>
+  </div>`;
+}
 function lkRows() {
-  const ls = myLinks().filter(x => !x.to && !x.re); if (!ls.length) return '';
+  const ls = myLinks().filter(x => !x.to && !x.re && !(x.w === 'm' && x.vs)); if (!ls.length) return '';
   const role = x => x.a === 'friend' ? T('Your friend') : T('Your partner');
   return `${sectionTitle('Sharing your rhythm with')}${ls.slice().sort((a, b) => (b.vs || b.at || 0) - (a.vs || a.at || 0)).map(x => {
     const pic = okPic(x.vt) || `images/kitty-${x.w === 'm' ? 'm' : 'w'}.webp`, nm = x.vn || role(x);
@@ -11744,6 +11962,25 @@ function herCheckin(p, fr) {
     ${x.length ? `<div class="ci-x"><small>Intimacy</small>${x.map(v => `<span>${LOG_EMOJI[v] || '💞'} ${esc(v)}</span>`).join('')}</div>` : ''}
   </section>`;
 }
+// 10 Dec 2026 (her ask, a big selling point): two women who both track. Right at the top of her page: both of you today side by
+// side (photo, phase, day, energy), one line on what that means for the two of you, and the next days you both need it gentle.
+function duoCard(p, pi) {
+  const me = M.info; if (!me || !state.profile) return '';
+  const today = C.startOfDay(new Date()), eh = Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100), em = Math.round(C.energyAt(Math.min(me.cd, me.L), me.L, me.P, me.noOv) * 100);
+  const low = i => i.isPeriod || i.cd > i.L - 4, pal = p.a === 'friend';
+  const line = low(pi) && low(me) ? `You both need it gentle right now. Lower the bar together: warm food, early nights, no big talks.`
+    : low(pi) ? `${esc(p.n)} is in her low days and you have more in the tank. Today you carry a little more.`
+    : low(me) ? `You’re in your low days and ${esc(p.n)} has more energy. Let her carry a little more today, and say so.`
+    : eh >= 70 && em >= 70 ? `You’re both bright right now. Plan something together while the energy is there.`
+    : `Different tides, both fine. Whoever has more energy leads today.`;
+  let both = null; for (let i = 1; i < 21 && !both; i++) { const d = C.addDays(today, i), hi = snapInfo(p, d), yi = C.dayInfo(d, M.stats); if (yi && low(hi) && low(yi)) both = d; }
+  const side = (pic, nm, i, en) => `<span class="duo-p"><span class="pt-av md"><img src="${esc(pic)}" alt=""><i style="background:${PHASE_COLOR.dark[i.phase]}"></i></span><b>${nm}</b><small>${PHASES[i.phase].name} · day ${i.cd}</small><span class="duo-en"><i style="width:${en}%;background:${PH_HEX[i.phase]}"></i></span><small class="dotnum">${en}%</small></span>`;
+  return `<section class="card glass duo-card"><div class="duo-h"><span class="eyebrow">${pal ? 'You and her today' : 'You two today'}</span><span class="duo-k">${icon('heart', 12)} both tracking</span></div>
+    <div class="duo-row">${side(typeof state.profile.photo === 'string' && /^(data:image\/(jpeg|png|webp);|images\/)/.test(state.profile.photo) ? state.profile.photo : 'images/kitty-w.webp', 'You', me, em)}<span class="duo-amp" aria-hidden="true">&amp;</span>${side(p.t || ptPet(p), esc(p.n), pi, eh)}</div>
+    <p class="duo-l">${line}</p>
+    ${both ? `<p class="duo-n">${icon('calendar', 13)} <span>You’re both in your low days around <b>${fmt(both, { weekday: 'short', month: 'short', day: 'numeric' })}</b>. Keep that evening easy for two.</span></p>` : ''}
+    <p class="duo-f">Cycles rarely truly sync, so you each get your own rhythm here.</p></section>`;
+}
 function viewPartner(p) {
   const today = C.startOfDay(new Date()), pi = snapInfo(p, today), ph = PHASES[pi.phase], tcm = TCM[pi.phase], fr = isFr(p), fert = !!p.f;
   const S = SUPPORT[pi.phase], sup = S[p.a === 'friend' ? 'friend' : 'partner'], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100);
@@ -11768,6 +12005,7 @@ function viewPartner(p) {
   return `${topbar(esc(p.n), { back: true })}
   <div class="pad">
     <section class="hub pt-stage">${stageHero(pi, en, { nav: false, id: 'pt', fert, mood: fert ? null : moodOf(p, pi, fr) })}</section>
+    ${p.ky ? duoCard(p, pi) : ''}
     ${(() => {
       const late = pi.cd > pi.L - 4, moods = { menstrual: ['Tired', 'Inward', 'Tender', 'Reflective'], follicular: ['Curious', 'Optimistic', 'Light', 'Playful'], ovulatory: ['Confident', 'Social', 'Flirty', 'Radiant'], luteal: late ? ['Sensitive', 'Bloated', 'Irritable', 'Needs comfort'] : ['Calm', 'Focused', 'Nesting', 'Cosy'] }[pi.phase];
       const moon = Z.moonPhase(new Date()), waxing = moon.age < 14.77, building = pi.phase === 'follicular' || pi.phase === 'ovulatory';
@@ -12398,6 +12636,52 @@ function szList() {
   const all = szMine(c, m), fits = i => !!phase && i.ph.includes(phase);
   return KINDS.map(([k, n, e]) => [k, k === 'animal' ? ({ pesc: 'Fish & seafood', veg: 'Eggs & dairy' }[myDiet()] || n) : n, k === 'animal' && myDiet() === 'veg' ? '🥚' : e, all.filter(i => i.kind === k).sort((x, y) => fits(y) - fits(x))]).filter(g => g[3].length);
 }
+// ---------- In season, the flagship (10 Dec 2026, her ask: "one of the main and best features") ----------
+// 1. her basket: what is fresh where she lives AND right for her phase today, 2. what just arrived, what is about to go
+// and what comes next month, 3. dishes she can cook tonight from it, 4. every food, each with a raw way, a warm way and a pairing.
+const SZ_CARE = { 'pasture eggs': 'Raw yolk only from very fresh eggs you trust, and not while pregnant.', oysters: 'Raw only when very fresh from a trusted seller, and not while pregnant.',
+  'broad beans': 'Skip raw broad beans if you have G6PD deficiency (favism).', 'peas & broad beans': 'Skip raw broad beans if you have G6PD deficiency (favism).',
+  rhubarb: 'Only the stalks: the leaves are poisonous.', elderflower: 'The flowers only, never the leaves or unripe berries.' };
+const szCare = f => SZ_CARE[f.toLowerCase()] || (/^wild|ramps|spring wild/i.test(f) ? 'Pick only what you can name for sure (wild garlic looks like lily of the valley), or buy it at a market.' : '');
+const MN3 = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function szYear(c) { return SZ.yearTable(c).map(i => ({ ...i, kind: /mushroom|chanterelle|porcini|morel|truffle|beoseot/i.test(i.f) ? 'fungi' : i.kind })).filter(szFits); }
+function szBasket(c, m, phase, warm) {
+  const all = szMine(c, m); if (!all.length) return '';
+  const mine = phase ? all.filter(i => i.ph.includes(phase)) : [], used = new Set();
+  const pick = [...mine.filter(i => szCut(i.f)), ...mine.filter(i => !szCut(i.f)), ...all.filter(i => !mine.includes(i) && szCut(i.f))].slice(0, 6);
+  const PE = phase ? PHASE_EAT[phase] : null;
+  return `<section class="szb" data-phase="${phase || ''}">
+    <small class="szb-k">${flagOf(c)} ${esc(ctryName(c) || c)} · ${MONTHS[m - 1]}</small>
+    <h2>Your basket${phase ? ` for your ${PHASES[phase].name.toLowerCase()} days` : ' this week'}</h2>
+    <p>${mine.length ? `${plural(mine.length, 'food')} fresh near you right now ${mine.length === 1 ? 'is' : 'are'} just right for this part of your cycle.` : `${plural(all.length, 'food')} fresh near you right now.`}${PE ? ` ${PE[0]}.` : ''}</p>
+    <div class="szb-g">${pick.map((i, k) => { const p = szPic(i.f, used, i.kind); return `<button class="szb-i" style="--i:${k}" data-action="szJump" data-f="${esc(i.f)}">
+      <span class="szb-p">${p && p.src ? `<img class="${p.round ? 'rd' : ''}" src="${p.src}" alt="" loading="lazy" decoding="async">` : `<em>${p ? p.emo : '🌿'}</em>`}</span><b>${esc(i.f)}</b><small>${warm && i.nature === 'cool' ? 'Cook it' : i.nut[0] ? esc(i.nut[0]) : NATURE[i.nature][0]}</small></button>`; }).join('')}</div>
+    ${warm ? `<p class="szb-w">${icon('sun', 13)} Your period is close: everything cooked and warm this week.</p>` : ''}
+  </section>`;
+}
+function szRails(c, m) {
+  const Y = szYear(c), prev = m === 1 ? 12 : m - 1, next = m === 12 ? 1 : m + 1;
+  const now = Y.filter(i => i.months.includes(m) && i.months.length < 12);
+  const rails = [['new', 'Just arrived', 'New this month', now.filter(i => !i.months.includes(prev))],
+    ['last', 'Last chance', 'Gone after this month', now.filter(i => !i.months.includes(next))],
+    ['next', 'Coming soon', `From ${MN3[next - 1]}`, Y.filter(i => i.months.includes(next) && !i.months.includes(m))]].filter(r => r[3].length);
+  if (!rails.length) return '';
+  const ui0 = rails.some(r => r[0] === ui.szRail) ? ui.szRail : rails[0][0], R = rails.find(r => r[0] === ui0), used = new Set();
+  return `<section class="card glass szrl">
+    <div class="szrl-t" role="tablist">${rails.map(([k, t, , l]) => `<button class="${k === ui0 ? 'on' : ''}" role="tab" aria-selected="${k === ui0}" data-action="szRail" data-v="${k}">${t} <span class="dotnum">${l.length}</span></button>`).join('')}</div>
+    <p class="szrl-s">${R[2]}</p>
+    <div class="szrl-l">${R[3].slice(0, 12).map(i => { const p = szPic(i.f, used, i.kind), soon = R[0] === 'next';
+      return `<${soon ? 'div' : `button data-action="szJump" data-f="${esc(i.f)}"`} class="szrl-i ${soon ? 'soon' : ''}"><span class="szrl-p">${p && p.src ? `<img class="${p.round ? 'rd' : ''}" src="${p.src}" alt="" loading="lazy" decoding="async">` : `<em>${p ? p.emo : '🌿'}</em>`}</span><b>${esc(i.f)}</b><small>${SZ.monthRange(i.months)}</small></${soon ? 'div' : 'button'}>`; }).join('')}</div>
+  </section>`;
+}
+function szDishes(c, m, warm) {
+  const all = szMine(c, m); let ds = SZ.dishesFor(all, SZ.countryRegion(c)); if (warm) ds = ds.filter(d => d.warm);
+  ds = ds.filter(d => dietProse(d.name) && !(d.used || []).some(i => !szFits(i)) && !(!d.warm && /oyster|raw egg/i.test(d.name + ' ' + d.how))).slice(0, 3); if (!ds.length) return '';
+  const uses = d => (d.used || []).filter(i => /mushroom/i.test(d.name) || i.kind !== 'fungi');
+  return `${sectionTitle('Cook it tonight')}
+    <div class="szd-l">${ds.map((d, k) => `<details class="card glass szd-c" style="--i:${k}"><summary><span class="szd-tag ${d.warm ? 'w' : 'r'}">${d.warm ? 'Warm' : 'Fresh'}</span><span class="szd-n"><b>${esc(d.name)}</b><small>${uses(d).slice(0, 4).map(i => esc(i.f)).join(' · ')}</small></span>${icon('chevD', 15)}</summary>
+      <p>${esc(dietProse(d.how) || d.how)}</p>${d.extra && d.extra.length ? `<small class="szd-x">Also: ${d.extra.map(esc).join(', ')}</small>` : ''}</details>`).join('')}</div>`;
+}
 function viewSeason() {
   const c = myCountry(), m = new Date().getMonth() + 1, country = ctryName(c) || '';
   const sn = SZ.seasonName(c, m), phase = M.info ? M.info.phase : null, warm = M.info && warmWindow(M.info);
@@ -12405,6 +12689,10 @@ function viewSeason() {
   const item = (i, e, used) => { const p = szPic(i.f, used, i.kind), fit = phase && i.ph.includes(phase);
     return `<button class="sfc-i szi" data-action="szPick" data-f="${esc(i.f)}" aria-expanded="false">${p && p.src ? `<img class="${p.round ? 'rd' : p.drawn ? 'dr' : ''}" src="${p.src}" alt="" loading="lazy" decoding="async">` : `<em>${p ? p.emo : e}</em>`}<b>${i.f}</b><small>${warm && i.nature === 'cool' ? 'Cook it' : fit ? 'Your phase' : NATURE[i.nature][0]}</small></button>`; };
   return `${topbar('In season', { back: true })}<div class="pad pv-sub sz3">
+    ${szBasket(c, m, phase, warm)}
+    ${szRails(c, m)}
+    ${szDishes(c, m, warm)}
+    ${sectionTitle(`Everything in season · ${n}`)}
     <section class="sfc szc" data-phase="${phase || ''}">
       <header class="sfc-h"><small><i style="background:${phase ? PH_HEX[phase] : '#6c823e'}"></i>${country ? `${ctryTag(c)} · ` : ''}${MONTHS[m - 1]}</small><h3>${sn} foods</h3><p>${n} foods are fresh where you live right now.${phase ? ` Picks for your ${PHASES[phase].name.toLowerCase()} phase come first.` : ''}</p></header>
       ${(() => { const cur = groups.some(g => g[0] === ui.szTab) ? ui.szTab : groups[0][0];
@@ -13134,6 +13422,7 @@ function viewProfile() {
       ${p.bc === 'pill' && p.bcPlan !== 'stop' ? pillQ(p) : ''}
       ${!hormonalBC(p.bc) ? `<div class="stepper-row mh-irr"><span>My cycle is irregular<small>Your guide for cycles that move</small></span><button class="toggle ${p.irregular ? 'on' : ''}" data-action="mhIrr" role="switch" aria-checked="${!!p.irregular}" aria-label="My cycle is irregular"><i></i></button></div>` : ''}</section>
     ${methodMode() ? `<button class="card glass pf-link" data-action="nav" data-to="method"><span>${icon('heart', 18)}</span><b>${mhName(methodMode())}<small>What helps, what’s normal, when to act</small></b>${icon('chevR', 16)}</button>` : ''}
+    <section class="card glass pf-age"><b>Your age</b><small>Cycles change with age, so your tips follow yours.</small><div>${AGE_BANDS.map(([k, l]) => `<button class="chip ${p.age === k ? 'on' : ''}" aria-pressed="${p.age === k}" data-action="setAge" data-v="${k}">${l}</button>`).join('')}</div></section>
     <section class="card glass sxw-card">${sexWithRow(p.sexWith, 'profile')}</section>
     ${M.info ? `<button class="card glass pf-link" data-action="nav" data-to="insights"><span>${icon('chart', 18)}</span><b>Your hormones & patterns<small>What the app has learned about you</small></b>${icon('chevR', 16)}</button>` : ''}`;
   else if (tab === 'alerts') body = `${remindersSection()}
@@ -13463,8 +13752,10 @@ function ptCook(info, name) {
 // ---------- his profile (a 4-question onboarding) and his oak: a small daily game that grows a tree ----------
 function himP() { try { return JSON.parse(localStorage.getItem('uts.him') || '{}'); } catch { return {}; } }
 function himSave(p) { try { localStorage.setItem('uts.him', JSON.stringify(p)); } catch {} }
-const HOB = [
-  { k: 'n', e: '👋', q: 'What should we call you?', input: true },
+// 10 Dec 2026 (her ask): his "My day" is gone (no man will use it), so his setup is only his name and photo: they go
+// straight to her phone and he shows on her people page. The older age, diet and goal questions stay below, unused.
+const HOB = [{ k: 'n', e: '👋', q: 'What should we call you?', input: true }];
+const HOB_OLD = [
   { k: 'age', e: '🎂', q: 'How old are you?', o: [['18', '18 to 24'], ['25', '25 to 34'], ['35', '35 to 44'], ['45', '45 or older']] },
   { k: 'diet', e: '🍽️', q: 'How do you eat?', o: [['all', '🍖 A bit of everything'], ['animal', '🥩 Animal-based'], ['veg', '🧀 Vegetarian'], ['vegan', '🌱 Vegan']] },
   { k: 'goal', e: '🎯', q: 'What do you want most?', o: [['energy', '⚡ More energy'], ['strong', '💪 Get stronger'], ['her', '🤍 Be there for her'], ['baby', '👶 A baby together']] },
@@ -13482,7 +13773,7 @@ function hobBar(i) {
 }
 function hobDone() {
   himSave({ ...(ui.hobA || {}), at: Date.now(), pb: String(pvSnap()?.pb || '').slice(0, 120) }); hiOnce.t = 0; setTimeout(hiOnce, 300); const o = oakS(); if (!o.xp) { o.xp = 20; oakSave(o); }
-  ui.hob = 0; ui.hisTab = 'his'; render(); document.getElementById('view').scrollTop = 0; setTimeout(() => toast('🌰 Your oak is planted · +20 XP'), 400);
+  ui.hob = 0; ui.hisTab = 'her'; render(); document.getElementById('view').scrollTop = 0;
 }
 function himOnboarding(name) {
   const i = Math.min(ui.hob || 0, HOB.length - 1), Q = HOB[i], a = ui.hobA || {};
@@ -13492,16 +13783,16 @@ function himOnboarding(name) {
       <label class="hob2-av ${a.ph ? 'has' : ''}" aria-label="Add a photo">${a.ph ? `<img src="${esc(a.ph)}" alt="Your photo">` : catFace('m')}<i>${icon(a.ph ? 'check' : 'plus', 13, 2.6)}</i><input type="file" accept="image/*" data-photo="him" hidden></label>
       <input class="field big-in" id="hob-n" type="text" maxlength="24" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(a.n || '')}">
       <p class="onb-greet on">${name} shared her rhythm with you ✦</p>`
-    : i === 1 ? `<h2 class="onb-title">How old <span>are you?</span></h2><div class="bc-list">${Q.o.map(([v, t]) => opt('age', v, t)).join('')}</div>`
+    : i === 1 ? `<h2 class="onb-title">How old <span>are you?</span></h2><div class="bc-list">${HOB_OLD[0].o.map(([v, t]) => opt('age', v, t)).join('')}</div>`
     : i === 2 ? `<h2 class="onb-title">How do <span>you eat?</span></h2>
       <div class="dt-grid">${DIETS.map((x, k) => { const on = (a.diet || 'all') === x.k; return `<button class="dt-c ${on ? 'on' : ''}" data-action="hobPick" data-k="diet" data-v="${x.k}" style="--i:${k}" aria-pressed="${on}"><img src="images/diet-${x.k}.webp" alt="" loading="eager"><span class="dt-shade"></span><span class="dt-ok">${icon('check', 14, 2.6)}</span><span class="dt-tx"><b>${x.t}</b><small>${x.s}</small></span></button>`; }).join('')}</div>`
-    : `<h2 class="onb-title">What do you <span>want most?</span></h2><div class="bc-list">${Q.o.map(([v, t]) => opt('goal', v, strip(t), HOB_PIC[v])).join('')}</div>`;
+    : `<h2 class="onb-title">What do you <span>want most?</span></h2><div class="bc-list">${HOB_OLD[2].o.map(([v, t]) => opt('goal', v, strip(t), HOB_PIC[v])).join('')}</div>`;
   const last = i === HOB.length - 1;
   return `<div class="onb no-fig hob2 step-h${i}">
     <div class="onb-top"><button class="icon-btn dark" data-action="hobBack" aria-label="Back" ${i ? '' : 'style="visibility:hidden"'}>${icon('back', 22)}</button>${hobBar(i)}<span class="snd-sp" aria-hidden="true"></span></div>
     <div class="onb-body">${pxTitles(body)}</div>
     <div class="onb-foot">
-      ${(l => `<button class="candy pxb onb-go" data-action="hobGo" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(last ? 'See my day' : 'Continue')}
+      ${(l => `<button class="candy pxb onb-go" data-action="hobGo" aria-label="${esc(T(l))}">${pxLbl(l)}</button>`)(last ? 'See her rhythm' : 'Continue')}
       ${i ? '<button class="onb-skip" data-action="hobSkip">Skip step</button>' : `<p class="fine">Only ${name} sees your name and photo. The rest stays on this phone.</p>`}
     </div></div>`;
 }
@@ -13653,7 +13944,7 @@ const dateSentKey = pid => pid ? `uts.dateSent.${pid}` : 'uts.dateSent', dateSen
 function dtTarget() {
   const pid = ui.dt?.pid;
   if (pid) { const p = (state?.partners || []).find(x => x.id === pid); return p ? { snap: p, ky: p.ky, pb: p.pb, n: p.n, me: state.profile.name || 'Your partner', pid } : null; }
-  const s = pvSnap(); return s ? { snap: s, ky: s.ky, pb: s.pb, n: s.n, me: himP().n || state?.profile?.name || 'Your partner' } : null;
+  const s = pvSnap(), own = !!state?.onboarded || (!!himP().at && himP().pb === s?.pb); return s ? { snap: s, ky: s.ky, pb: s.pb, n: s.n, me: own ? himP().n || state?.profile?.name || 'Your partner' : 'Someone' } : null;
 }
 // the "Ask on a date" card: his link page and her partner's page in the app
 // 9 Dec 2026 (her ask): the card shows the real ticket for today, not an emoji
@@ -14083,12 +14374,37 @@ async function hiOnce() {
   // security review 10 Dec 2026: a woman with the app is announced by her own "Add" tap, never by just opening a link, and a
   // man's name and photo go only to the woman whose link he set up on (any other link gets a nameless hello)
   const sn = pvSnap(); if (HI_GO || state?.onboarded || !sn || !sn.ky || !sn.pb || sn.pb === state?.profile?.idk?.pb) return;
-  const k = 'uts.hi.' + String(sn.pb).slice(0, 24); try { if (localStorage.getItem(k)) return; } catch { return; }
+  // 10 Dec 2026 (her ask): once a day, so her people page can say he checked on her today. Name and photo go only the first time.
+  const k = 'uts.hi.' + String(sn.pb).slice(0, 24); let was; try { was = localStorage.getItem(k); if (was === todayISO()) return; } catch { return; }
   if (Date.now() - (hiOnce.t || 0) < 6e4) return; hiOnce.t = Date.now(); // one try a minute, even if the relay is busy
   HI_GO = true; const h = himP(); // a man set up before this rule has no pb: he sends a nameless hello (never a guess)
   const his = h.at && h.pb === sn.pb;
-  try { if (await relayTo(sn.ky, sn.pb, his ? { k: 'hi', f: h.n || 'Someone', t: okPic(h.ph) } : { k: 'hi', f: 'Someone' })) localStorage.setItem(k, '1'); } catch {}
+  try { if (await relayTo(sn.ky, sn.pb, his ? { k: 'hi', f: h.n || 'Someone', ...(was ? {} : { t: okPic(h.ph) }) } : { k: 'hi', f: 'Someone' })) localStorage.setItem(k, todayISO()); } catch {}
   HI_GO = false;
+}
+// His widget button (10 Dec 2026, her ask: "a huge button, add widget to your home screen"): big at the top until he
+// says it's added, then a quiet line. iOS never lets an app place a widget by itself, so the sheet shows his widget
+// with her day in it and the three taps that add it.
+function hisWidgetCta(name) {
+  if (himP().wg) return `<button class="hw-again" data-action="hisWidget">${icon('spark', 14)} Her widget on your home screen</button>`;
+  return `<section class="hw-cta"><div class="hw-mini" aria-hidden="true">${hwMini(name, true)}</div>
+    <div class="hw-txt"><b>See how she feels, right from your home screen</b><small>Her day, her mood and one way to help, without opening the app.</small></div>
+    <button class="candy pxb hw-go" data-action="hisWidget" aria-label="Add her widget">${pxLbl('Add her widget')}</button></section>`;
+}
+function hwMini(name, small) {
+  let raw = null; try { raw = route().name === 'with' ? route().q.get('d') : localStorage.getItem('uts.viewOnly'); } catch {}
+  const P = raw ? hisWidget(raw) : null, d = P && P.days[0]; if (!d) return '';
+  return `<div class="hw-w ${small ? 's' : 'm'} ph-${d.ph}"><span class="hw-arch"></span><img class="hw-lotus" src="images/pay/lotus-pink.webp" alt="">
+    <b class="hw-who">${esc(d.who)}</b><span class="hw-day"><em>${esc(d.day)}</em> <i class="dotnum">${d.n}</i></span>
+    <span class="hw-ph">${esc(d.phn)}</span>${small ? '' : `<span class="hw-col l"><small>${esc(d.today)}</small><b>${esc(d.mode)}</b><small>${esc(d.focT)}</small><span>${esc(d.say)}</span></span><span class="hw-col r"><small>${esc(d.teaS)}</small><b>${esc(d.teaN)}</b><span>${esc(d.teaFor)}</span></span>`}</div>`;
+}
+function hisWidgetSheet(name) {
+  return `<div class="hw-sheet"><h2>Her widget</h2><p class="hw-sub">Her day on your home screen. It changes by itself every day, even when you don't open the app.</p>
+    <div class="hw-prev">${hwMini(name, true)}${hwMini(name, false)}</div>
+    <ol class="hw-steps"><li><b>1</b><span>Hold your finger on an empty spot of your home screen until the apps wiggle.</span></li>
+      <li><b>2</b><span>Tap <em>Edit</em> in the top corner, then <em>Add Widget</em>.</span></li>
+      <li><b>3</b><span>Search <em>Underskin</em>, pick a size, tap <em>Add Widget</em>.</span></li></ol>
+    <button class="candy pxb hw-done" data-action="hisWidgetDone" aria-label="Done, it's added">${pxLbl('Done, it’s added')}</button></div>`;
 }
 function viewWith(q) {
   const snap = inSnap(q.get('d'));
@@ -14108,7 +14424,8 @@ function viewWith(q) {
   const him = snap.w === 'm'; // a man only views her rhythm, he never tracks
   if (!(state && state.onboarded)) { try { localStorage.setItem(him ? 'uts.viewOnly' : 'uts.pendingPartner', q.get('d')); } catch {} }
   const back = state && state.onboarded ? `<button class="pv-back" data-action="pvBack" aria-label="Back">${icon('back', 20)}</button>` : '';
-  const seg = him ? `<div class="seg his-seg ${back ? 'with-back' : ''}">${[['her', `${name}'s rhythm`], ['read', 'Read'], ['his', 'My day']].map(([k, l]) => `<button class="${(ui.hisTab || 'her') === k ? 'on' : ''}" data-action="hisTab" data-v="${k}">${l}</button>`).join('')}</div>` : '';
+  const seg = him ? `<div class="seg his-seg ${back ? 'with-back' : ''}">${[['her', `${name}'s rhythm`], ['read', 'Read']].map(([k, l]) => `<button class="${(ui.hisTab || 'her') === k ? 'on' : ''}" data-action="hisTab" data-v="${k}">${l}</button>`).join('')}</div>` : '';
+  if (ui.hisTab === 'his') ui.hisTab = 'her'; // his "My day" left (10 Dec 2026)
   const herTab = !him || !ui.hisTab || ui.hisTab === 'her';
   if (him && !mine && !himP().at) return himOnboarding(name);
   if (!mine) setTimeout(hiOnce, 1500);
@@ -14117,6 +14434,7 @@ function viewWith(q) {
     <div class="pv-top">${back}${seg}</div>
     ${him && ui.hisTab === 'read' ? `${pvRead(snap, info, name)}</div>` : him && ui.hisTab === 'his' ? `<div class="pv2-title"><small>${himP().n ? `${esc(himP().n)}’s day` : 'Your day'} · ${fmt(today, { weekday: 'long', month: 'short', day: 'numeric' })}</small><h1>Your <b>essentials</b></h1><p>Sleep, food and movement that keep you at your best for both of you.</p></div>${oakCard()}${snap.g ? `<section class="pv2-card pv2-warn">${icon('heart', 16)}<p><b>Trying for a baby?</b> Skip hormone pills and “boosters”: they can lower sperm. Sleep, movement and good food are the safe way.</p></section>` : ''}</div>` : `
     <section class="hub pt-stage pv-hero">${stageHero(info, Math.round(C.energyAt(info.cd, info.L, info.P, info.noOv) * 100), { nav: false, id: 'with', fert: !!snap.f, mood: snap.f ? null : moodOf(snap, info, role === 'friend'), title: `${name} is in her` })}</section>
+    ${him && !mine ? hisWidgetCta(name) : ''}
     ${herCheckin(snap, role === 'friend')}
     ${pvHerDay(info, S, sup)}
     ${role === 'partner' ? pvReadTeaser(info, him) : ''}
@@ -14137,6 +14455,7 @@ function viewWith(q) {
         ? `<button class="btn btn-ghost btn-block" data-action="linkGo" data-to="today">${icon('check', 16)} ${name} is on your dashboard</button>`
         : `<button class="btn btn-light btn-block" data-action="addPartner" data-d="${esc(q.get('d'))}">${icon('heart', 16)} Add ${name} to my app</button>
            <p class="fine center">You both use Underskin. Add her and you’ll see each other’s cycle side by side.</p>`)
+      : him && NATIVE ? `<button class="link center-link" data-action="trackMine">I want to track my own cycle</button>`
       : him ? `<section class="pv2-card pv2-save"><span class="sv-ic">📲</span><p><b>Save this page to your home screen</b>so you see her day with one tap.</p></section>
          <button class="link center-link" data-action="trackMine">I want to track my own cycle</button>`
       : `<a class="btn btn-light btn-block" href="#/today">Start tracking my cycle</a>
@@ -14449,7 +14768,7 @@ function onbFinish() {
   gxPop(false);
   if (state && state.onboarded) return;
   // every way in ends here, so the age tick is checked here too (skip setup, or signing in from the account page, never asked it)
-  if (!ui.onb.age16) { ui.onbStep = 1; ui.onbWhere = false; ui.onbAnim = 'back'; render(); window.scrollTo(0, 0); toast('Tick “I’m 16 or older” to go on'); setTimeout(() => shake(document.querySelector('.onb-age')), 350); return; }
+  if (!ui.onb.age16) { ui.onbStep = 1; ui.onbWhere = false; ui.onbAnim = 'back'; render(); window.scrollTo(0, 0); toast('Pick your age to go on'); setTimeout(() => shake(document.querySelector('.onb-ag')), 350); return; }
   try { sessionStorage.removeItem('uts.onbDraft'); } catch {}
   // the onboarding test (8 Dec 2026, her ask) goes all the way: the new user's app and Taeri's tour, nothing saved;
   // "Back to my own account" on Profile ends it (onbTestEnd)
@@ -14459,7 +14778,8 @@ function onbFinish() {
   if (!o.noPeriod) for (let i = 0; i < o.periodLength; i++) { const d = C.addDays(s, i); if (d <= new Date()) logs[C.iso(d)] = { flow: i === 0 || i === 1 ? 'medium' : 'light', ...(o.lastUnknown ? { guess: 1 } : {}) }; }
   ui.arrive = true; ui.tourDue = true; // the welcome plays, then Taeri shows her around
   let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
-  state = { onboarded: true, profile: { age16: !!o.age16, name: o.name.trim() || A.givenName(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod || o.lastUnknown), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
+  state = { onboarded: true, profile: { age16: !!o.age16, age: AGE_BANDS.some(b => b[0] === o.age) ? o.age : '', name: o.name.trim() || A.givenName(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod || o.lastUnknown), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
+  if (o.hk) setTimeout(() => hkDaily(false), 1200);
   if (pend && pend.s && pend.c && pend.ky && !ONB_TEST) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: waits for her one yes (security review 7 Dec 2026)
   if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
   const me = A.currentUser(); if (me && ui.cloudRead !== me.id) state.fresh = { ...logs }; // signed in, but her account hasn't been read yet (see cloudSync): these are the days setup itself filled in
@@ -14585,6 +14905,8 @@ const actions = {
   onbAsk: async d => {
     const o = ui.onb, LN = NATIVE && CAP?.Plugins?.LocalNotifications, G = NATIVE && CAP?.Plugins?.Geolocation;
     if (d.v === 'ns' || d.v === 'gs') { ui.onbSettings = true; UTSS?.openSettings?.(); return; }
+    // Apple Health (10 Dec 2026, her ask): Apple's own sheet asks; the days are read once setup is done (there is no state yet)
+    if (d.v === 'h') { try { await UTSH.daily({ days: 1 }); o.askH = 'granted'; o.hk = true; buzz('done'); } catch { o.askH = 'denied'; } return render(); }
     try {
       // already refused on an earlier install: iOS stays silent, so offer the Settings app instead of a dead button
       if (d.v === 'n' && LN && (await LN.checkPermissions()).display === 'denied') { o.askN = 'blocked'; ui.onbStill = true; return render(); }
@@ -14608,13 +14930,17 @@ const actions = {
   },
   // Underskin keeps health and cycle notes, so it is for 16 and up (28 Nov 2026: GDPR consent age in Germany, COPPA under 13)
   onbAge: () => { ui.onb.age16 = !ui.onb.age16; render(); },
+  onbAgeBand: (d, el) => { if (!AGE_BANDS.some(b => b[0] === d.v)) return; ui.onb.age = d.v; ui.onb.age16 = true; buzz('tick');
+    document.querySelectorAll('.onb-a').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); },
+  setAge: (d, el) => { if (!AGE_BANDS.some(b => b[0] === d.v)) return; state.profile.age = d.v; save(); buzz('tick');
+    document.querySelectorAll('.pf-age button').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); toast('Your tips follow your age now'); },
   onbYoung: () => wsOpen(`<div class="tyf"><span class="tyf-e"><span class="emo" aria-hidden="true">🌸</span></span><h2>Underskin is for 16 and up</h2>
     <p class="tyf-s">It keeps private health and cycle notes, so the law asks us to wait until you are 16.</p>
     <div class="lts-l"><div class="np-s slp-s"><span class="slp-i"><span class="emo" aria-hidden="true">💬</span></span><span><b>Questions about your period?</b><small>A parent, a school nurse or your doctor are lovely people to ask. Nothing is too small or too awkward.</small></span></div>
     <div class="np-s slp-s"><span class="slp-i"><span class="emo" aria-hidden="true">🎂</span></span><span><b>See you soon</b><small>Come back on your 16th birthday. We will be here.</small></span></div></div>
     <div class="lts-btns"><button class="btn btn-dark" data-action="wsClose">Okay</button></div></div>`, 'ws-ty'),
   onbNext: () => {
-    if (ui.onbStep === 1 && !ui.onb.age16) { toast('Tick “I’m 16 or older” to go on'); shake(document.querySelector('.onb-age')); return; }
+    if (ui.onbStep === 1 && !ui.onb.age16) { toast('Pick your age to go on'); shake(document.querySelector('.onb-ag')); return; }
     if (ui.onbStep === 11 && ui.onbWhere) { ui.onb.country = ui.onb.country || myCountry(); ui.onbWhere = false; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // where she lives → the two favours
     if (ui.onbStep === 10) { // the free month starts through Apple's €0 trial item; if the store can't offer it yet, it starts anyway
       const go = () => { ui.onbStep = 11; ui.onbWhere = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); };
@@ -14641,7 +14967,7 @@ const actions = {
   // passed over. What she didn't answer keeps its gentle default: no period date becomes "about 10 days ago", a cycle
   // length she never set is marked "not sure" (28 days, then the app learns from her next period). The age tick stays.
   onbSkip: () => { const o = ui.onb, s = ui.onbStep, go = () => { ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); };
-    if (s === 1 && !o.age16) { toast('Tick “I’m 16 or older” to go on'); shake(document.querySelector('.onb-age')); return; }
+    if (s === 1 && !o.age16) { toast('Pick your age to go on'); shake(document.querySelector('.onb-ag')); return; }
     if (s === 11 && ui.onbWhere) { o.country = o.country || myCountry(); ui.onbWhere = false; return go(); }
     if (s === 10) { ui.onbStep = 11; ui.onbWhere = true; return go(); }
     if (s === 4 && !o.noPeriod && !o.lastSet) { o.last = C.iso(C.addDays(new Date(), -10)); o.lastSet = true; o.lastUnknown = true; } // skipped = a guess, same as "I don't know"
@@ -14939,6 +15265,14 @@ const actions = {
   planOpen: d => { ui.planOpen = d.date || null; ui.planKind = 'date'; calRefresh(['.day-panel']); },
   planKind: d => { const name = document.getElementById('ev-name')?.value; ui.planKind = d.v; calRefresh(['.day-panel']); const i = document.getElementById('ev-name'); if (i && name) i.value = name; },
   planSave: d => { const t = (document.getElementById('ev-name')?.value || '').trim().slice(0, 40); events().push({ id: Date.now().toString(36), date: d.date, kind: ui.planKind || 'date', t }); ui.planOpen = null; save(); render(); toast('Planned ✓'); },
+  plGoal: (d, el) => { ui.plGoal = d.v; const c = document.querySelector('#view .cpl'); if (!c) return render(); const t = document.createElement('div'); t.innerHTML = calPlanner(); const n = t.querySelector('.cpl'); if (n) { c.replaceWith(n); n.classList.add('swap'); } buzz('tick'); },
+  calReadOn: () => { state.profile.calRead = 1; save(); CAL_READ = null; render(); calReadWeek(); },
+  plAdd: (d, el) => { if (!/^\d{4}-\d\d-\d\d$/.test(d.date || '') || !Object.hasOwn(PLAN_FIT, d.k)) return;
+    const ex = events().find(e => e.date === d.date && e.kind === d.k);
+    if (ex && ex.src !== 'pl') return toast('Already in your plans'); // her own event stays: the tick only takes back what it added
+    if (ex) state.events = events().filter(e => e !== ex); else { events().push({ id: Date.now().toString(36), date: d.date, kind: d.k, t: '', src: 'pl' }); joyPop(el, 6); buzz('done'); }
+    save(); const y = document.getElementById('view').scrollTop; render(); document.getElementById('view').scrollTop = y;
+    if (!ex) toast(state.profile.calSync ? 'Planned ✓ and added to your calendar' : 'Planned ✓'); },
   evDel: d => { state.events = events().filter(e => e.id !== d.id); save(); render(); },
   recMeal: (d, el) => {
     ui.recMeal = d.v; const info = M.info, phase = info ? info.phase : 'follicular', g = document.querySelector('.pv-rec'); if (!g) return;
@@ -15049,6 +15383,10 @@ const actions = {
     const r = det.getBoundingClientRect(); if (r.bottom > innerHeight - 90) det.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'nearest' });
   },
   // In season: switch the food group in place; only the grid changes, the page keeps its scroll
+  szRail: (d, el) => { ui.szRail = d.v; const c = el.closest('.szrl'); if (!c) return render(); const t = document.createElement('div'); t.innerHTML = szRails(myCountry(), new Date().getMonth() + 1); const n = t.firstElementChild; if (n) { c.replaceWith(n); n.classList.add('swap'); } buzz('tick'); },
+  szJump: d => { const b = [...document.querySelectorAll('#view .szi')].find(x => x.dataset.f === d.f); if (!b) return;
+    const p = b.closest('.szt-p'); if (p && p.hidden) { const tb = document.querySelector(`#view .szt-b[data-v="${p.dataset.k}"]`); if (tb) actions.szTab({ v: p.dataset.k }, tb); }
+    if (!b.classList.contains('on')) actions.szPick({ f: d.f }, b); b.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); },
   szTab: (d, el) => {
     ui.szTab = d.v; const box = el.closest('.sfc'), det = box.querySelector('.sfc-det');
     box.querySelectorAll('.szt-b').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
@@ -15069,6 +15407,8 @@ const actions = {
     const p = szPic(i.f, null, i.kind), phase = M.info ? M.info.phase : null, warm = M.info && warmWindow(M.info), fungi = i.kind === 'fungi';
     const note = i.nature === 'cool' && warm ? 'A cooling food. Your period is close, so cook it and add ginger or cinnamon.' : NATURE[i.nature][1];
     det.innerHTML = `${p && p.src ? `<img class="${p.round ? 'rd' : ''}" src="${p.src}" alt="">` : p ? `<em class="szd-e" aria-hidden="true">${p.emo}</em>` : ''}<div><small class="sfc-o">${NATURE[i.nature][0]} food</small><b>${i.f}</b><p>${fungi ? 'Earthy and grounding. Always cook it, in butter, a stew or a broth.' : note}</p>
+      ${(E => E ? `<span class="sze">${E[0] && !warm && !fungi ? `<span><i aria-hidden="true">🌿</i><b>Fresh</b>${esc(dietProse(E[0]) || E[0])}</span>` : ''}${E[1] ? `<span><i aria-hidden="true">🍲</i><b>Warm</b>${esc(dietProse(E[1]) || E[1])}</span>` : ''}${E[2] && dietProse(E[2]) ? `<span><i aria-hidden="true">🤝</i><b>Pair</b>${esc(dietProse(E[2]))}</span>` : ''}</span>
+        ${E[0] && !warm && szCare(i.f) ? `<span class="sfc-care"><small>Raw, safely</small>${szCare(i.f)}</span>` : ''}` : '')(SZ_EAT[i.f.toLowerCase()])}
       ${i.nut.length ? `<span class="sfc-dose">${icon('drop', 12)} ${i.nut.join(' · ')}</span>` : ''}
       ${i.ph.length ? `<span class="szd-ph">Best in your ${i.ph.map(x => PHASES[x].name.toLowerCase()).join(' & ')} phase${phase && i.ph.includes(phase) ? ', which is now' : ''}</span>` : ''}
       ${fungi && !/oyster|shiitake|button|king|lion|enoki|maitake|straw|saesongi|neutari|paengi/i.test(i.f) ? `<span class="sfc-care"><small>Before you try</small>Wild mushroom: buy it from a market or a trained forager, never pick one you can’t name for sure.</span>` : ''}
@@ -15260,6 +15600,7 @@ const actions = {
     setLog(k, patch); nextFrame(render);
   },
   hkConnect: () => hkDaily(true),
+  stepsTap: () => { let u; try { u = UTSH; } catch {} if (u && !state.hkOn) return hkDaily(true); go('move'); },
   featVote: async d => {
     if (ui.fvBusy || !FT.FEATURES.some(f => f.id === d.v) || state.fvote === d.v) return;
     ui.fvBusy = true; render();
@@ -15346,6 +15687,12 @@ const actions = {
   habitTick: (d, el) => { const k = todayISO(), H = state.habits = state.habits || {}; const a = H[k] = H[k] || []; a.includes(d.id) ? a.splice(a.indexOf(d.id), 1) : (a.push(d.id), joyPop(el, 6));
     const cut = C.iso(C.addDays(new Date(), -60)); for (const x in H) if (x < cut) delete H[x]; save(); hhRefresh() || render(); },
   hbcOpen: d => { wsOpen(hbcSheet(d.id), 'ws-herb ws-sf ws-hb'); },
+  blTick: (d, el) => { // ticks in place, so the page never jumps
+    const k = todayISO(), H = state.habits = state.habits || {}, a = H[k] = H[k] || [], on = !a.includes(d.id);
+    on ? (a.push(d.id), joyPop(el, 6), buzz('tick')) : a.splice(a.indexOf(d.id), 1); save();
+    document.querySelectorAll(`.bl-tk[data-id="${d.id}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.parentElement.classList.toggle('on', on); });
+    const pg = document.querySelector('.bl-page'), ph = pg?.dataset.phase, ring = pg?.querySelector('.bl-ring');
+    if (ring && ph) { const L = hbList(ph), n = L.filter(x => a.includes(x[0])).length, C2 = 2 * Math.PI * 26; ring.querySelector('.fg').setAttribute('stroke-dasharray', `${(C2 * n / Math.max(1, L.length)).toFixed(1)} ${C2.toFixed(1)}`); ring.querySelector('b').textContent = `${n}/${L.length}`; } },
   hbcTick: (d, el) => { actions.habitTick(d, el); const on = habitsDone(todayISO()).includes(d.id); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); el.innerHTML = `${icon('check', 16, 2.4)} ${on ? 'Done today' : 'Mark as done today'}`; if (on) setTimeout(() => wsClose(), 650); },
   hhOpen: d => { ui.hhOpen = ui.hhOpen === d.id ? null : d.id; hhRefresh() || render(); },
   addPartner: d => { const snap = inSnap(d.d); if (!snap) return; const ps = state.partners = state.partners || [];
@@ -15502,6 +15849,9 @@ const actions = {
     try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Invite copied'); } catch { prompt('Copy this invite', `${text} ${url}`); }
     sent();
   },
+  sxTab: d => { ui.sxTab = d.v; const y = document.getElementById('view').scrollTop; render(); document.getElementById('view').scrollTop = y; },
+  hisWidget: () => { wsOpen(hisWidgetSheet(ui.withName || 'her'), 'hw-ws'); },
+  hisWidgetDone: () => { try { const h = himP(); h.wg = Date.now(); localStorage.setItem('uts.him', JSON.stringify(h)); } catch {} wsClose(); buzz('done'); toast('Lovely. Her day is on your home screen now'); if (typeof softWith === 'function') softWith(); },
   hisTab: d => { ui.hisTab = d.v; render(); document.getElementById('view').scrollTop = 0; },
   rdOk: (d, el) => { if (el.classList.contains('done')) return; oakDo('read', false, el); el.classList.add('done'); el.innerHTML = `${icon('check', 14, 2.4)} Read today`; },
   pvTile: d => { ui.pvTile = ui.pvTile === d.v ? '' : d.v; softWith(); },
@@ -16132,7 +16482,7 @@ let unmountFigs = [];
 let welcome3d = null; // the running welcome scene (for the fly-through on Enter)
 let fig3d = null; // lazily loaded Three.js module (null = not tried, false = unavailable)
 function mountFigures() {
-  if (route().name === 'calendar') { cphUp(); calTone(); }
+  if (route().name === 'calendar') { cphUp(); calTone(); calReadWeek(); }
   mwMount();
   unmountFigs.forEach(f => f()); unmountFigs = [];
   document.querySelectorAll('.bz').forEach(el => unmountFigs.push(mountBreath(el)));
@@ -16377,7 +16727,35 @@ if (UTSS) Promise.all(PLAN_KEYS.map(p => UTSS.price({ productId: PLANS[p].id }).
 let TEST_BUILD = DEV_HOST; // TestFlight, Xcode or the dev server
 // ---------- home screen widget (28 Nov 2026): the next 14 days go to the native widget, already in her language ----------
 const UTSW = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.UTSWidget || (CAP.registerPlugin ? CAP.registerPlugin('UTSWidget') : null)) : null;
+// His widget (10 Dec 2026, her ask): a man who follows her link gets the same arch widget, about her: her name, her
+// day and phase, her likely mood, one way to help and one thing to skip, a tea to make her. Discreet on purpose
+// (it sits on his home screen): never fertility, never the intimate moods.
+function hisWidget(raw) {
+  const snap = inSnap(raw); if (!snap || !snap.s || !snap.c) return null;
+  const T = s => I18N.T(s), name = String(snap.n || 'Her').slice(0, 24), t0 = C.startOfDay(new Date()), days = [];
+  const pick = (a, i) => (a && a.length ? a[i % a.length] : '');
+  for (let i = 0; i < 14; i++) {
+    const d = C.addDays(t0, i), x = snapInfo(snap, d); if (!x || !x.phase) continue;
+    const w = dayWindow(x), tea = TEA_DAY[w] || TEA_DAY.rising, S = (SUPPORT[x.phase] || {}).partner || {};
+    const md = i === 0 ? moodOf(snap, x, true) : { w: (PHASE_MOOD[x.phase] || ['Calm'])[0] };
+    const sub = x.isPeriod ? 'On her period' : x.late ? 'Her period is late' : x.daysToPeriod === 1 ? 'Her period tomorrow' : `Her period in ${x.daysToPeriod} days`;
+    days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(md.w), tip: T(pick(S.do, x.cd)), say: T(String(pick(S.do, x.cd)).split(':')[0]), ease: T(String(pick(S.avoid, x.cd)).split(':')[0]),
+      sub: T(sub), day: T('Day'), dl: T(`Day ${x.cd}`), today: T('Her mood'), focT: T('How to help'), easeT: T('Skip'), teaS: T('Make her'),
+      tea: `${tea[0]} ${T(tea[1])}`, teaN: T(tea[1]), cup: teaCup(tea[1])[1], teaWhy: T(tea[2]), teaFor: T(tea[6] || ''), work: T(S.say || ''),
+      bleed: x.isPeriod ? 1 : 0, who: name, go: 'underskin://open#/today' });
+  }
+  if (!days.length) return null;
+  const m = moodOf(snap, snapInfo(snap, t0), true);
+  const now = { d: days[0].d, link: 'underskin://open#/today', feel: m.k === 'Her mood' ? `${m.e} ${T(m.w)}` : '', ask: T('How is she today?'), check: T('Tap to see how to help'), feelT: T('How she feels'), alerts: [], headsT: T('Heads-up') };
+  return { days, now, empty: T('Open Underskin to see how she is') };
+}
 function widgetSync() {
+  if (UTSW && !state?.onboarded) { // his phone: the widget is about her
+    let vo = null; try { vo = localStorage.getItem('uts.viewOnly'); } catch {}
+    const P = vo && hisWidget(vo); if (!P) return;
+    const json = JSON.stringify(P); if (json === widgetSync.last) return;
+    widgetSync.last = json; UTSW.set({ json }).catch(() => {}); return;
+  }
   if (!UTSW || !state?.onboarded || !M?.stats) return;
   try {
     const T = s => I18N.T(s), t0 = C.startOfDay(new Date()), days = [];
@@ -16437,7 +16815,8 @@ async function hkDaily(ask) {
     state.hk = H; state.hkOn = true; state.hkAt = Date.now(); scoreV++; save();
     if (ask) toast(Object.keys(H).length ? 'Apple Health connected' : 'Nothing found in Apple Health yet');
   } catch { if (ask) toast('Apple Health is not available right now'); }
-  ui.hkBusy = false; render();
+  ui.hkBusy = false;
+  if (ask) render(); else { const t = document.querySelector('.t-steps'); if (t && M.info) t.outerHTML = stepsTile(M.info); } // a quiet refresh never redraws the page under her
 }
 function hkCard() {
   let u; try { u = UTSH; } catch { return ''; } // declared further down; an early render must not trip on it
@@ -16445,7 +16824,7 @@ function hkCard() {
   const on = state.hkOn, n = Object.keys(state.hk || {}).length;
   return `<button class="card card-light osc-hk" data-action="hkConnect" ${ui.hkBusy ? 'disabled' : ''}><span class="osc-ne" aria-hidden="true">❤️</span>
     <span><b>${ui.hkBusy ? 'Reading Apple Health…' : on ? 'Apple Health connected' : 'Connect Apple Health'}</b>
-    <small>${on ? `${plural(n, 'day')} of sleep, steps and heart data. Tap to refresh.` : 'Sleep, steps, resting heart rate and HRV make your score far more precise. Read-only, stays on your phone.'}</small></span>${icon('chevR', 15)}</button>`;
+    <small>${on ? `${plural(n, 'day')} of steps, sleep and heart data. Your steps show on Home. Tap to refresh.` : 'Your daily steps on Home, and sleep and heart rhythm for a smarter balance score. Read only, it stays on your phone.'}</small></span>${icon('chevR', 15)}</button>`;
 }
 async function healthImport() {
   if (!UTSH || ui.healthBusy) return;
@@ -16467,7 +16846,8 @@ async function healthImport() {
   cycleSoon.off = false; ui.healthBusy = false; render();
 }
 // Apple Health for the hormone score: refreshed when the app opens or comes back, at most every 6 hours
-if (UTSH) { const hkFresh = () => { if (state?.hkOn && Date.now() - (state.hkAt || 0) > 6 * 36e5) hkDaily(); }; setTimeout(hkFresh, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) hkFresh(); }); }
+// 10 Dec 2026: steps show on Home, so it refreshes every 20 minutes
+if (UTSH) { const hkFresh = () => { if (state?.hkOn && Date.now() - (state.hkAt || 0) > 20 * 6e4) hkDaily(); }; setTimeout(hkFresh, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) hkFresh(); }); }
 if (UTSS) {
   const tf = UTSS.isTestFlight().then(r => { TEST_BUILD = !!r?.value; }).catch(() => {});
   // a code redeemed in Apple's sheet (or a purchase approved later) arrives here
@@ -16970,7 +17350,7 @@ function pageInto(el, html) { const t = document.createElement('template'); t.in
 // every page of the app by its name (r is the route it is drawn for)
 function viewsOf(r) {
   return {
-    today: viewToday, saved: viewSaved, ground: viewGround, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrain(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? viewTeaItem(r.id) : viewTea()), drink: () => viewDrink(r.id), quiet: () => viewQuiet(), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), pvme: viewPvMe, hormones: viewHormones, move: viewMove, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
+    today: viewToday, saved: viewSaved, ground: viewIntimacy, desire: viewIntimacy, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrain(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? viewTeaItem(r.id) : viewTea()), drink: () => viewDrink(r.id), quiet: () => viewQuiet(), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), pvme: viewPvMe, hormones: viewHormones, move: viewMove, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
     unlock: viewUnlock,
     touch: viewTouch,
     after: viewAfter,
@@ -17146,7 +17526,7 @@ function render() {
     const wv = viewWith(new URLSearchParams({ d: vo })); I18N.setNames([ui.withName, himP().n]);
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${wv}</div>`; softWith.keep();
     if (keep) document.getElementById('view').scrollTop = keep;
-    decorateStudies($app); mountFigures(); refreshWith(vo); return;
+    decorateStudies($app); mountFigures(); refreshWith(vo); if (UTSW) setTimeout(widgetSync, 800); return;
   }
   if (!state || !state.onboarded) {
     document.documentElement.dataset.phase = '';
@@ -17182,7 +17562,6 @@ function render() {
     return;
   } // the whole app takes the colour of her phase
   if (document.documentElement.dataset.phase !== ph) document.documentElement.dataset.phase = ph;
-  if (ph0 && render.sk !== ph0) { render.sk = ph0; try { localStorage.setItem('uts.sk', { menstrual: 'haze', follicular: 'mint' }[ph0] || 'pink'); } catch {} } // next launch's loading screen
   const views = viewsOf(r);
   const tabs = ['today', 'calendar', 'log', 'plan', 'insights'];
   const html = ((Object.hasOwn(views, r.name) && views[r.name]) || viewToday)();

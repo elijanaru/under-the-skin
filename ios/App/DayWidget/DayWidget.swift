@@ -11,12 +11,13 @@ struct UDay: Codable {
     let d: String, n: Int, L: Int, ph: String, phn: String, mode: String, tip: String, sub: String, day: String, dl: String, today: String
     var focT: String? = nil, teaS: String? = nil
     var bleed: Int? = nil
+    var who: String? = nil, go: String? = nil // his widget (10 Dec 2026): her name, and where a tap takes him (her page)
     var say: String? = nil, work: String? = nil, teaN: String? = nil, cup: String? = nil, move: String? = nil, ease: String? = nil, moveT: String? = nil, easeT: String? = nil, tea: String? = nil, teaWhy: String? = nil, teaFor: String? = nil
     static let sample = UDay(d: "", n: 12, L: 28, ph: "follicular", phn: "Follicular", mode: "Build", tip: "Train more, try something new.", sub: "Period in 16 days", day: "Day", dl: "Day 12", today: "Today", focT: "Focus", teaS: "Tea", say: "Start new things", work: "Start new projects, brainstorm, learn, say yes to plans.", teaN: "Green tea", cup: "greentea", move: "Try something new", ease: "Overbooking", moveT: "Move", easeT: "Go easy on", tea: "🍵 Green tea", teaWhy: "Calm energy and antioxidants as estrogen rises.", teaFor: "Calm energy")
 }
 struct UNow: Codable {
     static let sample = UNow(d: "", feel: "Calm · Good energy", ask: "How do you feel today?", check: "Tap to check in", feelT: "How you feel", teaT: "Your tea today", alerts: ["🌙 Late nights lately"], headsT: "Heads-up")
-    let d: String; var feel: String? = nil, ask: String? = nil, check: String? = nil, feelT: String? = nil, teaT: String? = nil, alerts: [String]? = nil, headsT: String? = nil }
+    let d: String; var link: String? = nil, feel: String? = nil, ask: String? = nil, check: String? = nil, feelT: String? = nil, teaT: String? = nil, alerts: [String]? = nil, headsT: String? = nil }
 struct UPayload: Codable { let days: [UDay]; var now: UNow? = nil; let empty: String? }
 
 private func loadPayload() -> UPayload? {
@@ -241,7 +242,8 @@ private struct SmallView: View {
         ZStack(alignment: .top) {
             ArchFrame(flat: 0.8).padding(.horizontal, -2).padding(.top, 2)
             VStack(spacing: 0) {
-                LotusOnPond(w: 58).padding(.top, 29)
+                LotusOnPond(w: d.who == nil ? 58 : 50).padding(.top, d.who == nil ? 29 : 27)
+                if let w = d.who { Text(w).font(rounded(11.5, .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 18) }
                 DayBadge(d: d, dot: 2.2).padding(.top, 3)
                 Spacer(minLength: 2)
                 FactRows(d: d).padding(.horizontal, 14).padding(.bottom, 10)
@@ -279,14 +281,15 @@ private struct MediumView: View {
             ZStack(alignment: .top) {
                 ArchFrame(flat: 0.8).padding(.top, 4)
                 VStack(spacing: 0) {
-                    LotusOnPond(w: 54).padding(.top, 32)
+                    LotusOnPond(w: d.who == nil ? 54 : 46).padding(.top, d.who == nil ? 32 : 30)
+                    if let w = d.who { Text(w).font(rounded(11, .semibold)).foregroundColor(ink).lineLimit(1).minimumScaleFactor(0.7).padding(.horizontal, 16) }
                     DayBadge(d: d, dot: 2.3).padding(.top, 3)
                     PhaseLine(d: d, size: 10.5).padding(.top, 4).padding(.horizontal, 14)
                     if d.bleed != 1 { PeriodLine(d: d, size: 10).padding(.top, 2).padding(.horizontal, 14) }
                     Spacer(minLength: 0)
                 }
             }.frame(width: 136)
-            Link(destination: URL(string: "underskin://open#/do/tea")!) {
+            Link(destination: URL(string: d.go ?? "underskin://open#/do/tea") ?? URL(string: "underskin://open")!) {
                 VStack(spacing: 1) {
                     Eyebrow(t: d.teaS ?? "Tea")
                     if hasCup(d) { TeaCup(cup: d.cup, size: 62).padding(.top, 2) }
@@ -309,7 +312,9 @@ private struct LargeView: View {
         ZStack(alignment: .top) {
             ArchFrame(flat: 0.62).padding(.horizontal, -8)
             VStack(spacing: 7) {
-                VStack(spacing: 4) { LotusOnPond(w: 104).padding(.top, 38); DayBadge(d: d, dot: 2.9) }
+                VStack(spacing: 4) { LotusOnPond(w: d.who == nil ? 104 : 92).padding(.top, d.who == nil ? 38 : 34)
+                    if let w = d.who { Text(w).font(rounded(14, .semibold)).foregroundColor(ink).lineLimit(1) }
+                    DayBadge(d: d, dot: 2.9) }
                 FactBar(d: d)
                 Pearl(pad: 10) {
                     VStack(alignment: .leading, spacing: 2) {
@@ -320,7 +325,7 @@ private struct LargeView: View {
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 HStack(spacing: 7) {
-                    Link(destination: URL(string: "underskin://open#/log")!) {
+                    Link(destination: URL(string: now?.link ?? d.go ?? "underskin://open#/log") ?? URL(string: "underskin://open")!) {
                         Pearl(pad: 10) {
                             VStack(alignment: .leading, spacing: 3) {
                                 Eyebrow(t: now?.feelT ?? "How you feel")
@@ -333,7 +338,7 @@ private struct LargeView: View {
                             }.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         }
                     }
-                    Link(destination: URL(string: "underskin://open#/do/tea")!) {
+                    Link(destination: URL(string: d.go ?? "underskin://open#/do/tea") ?? URL(string: "underskin://open")!) {
                         Pearl(pad: 7) {
                             Group {
                                 if hasCup(d) {
@@ -378,7 +383,7 @@ struct DayWidgetView: View {
     let e: DayEntry
     var body: some View {
         if let d = e.day {
-            switch family {
+            Group { switch family {
             case .accessoryCircular:
                 Gauge(value: Double(min(max(d.n, 1), max(d.L, 2))), in: 1...Double(max(d.L, 2))) { Text(d.day) } currentValueLabel: { Text("\(d.n)").monospacedDigit() }
                     .gaugeStyle(.accessoryCircular).widgetBack(Color.clear)
@@ -396,7 +401,7 @@ struct DayWidgetView: View {
                 LargeView(d: d, now: e.now).gardenBack()
             default:
                 SmallView(d: d).gardenBack()
-            }
+            } }.widgetURL(d.go.flatMap { URL(string: $0) })
         } else {
             switch family {
             case .accessoryCircular, .accessoryRectangular, .accessoryInline:
@@ -417,7 +422,7 @@ struct DayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "UTSDay", provider: DayProvider()) { e in DayWidgetView(e: e) }
             .configurationDisplayName("Underskin")
-            .description("Your day, your phase, how to be today and your tea.")
+            .description("Your day and your phase, or how she feels today and how to help.")
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }
