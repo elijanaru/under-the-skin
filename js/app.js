@@ -3136,6 +3136,40 @@ function calPlanner() {
       ${state.profile.calSync ? `<p class="cpl-sy">${icon('check', 12, 2.4)} Plans go to “${esc(state.profile.calName || 'My cycle')}” too</p>` : ''}
     </section>`;
 }
+// Trip or event forecast (10 Dec 2026, her yes to the gaps women name online): she picks the first day and how many days,
+// we show each day's phase, whether her period is likely to land in it and what to pack. One tap puts it in her plans.
+function tripCard() {
+  if (!M.info || M.stats.noPred) return '';
+  const t1 = C.iso(C.addDays(M.today, 1)), s = /^\d{4}-\d\d-\d\d$/.test(ui.trS || '') && ui.trS >= t1 ? C.parseISO(ui.trS) : C.addDays(M.today, 14);
+  const n = Math.min(21, Math.max(1, +ui.trN || 5)), iso = C.iso(s), days = [];
+  for (let i = 0; i < n; i++) { const d = C.addDays(s, i), di = C.dayInfo(d, M.stats); if (di) days.push({ d, di, w: dayWindow(di), i }); }
+  if (!days.length) return '';
+  const per = days.filter(x => x.di.isPeriod), pre = days.filter(x => !x.di.isPeriod && x.di.cd > x.di.L - 5), hi = days.filter(x => ['building', 'peak', 'rising'].includes(x.w));
+  const end = C.addDays(s, n - 1), after = C.dayInfo(C.addDays(end, 1), M.stats), soonAfter = !per.length && after && (after.isPeriod || after.cd > after.L - 2);
+  const verdict = per.length ? (per[0].i === 0 ? `Your period is likely on for the first ${plural(per.length, 'day')}.` : `Your period is likely to start around <b>${esc(fmt(per[0].d, { weekday: 'short', month: 'short', day: 'numeric' }))}</b>, day ${per[0].i + 1} of ${n}.`)
+    : soonAfter ? 'No period expected, but it is likely to start right after. Pack for it, just in case.'
+    : pre.length ? `No period expected. The last ${plural(pre.length, 'day')} fall in the week before it: keep those evenings light.`
+    : hi.length >= Math.ceil(n / 2) ? 'No period expected and your energy is high for most of it. Good timing.' : 'No period expected. Good timing.';
+  const pack = [];
+  if (per.length || soonAfter) pack.push(['🩸', 'More pads, tampons or a cup than you think'], ['🩲', 'Period pants for travel days'], ['🔥', 'A heat patch for cramps'], ['🍲', 'Warm, cooked meals on those days']);
+  if (pre.length) pack.push(['👖', 'Soft, loose clothes for bloating'], ['🌰', 'Nuts, dates and dark chocolate for cravings']);
+  pack.push(['🍵', per.length ? 'Ginger tea bags' : 'Your favourite tea bags'], ['💧', 'A water bottle']);
+  if (!per.length && !pre.length && hi.length) pack.unshift(['👟', 'Shoes for walking and moving']);
+  const chips = days.map(x => `<span class="trp-d ${x.di.isPeriod ? 'p' : ''}" style="--c:${PH_HEX[x.di.phase]}" title="${esc(PHASES[x.di.phase].name)}"><small>${esc(fmt(x.d, { weekday: 'narrow' }))}</small><b>${x.d.getDate()}</b><i>${x.di.isPeriod ? icon('drop', 10) : ''}</i></span>`).join('');
+  const on = events().some(e => e.date === iso && e.kind === 'trip');
+  return `<div class="trp">${sectionTitle('Trip or event forecast')}
+    <section class="card glass trp-c">
+      <div class="trp-in"><label><small>First day</small><input class="field trp-s" type="date" data-trip="s" value="${iso}" min="${t1}"></label>
+        <span class="trp-n"><small>Days</small><span><button data-action="trN" data-v="-1" aria-label="One day less"><span aria-hidden="true">−</span></button><b class="doto">${n}</b><button data-action="trN" data-v="1" aria-label="One day more">${icon('plus', 14, 2.4)}</button></span></span></div>
+      <div class="trp-days" aria-label="Your phase on each day">${chips}</div>
+      <p class="trp-v">${verdict}</p>
+      <div class="trp-k"><small>Pack</small>${pack.slice(0, 6).map(([e, t]) => `<span><i aria-hidden="true">${e}</i>${t}</span>`).join('')}</div>
+      <p class="fine">Cycles move, so give or take a few days.</p>
+      <button class="cpl-add trp-add ${on ? 'on' : ''}" data-action="plAdd" data-k="trip" data-date="${iso}">${icon(on ? 'check' : 'plus', 15, 2.4)} ${on ? 'In your plans' : 'Add to my plans'}</button>
+    </section></div>`;
+}
+function trSwap() { const c = document.querySelector('#view .trp'); if (!c) return render(); const t = document.createElement('div'); t.innerHTML = tripCard(); if (t.firstElementChild) c.replaceWith(t.firstElementChild); }
+document.addEventListener('change', e => { if (e.target.dataset?.trip !== 's' || !/^\d{4}-\d\d-\d\d$/.test(e.target.value)) return; ui.trS = e.target.value; trSwap(); buzz('tick'); });
 // Her real calendar, read against her cycle (only on the phone, only after she let us sync, only read here, never sent anywhere):
 // the next two weeks of her own events, each with the part of her cycle it falls in and a heads-up on the tough days.
 let CAL_READ = null;
@@ -3539,6 +3573,7 @@ function viewCalendar() {
     ${events().some(e => e.date >= todayISO()) ? upcomingEvents() : ''}
     ${calWeekCard()}
     ${calPlanner()}
+    ${tripCard()}
     ${M.info ? calSyncCard() : ''}
   </div>
 `;
@@ -7602,6 +7637,127 @@ function energyByPhase() {
   const by = {};
   for (const k in state.logs) { const l = state.logs[k]; if (!l || !l.energy) continue; const di = C.dayInfo(C.parseISO(k), M.stats); if (di) (by[di.phase] = by[di.phase] || []).push(l.energy); }
   return by;
+}
+// ---------- mood map over two cycles + the doctor report (10 Dec 2026, her yes) ----------
+// Doctors look for one thing with PMS and PMDD: the hard feelings come back in the week before the period and lift after
+// it starts, two cycles in a row. Her own daily check-ins draw exactly that, one row per cycle, nothing new to fill in.
+const HARD_FEEL = ['Low mood', 'Anxious', 'Irritable', 'Sensitive', 'Unmotivated', 'Stressed', 'Angry', 'Overwhelmed'];
+function moodCycles() {
+  const ps = (M.stats.periods || []).map(p => C.startOfDay(p.start)), out = [];
+  for (let i = 0; i < ps.length - 1; i++) { const L = C.diffDays(ps[i + 1], ps[i]); if (L >= 18 && L <= 60) out.push({ s: ps[i], L, full: true }); }
+  const rows = out.slice(-2);
+  if (rows.length < 2 && ps.length) rows.push({ s: ps[ps.length - 1], L: Math.max(M.info?.L || 28, (M.info?.cd || 1)), full: false });
+  return rows.slice(-2).map(r => {
+    const cells = []; let logged = 0, late = 0, early = 0;
+    for (let d = 1; d <= r.L; d++) {
+      const k = C.iso(C.addDays(r.s, d - 1)), l = state.logs[k], fut = k > todayISO(), has = !!(l && Object.keys(l).length);
+      const h = has ? (l.moods || []).filter(m => HARD_FEEL.includes(m)).length : 0;
+      if (has) logged++; if (h && d > r.L - 7) late++; if (h && d >= 4 && d <= 10) early++;
+      cells.push({ d, h, has, fut, lt: d > r.L - 7 });
+    }
+    return { ...r, cells, logged, late, early };
+  });
+}
+function moodMapCard() {
+  if (!M.info || M.stats.noPred || state.profile.noMood) return '';
+  const R = moodCycles(); if (!R.length) return '';
+  const pat = R.filter(r => r.full && r.late >= 3 && r.early <= 1).length, logged = R.reduce((a, r) => a + r.logged, 0), need = R.reduce((a, r) => a + r.L, 0);
+  const msg = pat >= 2 ? 'In both cycles your hard feelings gather in the week before your period and lift once it starts. That is the pattern doctors look for with PMS and PMDD, so it is worth showing them.'
+    : pat === 1 ? 'In one cycle your hard feelings gathered in the week before your period. Another cycle of check-ins shows whether it repeats.'
+    : logged < need * .6 ? 'Check in every day, even on good days. After two cycles this map shows whether your hard days follow your cycle.'
+    : 'Your hard days don’t follow your cycle so far. That is useful to know too: the cause may be something else.';
+  const lowRun = [0, 1, 2, 3, 4].filter(i => (state.logs[C.iso(C.addDays(new Date(), -i))]?.moods || []).includes('Low mood')).length >= 3;
+  const row = r => `<div class="mm-r"><small>${esc(fmt(r.s, { month: 'short', day: 'numeric' }))}${r.full ? ` · ${r.L} days` : ' · now'}</small>
+    <div class="mm-c" style="--n:${r.L}">${r.cells.map(c => `<i class="${c.fut ? 'fu' : !c.has ? 'no' : c.h >= 2 ? 'h2' : c.h ? 'h1' : 'ok'}${c.lt ? ' lt' : ''}${c.d === 1 ? ' p1' : ''}"></i>`).join('')}</div></div>`;
+  return `${sectionTitle('Your mood map')}
+    <section class="card glass mm">
+      <p class="mm-k">Each square is a day of your cycle, from your period on the left to the day before the next one. The shaded end is the week before your period.</p>
+      ${R.map(row).join('')}
+      <div class="mm-lg"><span><i class="ok"></i>Light day</span><span><i class="h1"></i>One hard feeling</span><span><i class="h2"></i>Two or more</span><span><i class="no"></i>No check-in</span></div>
+      <p class="mm-s">${msg}</p>
+      <p class="mm-n"><b class="dotnum">${logged}</b>/${need} days checked in</p>
+      ${lowRun ? `<p class="mm-sos">${icon('heart', 13)} <span>You’ve felt low a few days in a row. If it ever feels dark or unsafe, please tell someone today. <a href="https://findahelpline.com" target="_blank" rel="noopener">Find a helpline near you</a></span></p>` : ''}
+      <button class="pill-cta mm-doc" data-action="docReport">${icon('book', 14)} Make a report for my doctor</button>
+    </section>`;
+}
+// One page she can show or send to a doctor: her cycles, bleeding, the symptoms she logs most, her mood pattern, medicine,
+// and a few questions to ask. Drawn on her phone from her own logs; nothing is uploaded.
+function docData() {
+  const st = M.stats, ps = st.periods || [], from = C.addDays(M.today, -183), cyc = [];
+  for (let i = Math.max(0, ps.length - 7); i < ps.length; i++) {
+    const s = C.startOfDay(ps[i].start), nx = ps[i + 1] ? C.diffDays(ps[i + 1].start, s) : null; let heavy = 0, clots = 0;
+    for (let d = 0; d < (ps[i].length || 1); d++) { const l = state.logs[C.iso(C.addDays(s, d))] || {}; if (l.flow === 'heavy') heavy++; if ((l.down || []).includes('Blood clots')) clots++; }
+    cyc.push({ s, L: nx, P: ps[i].length || 1, heavy, clots });
+  }
+  const sym = {}, phaseOf = {}; let days = 0, pk = 0, spot = 0, hard = 0, hardLate = 0;
+  for (const k in state.logs) {
+    const d = C.parseISO(k); if (d < from || d > M.today) continue; const l = state.logs[k], di = C.dayInfo(d, st); days++;
+    if ((l.supp || []).includes('Painkiller')) pk++;
+    if (l.flow === 'spotting' && di && !di.isPeriod) spot++;
+    (l.symptoms || []).forEach(x => { sym[x] = (sym[x] || 0) + 1; if (di) { const w = di.isPeriod ? 'p' : di.cd > di.L - 7 ? 'b' : 'o'; (phaseOf[x] = phaseOf[x] || { p: 0, b: 0, o: 0 })[w]++; } });
+    const h = (l.moods || []).some(m => HARD_FEEL.includes(m)); if (h) { hard++; if (di && !di.isPeriod && di.cd > di.L - 7) hardLate++; }
+  }
+  const top = Object.entries(sym).sort((a, b) => b[1] - a[1]).slice(0, 7).map(([n, c]) => { const w = phaseOf[n] || {}, m = Math.max(w.p || 0, w.b || 0, w.o || 0);
+    return [n, c, m && m === w.p ? 'mostly on her period' : m && m === w.b ? 'mostly the week before' : 'spread across the month']; });
+  const lens = cyc.filter(c => c.L).map(c => c.L), R = moodCycles(), pat = R.filter(r => r.full && r.late >= 3 && r.early <= 1).length;
+  const pain = (sym['Cramps'] || 0) + (sym['Pelvic pain'] || 0), heavyAvg = cyc.length ? cyc.reduce((a, c) => a + c.heavy, 0) / cyc.length : 0;
+  const q = [];
+  if (pain >= 6 || pk >= 6) q.push('My period pain stops me doing things. Could it be endometriosis or something else?');
+  if (pat >= 1 || (hard >= 6 && hardLate / hard >= .5)) q.push('My mood drops in the week before my period. Could this be PMS or PMDD, and what helps?');
+  if (lens.length >= 2 && (Math.max(...lens) - Math.min(...lens) > 8 || Math.min(...lens) < 21 || Math.max(...lens) > 35)) q.push('My cycle length changes a lot. Could we check my hormones and thyroid?');
+  if (heavyAvg >= 2 || cyc.some(c => c.P > 7)) q.push('My periods are heavy or long. Could we check my iron?');
+  if (spot >= 2) q.push('I spot between periods. Should we look into it?');
+  if (!q.length) q.push('Is my pattern normal for my age?', 'Is there anything I should keep tracking?');
+  const bc = BIRTH_CONTROL.find(b => b.k === state.profile.bc);
+  return { cyc: cyc.slice(-6), lens, top, days, pk, spot, hard, hardLate, pat, q: q.slice(0, 4), bc: bc && bc.k !== 'none' ? bc.t : 'None', from };
+}
+async function docDraw() {
+  const D = docData(), W = 1240, H = 1754, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  await Promise.all([document.fonts?.load('400 30px Outfit'), document.fonts?.load('500 30px Outfit')]).catch(() => {});
+  const INK = '#23335a', SOFT = '#5b6782', ROSE = '#c25a7c', L = 96, Rt = W - 96; let y = 120;
+  g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H); g.fillStyle = '#f7eef1'; g.fillRect(0, 0, W, 16);
+  const txt = (t, x, sz, w = 400, c = INK, al = 'left') => { g.font = `${w} ${sz}px Outfit, sans-serif`; g.fillStyle = c; g.textAlign = al; g.fillText(t, x, y); };
+  const wrap = (t, x, sz, max, lh, w = 400, c = INK) => { g.font = `${w} ${sz}px Outfit, sans-serif`; g.fillStyle = c; g.textAlign = 'left'; let line = '';
+    for (const wd of t.split(' ')) { const tr = line ? line + ' ' + wd : wd; if (g.measureText(tr).width > max && line) { g.fillText(line, x, y); y += lh; line = wd; } else line = tr; } if (line) { g.fillText(line, x, y); y += lh; } };
+  const head = t => { y += 26; txt(t.toUpperCase(), L, 22, 500, ROSE); y += 14; g.fillStyle = '#ecdfe4'; g.fillRect(L, y, Rt - L, 2); y += 44; };
+  const name = (state.profile.name || '').trim();
+  txt('Cycle report', L, 58, 500); txt(fmt(M.today, { year: 'numeric', month: 'long', day: 'numeric' }), Rt, 26, 400, SOFT, 'right'); y += 48;
+  txt([name, myAge() ? `age ${myAge()}` : '', `birth control: ${D.bc}`].filter(Boolean).join('   ·   '), L, 26, 400, SOFT); y += 38;
+  txt(`From her own daily check-ins, ${fmt(D.from, { month: 'short', day: 'numeric' })} to today (${D.days} days logged).`, L, 24, 400, SOFT); y += 10;
+  head('Cycles');
+  const avg = D.lens.length ? Math.round(D.lens.reduce((a, b) => a + b, 0) / D.lens.length) : M.stats.avgCycle;
+  txt(`Average cycle ${avg} days`, L, 30, 500); txt(D.lens.length >= 2 ? `range ${Math.min(...D.lens)} to ${Math.max(...D.lens)} days` : '', L + 420, 30, 400, SOFT); y += 44; txt(`Period ${M.stats.avgPeriod} days on average`, L, 30, 400, SOFT); y += 50;
+  [['Started', L], ['Cycle length', L + 300], ['Period days', L + 560], ['Heavy days', L + 800], ['Clots', L + 1000]].forEach(([t, x]) => txt(t, x, 22, 500, SOFT)); y += 38;
+  D.cyc.slice().reverse().forEach(c => { [[fmt(c.s, { month: 'short', day: 'numeric', year: 'numeric' }), L], [c.L ? `${c.L} days` : 'current', L + 300], [`${c.P}`, L + 560], [`${c.heavy}`, L + 800], [`${c.clots}`, L + 1000]].forEach(([t, x]) => txt(t, x, 26)); y += 40; });
+  head('Symptoms she logs most (last 6 months)');
+  if (D.top.length) D.top.forEach(([n, c, w]) => { txt(n, L, 28, 500); txt(`${c} days`, L + 360, 28); txt(w, L + 560, 26, 400, SOFT); y += 42; });
+  else { txt('No symptoms logged yet.', L, 26, 400, SOFT); y += 40; }
+  if (D.spot) { txt(`Spotting between periods: ${D.spot} days`, L, 26); y += 40; }
+  if (D.pk) { txt(`Painkillers taken: ${D.pk} days`, L, 26); y += 40; }
+  head('Mood');
+  wrap(D.hard ? `Hard feelings (low, anxious, irritable, sensitive) on ${D.hard} days; ${Math.round(D.hardLate / D.hard * 100)}% of them in the week before her period.` : 'No hard feelings logged in this time.', L, 28, Rt - L, 40);
+  if (D.pat) wrap(`In ${D.pat === 1 ? 'one recent cycle' : 'both recent cycles'} they gathered in the week before her period and lifted once it started.`, L, 28, Rt - L, 40, 500);
+  head('Questions to ask');
+  D.q.forEach(t => { g.fillStyle = ROSE; g.beginPath(); g.arc(L + 8, y - 9, 6, 0, 7); g.fill(); wrap(t, L + 30, 28, Rt - L - 30, 40); y += 6; });
+  y = H - 90; g.fillStyle = '#ecdfe4'; g.fillRect(L, y - 44, Rt - L, 2);
+  wrap('A summary of her own logs to support the talk with a doctor. It is not a diagnosis. Made with Underskin on her phone.', L, 22, Rt - L, 30, 400, SOFT);
+  return cv;
+}
+async function docReport() {
+  try { const cv = await docDraw(); ui.docCv = cv;
+    wsOpen(`<div class="doc-ws"><h2>Report for your doctor</h2><p class="fine">Made on your phone from your own check-ins. Nothing is uploaded.</p>
+      <img class="doc-img" src="${cv.toDataURL('image/png')}" alt="Your cycle report">
+      <button class="candy pxb doc-go" data-action="docShare">${pxLbl('Save or send')}</button></div>`, 'doc-sheet');
+  } catch { toast('Couldn’t make the report. Please try again.'); }
+}
+async function docShare() {
+  const cv = ui.docCv; if (!cv) return; const name = 'cycle-report.png', F = NATIVE && CAP.Plugins?.Filesystem, S = NATIVE && CAP.Plugins?.Share;
+  try {
+    if (F && S) { const { uri } = await F.writeFile({ path: name, data: cv.toDataURL('image/png').split(',')[1], directory: 'CACHE' }); try { await S.share({ files: [uri] }); } catch { /* cancelled */ } return; }
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Saved to your downloads');
+  } catch { toast('Couldn’t save the report. Please try again.'); }
 }
 function patternsSection() {
   const P = patterns(), L = P.L, info = M.info;
@@ -11964,6 +12120,18 @@ function herCheckin(p, fr) {
 }
 // 10 Dec 2026 (her ask, a big selling point): two women who both track. Right at the top of her page: both of you today side by
 // side (photo, phase, day, energy), one line on what that means for the two of you, and the next days you both need it gentle.
+// The next four weeks for both of you, one row each: phase colour per day, a drop on period days, and the days you are both low marked.
+function duoStrip(p, today, low) {
+  const N = 28, me = [], her = [];
+  for (let i = 0; i < N; i++) { const d = C.addDays(today, i); me.push(C.dayInfo(d, M.stats)); her.push(snapInfo(p, d)); }
+  const cell = (x, i, o) => x ? `<i class="${x.isPeriod ? 'p' : ''}${low(x) && o && low(o) ? ' lo' : ''}" style="--c:${PH_HEX[x.phase]}"></i>` : '<i></i>';
+  const shared = me.filter((x, i) => x && her[i] && low(x) && low(her[i])).length;
+  return `<div class="duo-st" aria-label="Your next four weeks side by side">
+    <div class="duo-sr"><small>You</small><span>${me.map((x, i) => cell(x, i, her[i])).join('')}</span></div>
+    <div class="duo-sr"><small>${esc(p.n)}</small><span>${her.map((x, i) => cell(x, i, me[i])).join('')}</span></div>
+    <div class="duo-sx"><small></small><span><em>today</em><em>${esc(fmt(C.addDays(today, 14), { month: 'short', day: 'numeric' }))}</em><em>${esc(fmt(C.addDays(today, 27), { month: 'short', day: 'numeric' }))}</em></span></div>
+    <p class="duo-sk"><span><i class="k-p"></i>Period</span><span><i class="k-lo"></i>Both low</span>${shared ? `<span>${plural(shared, 'day')} together in the next 4 weeks</span>` : '<span>No shared low days in the next 4 weeks</span>'}</p></div>`;
+}
 function duoCard(p, pi) {
   const me = M.info; if (!me || !state.profile) return '';
   const today = C.startOfDay(new Date()), eh = Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100), em = Math.round(C.energyAt(Math.min(me.cd, me.L), me.L, me.P, me.noOv) * 100);
@@ -11979,6 +12147,7 @@ function duoCard(p, pi) {
     <div class="duo-row">${side(typeof state.profile.photo === 'string' && /^(data:image\/(jpeg|png|webp);|images\/)/.test(state.profile.photo) ? state.profile.photo : 'images/kitty-w.webp', 'You', me, em)}<span class="duo-amp" aria-hidden="true">&amp;</span>${side(p.t || ptPet(p), esc(p.n), pi, eh)}</div>
     <p class="duo-l">${line}</p>
     ${both ? `<p class="duo-n">${icon('calendar', 13)} <span>You’re both in your low days around <b>${fmt(both, { weekday: 'short', month: 'short', day: 'numeric' })}</b>. Keep that evening easy for two.</span></p>` : ''}
+    ${duoStrip(p, today, low)}
     <p class="duo-f">Cycles rarely truly sync, so you each get your own rhythm here.</p></section>`;
 }
 function viewPartner(p) {
@@ -12824,6 +12993,7 @@ function viewInsights() {
 `;
   else if (tab === 'patterns') body = `
     ${patternsSection()}
+    ${moodMapCard()}
     ${learnedCard()}
     ${symptomTrend()}
     ${sectionTitle('By phase')}
@@ -15266,6 +15436,9 @@ const actions = {
   planKind: d => { const name = document.getElementById('ev-name')?.value; ui.planKind = d.v; calRefresh(['.day-panel']); const i = document.getElementById('ev-name'); if (i && name) i.value = name; },
   planSave: d => { const t = (document.getElementById('ev-name')?.value || '').trim().slice(0, 40); events().push({ id: Date.now().toString(36), date: d.date, kind: ui.planKind || 'date', t }); ui.planOpen = null; save(); render(); toast('Planned ✓'); },
   plGoal: (d, el) => { ui.plGoal = d.v; const c = document.querySelector('#view .cpl'); if (!c) return render(); const t = document.createElement('div'); t.innerHTML = calPlanner(); const n = t.querySelector('.cpl'); if (n) { c.replaceWith(n); n.classList.add('swap'); } buzz('tick'); },
+  trN: d => { ui.trN = Math.min(21, Math.max(1, (+ui.trN || 5) + (+d.v || 0))); trSwap(); buzz('tick'); },
+  docReport: () => { docReport(); },
+  docShare: () => { docShare(); },
   calReadOn: () => { state.profile.calRead = 1; save(); CAL_READ = null; render(); calReadWeek(); },
   plAdd: (d, el) => { if (!/^\d{4}-\d\d-\d\d$/.test(d.date || '') || !Object.hasOwn(PLAN_FIT, d.k)) return;
     const ex = events().find(e => e.date === d.date && e.kind === d.k);
