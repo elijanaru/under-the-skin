@@ -1280,34 +1280,44 @@ function viewPill() {
 }
 // How optimized she is for her hormones: the five pillars, what lifted and pulled the score, her cycle markers, what we learned about her
 function viewScore() {
+  // 10 Dec 2026 (her ask: "make it whimsical and cute too"): a pastel hero with a pearl ring and her lotus riding on it, the levels
+  // as stickers, the five pillars as little ring bubbles, short lines only
   const sc = myScore();
   if (!sc) return `${topbar('Your balance', { back: true })}<div class="pad"><p class="hs-sub">Log your period first, and your score starts from there.</p></div>`;
-  const R = 54, Cc = 2 * Math.PI * R, P = SC.PILLARS.map(p => sc.pillars[p.id]);
+  const R = 54, Cc = 2 * Math.PI * R, P = SC.PILLARS.map(p => sc.pillars[p.id]), pct = sc.pct, ph = M.info?.phase || 'follicular';
   const weak = P.filter(p => p.v != null).sort((a, b) => a.v - b.v)[0];
-  const bar = p => `<div class="osc-p"><span class="osc-pe" aria-hidden="true">${p.e}</span><span class="osc-pn"><b>${p.n}</b><small>${p.v == null ? 'Log it to count' : p.days ? `${plural(p.days, 'day')} logged` : 'From your cycle'}</small></span>
-    <span class="osc-pb" aria-hidden="true"><i style="width:${p.v ?? 0}%"></i></span><b class="osc-pv">${p.v == null ? '–' : p.v}</b></div>`;
-  const li = (a, cls) => a.map(t => `<li class="${cls}">${esc(t)}</li>`).join('');
+  const a = (pct / 100 * 360 - 90) * Math.PI / 180, lx = 50 + 42.2 * Math.cos(a), ly = 50 + 42.2 * Math.sin(a); // where the arc ends, in % of the ring
+  const LV = [['🌱', 'Needs care', 'Under 58', 0], ['🌸', 'Finding balance', '58–71', 58], ['🌷', 'In balance', '72–84', 72], ['✨', 'Thriving', '85+', 85]];
+  const lv = LV.reduce((k, x, i) => pct >= x[3] ? i : k, 0);
+  const LVS = ['Start with your best next step below.', 'One or two pillars need a little love.', 'A good base, small things to add.', 'Your hormones get everything they need.'];
+  const r2 = 24, c2 = 2 * Math.PI * r2;
+  const bub = p => `<li class="${p.v == null ? 'off' : ''}"><span class="osb-r"><svg viewBox="0 0 56 56" aria-hidden="true"><circle class="t" cx="28" cy="28" r="${r2}"/>${p.v == null ? '' : `<circle class="p" cx="28" cy="28" r="${r2}" stroke-dasharray="${(c2 * p.v / 100).toFixed(1)} ${c2.toFixed(1)}" transform="rotate(-90 28 28)"/>`}</svg><i aria-hidden="true">${p.e}</i></span>
+    <b>${p.n}</b><small>${p.v == null ? 'Log it' : `<span class="dotnum">${p.v}</span>`}</small></li>`;
+  const chip = (t, k) => `<li class="${k}"><span aria-hidden="true">${k === 'up' ? '↑' : k === 'down' ? '↓' : '✦'}</span>${esc(t)}</li>`;
   return `${topbar('Your balance', { back: true })}
-  <div class="pad osc">
-    <section class="card card-light osc-hero">
-      <div class="osc-ring" role="img" aria-label="${sc.pct} percent, ${SC.scoreWord(sc.pct)}"><svg viewBox="0 0 128 128" aria-hidden="true"><circle class="t" cx="64" cy="64" r="${R}"/><circle class="p" cx="64" cy="64" r="${R}" stroke-dasharray="${(Cc * sc.pct / 100).toFixed(1)} ${Cc.toFixed(1)}" transform="rotate(-90 64 64)"/></svg>
-        <span><b>${sc.pct}<small>%</small></b><em>${SC.scoreWord(sc.pct)}</em></span></div>
-      <h1 class="osc-h">How optimized you are for your hormones</h1>
-      <p class="osc-sub">${sc.logged >= 3 ? `From ${plural(sc.logged, 'day')} you logged in the last 4 weeks. It rises slowly as good days add up.` : 'A starting point. Log 3 days and it becomes yours.'}</p>
+  <div class="pad osc osc2">
+    <section class="osc-hero2">
+      <span class="osc-tag">how optimized you are for your hormones</span>
+      <div class="osc-ring2" role="img" aria-label="${pct} percent, ${SC.scoreWord(pct)}" style="--lx:${lx.toFixed(1)}%;--ly:${ly.toFixed(1)}%">
+        <svg viewBox="0 0 128 128" aria-hidden="true"><defs><linearGradient id="oscg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff7eb6"/><stop offset=".5" stop-color="#b48cff"/><stop offset="1" stop-color="#6fb8ff"/></linearGradient></defs>
+          <circle class="t" cx="64" cy="64" r="${R}"/><circle class="p" cx="64" cy="64" r="${R}" stroke-dasharray="${(Cc * pct / 100).toFixed(1)} ${Cc.toFixed(1)}" transform="rotate(-90 64 64)"/></svg>
+        <img class="osc-lotus" src="images/lotus-${ph}.webp" alt="" decoding="async">
+        <span class="osc-mid"><b>${pct}<small>%</small></b></span>
+      </div>
+      <span class="osc-word">${LV[lv][0]} ${SC.scoreWord(pct)}</span>
+      <p class="osc-sub2">${sc.logged >= 3 ? `From ${plural(sc.logged, 'day')} of check-ins. It grows as good days add up.` : 'A starting point. Log 3 days and it becomes yours.'}</p>
     </section>
-    <section class="card card-light osc-card osc-what"><div class="eyebrow">What your score means</div>
-      <p>It shows how well your days support your hormones: how you sleep, eat, move and calm down, and how your cycle answers back.</p>
-      <div class="osc-band" aria-hidden="true"><span class="ob1"></span><span class="ob2"></span><span class="ob3"></span><span class="ob4"></span><i style="left:${sc.pct}%"></i></div>
-      <ul class="osc-bl"><li><b>85%+</b> Thriving: your hormones get everything they need</li><li><b>72–84%</b> In balance: a good base, small things to add</li><li><b>58–71%</b> Finding balance: one or two pillars need love</li><li><b>Under 58%</b> Needs care: start with your best next step below</li></ul>
-      <p class="osc-fine">Not a blood test. It comes from what you log and how your cycle behaves, so the more you check in, the truer it gets.</p></section>
-    <section class="card card-light osc-card"><div class="eyebrow">Your five pillars</div>${P.map(bar).join('')}</section>
-    ${sc.up.length || sc.down.length ? `<section class="card card-light osc-card"><div class="eyebrow">This week</div><ul class="osc-l">${li(sc.up, 'up')}${li(sc.down, 'down')}</ul></section>` : ''}
-    <section class="card card-light osc-next"><span class="osc-ne" aria-hidden="true">${weak ? weak.e : '🌱'}</span><span><small>Your best next step</small><b>${SC.NEXT_STEP[weak ? weak.id : 'cycle']}</b></span></section>
-    ${sc.markers.length ? `<section class="card card-light osc-card"><div class="eyebrow">Your cycle markers</div>${sc.markers.map(([n, v, t]) => `<div class="osc-m"><span><b>${n}</b><small>${esc(t)}</small></span><i class="osc-dot ${v >= 90 ? 'g' : v >= 70 ? 'o' : 'l'}" aria-label="${v >= 90 ? 'Healthy range' : v >= 70 ? 'Okay' : 'Worth watching'}"></i></div>`).join('')}</section>` : ''}
-    <section class="card card-light osc-card"><div class="eyebrow">Learned about you</div>${sc.links.length ? `<ul class="osc-l">${li(sc.links.map(x => x.t), 'lk')}</ul>` : '<p class="osc-fine">After a few weeks of check-ins, we show which habits change how you feel.</p>'}</section>
+    <section class="card card-light osc-lv"><span class="bp-tag">🎀 your level</span>
+      <ol>${LV.map(([e, n, r], i) => `<li class="${i === lv ? 'on' : i < lv ? 'past' : ''}"><span class="osc-le" aria-hidden="true">${e}</span><b>${n}</b><small>${r}</small>${i === lv ? '<i class="osc-here">you</i>' : ''}</li>`).join('')}</ol>
+      <p class="osc-lvs">${LVS[lv]}</p></section>
+    <section class="card card-light osc-pill2"><span class="bp-tag osc-t2">🫧 your five pillars</span><ul class="osb">${P.map(bub).join('')}</ul></section>
+    <section class="card card-light osc-next2"><span class="osc-ne2" aria-hidden="true">${weak ? weak.e : '🌱'}</span><span><small>your best next step</small><b>${SC.NEXT_STEP[weak ? weak.id : 'cycle']}</b></span></section>
+    ${sc.up.length || sc.down.length ? `<section class="card card-light osc-card"><span class="bp-tag osc-t3">📅 this week</span><ul class="osc-ch">${sc.up.map(t => chip(t, 'up')).join('')}${sc.down.map(t => chip(t, 'down')).join('')}</ul></section>` : ''}
+    ${sc.markers.length ? `<section class="card card-light osc-card"><span class="bp-tag osc-t3">🌸 your cycle markers</span>${sc.markers.map(([n, v, t]) => `<div class="osc-m"><span><b>${n}</b><small>${esc(t)}</small></span><i class="osc-dot ${v >= 90 ? 'g' : v >= 70 ? 'o' : 'l'}" aria-label="${v >= 90 ? 'Healthy range' : v >= 70 ? 'Okay' : 'Worth watching'}"></i></div>`).join('')}</section>` : ''}
+    <section class="card card-light osc-card"><span class="bp-tag osc-t2">💡 learned about you</span>${sc.links.length ? `<ul class="osc-ch">${sc.links.map(x => chip(x.t, 'lk')).join('')}</ul>` : '<p class="osc-fine">After a few weeks of check-ins, we show which habits change how you feel.</p>'}</section>
     ${hkCard()}
     <button class="candy pxb osc-go" data-action="nav" data-to="log" aria-label="Log today">${pxLbl('Log today')}</button>
-    <p class="osc-fine">Your score reflects your habits and body signs, not a blood test. If something feels off, talk to a doctor.</p>
+    <p class="osc-fine">Not a blood test: it comes from what you log and how your cycle behaves. If something feels off, talk to a doctor.</p>
   </div>`;
 }
 function viewLoss() {
