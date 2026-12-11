@@ -1359,20 +1359,18 @@ function viewScore() {
   // in the heart; the level is four shapes on a path; her cycle markers are little rings. One short line per piece.
   const PC = { sleep: ['#b9b2f3', '#6f66c9'], nourish: ['#f7c493', '#c9792f'], move: ['#9fdcc6', '#2f8f72'], calm: ['#a8cdf3', '#3f78b5'], cycle: ['#f4a9c6', '#c84d82'] };
   const pc = id => PC[id] || ['#d9d3e6', '#6b6f86'];
-  // 11 Dec 2026 (her ask: "put the lotus I drew and attach the bubbles to it, Apple design"): her own drawn lotus (the logo)
-  // has five petals, one per pillar. A fine gold tendril, like the curls in her drawing, runs from each petal tip to a frosted
-  // bubble ringed Activity-style by the pillar's score; a pillar with nothing logged shows a question mark.
-  const IX = 18, IY = 30, IW = 64, IH = 65.3, TIPS = [[.172, .175], [.3, .185], [.487, .07], [.694, .185], [.82, .175]]; // petal tips in the drawing
-  const BUB = [-160, -126, -90, -54, -20].map(d => { const a = d * Math.PI / 180; return [50 + 44 * Math.cos(a), 64 + 50 * Math.sin(a)]; });
-  const ring = (v, d) => { const r = 21, cc = 2 * Math.PI * r; return `<svg class="bfl-rg" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="${r}" class="t"/>${v == null ? '' : `<circle cx="26" cy="26" r="${r}" class="p" stroke="${d}" stroke-dasharray="${(cc * Math.max(.04, v / 100)).toFixed(1)} ${cc.toFixed(1)}"/>`}</svg>`; };
-  const flower = `<i class="bfl-glow" aria-hidden="true"></i>
-    <img class="bfl-img" src="images/lotus-logo.webp" alt="" draggable="false" style="left:${IX}%;top:${IY}%;width:${IW}%">
-    <svg class="bfl-vines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="bflV" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e2a86f"/><stop offset="1" stop-color="#d27a9c"/></linearGradient></defs>
-      ${TIPS.map(([fx, fy], i) => { const tx = IX + IW * fx, ty = IY + IH * fy, [bx, by] = BUB[i], ey = by + 7.5;
-        return `<path d="M${tx.toFixed(1)},${ty.toFixed(1)} C${tx.toFixed(1)},${(ty - 9).toFixed(1)} ${bx.toFixed(1)},${(ey + 10).toFixed(1)} ${bx.toFixed(1)},${ey.toFixed(1)}" style="--i:${i}"/>`; }).join('')}</svg>
-    ${TIPS.map(([fx, fy], i) => `<i class="bfl-tipdot" style="left:${(IX + IW * fx).toFixed(1)}%;top:${(IY + IH * fy).toFixed(1)}%"></i>`).join('')}
-    ${P.map((p, i) => { const [c, d] = pc(p.id), [x, y] = BUB[i];
-      return `<button class="bfl-bub${p.v == null ? ' off' : ''}" data-action="blOpen" data-v="${p.id}" aria-label="${p.n}: ${p.v == null ? 'not logged yet' : p.v}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--c:${c};--d:${d};--i:${i}">${ring(p.v, d)}${emoRaw(SC.PILLARS[i].e)}${p.v == null ? '<em>?</em>' : ''}</button>`; }).join('')}`;
+  // 11 Dec 2026 (her ask: "the lotus I drew in the beginning, the petals going out to the sides, the lines leading to the
+  // bubbles; elite, seamless, dynamic"): her original lotus drawing (images/bg/lotus.webp, without its frame) in two layers.
+  // The petals rise first, her gold stamen lines grow up out of the flower, and each of the five lines blooms into a frosted
+  // bubble right where her drawn bulb sits. The bubble's ring fills to the pillar's score; nothing logged = a question mark.
+  const TIPS = [[.098, .15], [.271, .207], [.474, .054], [.727, .2], [.923, .247]]; // her five bulbs, as parts of the picture
+  const ring = (v, d) => { const r = 20, cc = 2 * Math.PI * r; return `<svg class="bfl-rg" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="${r}" class="t"/>${v == null ? '' : `<circle cx="24" cy="24" r="${r}" class="p" stroke="${d}" stroke-dasharray="${(cc * Math.max(.04, v / 100)).toFixed(1)} ${cc.toFixed(1)}"/>`}</svg>`; };
+  const flower = `<div class="bfl-art"><i class="bfl-halo" aria-hidden="true"></i>
+      <img class="bfl-pet" src="images/lotus-bal-petals.webp" alt="" draggable="false"><img class="bfl-lin" src="images/lotus-bal-lines.webp" alt="" draggable="false">
+      ${P.map((p, i) => { const [c, d] = pc(p.id), [x, y] = TIPS[i], on = ui.blOpen === p.id;
+        return `<i class="bfl-bulb" style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--i:${i}" aria-hidden="true"></i>
+        <button class="bfl-bub${p.v == null ? ' off' : ''}${on ? ' on' : ''}" data-action="blOpen" data-v="${p.id}" aria-label="${p.n}: ${p.v == null ? 'not logged yet' : `${p.v} of 100`}" aria-pressed="${on}" style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--c:${c};--d:${d};--i:${i}">
+          <span class="bfl-bi">${ring(p.v, d)}${emoRaw(SC.PILLARS[i].e)}${p.v == null ? '<em>?</em>' : ''}</span></button>`; }).join('')}</div>`;
   const LVX = [['🌱', 'c'], ['🌸', 's'], ['🌷', 'f'], ['✨', 'st']];
   const mk = sc.markers.map(([n, v, t]) => { const num = (String(t).match(/\d+/) || [])[0], st = v >= 90 ? 'g' : v >= 70 ? 'o' : 'l';
     const lab = { 'Cycle length': 'Your cycle', Regularity: 'Regular', 'Period length': 'Your period', 'After egg release': 'After egg day' }[n] || n;
