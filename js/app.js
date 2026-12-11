@@ -3488,7 +3488,7 @@ function calCells(m) {
     if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
     // her egg release day (8 Dec 2026, her ask): a little egg in the calendar ink inside the fertile days
     const egg = !!(di && di.isOvulation && !stats.noOv && di.cd <= di.L && !cls.includes('period') && !cls.includes('period-pred')); if (egg) cls.push('ov'); // 9 Dec 2026: the egg release day is filled with her ink (her ask: shown with colour)
-    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, ${egg ? 'egg release' : 'best day'}"` : egg ? ` aria-label="${n}, egg release"` : ''}><span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${egg ? '<i class="egg" aria-hidden="true"></i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${evs.has(k) ? '<i class="evdot"></i>' : ''}</button>`;
+    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, ${egg ? 'egg release' : 'best day'}"` : egg ? ` aria-label="${n}, egg release"` : k === todayISO() ? ` aria-label="${n}, today"` : ''}>${k === todayISO() ? '<i class="tdy" aria-hidden="true"></i>' : ''}<span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${egg ? '<i class="egg" aria-hidden="true"></i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${evs.has(k) ? '<i class="evdot"></i>' : ''}</button>`;
   }
   for (let i = 0; i < (7 - (offset + days) % 7) % 7; i++) cells += '<span class="cal-x" aria-hidden="true"></span>'; // pink filler boxes, like a paper calendar
   return cells;
@@ -8842,8 +8842,8 @@ function todayTiles(info, only) {
         return tile(`t-deep ph-full keep ph-fr ph-vid ph-sun ph-sun2${night ? ' ph-moon' : ''}`, { to: 'rhythm' }, `<video class="dpt-vid" src="images/${film}.mp4" poster="images/${film}.webp" muted loop playsinline preload="none" aria-hidden="true"></video><i></i>`, `<span class="dsun-badge">${icon(night ? 'moon' : 'sun', 14, 2.2)}</span>Follow the sun`, (SUN_DO[cur.id] || SUN_DO.midday)[0], `Rise ${hLabel(D.rise)} · Set ${hLabel(D.set)}`); })()}
       ${stepsTile(info)}
       ${tile(`calm lv${lvl} t-cort t-mol`, { to: 'breathe/stress' }, `<span class="cup3d-w"><img class="dpt-cup" src="images/cortisol-mol.webp" alt="" loading="lazy"><canvas class="teacup3d" data-model="models/cortisol.glb" data-elev="0.3" data-fit="1.9" data-steam="0" data-shadow="0" aria-label="The cortisol molecule, turning slowly"></canvas></span>`, 'Cortisol', `${['', 'Low', 'Rising', 'High'][lvl]}<span class="cv-lv" aria-hidden="true">${[1, 2, 3].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</span>`, `${['', 'Calm and settled', 'Building up', 'Full, let it out'][lvl]}<span class="dpt-go">${icon('leaf', 13)} Breathe now</span>`)}
-      ${headsUpTile(info)}
       ${tile('t-tea t-cup', { to: 'do/tea' }, `<span class="cup3d-w"><img class="dpt-cup" src="${teaCupImg(td[1])}" alt="" loading="lazy">${teaCupAttr(td[1]) ? `<canvas class="teacup3d"${teaCupAttr(td[1])} aria-label="${td[1]}, turning slowly"></canvas>` : ''}</span>`, 'Tea for today', td[1], td[2])}
+      ${headsUpTile(info)}
 
     </div>
     <div class="hub-tip ${open && (open === 'eat' || open === 'tea' || tips[open]) ? 'on' : ''}" id="hub-tip">${open ? tipBody(open) : ''}</div>`;

@@ -23251,3 +23251,16 @@ html body .hub .dpt.t-steps.st3 .st3-l { align-self: center; }
 .cdl-more p { margin: 10px 0 0; font: 400 13.5px/1.5 var(--font); color: rgba(35,51,90,.78); }
 @media (prefers-reduced-motion: reduce) { .cdl-art i { animation: none; opacity: .35; } }
 .imp-how { color: #23335a !important; font-weight: 500; text-shadow: 0 1px 6px rgba(255,255,255,.8); }
+
+/* Today on the calendar = a little blossom (11 Dec 2026, her ask: "clearly marked, like a flower") */
+.cal-ink .cal2 .cal-d.today:not(.period):not(.period-pred):not(.sx) > span { text-decoration: none; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(150,30,80,.35); }
+.cal2 .cal-d .tdy { position: absolute; inset: -5px; z-index: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-50 -50 100 100'%3E%3Cdefs%3E%3CradialGradient id='g'%3E%3Cstop offset='.35' stop-color='%23fbd3e2'/%3E%3Cstop offset='1' stop-color='%23f49ac0'/%3E%3C/radialGradient%3E%3C/defs%3E%3Cg fill='url(%23g)' stroke='%23fff' stroke-width='2'%3E%3Cellipse rx='17' ry='26' cy='-22'/%3E%3Cellipse rx='17' ry='26' cy='-22' transform='rotate(60)'/%3E%3Cellipse rx='17' ry='26' cy='-22' transform='rotate(120)'/%3E%3Cellipse rx='17' ry='26' cy='-22' transform='rotate(180)'/%3E%3Cellipse rx='17' ry='26' cy='-22' transform='rotate(240)'/%3E%3Cellipse rx='17' ry='26' cy='-22' transform='rotate(300)'/%3E%3C/g%3E%3Ccircle r='21' fill='%23e8679a'/%3E%3C/svg%3E") center / contain no-repeat; filter: drop-shadow(0 3px 6px rgba(232,103,154,.45)); animation: tdyBreathe 5s ease-in-out infinite; }
+.cal2 .cal-d.today:not(.period):not(.period-pred):not(.sx):not(.ov) { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
+.cal2 .cal-d.today { overflow: visible; z-index: 2; }
+/* on a period, egg or flame day the blossom sits as a small badge on the corner, so that day keeps its own look */
+.cal2 .cal-d.today:is(.period, .period-pred, .sx, .ov) .tdy { inset: auto; top: -9px; right: -8px; width: 22px; height: 22px; z-index: 3; }
+@keyframes tdyBreathe { 50% { transform: scale(1.07) rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .cal2 .cal-d .tdy { animation: none; } }
+.cal-ink .cal2 .cal-d.today:not(.period):not(.period-pred):not(.sx):not(.ov)::before, .cal-ink .cal2 .cal-d.today:not(.period):not(.period-pred):not(.sx):not(.ov)::after { opacity: 0 !important; }
+.cal-ink .cal2 .cal-d.today .tdy { z-index: 1; } .cal-ink .cal2 .cal-d.today > span { z-index: 2; }
+html body .cal-ink .cal2 .cal-d.today:not(.period):not(.period-pred):not(.sx):not(.ov) { background: transparent !important; box-shadow: none !important; outline: 0 !important; }
