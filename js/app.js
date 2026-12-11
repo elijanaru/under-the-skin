@@ -53,6 +53,9 @@ const $overlay = document.getElementById('overlay');
 const $toast = document.getElementById('toast');
 
 let state = load();
+// App Store submission switch (11 Dec 2026, App Review): `STORE=1 npm run testflight` builds with this set to true, so the
+// reviewer's sandbox build has no test button, no GEMMA code and no test-build shortcuts. TestFlight builds keep it false.
+const STORE_RELEASE = false;
 // TEST ONLY (7 Dec 2026, her ask): "Go through onboarding" on Profile in TestFlight. Her real data is set aside in uts.onbTest,
 // nothing from the test run is saved or synced, and at the end her own data comes back. REMOVE BEFORE THE APP STORE RELEASE:
 // ONB_TEST, onbTest/onbTestEnd, the onbTest button on Profile and the guards in save() and onbFinish().
@@ -159,7 +162,7 @@ function cloudPhoto(src) {
 }
 // voice notes, drawings and unopened letters stay on this phone (security, 5 Dec 2026): they never go up to her account
 const PHONE_ONLY = ['att', 'attP', 'mailbox', 'hk', 'hkAt', 'hkOn', 'hkFull']; // Apple Health stays per phone: an iPad without Health must not think it is connected
-async function cloudCopy(s) { const ph = await cloudPhoto(s?.profile?.photo); const o = { ...s }; for (const k of PHONE_ONLY) delete o[k]; if (ph !== s?.profile?.photo) o.profile = { ...s.profile, photo: ph }; return o; }
+async function cloudCopy(s) { const ph = await cloudPhoto(s?.profile?.photo); const o = { ...s }; for (const k of PHONE_ONLY) delete o[k]; if (ph !== s?.profile?.photo) o.profile = { ...s.profile, photo: ph }; if (o.profile?.geo) { o.profile = { ...o.profile }; delete o.profile.geo; } return o; } // her location stays on the phone too (App Review 5.1.1)
 async function cloudPush(s, uid) { await A.push(await cloudCopy(s)); cloudMark(uid, s.updatedAt); }
 function cloudSoon() { if (!A.currentUser() || !state?.onboarded) return; clearTimeout(cloudSoon.t); cloudSoon.t = setTimeout(cloudSync, 1500); }
 async function cloudSync() {
@@ -189,7 +192,7 @@ async function cloudSync() {
       else if (!linked && state.fresh) { try { localStorage.setItem(KEY + '.backup', JSON.stringify(state)); } catch {} take = true; mine = state; } // what she did herself since then is kept (below)
       else if (!linked) { state = mergeStates(state, r); changed = true; }
       else if ((remote.updated_at || 0) > (state.updatedAt || 0)) take = true;
-      if (take) { const keep = linked && local ? Object.fromEntries(PHONE_ONLY.filter(k => local[k] !== undefined).map(k => [k, local[k]])) : {}; const off = [...new Set([...(state?.linkOff || []), ...(r.linkOff || [])])].slice(-60); state = { ...r, ...keep }; if (off.length) { state.linkOff = off; state.links = (state.links || []).filter(x => !off.includes(x.id)); }
+      if (take) { const keep = linked && local ? Object.fromEntries(PHONE_ONLY.filter(k => local[k] !== undefined).map(k => [k, local[k]])) : {}; const off = [...new Set([...(state?.linkOff || []), ...(r.linkOff || [])])].slice(-60); state = { ...r, ...keep }; if (local?.profile?.geo && state.profile) state.profile = { ...state.profile, geo: local.profile.geo }; if (off.length) { state.linkOff = off; state.links = (state.links || []).filter(x => !off.includes(x.id)); }
         if (mine) { // her own days (anything that differs from what setup filled in) and the people, events and favourites she added meanwhile
           const seed = mine.fresh && typeof mine.fresh === 'object' && !Array.isArray(mine.fresh) ? mine.fresh : {}, m = mergeStates(mine, r);
           const days = Object.fromEntries(Object.entries(mine.logs || {}).filter(([d, v]) => v && JSON.stringify(v) !== JSON.stringify(seed[d])));
@@ -2599,6 +2602,7 @@ function ringSync(L, P) {
   ring.setAttribute('aria-label', t.content.firstElementChild.getAttribute('aria-label'));
 }
 function onbAsk(o) {
+  // App Review 5.1.1(iv): the button before Apple's own prompt stays neutral ("Continue"), never "Yes, …"
   // blocked: she said no on an earlier install, so iOS won't ask again; the button opens Underskin in the Settings app instead
   const card = (k, e, t, d, yes, done, off, blocked) => `<div class="pa-c pa-c2 pa-${k} ${done ? 'on' : ''} ${off ? 'off' : ''}"><span class="pa-art" aria-hidden="true">${e}</span><div><b>${t}</b><p>${d}</p>
     ${blocked ? `<button class="pa-b" data-action="onbAsk" data-v="${k}s">Turn on in Settings</button><small class="pa-hint">Your iPhone remembers an earlier no. Switch it on there, then come back.</small>`
@@ -2611,9 +2615,9 @@ function onbAsk(o) {
   return `<div class="op op2 op3 pa pa2">
     <section class="o3-note pa-note"><h2><span>Two tiny</span> <em>favours<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 15 C 40 9, 70 17, 104 11 S 170 8, 196 12"/></svg></em></h2>
       <p class="o3-sub">So your app can feel made just for you.</p>
-      ${card('n', '<img src="images/stk/envelope.webp" alt="">', 'Letters from your body', 'A little note when to rest, when to shine, and when your period is near. Never spammy, pinky promise.', 'Yes, send me letters', o.askN === 'granted' && 'Letters on', o.askN === 'denied', o.askN === 'blocked')}
-      ${(() => { let u; try { u = UTSH; } catch {} return u?.daily ? card('h', '<span class="pa-hk">👟</span>', 'Your steps and sleep', 'Home shows your steps for the day, and sleep and heart rhythm make your balance score smarter. Read only, it stays on your phone.', 'Yes, connect Apple Health', o.askH === 'granted' && 'Apple Health on', o.askH === 'denied') : ''; })()}
-      ${card('g', sun, 'Your patch of sky', 'Your sunrise, sunset and UV. Only your area, never your street.', 'Yes, use my area', o.askG === 'granted' && 'Sunshine on', o.askG === 'denied', o.askG === 'blocked')}
+      ${card('n', '<img src="images/stk/envelope.webp" alt="">', 'Letters from your body', 'A little note when to rest, when to shine, and when your period is near. Never spammy, pinky promise.', 'Continue', o.askN === 'granted' && 'Letters on', o.askN === 'denied', o.askN === 'blocked')}
+      ${(() => { let u; try { u = UTSH; } catch {} return u?.daily ? card('h', '<span class="pa-hk">👟</span>', 'Your steps and sleep', 'Home shows your steps for the day, and sleep and heart rhythm make your balance score smarter. Read only, it stays on your phone.', 'Continue', o.askH === 'granted' && 'Apple Health on', o.askH === 'denied') : ''; })()}
+      ${card('g', sun, 'Your patch of sky', 'Your sunrise, sunset and UV. Only your area, never your street.', 'Continue', o.askG === 'granted' && 'Sunshine on', o.askG === 'denied', o.askG === 'blocked')}
       <p class="pa-promise">We don’t sell your data. We sweaaar 🤞<br>We just want to make it personal.</p>
       <p class="o3-sign">with love, from Underskin… always <i>♡</i></p></section>
   </div>`;
@@ -2623,7 +2627,7 @@ function onbAsk(o) {
 function onbPromise() {
   const due = C.addDays(C.startOfDay(new Date()), TRIAL_DAYS); // always a full 30 days, whatever period date she enters
   const steps = [['gift', 'Today', 'Full app, free'], ['bell', fmt(C.addDays(due, -2), { month: 'short', day: 'numeric' }), 'We remind you'], ['calendar', fmt(due, { month: 'short', day: 'numeric' }), 'You decide']];
-  const stick = [['💳', 'No card needed'], ['🙅‍♀️', 'No ads'], ['🔕', 'No auto-charge'], ['🔒', 'Your data stays yours'], ['♾️', 'Lifetime plan too'], ['🌷', 'Helps fund research on women']];
+  const stick = [['💳', 'No card needed'], ['🙅‍♀️', 'No ads'], ['🔕', 'No auto-charge'], ['🔒', 'Your data stays yours'], ['♾️', 'Lifetime plan too']];
   return `<div class="op op2 op3">
     ${o3Hero()}
     <section class="o3-note o3n2" aria-label="Try it all, free">
@@ -2632,7 +2636,8 @@ function onbPromise() {
       <p class="o3-sub">A whole cycle to try everything.</p>
     </section>
     <section class="op-card o3-path">${steps.map(([ic, t, d], i) => `<div class="o3-st ${i === 0 ? 'now' : ''}"><span>${icon(ic, 18)}</span><b>${t}</b><small>${d}</small></div>`).join('')}
-      <svg class="o3-trail" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M30 18 C 70 4, 100 28, 150 15 S 230 6, 270 18"/></svg></section>
+      <svg class="o3-trail" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M30 18 C 70 4, 100 28, 150 15 S 230 6, 270 18"/></svg>
+      <p class="o3-after">Only if you choose: ${PLANS.year.price} a year, ${PLANS.month.price} a month or ${PLANS.life.price} once.</p></section>
     <ul class="o3-stk" aria-label="Our promises">${stick.map(([e, t], i) => `<li style="--i:${i}"><span aria-hidden="true">${e}</span>${t}</li>`).join('')}</ul>
     <p class="o3-sign o3-sign2">with love, from a small team <i>♡</i></p>
   </div>`;
@@ -3654,8 +3659,8 @@ function tempCard() {
   const n = Math.min(45, C.diffDays(C.startOfDay(new Date()), last.start) + 1), days = Array.from({ length: n }, (_, k) => C.iso(C.addDays(last.start, k)));
   const T = TOV.cycleTemps(hk, days), seen = st.ovSeen?.how === 'temp' ? st.ovSeen.cd : null, lh = st.ovSeen?.how === 'lh' ? st.ovSeen.cd : null;
   if (!T) { if (!u) return '';
-    return `<section class="card twc twc-off"><span class="twc-w" aria-hidden="true"><i></i></span><div><p class="twc-eb">egg day, confirmed</p>
-      <h3>Wear your Apple Watch to sleep</h3><p>From the third warm night we confirm your egg day and your next period follows your real body. Apple Watch Series 8 or newer, with wrist temperature on in Health. A thermometer reading saved in Health works too.</p>
+    return `<section class="card twc twc-off"><span class="twc-w" aria-hidden="true"><i></i></span><div><p class="twc-eb">your egg day, from your body</p>
+      <h3>Wear your Apple Watch to sleep</h3><p>From the third warm night we can pinpoint your egg day, and your next period follows your real body. Apple Watch Series 8 or newer, with wrist temperature on in Health. A thermometer reading saved in Health works too.</p>
       <button class="twc-go" data-action="hkConnect">${state.hkOn ? 'Refresh Apple Health' : 'Connect Apple Health'} ${icon('chevR', 13)}</button></div></section>`; }
   const t = T.t.slice(1), vals = t.filter(v => v != null), mn = Math.min(...vals), mx = Math.max(...vals), r = Math.max(.35, mx - mn), lo = (mn + mx) / 2 - r / 2, W = 320, H = 96;
   const X = k => 10 + k / Math.max(1, Math.max(n, 28) - 1) * (W - 20), Y = v => H - 12 - (v - lo) / r * (H - 28);
@@ -3663,8 +3668,8 @@ function tempCard() {
   const egg = seen ? `<g class="twc-egg" transform="translate(${X(seen - 1).toFixed(1)} 8)"><ellipse rx="6" ry="7.5" cy="2"/></g><line class="twc-l" x1="${X(seen - 1).toFixed(1)}" x2="${X(seen - 1).toFixed(1)}" y1="16" y2="${H - 6}"/>` : '';
   const src = T.kind === 'wt' ? 'your Apple Watch' : 'your thermometer';
   const nx = fmt(inf.nextStart, { day: 'numeric', month: 'short' });
-  const head = seen ? `Egg day confirmed: day ${seen}` : lh ? `Positive LH test: egg day ${lh}` : inf.cd >= inf.ov - 1 ? 'Waiting for the warm shift' : 'Your temperature this cycle';
-  const line = seen ? `Three warm nights from ${src} confirm it. Your next period follows it: ${nx}.` : lh ? `Your temperature confirms it after three warm nights.` : `Once your temperature stays up for three nights, we confirm your egg day.`;
+  const head = seen ? `Your egg day: likely day ${seen}` : lh ? `Positive LH test: egg day ${lh}` : inf.cd >= inf.ov - 1 ? 'Waiting for the warm shift' : 'Your temperature this cycle';
+  const line = seen ? `Three warm nights from ${src} point to it. Your next period follows it: ${nx}. An estimate from your body, not a medical test.` : lh ? `Three warm nights in a row will back it up.` : `Once your temperature stays up for three nights, we can pinpoint your egg day.`;
   return `<section class="card twc"><p class="twc-eb">${icon('heart', 12)} from ${src}</p><h3>${head}</h3>
     <svg class="twc-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your nightly temperature this cycle${seen ? `, warmer from day ${seen + 1}` : ''}">${egg}${dots}</svg>
     <p class="twc-k"><span><i class="c"></i>cooler nights</span><span><i class="w"></i>warm after egg day</span></p><p>${line}</p></section>`;
@@ -13105,7 +13110,7 @@ function szRails(c, m) {
   const now = Y.filter(i => i.months.includes(m) && i.months.length < 12);
   const rails = [['new', 'Just arrived', 'New this month', now.filter(i => !i.months.includes(prev))],
     ['last', 'Last chance', 'Gone after this month', now.filter(i => !i.months.includes(next))],
-    ['next', 'Coming soon', `From ${MN3[next - 1]}`, Y.filter(i => i.months.includes(next) && !i.months.includes(m))]].filter(r => r[3].length);
+    ['next', 'Next month', `From ${MN3[next - 1]}`, Y.filter(i => i.months.includes(next) && !i.months.includes(m))]].filter(r => r[3].length);
   if (!rails.length) return '';
   const ui0 = rails.some(r => r[0] === ui.szRail) ? ui.szRail : rails[0][0], R = rails.find(r => r[0] === ui0), used = new Set();
   return `<section class="card glass szrl">
@@ -15099,10 +15104,13 @@ function viewPrivacy() {
     <div class="eyebrow">Underskin</div>
     <h1>Your data stays with you</h1>
     <p><b>No account needed.</b> Without an account, everything you log (cycle, symptoms, moods, notes, habits) stays only in this app on your phone.</p>
-    <p><b>If you create an account</b> (with Apple, Google or email), a copy of your data is kept on our account server in the EU so you can sign in on a new phone and never lose it. It is locked to your login: only you can read it. We never sell it, never share it with advertisers and never use it for anything else.</p>
+    <p><b>If you create an account</b> (with Apple, Google or a code sent to your email), a copy of your data is kept on our account server in the EU so you can sign in on a new phone and never lose it. It is locked to your login: only you can read it. We never sell it, never share it with advertisers and never use it for anything else.</p>
     <p><b>Delete your account anytime.</b> Profile → Account → “Delete account” erases your account and every copy of your data on our server straight away.</p>
     <p><b>Partner signals.</b> Love letters, care nudges and the rhythm you share with the people you connect travel through a free relay (ntfy.sh). Everything is end-to-end encrypted on your phone first, so the relay only carries scrambled text it cannot read. It still receives standard web requests (like your IP address). Notes and your journal are never sent.</p>
     <p><b>Your location.</b> The first time you see the UV card, the app asks for your approximate location so the UV index, vitamin D and sun times fit where you are. Once a day it quietly checks again, so it follows you when you travel. Your location stays on your phone; only a rounded area (about 10 km) is sent to Open-Meteo to get the UV forecast. Say no and the app uses your country instead. You can change this anytime in your phone’s Settings.</p>
+    <p><b>Apple Health.</b> Only if you allow it, the app reads period days, ovulation tests, wrist and body temperature, sleep, steps, walking distance, resting heart rate and heart rate variability, to learn your cycle, estimate your egg day and work out your balance score. These numbers stay on your phone: they are never uploaded, shared or used for ads, and the app never writes to Health. Period days you bring in from Health become part of your log, so they are in your backup if you have an account. Turn access off anytime in Settings → Health → Data Access & Devices.</p>
+    <p><b>Calendar, microphone and photos.</b> The calendar is used to add your cycle to a “My cycle” calendar and, if you choose, to show your next two weeks of plans; nothing from it is uploaded. The microphone only records while you make a voice note for a date invite, which is end-to-end encrypted to the person you send it to. Photos you pick stay on your phone unless you back them up to your account.</p>
+    <p><b>Purchases.</b> Plans are paid through Apple only. We never see your card or payment details.</p>
     <p><b>No tracking.</b> No analytics, no advertising, no cookies for tracking.</p>
     <p><b>Error reports.</b> If something in the app breaks, a short anonymous note goes to our server in the EU: only the error text, where in the app’s code it happened, the app version and the phone system. Never your logs, notes, name, email or account. Reports are deleted after 30 days. Switch them off in Profile → Your data → “Send error reports”.</p>
     <p><b>Partner links.</b> When you share your cycle, the link contains your first name, cycle estimates (last period start, average cycle and period length, fertile days only if you turn them on) and a private key. With that key the other person’s app or browser reads what you share: your profile photo if you added one, and today’s check-in (body, mood, energy and cycle disruptors, plus desire and intimacy for a partner) if you leave check-in sharing on. Notes and your journal are never included. Anyone with the link can view it, so share it only with people you trust. You can turn a link off or remove a person at any time, and it stops updating for them.</p>
@@ -17199,7 +17207,7 @@ if (UTSS) Promise.all(PLAN_KEYS.map(p => UTSS.price({ productId: PLANS[p].id }).
   try { localStorage.setItem('uts.prices', JSON.stringify(PLANS)); } catch {}
   if (ch && state?.onboarded) render();
 });
-let TEST_BUILD = DEV_HOST; // TestFlight, Xcode or the dev server
+let TEST_BUILD = !STORE_RELEASE && DEV_HOST; // TestFlight, Xcode or the dev server
 // ---------- home screen widget (28 Nov 2026): the next 14 days go to the native widget, already in her language ----------
 const UTSW = NATIVE && /iOS/i.test(CAP?.getPlatform?.() || '') ? (CAP.Plugins?.UTSWidget || (CAP.registerPlugin ? CAP.registerPlugin('UTSWidget') : null)) : null;
 // His widget (10 Dec 2026, her ask): a man who follows her link gets the same arch widget, about her: her name, her
@@ -17347,7 +17355,7 @@ async function healthImport() {
 // 10 Dec 2026: steps show on Home, so it refreshes every 20 minutes
 if (UTSH) { const hkFresh = () => { if (state?.hkOn && Date.now() - (state.hkAt || 0) > 20 * 6e4) hkDaily(); }; setTimeout(hkFresh, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) hkFresh(); }); }
 if (UTSS) {
-  const tf = UTSS.isTestFlight().then(r => { TEST_BUILD = !!r?.value; }).catch(() => {});
+  const tf = UTSS.isTestFlight().then(r => { TEST_BUILD = !STORE_RELEASE && !!r?.value; }).catch(() => {});
   // a code redeemed in Apple's sheet (or a purchase approved later) arrives here
   // (a plan renewing arrives here too: she already has it, so nothing shows)
   // Apple is asked once more before anything opens: an old or ended plan never unlocks (security, 5 Dec 2026)

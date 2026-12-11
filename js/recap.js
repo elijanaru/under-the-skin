@@ -87,7 +87,7 @@ export function recapSlides(d, H) {
       chart = `<svg class="wrp-temp" viewBox="0 0 ${W} ${Hh}" aria-hidden="true">${tl.map((v, k) => v == null ? '' : `<circle cx="${X(k)}" cy="${(Hh - 10 - (v - lo) / r * (Hh - 24)).toFixed(1)}" r="${k + 1 > ov ? 5.5 : 4.5}" class="${k + 1 > ov ? 'w' : 'c'}"/>`).join('')}
         <line x1="${X(ov - 1)}" x2="${X(ov - 1)}" y1="4" y2="${Hh - 4}"/></svg>`; }
     const hw = d.ovs.map(x => x.how), real = hw.filter(h => h !== 'est').length;
-    const src = !real ? 'Estimated from your cycle lengths.' : hw.includes('temp') ? `Confirmed by your temperature in ${real} of ${d.ovs.length}.` : hw.includes('lh') ? `From your LH tests in ${real} of ${d.ovs.length}.` : `From your egg-white days in ${real} of ${d.ovs.length}.`;
+    const src = !real ? 'Estimated from your cycle lengths.' : hw.includes('temp') ? `Spotted by your temperature in ${real} of ${d.ovs.length}.` : hw.includes('lh') ? `From your LH tests in ${real} of ${d.ovs.length}.` : `From your egg-white days in ${real} of ${d.ovs.length}.`;
     S.push(['egg', `<div class="wrp-egg" aria-hidden="true"><i></i></div><p class="wrp-eb">your egg days</p>
       <p class="wrp-big wrp-rng"><small>day</small>${d.ovs.map(x => `<b class="dotnum">${x.ov}</b>`).join('<small class="wrp-dot">·</small>')}</p>
       <p class="wrp-s">One for each cycle. ${src}</p>${chart}${chart ? '<p class="wrp-fine">Your last cycle: the warm days after it are progesterone at work.</p>' : ''}`]);

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Underskin reads your period days, sleep, steps, walking distance, resting heart rate, heart rate variability, wrist and body temperature and ovulation tests from Apple Health to know your cycle, confirm when you released an egg and work out your hormone score. It stays on your phone and never writes to Health.</string>
+	<string>Underskin reads your period days, sleep, steps, walking distance, resting heart rate, heart rate variability, wrist and body temperature and ovulation tests from Apple Health to learn your cycle, estimate when you released an egg and work out your balance score. Your Health numbers stay on your phone; only period days you add to your log are part of your optional account backup. Underskin never writes to Health.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Underskin only reads from Apple Health (your period days, sleep, steps and the other things it asks for). It never adds or changes anything in Health.</string>
 	<key>CAPACITOR_DEBUG</key>
@@ -64,17 +64,15 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>To record a short voice note for a date invite. Nothing is recorded unless you tap the mic.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Take a profile photo. It stays on your phone unless you sync it to your account.</string>
+	<string>Take a photo for your profile, a calendar cover or a person you share with. It stays on your phone unless you back it up to your account.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>
 	<true/>
-	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>Underskin only uses your location while the app is open, to set the UV index, vitamin D and sunrise times for where you are. It stays on your phone; only a rounded area (about 10 km) is sent to get the UV forecast.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Your location sets the UV index, vitamin D and sunrise times for where you are. It stays on your phone; only a rounded area (about 10 km) is sent to get the UV forecast.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Save images you export from Underskin.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Choose a profile photo. It stays on your phone unless you sync it to your account.</string>
+	<string>Choose a photo for your profile, a calendar cover or a person you share with. It stays on your phone unless you back it up to your account.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -105,8 +103,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
