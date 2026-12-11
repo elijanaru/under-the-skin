@@ -1,5 +1,6 @@
 // Cycle math: dates, periods derived from logs, predictions, phases and hormone model.
 import { PERIOD_FLOWS } from './data.js';
+import { ovFromHealth } from './temp-ov.js';
 
 const DAY = 86400000;
 
@@ -58,7 +59,7 @@ export function cycleStats(state) {
     .filter(p => p.length <= 10).slice(-6).map(p => p.length);
   const avgPeriod = plens.length ? Math.round(mean(plens)) : (+state.profile.periodLength || 5);
   const variation = recent.length > 1 ? Math.max(...recent) - Math.min(...recent) : 0;
-  const ovSeen = learnLuteal(logs, periods, avgCycle);
+  const ovSeen = learnLuteal(logs, periods, avgCycle, state.hk);
   // On the pill (19 Nov 2026): the pill stops egg release, and the bleed comes in the pill break, so it is predicted from
   // her pack (21 + 7: bleed about day 23 to 27; 24 + 4: about day 26 to 28), not from her past cycles. Implant, shot,
   // ring and patch also stop egg release. A hormonal IUD usually doesn't, and coming off the pill brings it back.
@@ -78,28 +79,44 @@ export function cycleStats(state) {
 // a drier day logged after it, or 3 days without egg-white since. Then this cycle's egg release and next period move
 // to her real body, and only this cycle: past and future cycles keep her usual pattern.
 let LUTEAL = 13;
-function learnLuteal(logs, periods, L) {
+export const luteal = () => LUTEAL;
+// 11 Dec 2026: Apple Health comes first. A temperature rise (Apple Watch wrist temperature or a thermometer, js/temp-ov.js)
+// confirms egg release; a positive LH test means it comes the next day. Her egg-white days are used when neither is there.
+function learnLuteal(logs, periods, L, hk) {
   const egg = Object.keys(logs).filter(k => logs[k].fluid === 'Egg white').sort().map(parseISO);
   const seen = [], past = [], today = startOfDay(new Date());
   periods.forEach((p, i) => {
     const next = periods[i + 1], end = next ? next.start : addDays(p.start, 60);
-    const ds = egg.filter(d => d >= addDays(p.start, p.length + 2) && d < end);
-    if (!ds.length) return;
-    const peak = ds[ds.length - 1], cd = diffDays(peak, p.start) + 2; // egg release: the day after the peak day
-    if (next) { const lut = diffDays(next.start, p.start) - cd; if (lut >= 9 && lut <= 18) past.push(lut); seen.push({ start: p.start, cd, current: false }); return; }
-    const drier = Object.keys(logs).some(k => logs[k].fluid && logs[k].fluid !== 'Egg white' && parseISO(k) > peak);
-    if (drier || diffDays(today, peak) >= 3) seen.push({ start: p.start, cd, current: true });
+    const n = next ? diffDays(next.start, p.start) : Math.min(60, diffDays(today, p.start) + 1);
+    const hv = hk && n > 0 ? ovFromHealth(hk, Array.from({ length: n }, (_, k) => iso(addDays(p.start, k))), p.length) : null;
+    let cd = null, how = null;
+    if (hv && hv.cd > p.length && (!next || hv.cd < n)) { cd = hv.cd; how = hv.how; }
+    else {
+      const ds = egg.filter(d => d >= addDays(p.start, p.length + 2) && d < end);
+      if (!ds.length) return;
+      const peak = ds[ds.length - 1];
+      cd = diffDays(peak, p.start) + 2; how = 'fluid'; // egg release: the day after the peak day
+      if (!next) { const drier = Object.keys(logs).some(k => logs[k].fluid && logs[k].fluid !== 'Egg white' && parseISO(k) > peak); if (!drier && diffDays(today, peak) < 3) return; }
+    }
+    if (next) { const lut = diffDays(next.start, p.start) - cd; if (lut >= 9 && lut <= 18) past.push(lut); seen.push({ start: p.start, cd, how, current: false }); return; }
+    seen.push({ start: p.start, cd, how, current: true });
   });
   const cur = seen.find(x => x.current);
   const learned = past.length ? Math.round(mean(past.slice(-4))) : null;
   LUTEAL = learned || 13;
   // this cycle's length from her own egg release, kept to a real cycle (21 to 60 days)
   const curL = cur ? clamp(cur.cd + LUTEAL, 21, 60) : null;
-  return { cycles: seen.length, cd: cur ? cur.cd : null, luteal: learned, curL };
+  return { cycles: seen.length, cd: cur ? cur.cd : null, how: cur ? cur.how : null, luteal: learned, curL, past: seen.filter(x => !x.current) };
 }
 
 export function ovulationDay(L, P) { return clamp(L - LUTEAL, P + 3, L - 5); }
+// the same, with someone else's luteal length (her partner's phone draws her cycle with hers, not its own)
+export function ovDayWith(L, P, lu) { return clamp(L - (lu >= 9 && lu <= 18 ? lu : 13), P + 3, L - 5); }
+// when her current period is due: her own egg release this cycle (if known) or her usual length
+export function dueDate(stats) { const last = stats?.periods?.[stats.periods.length - 1]; if (!last) return null; return addDays(last.start, !stats.noOv && stats.ovSeen?.curL ? stats.ovSeen.curL : stats.avgCycle); }
 
+// the phase of a day from a known egg day (her partner's phone uses her own)
+export function phaseAt(cd, P, ov) { return cd <= P ? 'menstrual' : cd < ov - 1 ? 'follicular' : cd <= ov + 1 ? 'ovulatory' : 'luteal'; }
 export function phaseFor(cd, L, P) {
   const ov = ovulationDay(L, P);
   if (cd <= P) return 'menstrual';
@@ -122,11 +139,13 @@ export function phaseRanges(L, P) {
 // Two weeks past her expected day the app stops counting "days late" and stops drawing a period that keeps not coming:
 // her period is "taking a break" until she logs one (2 Dec 2026, her call). The day number keeps counting.
 export const AWAY_AFTER = 14;
-export function dayInfo(date, stats) {
+// now: the day it is seen from (default today). The widget passes each future day, so every entry says what the app
+// itself will say on that day if nothing new is logged (11 Dec 2026 audit: it used to state predicted bleeding as fact).
+export function dayInfo(date, stats, now) {
   const { periods, avgCycle: L, avgPeriod: P, logs } = stats;
   if (!periods.length) return null;
   const d = startOfDay(date);
-  const today = startOfDay(new Date());
+  const today = startOfDay(now || new Date());
   let startP = null;
   for (const p of periods) { if (p.start <= d) startP = p; else break; }
   if (!startP) return null;
@@ -137,7 +156,7 @@ export function dayInfo(date, stats) {
   const nextRaw = addDays(last.start, Lcur);
   const lateBy = diffDays(today, nextRaw); // >0 → late, 0 → due today
   const anchor = lateBy >= 0 ? addDays(today, 1) : nextRaw;
-  const away = !stats.pill && !stats.noOv && !stats.noPred && lateBy >= AWAY_AFTER;
+  const away = !stats.pill && !stats.noPred && lateBy >= AWAY_AFTER; // also on an implant, shot, ring or patch (it said 'in 1 day' forever)
 
   let start = startP.start, predicted = false;
   if (startP === last && d >= anchor && d > today && !away) {
@@ -164,8 +183,11 @@ export function dayInfo(date, stats) {
   }
   const log = logs[iso(d)] || {};
   const periodActual = PERIOD_FLOWS.includes(log.flow);
+  // a day she marked as no bleeding ends this period: it is not a period day, and the days after it are not predicted either
+  let dry = false;
+  if (startP === last && !predicted) for (let k = 1; k < P && !dry; k++) { const x = addDays(start, k); if (x > d) break; if (logs[iso(x)]?.flow === 'none') dry = true; }
   // today counts too: on day 2 of her period before she has logged today, she is still on her period
-  const periodPredicted = !stats.noPred && !away && !periodActual && d >= today && cd <= P;
+  const periodPredicted = !stats.noPred && !away && !periodActual && !dry && d >= today && cd <= P;
   const nextStart = (startP === last && !predicted) ? anchor : nextP ? nextP.start : addDays(start, L);
   const isToday = d.getTime() === today.getTime();
   // pill: the next bleed is the next pill break she hasn't bled in yet
@@ -177,7 +199,9 @@ export function dayInfo(date, stats) {
     pillDay = pd(d); const ws = addDays(d, pk.from - pillDay);
     // a break that is still to come, or the one she is bleeding in now (its first day already logged)
     pillPred = !periodActual && d >= today && pillDay >= pk.from && pillDay <= pk.to && (ws >= nb || last.start >= addDays(ws, -3));
-    pillNext = nb;
+    // a later day looks to its own next break (11 Dec 2026 audit: every day after the next break said 'in 0 days')
+    let nd = addDays(d, pk.from - pillDay); if (pillDay > pk.to) nd = addDays(nd, 28);
+    pillNext = d <= today || nd < nb ? nb : nd;
   }
   const noOv = !!stats.noOv;
   return {
@@ -189,11 +213,15 @@ export function dayInfo(date, stats) {
     // while the app is still guessing her length ("I'm not sure"), passing day 28 is not "late": the period is simply due any day
     // 28 Nov 2026 (her day 33 showed nothing): once she is past day 31, a period is late even while the length is a guess
     away: away && startP === last,
-    late: !pk && !noOv && !stats.noPred && isToday && startP === last && lateBy > (stats.learning ? 3 : 0) ? lateBy : 0,
-    anyDay: !pk && !stats.noPred && !!stats.learning && isToday && startP === last && lateBy >= 0 && lateBy <= 3,
+    // 'not sure' users: past day 31 of a guessed 28 it is late (lateBy 3 = day 32)
+    late: !pk && !noOv && !stats.noPred && isToday && startP === last && lateBy > (stats.learning ? 2 : 0) ? lateBy : 0,
+    // on an implant, shot, ring or patch a bleed comes when it comes: past the usual date it is 'any day', never 'late'
+    anyDay: !pk && !stats.noPred && isToday && startP === last && !away && ((!!stats.learning && lateBy >= 0 && lateBy <= 2) || (noOv && lateBy >= 1)),
     dueToday: !pk && isToday && startP === last && lateBy === 0,
     daysToPeriod: Math.max(0, diffDays(pk ? pillNext : nextStart, d)),
-    daysToOv: noOv ? 999 : cd < ov ? ov - cd : cd === ov ? 0 : (L - cd) + ov,
+    // after egg release, the next one is in the next cycle: from her next period date with her usual length (it went negative while late)
+    daysToOv: noOv ? 999 : cd < ov ? ov - cd : cd === ov ? 0 : diffDays(nextStart, d) + ovulationDay(L, P) - 1,
+    due: nextRaw,
     cycleStart: start, nextStart: pk ? pillNext : nextStart, noOv, pillDay, noPred: !!stats.noPred,
   };
 }

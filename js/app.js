@@ -4,6 +4,9 @@ import {
   PHASES, PHASE_ORDER, SYMPTOM_FOOD_INFO, PHASE_COLOR, BLOOD_COL, RECIPES, ARTICLES, ARTICLE_STUDIES, ARTICLE_PIC, LETTERS, FLOWS, PERIOD_FLOWS, SYMPTOMS, MOODS, PLAN_METHOD, GLOW_RESULTS, RESEARCH_WALL, STUDY_BA, SHADES, BODY_GROUPS, MOOD_LIST, GOOD_FEELINGS, DISCHARGE, DOWN_EXTRA, INTIMACY, INTAKE, SUPPS, DISRUPTORS, LOG_EMOJI, SYMPTOM_WHY, FLUIDS, SEX, LIBIDO, GOALS, TCM, RITUALS, SUPPORT, NUTRITION, SYMPTOM_FOODS, EVIDENCE, RELIEF, REMEDIES, SUGAR_TRICKS, TEA_GUIDE, TEA_PROFILES, NUTRIENTS, REMEDY_SCIENCE, SUPP_LIB, SUPP_FOOD, SUPP_FOOD_AMT, RELIEF_LINKS, PLATE_PETALS, PLATE_SHARE, PLATE_EV, PLATE_SPICE_WHY, PLATE_SEASON, PLATE_GRID, PLATE_MEAL, SUGAR_SCIENCE, SUGAR_CYCLE, HABIT_FOCUS, CALM_SCIENCE, NUTRIENT_ROLE, SUPP_PAIR, SUPERFOODS, DIETS, DIET_GUIDE, DIET_CYCLE, RITUAL_SCIENCE, POINT_SCIENCE, EAT_CATS, EAT_GUIDE, PURPOSES, FOCUS, TIPS, BIRTH_CONTROL, BC_PLAN, ROADMAP, TTC_TIPS, TIP_DO, TTC_DO, DAY_GUIDE, MOVES, MOVE_GUIDE, MOVE_DOSE, MOVE_SCIENCE, MIND_GUIDE, MIND_SCIENCE, CYCLE_SCIENCE, HORMONE_SCIENCE, HORMONE_LIBRARY, HORMONE_SIMPLE, HORMONE_FUN, HORMONE_RELAY, BODY_NOTES, AFTER_STAGES, AFTER_TOPICS, TTC_TRY, TTC_STAGE, TTC_CHANCE, TTC_DOCTOR, TTC_BOTH, TTC_FOUND, HB_HOW, HB_HOW_DIET, LOSS_HELP, LOSS_STEPS, LOSS_WARN, LOSS_TOPICS, LOSS_REPEAT, NP_WHY, NP_HABITS, NP_SIGNS, NP_WARN, NP_TESTS, NP_TOPICS, PILL_TOPICS, PILL_WARN, LOSS_NOTES, LOSS_JOURNAL, LOSS_PARTNER, HABITS, PHASE_FUNDAMENTALS, FERTILITY_FOODS, AUTUMN_RITUALS, WINTER_HERBS, STUDY_KEY,
 } from './data.js';
 import * as C from './cycle.js';
+import * as TOV from './temp-ov.js';
+import * as RC from './recap.js';
+import { parseCycleExport } from './import-cycles.js';
 import * as SC from './score.js';
 import * as FT from './features.js';
 import { LEGAL_EMAIL } from './legal.js';
@@ -1082,8 +1085,9 @@ let hiddenAt = 0;
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hiddenAt = Date.now(); else if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000) { opensNow++; if (route().name === 'today') render(); } });
 function conceiveCard(info) {
   if (!ttcOn()) return '';
-  const today = C.startOfDay(new Date()), past = info.cd > info.ov && !info.fertile, base = past ? C.addDays(info.cycleStart, info.L) : info.cycleStart; // once this window is over, show the next one
-  const start = C.addDays(base, info.ov - 6), peak1 = C.addDays(base, info.ov - 3), ovd = C.addDays(base, info.ov - 1);
+  const today = C.startOfDay(new Date()), past = info.cd > info.ov && !info.fertile, base = past ? info.nextStart : info.cycleStart; // once this window is over, show the next one
+  const ovN = past ? C.ovulationDay(M.stats.avgCycle, info.P) : info.ov; // next cycle: from her next period date and usual length (audit 11 Dec 2026: it used this cycle's)
+  const start = C.addDays(base, ovN - 6), peak1 = C.addDays(base, ovN - 3), ovd = C.addDays(base, ovN - 1);
   const inWin = !past && (info.fertile || (info.cd >= info.ov - 5 && info.cd <= info.ov)), d2 = C.diffDays(start, today);
   const u = hormonePhoto('Prolactin', 800);
   return `<section class="conceive">${u ? `<img src="${u}" alt="">` : ''}<span class="cv-shade"></span><div class="cv-in">
@@ -1350,33 +1354,45 @@ function viewScore() {
   const LV = [['🌱', 'Needs care', 'Under 58', 0], ['🌸', 'Finding balance', '58–71', 58], ['🌷', 'In balance', '72–84', 72], ['✨', 'Thriving', '85+', 85]];
   const lv = LV.reduce((k, x, i) => pct >= x[3] ? i : k, 0);
   const LVS = ['Start with your best next step below.', 'One or two pillars need a little love.', 'A good base, small things to add.', 'Your hormones get everything they need.'];
-  // 10 Dec 2026 (her ask: "the circle and the colours look vibe coded, make it Apple professional"): an Apple Health style page:
-  // one solid ring, one quiet colour per pillar, plain rows with thin bars, and this week split into what helped and what pulled it down
-  const PC = { sleep: ['#5b63d3', 'moon'], nourish: ['#3f9a5b', 'bowl'], move: ['#ef8a3a', 'bolt'], calm: ['#2fa39b', 'leaf'], cycle: ['#e0558f', 'drop'] };
-  const row = p => { const [c, ic] = PC[p.id] || ['#8a8fa3', 'spark'];
-    return `<li class="${p.v == null ? 'off' : ''}" style="--c:${c}"><span class="osr-i">${icon(ic, 17, 2)}</span><span class="osr-t"><b>${p.n}</b><span class="osr-b"><i style="width:${p.v == null ? 0 : Math.max(3, p.v)}%"></i></span></span><span class="osr-v">${p.v == null ? '<small>Log it</small>' : `<b class="dotnum">${p.v}</b>`}</span></li>`; };
-  const wk = (list, k, h) => list.length ? `<div class="osw ${k}"><p class="osw-h"><span aria-hidden="true">${k === 'up' ? '↑' : '↓'}</span>${h}</p><ul>${list.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : '';
-  const chip = (t, k) => `<li class="${k}"><span aria-hidden="true">✦</span>${esc(t)}</li>`;
+  // 11 Dec 2026 (her ask: "before was better, now it's boring; circles and other shapes, whimsical; the colours are ugly;
+  // too much text"): her balance is a flower. Each of the five petals is one pillar and grows with its score, the number sits
+  // in the heart; the level is four shapes on a path; her cycle markers are little rings. One short line per piece.
+  const PC = { sleep: ['#b9b2f3', '#6f66c9'], nourish: ['#f7c493', '#c9792f'], move: ['#9fdcc6', '#2f8f72'], calm: ['#a8cdf3', '#3f78b5'], cycle: ['#f4a9c6', '#c84d82'] };
+  const pc = id => PC[id] || ['#d9d3e6', '#6b6f86'];
+  const petal = (l, w) => `M0,-20 C${w / 2},${-20 - l * .2} ${w / 2},${-20 - l * .8} 0,${-20 - l} C${-w / 2},${-20 - l * .8} ${-w / 2},${-20 - l * .2} 0,-20 Z`;
+  const MAXL = 62, tip = (i, r) => { const a = (-90 + i * 72) * Math.PI / 180; return [100 + r * Math.cos(a), 100 + r * Math.sin(a)]; };
+  const flower = `<svg viewBox="0 0 200 200" aria-hidden="true">${P.map((p, i) => { const [c] = pc(p.id), l = p.v == null ? 0 : 14 + (MAXL - 14) * p.v / 100;
+      return `<g transform="translate(100 100) rotate(${i * 72})"><path class="bfl-pb" d="${petal(MAXL, 50)}" style="--c:${c}"/>${p.v == null ? '' : `<path class="bfl-pf" d="${petal(l, 50 * (.62 + .38 * l / MAXL))}" style="--c:${c};--i:${i}"/>`}</g>`; }).join('')}
+    <circle class="bfl-heart" cx="100" cy="100" r="31"/></svg>
+    ${P.map((p, i) => { const [x, y] = tip(i, 92); return `<span class="bfl-tip${p.v == null ? ' off' : ''}" style="left:${x / 2}%;top:${y / 2}%">${emoRaw(SC.PILLARS[i].e)}</span>`; }).join('')}
+    <span class="bfl-mid"><b class="dotnum">${pct}</b><small>of 100</small></span>`;
+  const LVX = [['🌱', 'c'], ['🌸', 's'], ['🌷', 'f'], ['✨', 'st']];
+  const mk = sc.markers.map(([n, v, t]) => { const num = (String(t).match(/\d+/) || [])[0], st = v >= 90 ? 'g' : v >= 70 ? 'o' : 'l';
+    const lab = { 'Cycle length': 'Your cycle', Regularity: 'Regular', 'Period length': 'Your period', 'After egg release': 'After egg day' }[n] || n;
+    return `<div class="bfl-mk ${st}" aria-label="${n}: ${esc(t)}"><span class="bfl-mr">${num ? `<b class="dotnum">${num}</b><small>days</small>` : `<b class="bfl-ok">${v >= 90 ? '✓' : '~'}</b>`}</span><em>${lab}</em></div>`; }).join('');
   return `${topbar('Your balance', { back: true })}
-  <div class="pad osc osc3">
-    <section class="card card-light osc-hero3">
-      <div class="osc-ring3" role="img" aria-label="${pct} percent, ${SC.scoreWord(pct)}">
-        <svg viewBox="0 0 128 128" aria-hidden="true"><circle class="t" cx="64" cy="64" r="${R}"/><circle class="p" cx="64" cy="64" r="${R}" stroke-dasharray="${(Cc * pct / 100).toFixed(1)} ${Cc.toFixed(1)}" transform="rotate(-90 64 64)"/></svg>
-        <span class="osc-mid3"><b class="dotnum">${pct}</b><small>of 100</small></span>
-      </div>
-      <div class="osc-h3"><small>How optimized you are for your hormones</small><b>${SC.scoreWord(pct)}</b>
-        <span class="osc-seg" aria-label="Level ${lv + 1} of 4: ${LV[lv][1]}">${LV.map((x, i) => `<i class="${i <= lv ? 'on' : ''}"></i>`).join('')}</span><span class="osc-lvn">${LV[lv][1]} · ${LVS[lv]}</span>
-        <p>${sc.logged >= 3 ? `From ${plural(sc.logged, 'day')} of check-ins.` : 'A starting point. Log 3 days and it becomes yours.'}</p></div>
+  <div class="pad bfl">
+    <section class="card bfl-hero">
+      <p class="bfl-eb">your hormone balance</p>
+      <div class="bfl-fl" role="img" aria-label="${pct} of 100, ${SC.scoreWord(pct)}. ${P.map(p => `${p.n} ${p.v == null ? 'not logged' : p.v}`).join(', ')}">${flower}</div>
+      <span class="bfl-word">${emoRaw(LV[lv][0])} ${SC.scoreWord(pct)}</span>
+      <p class="bfl-sub">${sc.logged >= 3 ? `From ${plural(sc.logged, 'day')} you logged` : 'Log 3 days and it becomes yours'}</p>
     </section>
-    <p class="osc-sh">Your five pillars</p>
-    <section class="card card-light osc-rows"><ul>${P.map(row).join('')}</ul></section>
-    <p class="osc-sh">Your best next step</p><section class="card card-light osc-next3" style="--c:${(PC[weak ? weak.id : 'cycle'] || PC.cycle)[0]}"><span class="osr-i">${icon((PC[weak ? weak.id : 'cycle'] || PC.cycle)[1], 17, 2)}</span><span><b>${SC.NEXT_STEP[weak ? weak.id : 'cycle']}</b></span></section>
-    ${sc.up.length || sc.down.length ? `<p class="osc-sh">This week</p><section class="card card-light osc-wk3">${wk(sc.up, 'up', 'Raised your score')}${wk(sc.down, 'down', 'Lowered your score')}</section>` : ''}
-    ${sc.markers.length ? `<p class="osc-sh">Your cycle markers</p><section class="card card-light osc-card osc-c3">${sc.markers.map(([n, v, t]) => `<div class="osc-m"><span><b>${n}</b><small>${esc(t)}</small></span><i class="osc-dot ${v >= 90 ? 'g' : v >= 70 ? 'o' : 'l'}" aria-label="${v >= 90 ? 'Healthy range' : v >= 70 ? 'Okay' : 'Worth watching'}"></i></div>`).join('')}</section>` : ''}
-    <p class="osc-sh">Learned about you</p><section class="card card-light osc-card osc-c3">${sc.links.length ? `<ul class="osc-ch">${sc.links.map(x => chip(x.t, 'lk')).join('')}</ul>` : '<p class="osc-fine">After a few weeks of check-ins, we show which habits change how you feel.</p>'}</section>
+    <section class="card bfl-pills">${P.map((p, i) => { const [c, d] = pc(p.id);
+      return `<button class="bfl-pl${p.v == null ? ' off' : ''}${ui.blOpen === p.id ? ' on' : ''}" data-action="blOpen" data-v="${p.id}" style="--c:${c};--d:${d}" aria-expanded="${ui.blOpen === p.id}">
+        <span class="bfl-pc">${p.v == null ? '<small>log</small>' : `<b class="dotnum">${p.v}</b>`}</span><em>${p.n === 'Cycle signs' ? 'Body' : p.n}</em></button>`; }).join('')}
+      ${ui.blOpen && sc.pillars[ui.blOpen] ? `<p class="bfl-tipln" style="--d:${pc(ui.blOpen)[1]}">${SC.NEXT_STEP[ui.blOpen]}</p>` : ''}</section>
+    <section class="card bfl-lv" aria-label="Level ${lv + 1} of 4: ${LV[lv][1]}">
+      <div class="bfl-path">${LVX.map(([e, sh], i) => `<span class="bfl-st ${sh}${i === lv ? ' on' : i < lv ? ' past' : ''}">${emoRaw(e)}${i === lv ? '<i>you</i>' : ''}</span>`).join('<b aria-hidden="true"></b>')}</div>
+      <p><b>${LV[lv][1]}</b> · ${LVS[lv]}</p></section>
+    <section class="card bfl-next" style="--c:${pc(weak ? weak.id : 'cycle')[0]}"><span class="bfl-blob">${emoRaw((SC.PILLARS.find(x => x.id === (weak ? weak.id : 'cycle')) || SC.PILLARS[4]).e)}</span>
+      <span><small>try this next</small><b>${SC.NEXT_STEP[weak ? weak.id : 'cycle']}</b></span></section>
+    ${sc.up.length || sc.down.length ? `<section class="card bfl-wk"><p class="bfl-h">this week</p><div class="bfl-chips">${sc.up.map(t => `<span class="up"><i aria-hidden="true">↑</i>${esc(t)}</span>`).join('')}${sc.down.map(t => `<span class="dn"><i aria-hidden="true">↓</i>${esc(t)}</span>`).join('')}</div></section>` : ''}
+    ${mk ? `<section class="card bfl-mks"><p class="bfl-h">your cycle</p><div class="bfl-mg">${mk}</div></section>` : ''}
+    ${sc.links.length ? `<section class="card bfl-wk"><p class="bfl-h">learned about you</p><div class="bfl-chips">${sc.links.map(x => `<span class="lk"><i aria-hidden="true">✦</i>${esc(x.t)}</span>`).join('')}</div></section>` : ''}
     ${hkCard()}
     <button class="candy pxb osc-go" data-action="nav" data-to="log" aria-label="Log today">${pxLbl('Log today')}</button>
-    <p class="osc-fine">Not a blood test: it comes from what you log and how your cycle behaves. If something feels off, talk to a doctor.</p>
+    <p class="osc-fine">Not a blood test: it comes from what you log and how your cycle behaves.</p>
   </div>`;
 }
 function viewLoss() {
@@ -1478,8 +1494,9 @@ function viewTrying() {
   // her fertile window as an admit-one ticket
   let ticket = '';
   if (info) {
-    const today = C.startOfDay(new Date()), past = info.cd > info.ov && !info.fertile, base = past ? C.addDays(info.cycleStart, info.L) : info.cycleStart;
-    const start = C.addDays(base, info.ov - 6), peak1 = C.addDays(base, info.ov - 3), ovd = C.addDays(base, info.ov - 1), d2 = C.diffDays(start, today);
+    const today = C.startOfDay(new Date()), past = info.cd > info.ov && !info.fertile, base = past ? info.nextStart : info.cycleStart;
+    const ovN = past ? C.ovulationDay(M.stats.avgCycle, info.P) : info.ov;
+    const start = C.addDays(base, ovN - 6), peak1 = C.addDays(base, ovN - 3), ovd = C.addDays(base, ovN - 1), d2 = C.diffDays(start, today);
     const inWin = !past && (info.fertile || (info.cd >= info.ov - 5 && info.cd <= info.ov));
     const day = d => fmt(d, { month: 'short', day: 'numeric' });
     const cells = Array.from({ length: 6 }, (_, k) => { const d = C.addDays(start, k), now = C.iso(d) === C.iso(today), pk = k >= 3;
@@ -2636,8 +2653,9 @@ const BC_PIC = {
     <path d="M8 11 C 14 14, 34 14, 40 11" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/><rect x="21.5" y="12" width="5" height="24" rx="2.5" fill="#fff"/>
     ${[16, 19, 22, 25, 28, 31].map(y => `<rect x="20" y="${y}" width="8" height="2" rx="1" fill="url(#bp-c)"/>`).join('')}<path d="M24 36 C 23 40, 25 42, 24 46" stroke="#8a917f" stroke-width="1" fill="none"/></svg>`,
 };
+const ovDayOf = (L, P) => C.ovulationDay(L, P); // (onbCycleRing names its own C)
 function onbCycleRing(L, P) {
-  const R = 74, C = 2 * Math.PI * R, ov = Math.max(P + 3, L - 14);
+  const R = 74, C = 2 * Math.PI * R, ov = ovDayOf(L, P); // same egg day as the rest of the app (audit 11 Dec 2026)
   const parts = [['menstrual', 1, P], ['follicular', P + 1, ov - 2], ['ovulatory', ov - 1, ov + 1], ['luteal', ov + 2, L]];
   const col = { menstrual: '#e58b9f', follicular: '#9cc27a', ovulatory: '#f1c96a', luteal: '#b9a2e8' };
   const arc = ([k, a, b]) => { const len = (b - a + 1) / L * C, off = (a - 1) / L * C; return `<circle class="ocr-a" r="${R}" stroke="${col[k]}" stroke-dasharray="${Math.max(0, len - 3).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}"/>`; };
@@ -2952,9 +2970,11 @@ function viewToday() {
     ${(() => { // at most three notices, most important first
       const n = [...alerts];
       if (info.cd >= info.ov - 2 && info.cd <= info.ov + 1) n.push(`<button class="al2-r" data-action="nav" data-to="relief/${encodeURIComponent('Ovulation pain')}"><span class="al2-e emo" aria-hidden="true">🌼</span><span class="al2-t"><b>Twinge on one side?</b><small>That may be ovulation</small><em>7 gentle ways to ease it</em></span>${icon('chevR', 15)}</button>`);
+      if (n.length < 3 && (info.phase === 'luteal' || info.phase === 'menstrual' || dayNum(new Date()) % 3 === 0)) n.push(cuddleLine(info));
       return n.length ? `<section class="card al2"><header class="al2-h"><b>Heads-up</b><small>Coming up for you</small></header>${n.slice(0, 3).join('')}</section>` : '';
     })()}
     ${cycleFlag()}
+    ${recapCardHome()}
 
     ${seasonBento(info)}
     ${sectionTitle('Eat today', ['Nourish', 'plan'])}
@@ -2981,10 +3001,10 @@ function viewToday() {
 // Explore: every button a full photo with a frosted label.
 function exploreGrid(info) {
   // her own painted orbs (from Canva) with a little airbrushed motif: bee, ring of 28 days, a soft yin-yang on her heart orb, soft lungs on her starburst orb, a steaming cup
-  const tiles = [['super', 'leaf', 'Superfoods', 'Spices & superfoods for your phase', 'images/xb/aura-super.webp'], ['guide', 'chart', 'Cycle guide', `Day ${dayNo(info)}, day by day`, 'images/xb/aura-guide.webp'],
-    // 'Balance hormones' folder removed for now (her ask, 10 Dec 2026)
-    ['tea', 'cup', 'Tea guide', 'For every need', 'images/xb/aura-tea.webp'], ['breathe', 'leaf', 'Breathe', 'Meditate & breathe', 'images/xb/aura-breathe.webp'],
-    ['quiet', 'moon', 'Quiet phone', 'Pause the apps that pull you in', 'images/xb/aura-quiet.webp']];
+  // 'Balance hormones' folder removed for now (her ask, 10 Dec 2026); 'Cycle guide' folder removed and Quiet phone (app blocking
+  // around her period and at the times she picks) takes its place (her ask, 11 Dec 2026)
+  const tiles = [['super', 'leaf', 'Superfoods', 'Spices & superfoods for your phase', 'images/xb/aura-super.webp'], ['quiet', 'moon', 'Quiet phone', 'Pause apps around your period', 'images/xb/aura-quiet.webp'],
+    ['tea', 'cup', 'Tea guide', 'For every need', 'images/xb/aura-tea.webp'], ['breathe', 'leaf', 'Breathe', 'Meditate & breathe', 'images/xb/aura-breathe.webp']];
   // 5 Dec 2026 (her ask): each one is a glossy pink folder, open, with a pixelated picture sliding out of it
   // her painted orbs, whole and frameless, in an aligned two-column grid (the fifth centred); the name sits under each in a white pill with a colour dot
   const dot = ['#f2552c', '#e01e5f', '#f0185a', '#ea7a14', '#b393f7', '#7f9f55']; // Glass aura orbs (23 Nov 2026, her pick)
@@ -3188,8 +3208,8 @@ function calTop(inf, fStart, nextOv, short) {
   const fertileNow = inf.fertile && !inf.isPeriod, dOv = inf.daysToOv, ph = PHASES[inf.phase];
   // on her period the dial already shows the cycle day, so the big number says how many period days are likely left (from her usual length)
   const left = inf.isPeriod ? (inf.P || 5) - inf.cd : 0;
-  const big = inf.isPeriod ? (left > 0 ? [`${left}`, left === 1 ? 'period day to go' : 'period days to go'] : [`${inf.cd}`, left === 0 ? 'usually your last day' : 'day of your period']) : inf.anyDay ? [`${inf.cd}`, 'days so far, due any day'] : inf.away ? [`${inf.cd}`, 'days since your last period started'] : inf.late ? [`${inf.late}`, inf.late === 1 ? 'day late' : 'days late'] : inf.pillDay ? [`${inf.daysToPeriod}`, inf.daysToPeriod === 1 ? 'day to your pill-break bleed' : 'days to your pill-break bleed'] : [`${inf.daysToPeriod}`, inf.daysToPeriod === 1 ? 'day to your period' : 'days to your period'];
-  const sub = inf.isPeriod ? `Next one ${fmt(C.addDays(inf.cycleStart, inf.L), { weekday: 'short', month: 'short', day: 'numeric' })}` : inf.anyDay ? 'Still learning your cycle. Log the first day and it adjusts.': inf.away ? 'Missed a period? Don’t worry, it happens all the time. We’ve got you.' : inf.late ? 'A late period is common. Stress and travel can shift it.' : `Expected ${fmt(inf.nextStart, { weekday: 'short', month: 'short', day: 'numeric' })}`;
+  const big = inf.isPeriod ? (left > 0 ? [`${left}`, left === 1 ? 'period day to go' : 'period days to go'] : [`${inf.cd}`, left === 0 ? 'usually your last day' : 'day of your period']) : inf.dueToday ? [`${inf.cd}`, 'days so far, due today'] : inf.anyDay ? [`${inf.cd}`, 'days so far, due any day'] : inf.away ? [`${inf.cd}`, 'days since your last period started'] : inf.late ? [`${inf.late}`, inf.late === 1 ? 'day late' : 'days late'] : inf.pillDay ? [`${inf.daysToPeriod}`, inf.daysToPeriod === 1 ? 'day to your pill-break bleed' : 'days to your pill-break bleed'] : [`${inf.daysToPeriod}`, inf.daysToPeriod === 1 ? 'day to your period' : 'days to your period'];
+  const sub = inf.isPeriod ? `Next one ${fmt(C.addDays(inf.cycleStart, inf.L), { weekday: 'short', month: 'short', day: 'numeric' })}` : inf.dueToday ? 'Expected today. Log the first day when it comes.' : inf.anyDay ? 'Still learning your cycle. Log the first day and it adjusts.': inf.away ? 'Missed a period? Don’t worry, it happens all the time. We’ve got you.' : inf.late ? 'A late period is common. Stress and travel can shift it.' : `Expected ${fmt(inf.nextStart, { weekday: 'short', month: 'short', day: 'numeric' })}`;
   const bub = (c, k, v, s) => `<div class="cb3" style="--c:${c}"><i></i><small>${k}</small><b>${v}</b><span>${s}</span></div>`;
   return `<section class="cal3">
     <div class="cal3-row"><div class="cal3-num"><span class="eyebrow">${inf.pillDay ? (inf.isPeriod ? 'Your bleed' : 'Next bleed') : inf.isPeriod ? 'Your period' : inf.late ? 'Your period' : 'Next period'}</span>
@@ -3200,7 +3220,7 @@ function calTop(inf, fStart, nextOv, short) {
 // Outward energy over the cycle as one calm wave: low on the period, rising, peak at ovulation, turning inward. A dot marks today.
 const MIND_WAVE = { menstrual: 'Resting inward', follicular: 'Rising outward', ovulatory: 'At its most outward', luteal: 'Turning inward' };
 function mindWave(phase) {
-  const inf = M.info || {}, L = inf.L || 28, ov = (L - 14) / L, P = (inf.P || 5) / L;
+  const inf = M.info || {}, L = inf.L || 28, ov = (inf.ov || C.ovulationDay(L, inf.P || 5)) / L, P = (inf.P || 5) / L;
   const mid = { menstrual: P / 2, follicular: (P + ov - 0.06) / 2, ovulatory: ov, luteal: (ov + 1.06) / 2 }[phase];
   const W = 300, Ht = 58, e = x => 0.5 - 0.5 * Math.cos(2 * Math.PI * (x - ov + 0.5)), y = x => 8 + (1 - e(x)) * (Ht - 16);
   const pts = Array.from({ length: 61 }, (_, i) => i / 60), line = pts.map((x, i) => `${i ? 'L' : 'M'}${(x * W).toFixed(1)} ${y(x).toFixed(1)}`).join(' ');
@@ -3533,10 +3553,92 @@ function viewCalendar() {
       ${calLegend(m)}
       ${calDayLine(sd, si, slog, selLine, isFuture)}`}
     </section>
+    ${tempCard()}
     ${calWeekCard()}
     ${calPlanner()}
   </div>
 `;
+}
+// Cycle recap (11 Dec 2026, her ask: "a cycle recap, like Spotify"): a story of bold cards, tap to go on, swipe-free.
+function recapNow() { const S = M.stats; if (!S || S.periods.length < 2 || S.pill || S.noPred) return null; const last = S.periods[S.periods.length - 1], d = C.diffDays(C.startOfDay(new Date()), last.start);
+  return d >= 0 && d <= 7 && state.rcSeen !== C.iso(last.start) ? RC.recapData(state, S, C) : null; }
+// Insights › Patterns: every finished cycle as a little round cover to replay its recap
+function recapList() { const L = M.stats && !M.stats.pill && !M.stats.noPred ? RC.recapList(M.stats, C).slice(0, 8) : []; if (!L.length) return '';
+  const cols = ['#e8679a', '#b9a7f0', '#8fd3b8', '#f7b48f', '#9ec3ef', '#ffd98a'];
+  return `<section class="card glass wrp-list"><p class="wrp-lh">Your cycles, wrapped</p><div class="wrp-lr">${L.map((c, k) => `<button class="wrp-li" data-action="nav" data-to="recap/${c.i}" style="--c:${cols[c.i % cols.length]}"><span><b class="dotnum">${c.L}</b><small>days</small></span><em>${fmt(c.start, { month: 'short' })}</em></button>`).join('')}</div></section>`; }
+function recapCardHome() { const d = recapNow(); if (!d) return '';
+  return `<button class="card wrp-home" data-action="nav" data-to="recap"><span class="wrp-hs" aria-hidden="true"><i></i><i></i><i></i></span><span><small>cycle ${d.n} is complete</small><b>Your cycle, wrapped</b></span><span class="wrp-play" aria-hidden="true">▶</span></button>`; }
+function viewRecap(id) {
+  const d = RC.recapData(state, M.stats, C, id != null && id !== '' ? +id : undefined);
+  if (!d) return `<div class="wrp wrp-none"><p>Your first recap comes when your next period starts.</p><button class="wrp-done" data-action="rcClose">Back</button></div>`;
+  const S = RC.recapSlides(d, { emoRaw, esc, fmt, plural, EMO: LOG_EMOJI }), i = Math.max(0, Math.min(S.length - 1, ui.rcI || 0)), sl = S[i];
+  ui.rcN = S.length; ui.rcD = d;
+  return `<div class="wrp" style="--bg:${sl.c[0]};--ink:${sl.c[1]};--acc:${sl.c[2]}">
+    <div class="wrp-bars">${S.map((_, k) => `<i class="${k < i ? 'done' : k === i ? 'now' : ''}"><b></b></i>`).join('')}</div>
+    <button class="wrp-x" data-action="rcClose" aria-label="Close">${icon('close', 18, 2.2)}</button>
+    <button class="wrp-zone l" data-action="rcPrev" aria-label="Back"></button><button class="wrp-zone r" data-action="rcNext" aria-label="Next"></button>
+    <div class="wrp-slide wrp-k-${sl.k}" key="${i}">${sl.h}</div></div>`;
+}
+function rcTimer() { clearTimeout(ui.rcT); if (route().name !== 'recap' || (ui.rcI || 0) >= (ui.rcN || 1) - 1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  ui.rcT = setTimeout(() => { if (route().name === 'recap') actions.rcNext(); }, 6500); }
+async function shareCanvas(cv, name) {
+  const F = NATIVE && CAP.Plugins?.Filesystem, S = NATIVE && CAP.Plugins?.Share;
+  try {
+    if (F && S) { const { uri } = await F.writeFile({ path: name, data: cv.toDataURL('image/png').split(',')[1], directory: 'CACHE' }); try { await S.share({ files: [uri] }); } catch { /* cancelled */ } F.deleteFile({ path: name, directory: 'CACHE' }).catch(() => {}); return; }
+    const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], name, { type: 'image/png' });
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Saved to your downloads');
+  } catch { toast('Couldn’t share it. Please try again.'); }
+}
+// Cuddles and oxytocin (11 Dec 2026, her ask: "include that with tips for you"): a tip for her phase on Home's Heads-up, and a
+// short page: what oxytocin does, her phase's tip, small ways to get it with or without a partner, the studies behind a tap.
+const CUDDLE = {
+  menstrual: ['A long, warm hug', 'Touch calms pain signals and stress. Ask for a hug, a hand on your lower back, or hold a warm water bottle to your belly.'],
+  follicular: ['Hug hello', 'You feel social now. Hug your friends, hold hands on a walk, dance with someone you like.'],
+  ovulatory: ['Slow skin to skin', 'Your body is tuned for closeness now. Slow cuddles and skin to skin feel extra good this week.'],
+  luteal: ['Twenty seconds', 'When PMS makes you tense, one 20 second hug or ten minutes of hand holding softens your stress response.'],
+};
+const CUDDLE_WAYS = [['🫂', 'A 20 second hug', 'Long enough for your body to relax into it'], ['🤲', 'Hold hands', 'Ten minutes calms your heart rate'], ['💆‍♀️', 'A slow massage', 'Shoulders, scalp or feet, with warm oil'],
+  ['🐈', 'Stroke your pet', 'Their oxytocin rises with yours'], ['🫶', 'Hug yourself', 'Hand on your heart, slow breaths. It works alone too'], ['🛁', 'Warm bath', 'Warmth on the skin feels like being held']];
+function cuddleLine(info) { const c = CUDDLE[info.phase]; return c ? `<button class="al2-r" data-action="nav" data-to="cuddle"><span class="al2-e emo" aria-hidden="true">🫂</span><span class="al2-t"><b>${c[0]}</b><small>Your cuddle tip this week</small><em>Why touch calms you</em></span>${icon('chevR', 15)}</button>` : ''; }
+function viewCuddle() {
+  const ph = M.info?.phase || 'follicular', c = CUDDLE[ph];
+  return `${topbar('Cuddles', { back: true })}<div class="pad cdl">
+    <section class="card cdl-hero"><div class="cdl-art" aria-hidden="true"><i></i><i></i><i></i><b>🫂</b></div>
+      <p class="cdl-eb">oxytocin, your calm hormone</p><h2>Touch tells your body it is safe</h2>
+      <ul class="cdl-ul"><li><b>Lowers stress</b> cortisol drops, your heart slows</li><li><b>Eases pain</b> a gentle signal that softens cramps</li><li><b>Brings you closer</b> trust and warmth, with anyone you love</li></ul></section>
+    <section class="card cdl-tip" style="--pc:${PH_HEX[ph]}"><p class="cdl-eb">for your ${PHASES[ph].name.toLowerCase()} phase</p><h3>${c[0]}</h3><p>${c[1]}</p></section>
+    ${sectionTitle('Six small ways')}
+    <div class="cdl-ways">${CUDDLE_WAYS.map(([e, t, s2]) => `<div class="cdl-w"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><small>${s2}</small></div>`).join('')}</div>
+    <details class="card glass cdl-more"><summary>What the studies found ${icon('chevD', 14)}</summary>
+      <p>Women who got more hugs from their partner had higher oxytocin and lower blood pressure (Light, 2005). Ten minutes of hand holding plus a 20 second hug softened the blood pressure rise to a stressful talk (Grewen, 2003). Hugging yourself, or a hand on your heart, lowered cortisol after stress (Dreisoerner, 2021). Stroking a dog raised oxytocin in both the owner and the dog (Handlin, 2011).</p>
+      <p>Only hugs you want count. If touch does not feel good to you right now, warmth, a weighted blanket or slow breathing reach the same calm.</p></details>
+  </div>`;
+}
+// Egg release confirmed by temperature (11 Dec 2026, her ask: "connect it with Apple Watch"). Each night's temperature is a
+// little circle; after egg release they sit higher (progesterone), and three warm nights confirm it. Her next period then
+// comes from her own egg day. No data yet: how to switch it on (Apple Watch Series 8 or newer, or a thermometer saved in Health).
+function tempCard() {
+  let u; try { u = UTSH; } catch { return ''; }
+  const inf = M.info, st = M.stats; if (!inf || st.noOv || st.pill) return '';
+  const last = st.periods[st.periods.length - 1], hk = state.hk || {}; if (!last) return '';
+  const n = Math.min(45, C.diffDays(C.startOfDay(new Date()), last.start) + 1), days = Array.from({ length: n }, (_, k) => C.iso(C.addDays(last.start, k)));
+  const T = TOV.cycleTemps(hk, days), seen = st.ovSeen?.how === 'temp' ? st.ovSeen.cd : null, lh = st.ovSeen?.how === 'lh' ? st.ovSeen.cd : null;
+  if (!T) { if (!u) return '';
+    return `<section class="card twc twc-off"><span class="twc-w" aria-hidden="true"><i></i></span><div><p class="twc-eb">egg day, confirmed</p>
+      <h3>Wear your Apple Watch to sleep</h3><p>From the third warm night we confirm your egg day and your next period follows your real body. Apple Watch Series 8 or newer, with wrist temperature on in Health. A thermometer reading saved in Health works too.</p>
+      <button class="twc-go" data-action="hkConnect">${state.hkOn ? 'Refresh Apple Health' : 'Connect Apple Health'} ${icon('chevR', 13)}</button></div></section>`; }
+  const t = T.t.slice(1), vals = t.filter(v => v != null), mn = Math.min(...vals), mx = Math.max(...vals), r = Math.max(.35, mx - mn), lo = (mn + mx) / 2 - r / 2, W = 320, H = 96;
+  const X = k => 10 + k / Math.max(1, Math.max(n, 28) - 1) * (W - 20), Y = v => H - 12 - (v - lo) / r * (H - 28);
+  const dots = t.map((v, k) => v == null ? '' : `<circle cx="${X(k).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${seen && k + 1 > seen ? 5 : 4}" class="${seen && k + 1 > seen ? 'w' : 'c'}${k === n - 1 ? ' now' : ''}"/>`).join('');
+  const egg = seen ? `<g class="twc-egg" transform="translate(${X(seen - 1).toFixed(1)} 8)"><ellipse rx="6" ry="7.5" cy="2"/></g><line class="twc-l" x1="${X(seen - 1).toFixed(1)}" x2="${X(seen - 1).toFixed(1)}" y1="16" y2="${H - 6}"/>` : '';
+  const src = T.kind === 'wt' ? 'your Apple Watch' : 'your thermometer';
+  const nx = fmt(inf.nextStart, { day: 'numeric', month: 'short' });
+  const head = seen ? `Egg day confirmed: day ${seen}` : lh ? `Positive LH test: egg day ${lh}` : inf.cd >= inf.ov - 1 ? 'Waiting for the warm shift' : 'Your temperature this cycle';
+  const line = seen ? `Three warm nights from ${src} confirm it. Your next period follows it: ${nx}.` : lh ? `Your temperature confirms it after three warm nights.` : `Once your temperature stays up for three nights, we confirm your egg day.`;
+  return `<section class="card twc"><p class="twc-eb">${icon('heart', 12)} from ${src}</p><h3>${head}</h3>
+    <svg class="twc-ch" viewBox="0 0 ${W} ${H}" role="img" aria-label="Your nightly temperature this cycle${seen ? `, warmer from day ${seen + 1}` : ''}">${egg}${dots}</svg>
+    <p class="twc-k"><span><i class="c"></i>cooler nights</span><span><i class="w"></i>warm after egg day</span></p><p>${line}</p></section>`;
 }
 // Ground › Five small studies: one small chart per study, drawn from what it measured.
 function groundArt(i) {
@@ -3571,7 +3673,7 @@ function cycleBars() {
   const cur = { s: info.cycleStart, P: info.P, L: info.L, now: dayPos(info) };
   const all = [...rows, cur], max = Math.max(...all.map(r => r.L), 35), avg = M.stats.avgCycle, pm = Math.max(1, Math.round(M.stats.variation / 2));
   const sd = d => fmt(d, { month: 'short', day: 'numeric' }), pct = n => (n / max * 100).toFixed(1);
-  const row = (r, i) => { const ov = Math.max(r.P + 1, r.L - 14), end = C.addDays(r.s, r.L - 1), short = !r.now && r.L < 21;
+  const row = (r, i) => { const ov = C.ovulationDay(r.L, r.P), end = C.addDays(r.s, r.L - 1), short = !r.now && r.L < 21;
     return `<details class="cyb-r ${r.now ? 'now' : ''}" style="--i:${i}"><summary><span class="cyb-d">${r.now ? 'Now' : sd(r.s)}</span>
       <span class="cyb-bar"><i class="cyb-p" style="width:${pct(r.P)}%"></i>${short ? `<i class="cyb-l" style="width:${pct(Math.max(0, r.L - r.P))}%"></i>` : `<i class="cyb-e" style="width:${pct(Math.max(0, ov - 6 - r.P))}%"></i><i class="cyb-f" style="width:${pct(Math.max(0, Math.min(5, ov - 1 - r.P)))}%"></i><i class="cyb-o" style="width:${pct(1)}%"></i><i class="cyb-l" style="width:${pct(r.L - ov)}%"></i>`}${r.now ? `<i class="cyb-fut" style="left:${pct(r.now)}%;width:${pct(Math.max(0, r.L - r.now))}%"></i><b class="cyb-you" style="left:${pct(r.now - .5)}%"></b>` : ''}</span>
       <span class="cyb-n">${r.now ? r.now : r.L}</span></summary>
@@ -3937,6 +4039,7 @@ function phoneMsg(k) {
   if (k === 'calendar') {
     if (i.noPred) return ['Your calendar', 'Add a sticker today.'];
     if (i.isPeriod) return [`Day ${i.cd} of your period`, 'Log your flow.'];
+    if (i.dueToday) return ['Your period', 'Is due today.'];
     if (i.late || i.anyDay) return ['Your period', 'Could come any day.'];
     if (!i.noOv && ph === 'ovulatory') return ['Your best days', 'Are right now.'];
     if (!i.noOv && i.daysToOv > 0 && i.daysToOv < i.daysToPeriod) return [`Best days in ${ins(i.daysToOv)}`, `Period in ${ins(i.daysToPeriod)}.`];
@@ -6374,7 +6477,7 @@ async function scheduleLateNative() {
     const s = M.stats, last = s.periods[s.periods.length - 1];
     if (!rem().period || !last || s.pill || s.noOv || s.noPred || hormonalBC(state.profile.bc)) return;
     if ((await LN.checkPermissions()).display !== 'granted') return;
-    const due = C.addDays(last.start, s.avgCycle), first = s.learning ? 4 : 1, now = Date.now(), list = [];
+    const due = C.dueDate(s), first = s.learning ? 3 : 1, now = Date.now(), list = [];
     for (let i = 0; i < 21 && list.length < 6; i++) {
       const d = C.addDays(new Date(), i), n = C.diffDays(d, due);
       if (n >= C.AWAY_AFTER) break; // from two weeks on the app speaks of a break, and stops reminding her that she is late
@@ -13116,6 +13219,7 @@ function viewInsights() {
     <button class="card gro-cta" data-action="nav" data-to="guide"><span class="art-ic cyc"><svg viewBox="0 0 40 40" width="40" height="40" aria-hidden="true"><g fill="none" stroke-width="5" stroke-linecap="round" transform="rotate(-90 20 20)"><circle cx="20" cy="20" r="13" stroke="#e58b9f" stroke-dasharray="13 69"/><circle cx="20" cy="20" r="13" stroke="#9cc27a" stroke-dasharray="19 63" stroke-dashoffset="-16"/><circle cx="20" cy="20" r="13" stroke="#f1c96a" stroke-dasharray="8 74" stroke-dashoffset="-38"/><circle cx="20" cy="20" r="13" stroke="#b9a2e8" stroke-dasharray="33 49" stroke-dashoffset="-49"/></g><circle cx="20" cy="20" r="4.5" fill="#fff" stroke="#f1c96a" stroke-width="1.5"/></svg></span><span class="art-t">How your cycle works<small>Slide through every day: ovary, lining, hormones</small></span>${icon('chevR', 18)}</button>
 `;
   else if (tab === 'patterns') body = `
+    ${recapList()}
     ${patternsSection()}
     ${moodMapCard()}
     ${learnedCard()}
@@ -13705,6 +13809,7 @@ function viewProfile() {
       <div class="stepper-row"><span class="pf-ic">${icon('drop', 16)}</span><span>Default period length<small>Now ${s.avgPeriod}d</small></span>${stepper('periodLength', p.periodLength, 'profile')}</div>
     </section>
     ${healthCard()}
+    ${importCard()}
     ${sectionTitle('How you eat')}
     <section class="card glass"><div class="chips">${DIETS.map(x => `<button class="chip ${(p.diet || 'all') === x.k ? 'on' : ''}" data-action="setDiet" data-v="${x.k}">${x.g} ${x.t}</button>`).join('')}</div>
       <p class="fine" style="margin:10px 0 0">${DIETS.find(x => x.k === (p.diet || 'all')).s}. Your recipes, food guide and supplements follow this.${DIET_GUIDE[p.diet] ? ` <button class="link" data-action="nav" data-to="diet">Open your guide</button>` : ''}</p></section>
@@ -13784,9 +13889,11 @@ function cleanSnap(o) {
   const s = ISO_D(o.s), c = NUM_IN(o.c, 10, 120); if (!s || !c) return null;
   const r = { n: SAFE_TXT(o.n, 40) || 'Her', s, c, p: NUM_IN(o.p, 1, 20) || 5, a: o.a === 'friend' ? 'friend' : 'partner', f: o.f ? 1 : 0 };
   if (typeof o.ky === 'string' && E2E.KEY_RE.test(o.ky) && typeof o.pb === 'string' && E2E.PUB_RE.test(o.pb)) { r.ky = o.ky; r.pb = o.pb; } // her link key and identity key
-  if (o.w === 'm') r.w = 'm'; if (o.g) r.g = 1; if (o.l) r.l = 1;
+  if (o.w === 'm') r.w = 'm'; if (o.g) r.g = 1; if (o.l) r.l = 1; if (o.lg) r.lg = 1;
   if (typeof o.z === 'string' && /^\d\d-\d\d$/.test(o.z)) r.z = o.z;
   const nx = ISO_D(o.nx); if (nx && nx > s) r.nx = nx;
+  const du = ISO_D(o.du); if (du && du > s) r.du = du; // her due date, her luteal length and this cycle's egg day (only with fertile days on)
+  if (r.f) { const lu = NUM_IN(o.lu, 9, 18), ov = NUM_IN(o.o, 3, 55); if (lu) r.lu = Math.round(lu); if (ov) r.o = Math.round(ov); }
   const t = okPic(o.t); if (t) r.t = t;
   const md = ISO_D(o.md);
   if (md) {
@@ -13847,6 +13954,9 @@ function mySnap(o = {}) {
   const aud = o.a || myAud();
   const snap = { n: state.profile.name || 'Her', s: C.iso(last.start), c: stats.avgCycle, p: stats.avgPeriod, a: aud, f: state.profile.noFertile ? 0 : 1 };
   if (stats.noOv) snap.f = 0; // on hormonal birth control: no fertile days on his side either
+  // her luteal length, this cycle's egg day and her due date, so his phone draws exactly what hers does (audit 11 Dec 2026)
+  if (snap.f) { snap.lu = C.luteal(); if (M.info?.ov) snap.o = M.info.ov; }
+  if (M.info?.due && !stats.pill && !stats.noPred) { snap.du = C.iso(M.info.due); if (stats.learning) snap.lg = 1; } // still learning her length: late only from day 32, like on her phone
   if (stats.pill) { const nb = C.dayInfo(new Date(), stats)?.nextStart; if (nb) snap.s = C.iso(C.addDays(nb, -28)); } // his countdown lands on her pill-break bleed
   else if (M.info && M.info.nextStart && !stats.noPred) snap.nx = C.iso(M.info.nextStart); // her phone's own next date (late days, 'not started yet'), so both phones always agree
   if (state.profile.ptWho === 'm') snap.w = 'm'; // he only views, he never tracks (a male friend too)
@@ -13942,23 +14052,28 @@ function syncPartners() {
 // Cycle info rebuilt from a shared snapshot (projected forward cycle by cycle).
 function snapInfo(snap, date) {
   const L = Math.round(Math.min(60, Math.max(15, +snap.c || 28))), P = Math.round(Math.min(10, Math.max(1, +snap.p || 5))), d = C.startOfDay(date), s = C.parseISO(String(snap.s));
-  const diff = Math.max(0, C.diffDays(d, s)), ov = C.ovulationDay(L, P), t0 = C.startOfDay(new Date());
-  let nx = snap.nx && C.parseISO(String(snap.nx));
+  const day = v => typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) ? C.parseISO(v) : null;
+  // her own luteal length and this cycle's egg day travel with the snapshot, so his phone draws the same fertile days as hers
+  // (audit 11 Dec 2026: his phone used its own default and drew them two days early)
+  const ovU = C.ovDayWith(L, P, +snap.lu), oc = Math.round(+snap.o), ovC = oc >= P + 2 && oc <= 55 ? oc : ovU;
+  const diff = Math.max(0, C.diffDays(d, s)), t0 = C.startOfDay(new Date());
+  let nx = day(snap.nx);
   // her due date has passed and no new period came in: she is late, exactly like on her own phone (which moves the
   // next date to tomorrow every day she waits). Never start a new cycle she has not logged (26 Nov 2026: her friends
   // saw her on her period while her phone said day 28). After three weeks past due it goes back to projecting.
-  const due = nx || C.addDays(s, L);
-  if (t0 >= due && C.diffDays(t0, s) + 1 <= Math.max(L + 21, 45)) nx = C.addDays(t0, 1);
-  if (nx && d < nx) { // still in the cycle she is in: her own phone's next date, so a late period shows as late, never as a new cycle
-    const cd = diff + 1, Lc = Math.max(cd, C.diffDays(nx, s)), late = Math.max(0, cd - L);
-    return { cd, L, P, ov, phase: C.phaseFor(Math.min(cd, L), L, P), cycleStart: s, nextStart: nx,
+  const due = day(snap.du) || nx || C.addDays(s, L), lateNow = C.diffDays(t0, due);
+  const fresh = C.diffDays(t0, s) + 1 <= Math.max(L + 21, 45), away = fresh && lateNow >= C.AWAY_AFTER;
+  if (t0 >= due && fresh) nx = C.addDays(t0, 1);
+  if (nx && (d < nx || away)) { // still in the cycle she is in: a late period shows as late, never as a new cycle; on a break, no new cycle is drawn
+    const cd = diff + 1, ov = ovC, lb = d.getTime() === t0.getTime() ? Math.max(0, C.diffDays(d, due)) : 0, late = snap.lg && lb <= 2 ? 0 : lb;
+    return { cd, L, P, ov, phase: C.phaseAt(cd, P, ov), cycleStart: s, nextStart: nx,
       isPeriod: cd <= P, periodActual: cd <= P, isOvulation: cd === ov, fertile: cd >= ov - 5 && cd <= ov,
-      daysToPeriod: C.diffDays(nx, d), daysToOv: cd < ov ? ov - cd : cd === ov ? 0 : (Lc - cd) + ov, late, dueToday: false };
+      daysToPeriod: Math.max(0, C.diffDays(nx, d)), daysToOv: cd < ov ? ov - cd : cd === ov ? 0 : Math.max(0, C.diffDays(nx, d)) + ovU - 1, late, away: away && late > 0, dueToday: late === 0 && d.getTime() === t0.getTime() && lateNow === 0 };
   }
-  const b = nx || s, db = Math.max(0, C.diffDays(d, b)), k = Math.floor(db / L);
+  const b = nx || s, db = Math.max(0, C.diffDays(d, b)), k = Math.floor(db / L), ov = ovU;
   const start = C.addDays(b, k * L), cd = db - k * L + 1;
   return {
-    cd, L, P, ov, phase: C.phaseFor(cd, L, P), cycleStart: start, nextStart: C.addDays(start, L),
+    cd, L, P, ov, phase: C.phaseAt(cd, P, ov), cycleStart: start, nextStart: C.addDays(start, L),
     isPeriod: cd <= P, periodActual: cd <= P, isOvulation: cd === ov, fertile: cd >= ov - 5 && cd <= ov,
     daysToPeriod: L - cd + 1, daysToOv: cd < ov ? ov - cd : cd === ov ? 0 : (L - cd) + ov, late: 0, dueToday: false,
   };
@@ -15811,6 +15926,19 @@ const actions = {
   calPick: d => calPick(d.v, d.n),
   npTick: d => { const k = todayISO(), cur = getLog(k).np || []; setLog(k, { np: cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v] }); render(); },
   plOpen: d => { ui.plOpen = ui.plOpen === d.v ? null : d.v; render(); },
+  rcNext: () => { if ((ui.rcI || 0) < (ui.rcN || 1) - 1) { ui.rcI = (ui.rcI || 0) + 1; render(); } else actions.rcClose(); },
+  rcPrev: () => { if ((ui.rcI || 0) > 0) { ui.rcI--; render(); } else rcTimer(); },
+  rcClose: () => { clearTimeout(ui.rcT); const last = M.stats?.periods?.at(-1); if (last) { state.rcSeen = C.iso(last.start); save(true); } ui.rcI = 0; if (history.length > 1 && ui.prevRoute) history.back(); else location.hash = '#/today'; },
+  rcShare: () => { if (ui.rcD) shareCanvas(RC.recapCard(ui.rcD), 'my-cycle.png'); },
+  impHelp: () => { ui.impHelp = true; render(); },
+  impCancel: () => { ui.impPrev = null; render(); },
+  impGo: () => { const pv = ui.impPrev; if (!pv) return; ui.impPrev = null; const today = todayISO(), before = C.cycleStats(state).periods.length; let n = 0; cycleSoon.off = true;
+    for (const d of Object.keys(pv.days)) { if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > today) continue; const fl = pv.days[d]; if (!PERIOD_FLOWS.includes(fl)) continue;
+      const l = getLog(d); if (l.flow && !l.guess) continue; setLog(d, { flow: fl }); n++; }
+    if (Object.keys(pv.days).some(d => d <= today && C.diffDays(new Date(), C.parseISO(d)) <= 60)) for (const k of Object.keys(state.logs)) if (state.logs[k].guess) setLog(k, { flow: null });
+    cycleSoon.off = false; state.profile.imported = { at: Date.now(), n }; save(); const added = C.cycleStats(state).periods.length - before;
+    toast(n ? (added > 0 ? `${plural(added, 'period')} added. Your predictions now use them` : `${plural(n, 'period day')} added`) : 'You already had all of these'); render(); },
+  blOpen: d => { ui.blOpen = ui.blOpen === d.v ? null : d.v; render(); },
   npOpen: d => { ui.npOpen = ui.npOpen === d.v ? null : d.v; render(); },
   mhIrr: () => { const p = state.profile; p.irregular = !p.irregular; save(); render(); },
   mhOpen: d => { ui.mhOpen = ui.mhOpen === d.v ? null : d.v; render(); },
@@ -15977,7 +16105,7 @@ const actions = {
   calStartCancel: () => { ui.calStart = null; render(); },
   calAddCancel: () => { ui.calAdd = false; render(); },
   // "I forgot to log it": the calendar opens on the month her period was expected, ready for one tap on the day it started
-  lateForgot: () => { wsClose(true); const s = M.stats, last = s.periods[s.periods.length - 1], due = last ? C.addDays(last.start, s.avgCycle) : M.today, m = due > M.today ? M.today : due;
+  lateForgot: () => { wsClose(true); const s = M.stats, last = s.periods[s.periods.length - 1], due = last ? C.dueDate(s) : M.today, m = due > M.today ? M.today : due;
     ui.calEdit = false; ui.calStart = null; ui.calAdd = true; ui.calPick = null; ui.calMonth = C.iso(new Date(m.getFullYear(), m.getMonth(), 1));
     route().name === 'calendar' ? calRefresh(null) : go('calendar'); },
   lemonStart: () => { state.lemon = { start: todayISO(), done: {} }; save(); toast('Your 28 days begin'); render(); },
@@ -17059,10 +17187,11 @@ function widgetSync() {
   try {
     const T = s => I18N.T(s), t0 = C.startOfDay(new Date()), days = [];
     for (let i = 0; i < 14; i++) {
-      const d = C.addDays(t0, i), x = C.dayInfo(d, M.stats); if (!x || !x.phase) continue;
+      const d = C.addDays(t0, i), x = C.dayInfo(d, M.stats, d); if (!x || !x.phase) continue; // as the app will see that day if nothing new is logged
       const w = dayWindow(x), cp = COMPASS[w] || COMPASS.rising, tea = TEA_DAY[w] || TEA_DAY.rising;
-      const sub = x.isPeriod ? `On your period · day ${x.cd}` : x.late ? lateLine(x) : x.dueToday || x.anyDay ? 'Period due any day' : x.noPred ? PHASES[x.phase].name : x.daysToPeriod === 1 ? 'Period tomorrow' : `Period in ${x.daysToPeriod} days`;
-      days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(cp.mode), say: T((COMPASS_SHORT[w] || [])[0] || ''), move: T((COMPASS_SHORT[w] || [])[2] || ''), ease: T((COMPASS_SHORT[w] || [])[1] || ''), bleed: x.isPeriod ? 1 : 0, moveT: T('Move'), easeT: T('Go easy on'), focT: T('Focus'), teaS: T('Tea'), tip: T(dietProse(cp.body)), work: T(cp.work),
+      const guess = x.isPeriod && !x.periodActual && i > 0; // a bleed that is only expected is never shown as fact
+      const sub = x.away ? 'Period taking a break' : guess ? `Period likely · day ${x.cd}` : x.isPeriod ? `On your period · day ${x.cd}` : x.late ? lateLine(x) : x.dueToday || x.anyDay ? 'Period due any day' : x.noPred ? PHASES[x.phase].name : x.daysToPeriod === 1 ? 'Period tomorrow' : `Period in ${x.daysToPeriod} days`;
+      days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(cp.mode), say: T((COMPASS_SHORT[w] || [])[0] || ''), move: T((COMPASS_SHORT[w] || [])[2] || ''), ease: T((COMPASS_SHORT[w] || [])[1] || ''), bleed: x.isPeriod && !guess ? 1 : 0, moveT: T('Move'), easeT: T('Go easy on'), focT: T('Focus'), teaS: T('Tea'), tip: T(dietProse(cp.body)), work: T(cp.work),
         tea: `${tea[0]} ${T(tea[1])}`, teaN: T(tea[1]), cup: teaCup(tea[1])[1], teaWhy: T(tea[2]), teaFor: T(tea[6] || ''), sub: T(sub), day: T('Day'), dl: T(`Day ${x.cd}`), today: T('Today') });
     }
     // today only (28 Nov 2026, her ask): how she feels from today's check-in, and her heads-ups, for the big widget
@@ -17099,8 +17228,28 @@ function healthCard() {
   const h = state.profile.health;
   return `<button class="card glass pf-link" data-action="healthImport" ${ui.healthBusy ? 'disabled' : ''}><span>${icon('heart', 18)}</span><b>${ui.healthBusy ? 'Reading Apple Health…' : 'Bring in periods from Apple Health'}<small>${h ? `Last time ${fmt(new Date(h.at), { month: 'short', day: 'numeric' })} · ${plural(h.n, 'new period day')}` : 'Your past periods, so your rhythm is right from day one'}</small></b>${icon('chevR', 16)}</button>`;
 }
+// Switching from Flo or Clue (11 Dec 2026, her ask): bring her past periods so she never starts from zero. The file is read on the
+// phone only; nothing is uploaded. Only period days (and their flow) are taken; her own logs always win.
+function importCard() {
+  const h = state.profile.imported, pv = ui.impPrev;
+  if (pv) return `<section class="card glass imp-pv"><span class="imp-ic" aria-hidden="true">🌸</span><div><b>${plural(pv.periods, 'period')} found in ${esc(pv.name)}</b>
+    <small>${fmt(C.parseISO(pv.from), { month: 'short', year: 'numeric' })} to ${fmt(C.parseISO(pv.to), { month: 'short', year: 'numeric' })}. Days you logged here stay as they are.</small>
+    <div class="imp-acts"><button class="pill-cta" data-action="impGo">Bring them in</button><button class="link" data-action="impCancel">Cancel</button></div></div></section>`;
+  return `<label class="card glass pf-link imp-pick"><span>${icon('calendar', 18)}</span><b>Coming from Flo or Clue?<small>${h ? `Last time ${fmt(new Date(h.at), { month: 'short', day: 'numeric' })} · ${plural(h.n, 'new period day')}` : 'Bring your past periods so your predictions are right from day one'}</small></b>${icon('chevR', 16)}<input type="file" accept=".json,.csv,.txt,.cluedata,application/json,text/csv,text/plain" data-import="cycles" hidden></label>
+    ${ui.impHelp ? '' : `<button class="link imp-how" data-action="impHelp">How do I get my file?</button>`}${ui.impHelp ? `<section class="card glass imp-help"><p><b>Clue:</b> Settings, then Privacy, then Download my data. Open the zip and pick <b>measurements.json</b>.</p><p><b>Flo:</b> Settings, then Privacy, then Request my data. Flo emails you a file. Unzip it and pick the .json file inside.</p><p>Anything else: a .csv with one date per period day works too.</p></section>` : ''}`;
+}
+document.addEventListener('change', async e => {
+  const t = e.target; if (t.dataset?.import !== 'cycles') return; const f = t.files?.[0]; t.value = ''; if (!f) return;
+  if (f.size > 15 * 1024 * 1024) return toast('That file is too big. Pick the measurements or data file inside');
+  if (/\.zip$/i.test(f.name) || f.type === 'application/zip') return toast('Please unzip it first and pick the file inside');
+  try {
+    const text = await f.text(), r = parseCycleExport(text, f.name, { spotting: 'skip' });
+    const name = { clue: 'Clue', 'clue-legacy': 'Clue', flo: 'Flo', drip: 'drip' }[r.source] || 'your file';
+    ui.impPrev = { days: r.days, periods: r.periods, from: r.from, to: r.to, name }; render();
+  } catch (err) { toast(err?.message && err.code ? err.message : 'Couldn’t read that file'); }
+});
 // Hormone score: sleep, steps, resting pulse, HRV and wrist temperature per day (last 60 days). Only finite numbers in sane ranges are kept.
-const HK_OK = { sl: [0, 16], st: [0, 100000], km: [0, 150], rhr: [25, 200], hrv: [1, 300], wt: [30, 45] };
+const HK_OK = { sl: [0, 16], st: [0, 100000], km: [0, 150], rhr: [25, 200], hrv: [1, 300], wt: [30, 45], bbt: [34, 39], lh: [0, 1] };
 async function hkDaily(ask) {
   if (!UTSH?.daily || ui.hkBusy) return;
   ui.hkBusy = true; if (ask) render();
@@ -17658,6 +17807,7 @@ function viewsOf(r) {
     trying: viewTrying,
     loss: viewLoss,
     score: viewScore,
+    cuddle: viewCuddle,
     comeback: viewComeback,
     pill: viewPill,
     method: viewMethod,
@@ -17811,6 +17961,7 @@ function render() {
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${viewLove(r.q)}</div>${appPill()}`;
     return;
   }
+  if (r.name === 'recap' && state?.onboarded) { M = model(); if (fresh) ui.rcI = 0; $app.innerHTML = viewRecap(r.id); rcTimer(); return; } // full screen, no tab bar
   if (r.name === 'account' || ((r.name === 'privacy' || r.name === 'imprint') && !(state && state.onboarded))) {
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${r.name === 'account' ? viewAccount() : r.name === 'imprint' ? viewImprint() : viewPrivacy()}</div>`;
     return;

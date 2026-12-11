@@ -326,8 +326,15 @@ extension UTSHealthPlugin {
             ("rhr", .restingHeartRate, .discreteAverage, HKUnit.count().unitDivided(by: .minute())),
             ("hrv", .heartRateVariabilitySDNN, .discreteAverage, .secondUnit(with: .milli)),
         ]
-        if #available(iOS 16.0, *) { qty.append(("wt", .appleSleepingWristTemperature, .discreteAverage, .degreeCelsius())) }
+        // Temperatures (11 Dec 2026, egg release confirmed by temperature): read sample by sample so each one lands on the
+        // morning she woke up (a night that starts before midnight must not fall on the day before), kept to 0.01 °C.
+        // "wt" = Apple Watch sleeping wrist temperature (Series 8 and later, Ultra), "bbt" = a thermometer reading saved in Health,
+        // "lh" = an ovulation (LH) test saved in Health: 1 = positive surge, 0 = negative.
+        var temps: [(String, HKQuantityTypeIdentifier, Bool)] = [("bbt", .basalBodyTemperature, false)]
+        if #available(iOS 16.0, *) { temps.append(("wt", .appleSleepingWristTemperature, true)) }
         var read = Set<HKObjectType>(qty.compactMap { HKObjectType.quantityType(forIdentifier: $0.1) })
+        for t in temps { if let ty = HKObjectType.quantityType(forIdentifier: t.1) { read.insert(ty) } }
+        if let lh = HKObjectType.categoryType(forIdentifier: .ovulationTestResult) { read.insert(lh) }
         if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { read.insert(sleep) }
         store.requestAuthorization(toShare: nil, read: read) { [weak self] _, error in
             guard let self = self else { return }
@@ -346,6 +353,36 @@ extension UTSHealthPlugin {
                         let v = (opt == .cumulativeSum ? st.sumQuantity() : st.averageQuantity())?.doubleValue(for: unit)
                         if let v = v { box.set(f.string(from: st.startDate), key, (v * 10).rounded() / 10) }
                     }
+                    group.leave()
+                }
+                self.store.execute(q)
+            }
+            for (key, id, byEnd) in temps {
+                guard let type = HKQuantityType.quantityType(forIdentifier: id) else { continue }
+                group.enter()
+                let q = HKSampleQuery(sampleType: type, predicate: HKQuery.predicateForSamples(withStart: startDay, end: end, options: []),
+                                      limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                    var sum: [String: (Double, Int)] = [:]
+                    for s in (samples as? [HKQuantitySample]) ?? [] {
+                        let d = f.string(from: byEnd ? s.endDate : s.startDate), v = s.quantity.doubleValue(for: .degreeCelsius())
+                        let o = sum[d] ?? (0, 0); sum[d] = (o.0 + v, o.1 + 1)
+                    }
+                    for (d, (t, n)) in sum where n > 0 { box.set(d, key, (t / Double(n) * 100).rounded() / 100) }
+                    group.leave()
+                }
+                self.store.execute(q)
+            }
+            if let lhType = HKObjectType.categoryType(forIdentifier: .ovulationTestResult) {
+                group.enter()
+                let q = HKSampleQuery(sampleType: lhType, predicate: HKQuery.predicateForSamples(withStart: startDay, end: end, options: []),
+                                      limit: HKObjectQueryNoLimit, sortDescriptors: nil) { _, samples, _ in
+                    var byDay: [String: Double] = [:]
+                    for s in (samples as? [HKCategorySample]) ?? [] {
+                        let d = f.string(from: s.startDate)
+                        if s.value == HKCategoryValueOvulationTestResult.luteinizingHormoneSurge.rawValue { byDay[d] = 1 }
+                        else if s.value == HKCategoryValueOvulationTestResult.negative.rawValue, byDay[d] == nil { byDay[d] = 0 }
+                    }
+                    for (d, v) in byDay { box.set(d, "lh", v) }
                     group.leave()
                 }
                 self.store.execute(q)
