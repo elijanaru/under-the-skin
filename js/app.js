@@ -2637,7 +2637,7 @@ function onbPromise() {
     </section>
     <section class="op-card o3-path">${steps.map(([ic, t, d], i) => `<div class="o3-st ${i === 0 ? 'now' : ''}"><span>${icon(ic, 18)}</span><b>${t}</b><small>${d}</small></div>`).join('')}
       <svg class="o3-trail" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M30 18 C 70 4, 100 28, 150 15 S 230 6, 270 18"/></svg>
-      <p class="o3-after">Only if you choose: ${PLANS.year.price} a year, ${PLANS.month.price} a month or ${PLANS.life.price} once.</p></section>
+      <p class="o3-after">After ${TRIAL_DAYS} days, pick a plan to keep using the app: ${PLANS.year.price} a year, ${PLANS.month.price} a month or ${PLANS.life.price} once. Nothing is charged by itself.</p></section>
     <ul class="o3-stk" aria-label="Our promises">${stick.map(([e, t], i) => `<li style="--i:${i}"><span aria-hidden="true">${e}</span>${t}</li>`).join('')}</ul>
     <p class="o3-sign o3-sign2">with love, from a small team <i>♡</i></p>
   </div>`;

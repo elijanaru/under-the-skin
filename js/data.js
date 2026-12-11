@@ -482,7 +482,7 @@ export const ARTICLES = [
       'In the last days before your period both hormones fall, and testosterone, which stays fairly level, has a bigger say. That is why spots tend to show up on the chin and jaw a week or so before bleeding.',
       'What helps: wash gently twice a day instead of scrubbing, change your pillowcase, eat zinc-rich food (oysters, red meat, pumpkin seeds), keep sweets for the first half of your cycle, and sleep enough.',
       'Log your skin every day. After two or three cycles the app shows you exactly when your flare usually starts, so you can get ahead of it.'],
-    src: 'Stoll 2001 (JAAD) · Geller 2014 (J Womens Health)', to: 'relief/Acne' },
+    src: 'Stoll 2001 (JAAD) · Geller 2014 (J Women’s Health)', to: 'relief/Acne' },
   { id: 'eat-cycle', title: 'Eating with your cycle', lead: 'Fresh and light in the first half, warm and grounding in the second.', phase: null, mins: 4, ev: 'some',
     keys: [['+90–280', 'kcal a day needed after ovulation'], ['More protein', 'women eat before the period'], ['Warm', 'food around your period']],
     body: ['Your needs shift across the month. After ovulation your body burns more and asks for more protein, so hunger then is real, not weakness.',
@@ -504,7 +504,7 @@ export const ARTICLES = [
       'Your body also holds a little more water and salt in the second half. It peaks around the first day of your period and drops quickly after.',
       'When bleeding starts, prostaglandins make the gut busier, which is why some women switch from bloated to loose stools.',
       'What helps: warm cooked meals, ginger or fennel tea, a 10 minute walk after eating, potassium-rich food like avocado and banana, and fewer salty packaged snacks. Chew slowly and stop at 80% full.'],
-    src: 'White 2011 · Bernstein 2014 (BMC Womens Health)', to: 'relief/Bloating' },
+    src: 'White 2011 · Bernstein 2014 (BMC Women’s Health)', to: 'relief/Bloating' },
 ];
 
 // Studies behind each article: [authors, year, journal, what they found, detail]. Plus one in-article photo.
@@ -527,14 +527,14 @@ export const ARTICLE_STUDIES = {
   'ovulation-signs': [['Wilcox et al.', 1995, 'NEJM', 'The 6-day window', '221 women: pregnancies came only from sex in the 5 days before ovulation and on the day itself.'],
     ['Ecochard et al.', 2015, 'Fertility and Sterility', 'Your own signs are accurate', 'Women who tracked discharge and temperature found their fertile window closely matched ultrasound.']],
   'skin-cycle': [['Stoll et al.', 2001, 'J Am Acad Dermatol', '44% flare before the period', 'Of 400 women asked, 44% said their acne got worse in the days before bleeding.'],
-    ['Geller et al.', 2014, 'J Womens Health', 'Common in adult women too', 'About two thirds of adult women with acne reported a flare around their period.']],
+    ['Geller et al.', 2014, 'J Women’s Health', 'Common in adult women too', 'About two thirds of adult women with acne reported a flare around their period.']],
   'eat-cycle': [['Webb', 1986, 'Am J Clin Nutr', 'More energy needed after ovulation', 'Women burned about 90 to 280 kcal more a day in the luteal phase.'],
     ['Gorczyca et al.', 2016, 'Eur J Nutr', 'Women eat more protein before the period', 'In the BioCycle study, protein intake was higher in the luteal phase than in the follicular phase.']],
   'train-cycle': [['McNulty et al.', 2020, 'Sports Medicine', 'Strength stays the same', 'Across 78 studies the cycle had only a trivial effect on performance.'],
     ['Sung et al.', 2014, 'SpringerPlus', 'Heavy blocks in the first half', '20 women trained one leg mostly in the follicular phase: that leg gained a little more strength.'],
     ['Wikström-Frisén et al.', 2017, 'J Sports Med Phys Fitness', 'More muscle from first-half training', 'Women who trained hardest in the first two weeks of the cycle gained more power and lean mass.']],
   bloating: [['White et al.', 2011, 'Obstet Gynecol Int', 'Held water peaks on day 1', 'Women rated fluid retention daily for a year: it rose before the period and peaked on the first day of bleeding.'],
-    ['Bernstein et al.', 2014, 'BMC Womens Health', 'Belly symptoms are very common', '73% of healthy women had at least one gut symptom, like bloating or pain, before or during their period.']],
+    ['Bernstein et al.', 2014, 'BMC Women’s Health', 'Belly symptoms are very common', '73% of healthy women had at least one gut symptom, like bloating or pain, before or during their period.']],
 };
 export const ARTICLE_PIC = { 'four-phases': ['images/season-spring.jpg', 'Four phases, like four seasons'], estrogen: ['images/forest-path.jpg', 'Rising estrogen: the outward days'],
   'progesterone-pms': ['images/period-food.webp', 'Warm broth and protein keep the curve gentle'], 'yin-yang': ['images/forest-calm.jpg', 'Cooling Yin, warming Yang'],

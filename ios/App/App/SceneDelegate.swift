@@ -48,6 +48,9 @@ class UTSBridgeViewController: CAPBridgeViewController {
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
         webView?.scrollView.pinchGestureRecognizer?.isEnabled = false
+        // On an iPad our iPhone app opens in a window whose three little window buttons sit in the top left corner, right on
+        // top of our back arrow (11 Dec 2026, App Review). A little more room at the top moves every page below them.
+        if UIDevice.current.model.hasPrefix("iPad") { additionalSafeAreaInsets.top = 26 }
         keyboardGone = NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidHideNotification, object: nil, queue: .main) { [weak self] _ in
             self?.settlePage(animated: true)
         }
