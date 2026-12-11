@@ -23264,3 +23264,43 @@ html body .hub .dpt.t-steps.st3 .st3-l { align-self: center; }
 .cal-ink .cal2 .cal-d.today:not(.period):not(.period-pred):not(.sx):not(.ov)::before, .cal-ink .cal2 .cal-d.today:not(.period):not(.period-pred):not(.sx):not(.ov)::after { opacity: 0 !important; }
 .cal-ink .cal2 .cal-d.today .tdy { z-index: 1; } .cal-ink .cal2 .cal-d.today > span { z-index: 2; }
 html body .cal-ink .cal2 .cal-d.today:not(.period):not(.period-pred):not(.sx):not(.ov) { background: transparent !important; box-shadow: none !important; outline: 0 !important; }
+
+/* Doctor report as a real file (11 Dec 2026, her ask: "put the file and a big download button, more clear") */
+.mm-doc { display: none; }
+.mm-file { display: grid; grid-template-columns: 64px 1fr; gap: 14px; align-items: center; margin-top: 6px; padding: 12px; border-radius: 20px; background: rgba(255,255,255,.75); border: 1px solid rgba(35,51,90,.08); }
+.mm-fic { position: relative; width: 58px; height: 74px; border: 0; padding: 14px 10px 0; display: grid; align-content: start; gap: 5px; border-radius: 8px 18px 8px 8px; background: #fff; box-shadow: 0 4px 14px rgba(35,51,90,.14), inset 0 0 0 1px rgba(35,51,90,.08); }
+.mm-fic i { display: block; height: 3px; border-radius: 2px; background: #e9dbe2; }
+.mm-fic i:nth-child(2) { width: 75%; } .mm-fic i:nth-child(4) { width: 55%; }
+.mm-fic em { position: absolute; left: -6px; bottom: 8px; padding: 3px 7px; border-radius: 6px; background: #e8679a; color: #fff; font: 600 10.5px/1 var(--font); font-style: normal; letter-spacing: .04em; }
+.mm-file > div { display: grid; gap: 3px; justify-items: start; }
+.mm-file b { font: 500 16px/1.2 var(--font); color: #23335a; }
+.mm-file small { font: 400 12.5px/1.35 var(--font); color: rgba(35,51,90,.65); }
+.mm-see { border: 0; background: none; padding: 4px 0 0; font: 500 13px/1 var(--font); color: #c25a7c; text-decoration: underline; text-underline-offset: 3px; }
+.mm-dl { width: 100%; justify-self: stretch; margin-top: 4px; }
+
+/* Balance lotus (11 Dec 2026, her ask: "make it an actual lotus and design it around it"; question mark when not logged) */
+.bfl-fl { width: min(290px, 78vw); aspect-ratio: 220 / 200; margin: 4px 0 0; }
+.bfl-pb { fill: rgba(255,255,255,.55); opacity: 1; stroke: #f0a7c2; stroke-width: 1.1; stroke-opacity: .75; stroke-dasharray: 3 3; }
+.bfl-pf { stroke: #fff; stroke-width: 1.3; stroke-opacity: .9; filter: drop-shadow(0 2px 5px rgba(200,77,130,.22)); transform-box: view-box; animation: none; }
+.bfl-sep { fill: #f9d6e3; stroke: #fff; stroke-width: 1; }
+.bfl-pod { fill: #f5d98f; stroke: #fff; stroke-width: 1.2; }
+.bfl-pad { fill: #b9d3c0; fill-rule: evenodd; opacity: .75; }
+.bfl-rip ellipse { fill: none; stroke: rgba(255,255,255,.95); stroke-width: 1.2; }
+.bfl-q { font: 600 15px/1 var(--font); fill: #e07aa0; text-anchor: middle; }
+.bfl-mid { inset: auto 0 2% 0; display: flex; align-items: baseline; justify-content: center; gap: 5px; }
+.bfl-mid b { font-size: 34px; text-shadow: 0 2px 10px #fff, 0 0 4px #fff; }
+.bfl-mid small { font-size: 12px; color: rgba(35,51,90,.62); }
+.bfl-tip { width: 32px; height: 32px; }
+.bfl-tip.off { opacity: .6; filter: grayscale(.4); }
+.bfl-qm { font: 600 20px/1 var(--font) !important; color: #e07aa0 !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .bfl-pf { animation: bflLotus 1.2s cubic-bezier(.2,.9,.25,1.1) both; animation-delay: calc(var(--i) * 90ms + 150ms); }
+  @keyframes bflLotus { from { opacity: 0; } to { opacity: 1; } }
+}
+.bfl-fl { aspect-ratio: 220 / 168; }
+.bfl-pf { fill: url(#bflG); }
+.bfl-mid { bottom: -2%; }
+.bfl-fl { margin-bottom: 22px; }
+.wrp-k-egg .wrp-rng b { font-size: 76px; }
+.wrp-dot { font-size: 40px !important; opacity: .45 !important; }
+.wrp-k-egg .wrp-rng { flex-wrap: nowrap; gap: 6px; } .wrp-k-egg .wrp-rng b { font-size: 62px; }

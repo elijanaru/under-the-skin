@@ -1359,12 +1359,24 @@ function viewScore() {
   // in the heart; the level is four shapes on a path; her cycle markers are little rings. One short line per piece.
   const PC = { sleep: ['#b9b2f3', '#6f66c9'], nourish: ['#f7c493', '#c9792f'], move: ['#9fdcc6', '#2f8f72'], calm: ['#a8cdf3', '#3f78b5'], cycle: ['#f4a9c6', '#c84d82'] };
   const pc = id => PC[id] || ['#d9d3e6', '#6b6f86'];
-  const petal = (l, w) => `M0,-20 C${w / 2},${-20 - l * .2} ${w / 2},${-20 - l * .8} 0,${-20 - l} C${-w / 2},${-20 - l * .8} ${-w / 2},${-20 - l * .2} 0,-20 Z`;
-  const MAXL = 62, tip = (i, r) => { const a = (-90 + i * 72) * Math.PI / 180; return [100 + r * Math.cos(a), 100 + r * Math.sin(a)]; };
-  const flower = `<svg viewBox="0 0 200 200" aria-hidden="true">${P.map((p, i) => { const [c] = pc(p.id), l = p.v == null ? 0 : 14 + (MAXL - 14) * p.v / 100;
-      return `<g transform="translate(100 100) rotate(${i * 72})"><path class="bfl-pb" d="${petal(MAXL, 50)}" style="--c:${c}"/>${p.v == null ? '' : `<path class="bfl-pf" d="${petal(l, 50 * (.62 + .38 * l / MAXL))}" style="--c:${c};--i:${i}"/>`}</g>`; }).join('')}
-    <circle class="bfl-heart" cx="100" cy="100" r="31"/></svg>
-    ${P.map((p, i) => { const [x, y] = tip(i, 92); return `<span class="bfl-tip${p.v == null ? ' off' : ''}" style="left:${x / 2}%;top:${y / 2}%">${emoRaw(SC.PILLARS[i].e)}</span>`; }).join('')}
+  // 11 Dec 2026 (her ask: "make it an actual lotus and design it around it"): a lotus on still water. Each of the five petals is
+  // one pillar and fills up from its base with its score; a petal with nothing logged stays a pale outline with a question mark.
+  const petal = (l, w) => `M0,0 C${(w * .58).toFixed(1)},${(-l * .16).toFixed(1)} ${(w * .5).toFixed(1)},${(-l * .64).toFixed(1)} 0,${-l} C${(-w * .5).toFixed(1)},${(-l * .64).toFixed(1)} ${(-w * .58).toFixed(1)},${(-l * .16).toFixed(1)} 0,0 Z`;
+  const BX = 110, BY = 150, ANG = [-60, -30, 0, 30, 60], LEN = [58, 74, 88, 74, 58], WID = [40, 46, 50, 46, 40], ORD = [0, 4, 1, 3, 2]; // outer petals drawn first
+  const at = (i, r) => { const a = (ANG[i] - 90) * Math.PI / 180; return [BX + r * Math.cos(a), BY + r * Math.sin(a)]; };
+  const pet = (i, cls, l, w, extra = '') => `<path class="${cls}" transform="translate(${BX} ${BY}) rotate(${ANG[i]})" d="${petal(l, w)}"${extra}/>`;
+  const flower = `<svg viewBox="0 24 220 168" aria-hidden="true">
+    <defs><linearGradient id="bflG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff4f8"/><stop offset=".55" stop-color="#f8bfd4"/><stop offset="1" stop-color="#e8789f"/></linearGradient>
+      <radialGradient id="bflW" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset="1" stop-color="#dfe6f7" stop-opacity="0"/></radialGradient></defs>
+    <ellipse cx="${BX}" cy="${BY + 8}" rx="104" ry="20" fill="url(#bflW)"/>
+    <g class="bfl-rip"><ellipse cx="${BX}" cy="${BY + 8}" rx="66" ry="9"/><ellipse cx="${BX}" cy="${BY + 8}" rx="92" ry="14"/></g>
+    <ellipse class="bfl-pad" cx="40" cy="${BY + 14}" rx="24" ry="7"/><ellipse class="bfl-pad" cx="186" cy="${BY + 18}" rx="18" ry="5.5"/>
+    <path class="bfl-sep" transform="translate(${BX} ${BY}) rotate(-96)" d="${petal(40, 26)}"/><path class="bfl-sep" transform="translate(${BX} ${BY}) rotate(96)" d="${petal(40, 26)}"/>
+    ${ORD.map(i => pet(i, 'bfl-pb', LEN[i], WID[i])).join('')}
+    ${ORD.map(i => { const v = P[i].v; if (v == null) return ''; const f = .3 + .7 * v / 100; return pet(i, 'bfl-pf', LEN[i] * f, WID[i] * (.7 + .3 * f), ` style="--i:${i}" fill="url(#bflG)"`); }).join('')}
+    ${ORD.map(i => { if (P[i].v != null) return ''; const [x, y] = at(i, LEN[i] * .5); return `<text class="bfl-q" x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}">?</text>`; }).join('')}
+    <ellipse class="bfl-pod" cx="${BX}" cy="${BY - 4}" rx="13" ry="6"/></svg>
+    ${P.map((p, i) => { const [x, y] = at(i, LEN[i] + 15); return `<span class="bfl-tip${p.v == null ? ' off' : ''}" style="left:${(x / 2.2).toFixed(1)}%;top:${((y - 24) / 1.68).toFixed(1)}%">${emoRaw(SC.PILLARS[i].e)}</span>`; }).join('')}
     <span class="bfl-mid"><b class="dotnum">${pct}</b><small>of 100</small></span>`;
   const LVX = [['🌱', 'c'], ['🌸', 's'], ['🌷', 'f'], ['✨', 'st']];
   const mk = sc.markers.map(([n, v, t]) => { const num = (String(t).match(/\d+/) || [])[0], st = v >= 90 ? 'g' : v >= 70 ? 'o' : 'l';
@@ -1380,7 +1392,7 @@ function viewScore() {
     </section>
     <section class="card bfl-pills">${P.map((p, i) => { const [c, d] = pc(p.id);
       return `<button class="bfl-pl${p.v == null ? ' off' : ''}${ui.blOpen === p.id ? ' on' : ''}" data-action="blOpen" data-v="${p.id}" style="--c:${c};--d:${d}" aria-expanded="${ui.blOpen === p.id}">
-        <span class="bfl-pc">${p.v == null ? '<small>log</small>' : `<b class="dotnum">${p.v}</b>`}</span><em>${p.n === 'Cycle signs' ? 'Body' : p.n}</em></button>`; }).join('')}
+        <span class="bfl-pc">${p.v == null ? '<small class="bfl-qm" aria-label="not logged yet">?</small>' : `<b class="dotnum">${p.v}</b>`}</span><em>${p.n === 'Cycle signs' ? 'Body' : p.n}</em></button>`; }).join('')}
       ${ui.blOpen && sc.pillars[ui.blOpen] ? `<p class="bfl-tipln" style="--d:${pc(ui.blOpen)[1]}">${SC.NEXT_STEP[ui.blOpen]}</p>` : ''}</section>
     <section class="card bfl-lv" aria-label="Level ${lv + 1} of 4: ${LV[lv][1]}">
       <div class="bfl-path">${LVX.map(([e, sh], i) => `<span class="bfl-st ${sh}${i === lv ? ' on' : i < lv ? ' past' : ''}">${emoRaw(e)}${i === lv ? '<i>you</i>' : ''}</span>`).join('<b aria-hidden="true"></b>')}</div>
@@ -3559,18 +3571,20 @@ function viewCalendar() {
   </div>
 `;
 }
-// Cycle recap (11 Dec 2026, her ask: "a cycle recap, like Spotify"): a story of bold cards, tap to go on, swipe-free.
+// Cycle recap (11 Dec 2026, her ask: "a cycle recap, like Spotify"), every 3 months: a story of bold cards, tap to go on.
+// Home shows it for a week after the period that closes a ~3-month block of cycles; Insights › Patterns keeps them all.
 function recapNow() { const S = M.stats; if (!S || S.periods.length < 2 || S.pill || S.noPred) return null; const last = S.periods[S.periods.length - 1], d = C.diffDays(C.startOfDay(new Date()), last.start);
-  return d >= 0 && d <= 7 && state.rcSeen !== C.iso(last.start) ? RC.recapData(state, S, C) : null; }
-// Insights › Patterns: every finished cycle as a little round cover to replay its recap
+  if (d < 0 || d > 7 || state.rcSeen === C.iso(last.start)) return null;
+  const b = RC.recapList(S, C)[0]; return b && b.to === S.periods.length - 2 ? RC.recapData(state, S, C, b.to) : null; }
+// Insights › Patterns: every 3 months as a little round cover to replay its recap
 function recapList() { const L = M.stats && !M.stats.pill && !M.stats.noPred ? RC.recapList(M.stats, C).slice(0, 8) : []; if (!L.length) return '';
   const cols = ['#e8679a', '#b9a7f0', '#8fd3b8', '#f7b48f', '#9ec3ef', '#ffd98a'];
-  return `<section class="card glass wrp-list"><p class="wrp-lh">Your cycles, wrapped</p><div class="wrp-lr">${L.map((c, k) => `<button class="wrp-li" data-action="nav" data-to="recap/${c.i}" style="--c:${cols[c.i % cols.length]}"><span><b class="dotnum">${c.L}</b><small>days</small></span><em>${fmt(c.start, { month: 'short' })}</em></button>`).join('')}</div></section>`; }
+  return `<section class="card glass wrp-list"><p class="wrp-lh">Every 3 months, wrapped</p><div class="wrp-lr">${L.map(c => `<button class="wrp-li" data-action="nav" data-to="recap/${c.to}" style="--c:${cols[c.to % cols.length]}"><span><b class="dotnum">${Math.max(2, Math.round(c.days / 30.4))}</b><small>months</small></span><em>${fmt(c.start, { month: 'short' })} to ${fmt(c.end, { month: 'short' })}</em></button>`).join('')}</div></section>`; }
 function recapCardHome() { const d = recapNow(); if (!d) return '';
-  return `<button class="card wrp-home" data-action="nav" data-to="recap"><span class="wrp-hs" aria-hidden="true"><i></i><i></i><i></i></span><span><small>cycle ${d.n} is complete</small><b>Your cycle, wrapped</b></span><span class="wrp-play" aria-hidden="true">▶</span></button>`; }
+  return `<button class="card wrp-home" data-action="nav" data-to="recap"><span class="wrp-hs" aria-hidden="true"><i></i><i></i><i></i></span><span><small>your last ${d.months} months</small><b>Your 3 months, wrapped</b></span><span class="wrp-play" aria-hidden="true">▶</span></button>`; }
 function viewRecap(id) {
   const d = RC.recapData(state, M.stats, C, id != null && id !== '' ? +id : undefined);
-  if (!d) return `<div class="wrp wrp-none"><p>Your first recap comes when your next period starts.</p><button class="wrp-done" data-action="rcClose">Back</button></div>`;
+  if (!d) return `<div class="wrp wrp-none"><p>Your first recap comes after about 3 months of cycles.</p><button class="wrp-done" data-action="rcClose">Back</button></div>`;
   const S = RC.recapSlides(d, { emoRaw, esc, fmt, plural, EMO: LOG_EMOJI }), i = Math.max(0, Math.min(S.length - 1, ui.rcI || 0)), sl = S[i];
   ui.rcN = S.length; ui.rcD = d;
   return `<div class="wrp" style="--bg:${sl.c[0]};--ink:${sl.c[1]};--acc:${sl.c[2]}">
@@ -7740,7 +7754,9 @@ function moodMapCard() {
       <p class="mm-s">${msg}</p>
       <p class="mm-n"><b class="dotnum">${logged}</b>/${need} days checked in</p>
       ${lowRun ? `<p class="mm-sos">${icon('heart', 13)} <span>You’ve felt low a few days in a row. If it ever feels dark or unsafe, please tell someone today. <a href="https://findahelpline.com" target="_blank" rel="noopener">Find a helpline near you</a></span></p>` : ''}
-      <button class="pill-cta mm-doc" data-action="docReport">${icon('book', 14)} Make a report for my doctor</button>
+      <div class="mm-file"><button class="mm-fic" data-action="docReport" aria-label="See the report"><i></i><i></i><i></i><i></i><em>PDF</em></button>
+        <div><b>Report for your doctor</b><small>PDF · 1 page · your cycles, moods and symptoms</small><button class="mm-see" data-action="docReport">See it first</button></div></div>
+      <button class="candy pxb mm-dl" data-action="docDownload">${pxLbl('Download report')}</button>
     </section>`;
 }
 // One page she can show or send to a doctor: her cycles, bleeding, the symptoms she logs most, her mood pattern, medicine,
@@ -7810,16 +7826,30 @@ async function docReport() {
   try { const cv = await docDraw(); ui.docCv = cv;
     wsOpen(`<div class="doc-ws"><h2>Report for your doctor</h2><p class="fine">Made on your phone from your own check-ins. Nothing is uploaded.</p>
       <img class="doc-img" src="${cv.toDataURL('image/png')}" alt="Your cycle report">
-      <button class="candy pxb doc-go" data-action="docShare">${pxLbl('Save or send')}</button></div>`, 'doc-sheet');
+      <button class="candy pxb doc-go" data-action="docShare">${pxLbl('Download PDF')}</button></div>`, 'doc-sheet');
   } catch { toast('Couldn’t make the report. Please try again.'); }
 }
+// the report as a one-page A4 PDF (the drawn page as a JPEG inside), built here without any library
+function pdfFromCanvas(cv) {
+  const jpg = atob(cv.toDataURL('image/jpeg', .92).split(',')[1]), W = 595.28, H = 841.89, body = `q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;
+  const obj = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`,
+    `<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n${jpg}\nendstream`,
+    `<< /Length ${body.length} >>\nstream\n${body}\nendstream`, '<< /Title (Cycle report) /Producer (Underskin) >>'];
+  let out = '%PDF-1.4\n%\xE2\xE3\xCF\xD3\n'; const off = [];
+  obj.forEach((o, k) => { off.push(out.length); out += `${k + 1} 0 obj\n${o}\nendobj\n`; });
+  const x = out.length; out += `xref\n0 ${obj.length + 1}\n0000000000 65535 f \n${off.map(o => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${obj.length + 1} /Root 1 0 R /Info 6 0 R >>\nstartxref\n${x}\n%%EOF`;
+  return out; // a binary string: one char per byte
+}
+async function docDownload() { try { ui.docCv = await docDraw(); await docShare(); } catch { toast('Couldn’t make the report. Please try again.'); } }
 async function docShare() {
-  const cv = ui.docCv; if (!cv) return; const name = 'cycle-report.png', F = NATIVE && CAP.Plugins?.Filesystem, S = NATIVE && CAP.Plugins?.Share;
+  const cv = ui.docCv; if (!cv) return; const name = `cycle-report-${C.iso(M.today)}.pdf`, F = NATIVE && CAP.Plugins?.Filesystem, S = NATIVE && CAP.Plugins?.Share;
   try {
-    if (F && S) { const { uri } = await F.writeFile({ path: name, data: cv.toDataURL('image/png').split(',')[1], directory: 'CACHE' }); try { await S.share({ files: [uri] }); } catch { /* cancelled */ } F.deleteFile({ path: name, directory: 'CACHE' }).catch(() => {}); return; } // the report holds health details: never left lying in the cache
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png')), file = new File([blob], name, { type: 'image/png' });
-    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === 'AbortError') return; } }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Saved to your downloads');
+    const pdf = pdfFromCanvas(cv);
+    // iPhone: the share sheet, where "Save to Files", Mail and AirDrop sit; the copy never stays in the cache (health details)
+    if (F && S) { const { uri } = await F.writeFile({ path: name, data: btoa(pdf), directory: 'CACHE' }); try { await S.share({ title: 'Cycle report', files: [uri] }); } catch { /* cancelled */ } F.deleteFile({ path: name, directory: 'CACHE' }).catch(() => {}); return; }
+    const bytes = Uint8Array.from(pdf, ch => ch.charCodeAt(0)), blob = new Blob([bytes], { type: 'application/pdf' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); toast('Report downloaded');
   } catch { toast('Couldn’t save the report. Please try again.'); }
 }
 function patternsSection() {
@@ -15677,6 +15707,7 @@ const actions = {
   plGoal: (d, el) => { ui.plGoal = d.v; const c = document.querySelector('#view .cpl'); if (!c) return render(); const t = document.createElement('div'); t.innerHTML = calPlanner(); const n = t.querySelector('.cpl'); if (n) { c.replaceWith(n); n.classList.add('swap'); } buzz('tick'); },
   docReport: () => { docReport(); },
   docShare: () => { docShare(); },
+  docDownload: () => { docDownload(); },
   calReadOn: () => { state.profile.calRead = 1; save(); CAL_READ = null; render(); calReadWeek(); },
   calReadOff: () => { delete state.profile.calRead; CAL_READ = null; save(); render(); }, // security review: reading her calendar can be switched off again
   plAdd: (d, el) => { if (!/^\d{4}-\d\d-\d\d$/.test(d.date || '') || !Object.hasOwn(PLAN_FIT, d.k)) return;
@@ -15929,7 +15960,7 @@ const actions = {
   rcNext: () => { if ((ui.rcI || 0) < (ui.rcN || 1) - 1) { ui.rcI = (ui.rcI || 0) + 1; render(); } else actions.rcClose(); },
   rcPrev: () => { if ((ui.rcI || 0) > 0) { ui.rcI--; render(); } else rcTimer(); },
   rcClose: () => { clearTimeout(ui.rcT); const last = M.stats?.periods?.at(-1); if (last) { state.rcSeen = C.iso(last.start); save(true); } ui.rcI = 0; if (history.length > 1 && ui.prevRoute) history.back(); else location.hash = '#/today'; },
-  rcShare: () => { if (ui.rcD) shareCanvas(RC.recapCard(ui.rcD), 'my-cycle.png'); },
+  rcShare: () => { if (ui.rcD) shareCanvas(RC.recapCard(ui.rcD), 'my-3-months.png'); },
   impHelp: () => { ui.impHelp = true; render(); },
   impCancel: () => { ui.impPrev = null; render(); },
   impGo: () => { const pv = ui.impPrev; if (!pv) return; ui.impPrev = null; const today = todayISO(), before = C.cycleStats(state).periods.length; let n = 0; cycleSoon.off = true;
