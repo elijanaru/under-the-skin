@@ -1359,25 +1359,13 @@ function viewScore() {
   // in the heart; the level is four shapes on a path; her cycle markers are little rings. One short line per piece.
   const PC = { sleep: ['#b9b2f3', '#6f66c9'], nourish: ['#f7c493', '#c9792f'], move: ['#9fdcc6', '#2f8f72'], calm: ['#a8cdf3', '#3f78b5'], cycle: ['#f4a9c6', '#c84d82'] };
   const pc = id => PC[id] || ['#d9d3e6', '#6b6f86'];
-  // 11 Dec 2026 (her ask: "make it an actual lotus and design it around it"): a lotus on still water. Each of the five petals is
-  // one pillar and fills up from its base with its score; a petal with nothing logged stays a pale outline with a question mark.
-  const petal = (l, w) => `M0,0 C${(w * .58).toFixed(1)},${(-l * .16).toFixed(1)} ${(w * .5).toFixed(1)},${(-l * .64).toFixed(1)} 0,${-l} C${(-w * .5).toFixed(1)},${(-l * .64).toFixed(1)} ${(-w * .58).toFixed(1)},${(-l * .16).toFixed(1)} 0,0 Z`;
-  const BX = 110, BY = 150, ANG = [-60, -30, 0, 30, 60], LEN = [58, 74, 88, 74, 58], WID = [40, 46, 50, 46, 40], ORD = [0, 4, 1, 3, 2]; // outer petals drawn first
-  const at = (i, r) => { const a = (ANG[i] - 90) * Math.PI / 180; return [BX + r * Math.cos(a), BY + r * Math.sin(a)]; };
-  const pet = (i, cls, l, w, extra = '') => `<path class="${cls}" transform="translate(${BX} ${BY}) rotate(${ANG[i]})" d="${petal(l, w)}"${extra}/>`;
-  const flower = `<svg viewBox="0 24 220 168" aria-hidden="true">
-    <defs><linearGradient id="bflG" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff4f8"/><stop offset=".55" stop-color="#f8bfd4"/><stop offset="1" stop-color="#e8789f"/></linearGradient>
-      <radialGradient id="bflW" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset="1" stop-color="#dfe6f7" stop-opacity="0"/></radialGradient></defs>
-    <ellipse cx="${BX}" cy="${BY + 8}" rx="104" ry="20" fill="url(#bflW)"/>
-    <g class="bfl-rip"><ellipse cx="${BX}" cy="${BY + 8}" rx="66" ry="9"/><ellipse cx="${BX}" cy="${BY + 8}" rx="92" ry="14"/></g>
-    <ellipse class="bfl-pad" cx="40" cy="${BY + 14}" rx="24" ry="7"/><ellipse class="bfl-pad" cx="186" cy="${BY + 18}" rx="18" ry="5.5"/>
-    <path class="bfl-sep" transform="translate(${BX} ${BY}) rotate(-96)" d="${petal(40, 26)}"/><path class="bfl-sep" transform="translate(${BX} ${BY}) rotate(96)" d="${petal(40, 26)}"/>
-    ${ORD.map(i => pet(i, 'bfl-pb', LEN[i], WID[i])).join('')}
-    ${ORD.map(i => { const v = P[i].v; if (v == null) return ''; const f = .3 + .7 * v / 100; return pet(i, 'bfl-pf', LEN[i] * f, WID[i] * (.7 + .3 * f), ` style="--i:${i}" fill="url(#bflG)"`); }).join('')}
-    ${ORD.map(i => { if (P[i].v != null) return ''; const [x, y] = at(i, LEN[i] * .5); return `<text class="bfl-q" x="${x.toFixed(1)}" y="${(y + 5).toFixed(1)}">?</text>`; }).join('')}
-    <ellipse class="bfl-pod" cx="${BX}" cy="${BY - 4}" rx="13" ry="6"/></svg>
-    ${P.map((p, i) => { const [x, y] = at(i, LEN[i] + 15); return `<span class="bfl-tip${p.v == null ? ' off' : ''}" style="left:${(x / 2.2).toFixed(1)}%;top:${((y - 24) / 1.68).toFixed(1)}%">${emoRaw(SC.PILLARS[i].e)}</span>`; }).join('')}
-    <span class="bfl-mid"><b class="dotnum">${pct}</b><small>of 100</small></span>`;
+  // 11 Dec 2026 (her ask: "find a real lotus, design around it"): her own 3D lotus (a still of the full bloom, images/lotus-balance.webp) rises from still water and glows; the five
+  // pillars ride around it as little pearl bubbles, each ringed by its score; a pillar with nothing logged shows a question mark.
+  const ARC = [-170, -130, -90, -50, -10]; // degrees around the flower, % of the box
+  const flower = `<i class="bfl-glow" aria-hidden="true"></i><i class="bfl-wv w1" aria-hidden="true"></i><i class="bfl-wv w2" aria-hidden="true"></i>
+    <img class="bfl-img" src="images/lotus-balance.webp" alt="" draggable="false">
+    ${P.map((p, i) => { const [c, d] = pc(p.id), a = ARC[i] * Math.PI / 180, x = 50 + 44 * Math.cos(a), y = 46 + 42 * Math.sin(a);
+      return `<span class="bfl-bub${p.v == null ? ' off' : ''}" style="left:${x.toFixed(1)}%;top:${y.toFixed(1)}%;--c:${c};--d:${d};--v:${p.v || 0};--i:${i}">${emoRaw(SC.PILLARS[i].e)}${p.v == null ? '<em>?</em>' : ''}</span>`; }).join('')}`;
   const LVX = [['🌱', 'c'], ['🌸', 's'], ['🌷', 'f'], ['✨', 'st']];
   const mk = sc.markers.map(([n, v, t]) => { const num = (String(t).match(/\d+/) || [])[0], st = v >= 90 ? 'g' : v >= 70 ? 'o' : 'l';
     const lab = { 'Cycle length': 'Your cycle', Regularity: 'Regular', 'Period length': 'Your period', 'After egg release': 'After egg day' }[n] || n;
@@ -1387,6 +1375,7 @@ function viewScore() {
     <section class="card bfl-hero">
       <p class="bfl-eb">your hormone balance</p>
       <div class="bfl-fl" role="img" aria-label="${pct} of 100, ${SC.scoreWord(pct)}. ${P.map(p => `${p.n} ${p.v == null ? 'not logged' : p.v}`).join(', ')}">${flower}</div>
+      <p class="bfl-score"><b class="dotnum">${pct}</b><small>of 100</small></p>
       <span class="bfl-word">${emoRaw(LV[lv][0])} ${SC.scoreWord(pct)}</span>
       <p class="bfl-sub">${sc.logged >= 3 ? `From ${plural(sc.logged, 'day')} you logged` : 'Log 3 days and it becomes yours'}</p>
     </section>
@@ -3615,16 +3604,34 @@ const CUDDLE = {
 const CUDDLE_WAYS = [['🫂', 'A 20 second hug', 'Long enough for your body to relax into it'], ['🤲', 'Hold hands', 'Ten minutes calms your heart rate'], ['💆‍♀️', 'A slow massage', 'Shoulders, scalp or feet, with warm oil'],
   ['🐈', 'Stroke your pet', 'Their oxytocin rises with yours'], ['🫶', 'Hug yourself', 'Hand on your heart, slow breaths. It works alone too'], ['🛁', 'Warm bath', 'Warmth on the skin feels like being held']];
 function cuddleLine(info) { const c = CUDDLE[info.phase]; return c ? `<button class="al2-r" data-action="nav" data-to="cuddle"><span class="al2-e emo" aria-hidden="true">🫂</span><span class="al2-t"><b>${c[0]}</b><small>Your cuddle tip this week</small><em>Why touch calms you</em></span>${icon('chevR', 15)}</button>` : ''; }
+// 11 Dec 2026 (her ask: "the page is ugly, redesign it in a whimsical way"): two little blob friends hugging under floating
+// hearts, what oxytocin does as three stickers, her phase tip on a taped note, the six ways as tilted pastel stickers.
+const CDX_FX = [['😌', 'Calmer', 'cortisol drops, your heart slows', 'c'], ['🌸', 'Softer cramps', 'touch quiets pain signals', 's'], ['💞', 'Closer', 'trust and warmth grow', 'f']];
+const CDX_COL = ['#fbd3e2', '#e3dcfb', '#d4efe4', '#fde3c8', '#d6e6fa', '#fbe7a8'];
 function viewCuddle() {
   const ph = M.info?.phase || 'follicular', c = CUDDLE[ph];
-  return `${topbar('Cuddles', { back: true })}<div class="pad cdl">
-    <section class="card cdl-hero"><div class="cdl-art" aria-hidden="true"><i></i><i></i><i></i><b>🫂</b></div>
-      <p class="cdl-eb">oxytocin, your calm hormone</p><h2>Touch tells your body it is safe</h2>
-      <ul class="cdl-ul"><li><b>Lowers stress</b> cortisol drops, your heart slows</li><li><b>Eases pain</b> a gentle signal that softens cramps</li><li><b>Brings you closer</b> trust and warmth, with anyone you love</li></ul></section>
-    <section class="card cdl-tip" style="--pc:${PH_HEX[ph]}"><p class="cdl-eb">for your ${PHASES[ph].name.toLowerCase()} phase</p><h3>${c[0]}</h3><p>${c[1]}</p></section>
+  const heart = (x, y, s, k) => `<path class="cdx-h" style="--k:${k}" transform="translate(${x} ${y}) scale(${s})" d="M0,4 C0,-1 -7,-2 -7,3 C-7,8 0,11 0,14 C0,11 7,8 7,3 C7,-2 0,-1 0,4 Z"/>`;
+  const hug = `<svg class="cdx-art" viewBox="0 0 240 190" aria-hidden="true">
+    <ellipse cx="120" cy="172" rx="92" ry="12" fill="#f3d7e3" opacity=".7"/>
+    <g class="cdx-pair">
+      <path fill="#c9bdf5" d="M152,168 C108,168 106,128 112,104 C118,78 136,66 156,66 C182,66 198,86 198,116 C198,148 186,168 152,168 Z"/>
+      <path fill="#f6a9c6" d="M86,168 C50,168 40,146 40,116 C40,84 60,64 86,64 C112,64 128,84 130,108 C132,140 124,168 86,168 Z"/>
+      <path fill="#f6a9c6" d="M112,128 C130,118 146,112 162,118 C168,121 166,130 158,130 C144,130 130,136 118,142 Z"/>
+      <path fill="#b3a5ee" d="M124,124 C108,116 92,114 78,122 C72,126 76,134 84,132 C96,130 108,132 118,138 Z"/>
+      <path d="M66,104 q6,-6 12,0 M92,104 q6,-6 12,0" fill="none" stroke="#5a3350" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M142,104 q6,-6 12,0 M168,104 q6,-6 12,0" fill="none" stroke="#3e3570" stroke-width="2.6" stroke-linecap="round"/>
+      <path d="M80,116 q5,5 10,0" fill="none" stroke="#5a3350" stroke-width="2.2" stroke-linecap="round"/><path d="M156,116 q5,5 10,0" fill="none" stroke="#3e3570" stroke-width="2.2" stroke-linecap="round"/>
+      <ellipse cx="62" cy="115" rx="7" ry="4" fill="#ef7fa6" opacity=".6"/><ellipse cx="110" cy="115" rx="6" ry="4" fill="#ef7fa6" opacity=".55"/>
+      <ellipse cx="140" cy="115" rx="6" ry="4" fill="#f08fb4" opacity=".55"/><ellipse cx="186" cy="115" rx="7" ry="4" fill="#f08fb4" opacity=".6"/>
+      <ellipse cx="72" cy="80" rx="12" ry="6" fill="#fff" opacity=".45" transform="rotate(-24 72 80)"/><ellipse cx="164" cy="80" rx="11" ry="6" fill="#fff" opacity=".45" transform="rotate(-20 164 80)"/>
+    </g>${heart(120, 30, 1.5, 0)}${heart(92, 40, .9, 1)}${heart(150, 22, 1, 2)}${heart(176, 46, .7, 3)}${heart(66, 26, .7, 4)}</svg>`;
+  return `${topbar('Cuddles', { back: true })}<div class="pad cdx">
+    <section class="cdx-hero">${hug}<p class="cdx-eb"><span class="emo" aria-hidden="true">✨</span> oxytocin, your cuddle hormone</p><h2 class="cdx-t">Touch tells your body<br>it is safe</h2></section>
+    <div class="cdx-fx">${CDX_FX.map(([e, t, s2, sh], k) => `<div class="cdx-st" style="--k:${k}"><span class="cdx-sh ${sh}">${emoRaw(e)}</span><b>${t}</b><small>${s2}</small></div>`).join('')}</div>
+    <section class="cdx-note" style="--pc:${PH_HEX[ph]}"><i class="cdx-tape" aria-hidden="true"></i><p class="cdx-ne">this week, for your ${PHASES[ph].name.toLowerCase()} phase</p><h3>${c[0]}</h3><p>${c[1]}</p></section>
     ${sectionTitle('Six small ways')}
-    <div class="cdl-ways">${CUDDLE_WAYS.map(([e, t, s2]) => `<div class="cdl-w"><span class="emo" aria-hidden="true">${e}</span><b>${t}</b><small>${s2}</small></div>`).join('')}</div>
-    <details class="card glass cdl-more"><summary>What the studies found ${icon('chevD', 14)}</summary>
+    <div class="cdx-ways">${CUDDLE_WAYS.map(([e, t, s2], k) => `<div class="cdx-w" style="--c:${CDX_COL[k % CDX_COL.length]};--r:${[-2, 1.6, 1.2, -1.4, -1, 2][k % 6]}deg"><span class="cdx-wb">${emoRaw(e)}</span><b>${t}</b><small>${s2}</small></div>`).join('')}</div>
+    <details class="card glass cdx-more"><summary><span class="emo" aria-hidden="true">📖</span> What the studies found ${icon('chevD', 14)}</summary>
       <p>Women who got more hugs from their partner had higher oxytocin and lower blood pressure (Light, 2005). Ten minutes of hand holding plus a 20 second hug softened the blood pressure rise to a stressful talk (Grewen, 2003). Hugging yourself, or a hand on your heart, lowered cortisol after stress (Dreisoerner, 2021). Stroking a dog raised oxytocin in both the owner and the dog (Handlin, 2011).</p>
       <p>Only hugs you want count. If touch does not feel good to you right now, warmth, a weighted blanket or slow breathing reach the same calm.</p></details>
   </div>`;
