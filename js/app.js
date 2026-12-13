@@ -2419,11 +2419,12 @@ function wsOpen(html, cls = '') {
   el.innerHTML = `<div class="ws-bg" data-action="wsClose"></div><div class="ws-sh"><div class="ws-top"><span class="ws-grab" aria-hidden="true"></span>
     <button class="ws-x" data-action="wsClose" aria-label="Close">${icon('close', 17, 2.2)}</button></div><div class="ws-in">${html}</div></div>`;
   const sh = el.querySelector('.ws-sh'), top = el.querySelector('.ws-top'); let y0 = null, dy = 0;
+  const halfAt = () => el.classList.contains('ws-half') && !el.classList.contains('full') ? 'var(--hh, 42vh) + ' : '';
   if (lastTap && Date.now() - lastTap.t < 1500) sh.style.transformOrigin = `${Math.round(lastTap.x)}px 0`;
   app.parentElement.appendChild(el); el.querySelectorAll('svg.pix-word').forEach(pixWord); // pixel button letters
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('up')));
   top.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || e.target.closest('button')) return; y0 = e.clientY; dy = 0; sh.style.transition = 'none'; top.setPointerCapture(e.pointerId); });
-  top.addEventListener('pointermove', e => { if (y0 == null) return; if (el.classList.contains('ws-half') && e.clientY - y0 < -20) { el.classList.add('full'); y0 = null; sh.style.transition = ''; sh.style.transform = ''; return; } dy = rubber(e.clientY - y0); sh.style.transform = `translateY(${dy}px)`; });
+  top.addEventListener('pointermove', e => { if (y0 == null) return; if (el.classList.contains('ws-half') && e.clientY - y0 < -20) { el.classList.add('full'); y0 = null; sh.style.transition = ''; sh.style.transform = ''; return; } dy = rubber(e.clientY - y0); sh.style.transform = `translateY(calc(${halfAt()}${dy}px))`; });
   const end = () => { if (y0 == null) return; y0 = null; if (dy > 90) { sh.style.transition = ''; sh.style.transform = ''; wsClose(); } else snapBack(sh); };
   top.addEventListener('pointerup', end); top.addEventListener('pointercancel', end);
   // 28 Nov 2026 (her ask): pull the whole sheet down to close it, like an iPhone sheet. Anywhere on it, as long as its
@@ -2440,7 +2441,7 @@ function wsOpen(html, cls = '') {
       const sc = e.target.closest('.ws-in') ? inn.scrollTop : 0;
       if (dy > 8 && sc <= 0) { pull = true; sh.style.transition = 'none'; t0.y += 8; } else if (dy < -8 || sc > 0) { if (Math.abs(dy) > 8) t0 = null; return; } else return;
     }
-    e.preventDefault(); tdy = rubber(e.touches[0].clientY - t0.y); sh.style.transform = `translateY(${tdy}px)`;
+    e.preventDefault(); tdy = rubber(e.touches[0].clientY - t0.y); sh.style.transform = `translateY(calc(${halfAt()}${tdy}px))`;
   }, { passive: false });
   const tend = () => { if (pull) { const fast = tdy > 40 && Date.now() - t0.t < 260; const go = tdy > 110 || fast; if (go) { sh.style.transition = ''; sh.style.transform = 'translateY(110%)'; wsClose(); } else snapBack(sh); } t0 = null; pull = false; };
   sh.addEventListener('touchend', tend); sh.addEventListener('touchcancel', tend);
@@ -3664,24 +3665,19 @@ const CDX_FX = [['😌', 'Calmer', 'cortisol drops, your heart slows', 'c'], ['�
 const CDX_COL = ['#fbd3e2', '#e3dcfb', '#d4efe4', '#fde3c8', '#d6e6fa', '#fbe7a8'];
 function viewCuddle() { return `${topbar('Cuddles', { back: true })}<div class="pad cdx">${cuddleBody()}</div>`; }
 // 11 Dec 2026 (her ask: "it shouldn't be a page: tap it, it's half a page, swipe up to read more"): a half sheet from Home
-function cuddleSheet() { wsOpen(`<div class="cdx cdx-sheet">${cuddleBody(true)}</div>`, 'ws-half ws-cdx'); }
+function cuddleSheet() {
+  const el = wsOpen(`<div class="cdx cdx-sheet">${cuddleBody(true)}</div>`, 'ws-half ws-cdx'); if (!el) return;
+  // 13 Dec 2026 (her ask: "it stops at a weird spot; tap it and it shows the most important info, swipe up for everything"):
+  // the half sheet rests exactly under the three key facts and the swipe hint
+  const fit = () => { const h = el.querySelector('.cdx-more-hint'), sh = el.querySelector('.ws-sh'); if (!h || !sh) return;
+    const need = h.offsetTop + h.offsetHeight + 30 + 18, room = sh.offsetHeight; el.style.setProperty('--hh', `${Math.max(0, room - need)}px`); };
+  fit(); el.querySelector('.cdx-cats')?.addEventListener('load', fit, { once: true });
+}
 function cuddleBody(sheet) {
   const ph = M.info?.phase || 'follicular', c = CUDDLE[ph];
   const heart = (x, y, s, k) => `<path class="cdx-h" style="--k:${k}" transform="translate(${x} ${y}) scale(${s})" d="M0,4 C0,-1 -7,-2 -7,3 C-7,8 0,11 0,14 C0,11 7,8 7,3 C7,-2 0,-1 0,4 Z"/>`;
-  const hug = `<svg class="cdx-art" viewBox="0 0 240 190" aria-hidden="true">
-    <ellipse cx="120" cy="172" rx="92" ry="12" fill="#f3d7e3" opacity=".7"/>
-    <g class="cdx-pair">
-      <path fill="#c9bdf5" d="M152,168 C108,168 106,128 112,104 C118,78 136,66 156,66 C182,66 198,86 198,116 C198,148 186,168 152,168 Z"/>
-      <path fill="#f6a9c6" d="M86,168 C50,168 40,146 40,116 C40,84 60,64 86,64 C112,64 128,84 130,108 C132,140 124,168 86,168 Z"/>
-      <path fill="#f6a9c6" d="M112,128 C130,118 146,112 162,118 C168,121 166,130 158,130 C144,130 130,136 118,142 Z"/>
-      <path fill="#b3a5ee" d="M124,124 C108,116 92,114 78,122 C72,126 76,134 84,132 C96,130 108,132 118,138 Z"/>
-      <path d="M66,104 q6,-6 12,0 M92,104 q6,-6 12,0" fill="none" stroke="#5a3350" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M142,104 q6,-6 12,0 M168,104 q6,-6 12,0" fill="none" stroke="#3e3570" stroke-width="2.6" stroke-linecap="round"/>
-      <path d="M80,116 q5,5 10,0" fill="none" stroke="#5a3350" stroke-width="2.2" stroke-linecap="round"/><path d="M156,116 q5,5 10,0" fill="none" stroke="#3e3570" stroke-width="2.2" stroke-linecap="round"/>
-      <ellipse cx="62" cy="115" rx="7" ry="4" fill="#ef7fa6" opacity=".6"/><ellipse cx="110" cy="115" rx="6" ry="4" fill="#ef7fa6" opacity=".55"/>
-      <ellipse cx="140" cy="115" rx="6" ry="4" fill="#f08fb4" opacity=".55"/><ellipse cx="186" cy="115" rx="7" ry="4" fill="#f08fb4" opacity=".6"/>
-      <ellipse cx="72" cy="80" rx="12" ry="6" fill="#fff" opacity=".45" transform="rotate(-24 72 80)"/><ellipse cx="164" cy="80" rx="11" ry="6" fill="#fff" opacity=".45" transform="rotate(-20 164 80)"/>
-    </g>${heart(120, 30, 1.5, 0)}${heart(92, 40, .9, 1)}${heart(150, 22, 1, 2)}${heart(176, 46, .7, 3)}${heart(66, 26, .7, 4)}</svg>`;
+  // 13 Dec 2026 (her ask: "put Teddy hugging another cat"): Taeri with her arm round a peach kitty friend, cheek to cheek, hearts floating up
+  const hug = `<div class="cdx-hug"><img class="cdx-cats" src="images/taeri/taeri-hug.webp" alt="" width="608" height="496" decoding="async"><svg class="cdx-hs" viewBox="0 0 240 190" aria-hidden="true">${heart(118, 26, 1.3, 0)}${heart(84, 40, .8, 1)}${heart(156, 30, .9, 2)}${heart(184, 52, .6, 3)}${heart(56, 30, .6, 4)}</svg></div>`;
   return `<section class="cdx-hero">${hug}<p class="cdx-eb"><span class="emo" aria-hidden="true">✨</span> oxytocin, your cuddle hormone</p><h2 class="cdx-t">Touch tells your body<br>it is safe</h2></section>
     <div class="cdx-fx">${CDX_FX.map(([e, t, s2, sh], k) => `<div class="cdx-st" style="--k:${k}"><span class="cdx-sh ${sh}">${emoRaw(e)}</span><b>${t}</b><small>${s2}</small></div>`).join('')}</div>
     ${sheet ? `<button class="cdx-more-hint" data-action="wsFull"><span aria-hidden="true">${icon('chevD', 14)}</span>Swipe up for your tip and six small ways</button>` : ''}

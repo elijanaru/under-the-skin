@@ -23826,3 +23826,15 @@ html .xb-lk.xb-open { animation: plkAway 1.8s ease-in 1.1s both; }
 html .xb-lk { top: 8px; right: calc(50% - 76px); width: 40px; height: 62px; }
 html .xb-lk svg.plk { width: 40px; height: 50px; }
 .pk2-cta { display: flex; align-items: center; justify-content: center; text-align: center; width: 100%; }
+
+/* 13 Dec 2026: the half sheet only ever moves (transform), never resizes, so opening and swiping up stay smooth; no live blur behind it */
+.ws-half .ws-sh { top: 44px; transition: transform .55s cubic-bezier(.22,1,.36,1); }
+.ws-half.up:not(.full) .ws-sh { transform: translateY(var(--hh, 42vh)); }
+.ws-half.up.full .ws-sh { transform: translateY(0); }
+.ws-half .ws-bg { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(48,38,44,.34); }
+.ws-half.full .ws-in { overflow-y: auto; }
+.cdx-hug { position: relative; width: min(220px, 60vw); }
+.cdx-cats { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.cdx-hs { position: absolute; inset: -8% -10% auto; width: 120%; height: auto; overflow: visible; pointer-events: none; }
+.cdx-sheet .cdx-art, .cdx-art { filter: none; }
+.cdx-sheet .cdx-hug { width: min(190px, 52vw); }
