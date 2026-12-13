@@ -17958,27 +17958,27 @@ function padlock(cls = '') {
     <path d="M10 26.5h20" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>
     <path d="M20 41c-4.6-3.1-6.6-5.5-6.6-7.9 0-1.9 1.5-3.2 3.2-3.2 1.4 0 2.5.8 3.4 1.9.9-1.1 2-1.9 3.4-1.9 1.7 0 3.2 1.3 3.2 3.2 0 2.4-2 4.8-6.6 7.9z" fill="#fff"/></g></svg>`;
 }
-const PEEK = { super: ['Superfoods', 'super', 'images/xb/peek-super.webp'], tea: ['Tea guide', 'tea', 'images/xb/peek-tea.webp'], quiet: ['Quiet phone', 'quiet'] }; // photos: Pexels (free to use), her picks 13 Dec 2026
+const PEEK = { super: ['Superfoods', 'super', 'images/xb/peek-super.webp'], tea: ['Tea guide', 'tea', 'images/xb/peek-tea.webp'], quiet: ['Quiet phone', 'quiet'] }; // photos: Pexels (free to use), her picks 13 Dec 2026: golden tea set = Superfoods, Chinese jars = tea guide
 function viewPeek(k, id) {
   // 13 Dec 2026 (her ask: "make the locked feature more premium like this reference, give them a clean preview, Apple style, everything clear"):
-  // one dark premium card (blurred aura top, day tile, big title, white pill), then today's free pick explained, then a clean list of what's inside
+  // redone the same evening ("doesn't fit"): a light pearl card with her photo on top, title in ink, blush pill; then today's free pick explained, then a clean list of what's inside
   k = PEEK[k] ? k : 'super'; const [title, fold, photo] = PEEK[k], info = M.info, ph = info ? info.phase : 'follicular', pn = PHASES[ph].name.toLowerCase();
   const lk = '<svg class="pk3-lki" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
-  let h = '', sub = '', cta = '', free = null, rows = [], listH = '', blur = [];
+  let h = '', sub = '', cta = '', free = null, rows = [], listH = '';
   if (k === 'super') {
     const sf = planSuper(ph, myDiet()), L = (SUPERFOODS[ph] || SUPERFOODS.follicular).list.filter(f => SF_CUT[f[1]] && (!sf || f[1] !== sf.n));
     const n = L.length + (sf ? 1 : 0);
     h = `Superfoods for your ${pn} days`; sub = `${n} foods picked for this phase, each with how much to take and why.`; cta = 'Unlock Superfoods';
     if (sf) free = { img: sf.img, cut: true, n: sf.n, tag: 'Today’s pick, a new one every day', spec: [[`Why in your ${pn} days`, sf.does || sf.why], ['How much', sf.dose ? String(sf.dose).split(/[.;]/)[0] : '']] };
     rows = L.slice(0, 6).map(f => ({ img: `images/sf/${SF_CUT[f[1]][0]}.webp`, cut: true, n: f[1], tag: SF_CUT[f[1]][1] }));
-    blur = L.slice(0, 3).map(f => `images/sf/${SF_CUT[f[1]][0]}.webp`); listH = 'Inside Superfoods';
+    listH = 'Inside Superfoods';
   } else if (k === 'tea') {
     const m = String(id || '').match(/^(.+)-(\d+)$/), G = m && TEA_GUIDE.find(x => x.k === m[1]), t = G && G.teas[+m[2]];
     const w = info ? dayWindow(info) : 'rising', td = TEA_DAY[w], tn = t ? t[1] : td[1], all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0);
     h = 'A tea for every feeling'; sub = `${all} teas, each with how to brew it and when to skip it.`; cta = 'Unlock the tea guide';
     free = { img: teaPhoto(tn, 200, 200), n: tn, tag: t ? G.n : 'Today’s cup', spec: [['What it does', firstLine(t ? t[2] : td[2])]] };
     rows = TEA_GUIDE.slice(0, 6).map(g => ({ img: teaPhoto(g.teas[0][1], 120, 120), n: g.n, tag: `${g.teas.length} teas` }));
-    blur = TEA_GUIDE.slice(0, 3).map(g => teaPhoto(g.teas[0][1], 200, 200)); listH = 'Inside the tea guide';
+    listH = 'Inside the tea guide';
   } else {
     const w = qpWindow(), fd = d => fmt(d, { day: 'numeric', month: 'short' });
     h = 'Quiet phone for your slow days'; sub = 'Pause the apps that steal your calm, on the days your body asks for rest.'; cta = 'Unlock Quiet phone';
@@ -17989,11 +17989,9 @@ function viewPeek(k, id) {
   return `${topbar(title, { back: true })}
   <div class="pad pk3">
     <section class="pk3-hero">
-      <div class="pk3-art${photo ? ' ph' : ''}" aria-hidden="true">${photo ? `<img class="pk3-photo" src="${photo}" alt="" decoding="async">` : `<img class="pk3-aura" src="images/xb/aura-${fold}.webp" alt="" decoding="async">${blur.map((u, i) => `<img class="pk3-b b${i}" src="${u}" alt="" decoding="async">`).join('')}`}</div>
-      ${info ? `<span class="pk3-day" aria-hidden="true"><b>DAY</b><i class="dotnum">${info.cd}</i><small>${esc(pn)}</small></span>` : ''}
-      <span class="pk3-lk" aria-hidden="true">${lk}</span>
-      <div class="pk3-txt"><small>Members only</small><h2>${esc(h)}</h2><p>${esc(sub)}</p></div>
-      <button class="pk3-cta" data-action="peekBuy">${esc(cta)}</button>
+      <div class="pk3-art${photo ? ' ph' : ''}" aria-hidden="true">${photo ? `<img class="pk3-photo" src="${photo}" alt="" decoding="async">` : `<img class="pk3-orb" src="images/xb/aura-${fold}.webp" alt="" decoding="async">`}</div>
+      <div class="pk3-txt"><small>${lk}Members only</small><h2>${esc(h)}</h2><p>${esc(sub)}</p></div>
+      <button class="ul3-cta pk3-cta" data-action="peekBuy">${esc(cta)}</button>
     </section>
     <p class="pk3-inc">Included in every plan</p>
     ${free ? `<h3 class="pk3-sh">Free today</h3>
