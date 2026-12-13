@@ -17825,6 +17825,34 @@ function pwCurve() {
     <text class="pw2-you" x="${Math.min(W - 30, Math.max(30, hx)).toFixed(1)}" y="${Math.min(H - 4, hy + 26).toFixed(1)}" text-anchor="middle">${esc(T('You, day'))} ${cd}</text></svg>
     <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
 }
+// the cute energy curve for the first paywall page (14 Dec 2026, her ask: "more cute, whimsical"): a candy gradient line,
+// round emoji stickers at rest / push / slow down, a heart for her day, a pastel phase ribbon underneath
+function pwCurveCute() {
+  const i = M?.info || {}, L = i.L || 28, P = i.P || 5, cd = Math.max(1, Math.min(i.cd || 1, L)), noOv = !!i.noOv;
+  const W = 320, H = 184, X = d => 16 + (d - 1) / (L - 1) * (W - 32), Y = e => 128 - e * 72;
+  const pts = Array.from({ length: L }, (_, k) => [X(k + 1), Y(C.energyAt(k + 1, L, P, noOv))]);
+  // a smooth line through the days (Catmull-Rom to Bezier)
+  const sm = pts.map(([x, y], k) => { if (!k) return `M${x.toFixed(1)} ${y.toFixed(1)}`; const p0 = pts[k - 2] || pts[k - 1], p1 = pts[k - 1], p3 = pts[k + 1] || [x, y];
+    return `C${(p1[0] + (x - p0[0]) / 6).toFixed(1)} ${(p1[1] + (y - p0[1]) / 6).toFixed(1)} ${(x - (p3[0] - p1[0]) / 6).toFixed(1)} ${(y - (p3[1] - p1[1]) / 6).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join(' ');
+  const RIB = { menstrual: '#f6b8c8', follicular: '#c9e3b4', ovulation: '#fcd98a', ovulatory: '#fcd98a', luteal: '#d9c8f5' };
+  const rib = C.phaseRanges(L, P).map(r => { const x0 = X(r.from) - (r.from === 1 ? 6 : 0), x1 = r.to >= L ? X(L) + 6 : X(r.to + 1);
+    return `<rect x="${x0.toFixed(1)}" y="166" width="${Math.max(4, x1 - x0 - 3).toFixed(1)}" height="9" rx="4.5" fill="${RIB[r.key] || '#eee'}"/>`; }).join('');
+  const lab = noOv ? [] : [[P / 2 + .5, 'Rest', '🌙'], [Math.round(L / 2) - 1, 'Push', '☀️'], [L - 3, 'Slow down', '🍵']];
+  const [hx, hy] = pts[cd - 1], yx = Math.min(W - 34, Math.max(34, hx));
+  const st = lab.map(([d, w, e], n) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1], up = w === 'Push', sy = up ? y - 30 : y + 30;
+    return `<g class="pwc-st" style="--i:${n}"><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${sy.toFixed(1)}"/><circle class="pwc-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2"/>
+      <circle class="pwc-bub" cx="${x.toFixed(1)}" cy="${sy.toFixed(1)}" r="14"/><text class="pwc-emo" x="${x.toFixed(1)}" y="${(sy + 5).toFixed(1)}" text-anchor="middle">${e}</text>
+      <text class="pwc-lb" x="${(up ? x + 20 : Math.min(W - 26, Math.max(26, x))).toFixed(1)}" y="${(up ? sy + 4 : sy + 27).toFixed(1)}" text-anchor="${up ? 'start' : 'middle'}">${esc(T(w))}</text></g>`; }).join('');
+  const spk = [[26, 22, 7, '#f1c56a'], [250, 30, 6, '#e9a3c0'], [100, 16, 5, '#b9a6ec'], [214, 150, 5, '#f1c56a'], [92, 148, 4, '#e9a3c0']]
+    .map(([x, y, r, c], n) => `<path class="pwc-sp" style="--i:${n}" fill="${c}" d="M${x} ${y - r}Q${x + r * .18} ${y - r * .18} ${x + r} ${y}Q${x + r * .18} ${y + r * .18} ${x} ${y + r}Q${x - r * .18} ${y + r * .18} ${x - r} ${y}Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z"/>`).join('');
+  return `<figure class="pw2-curve pwc"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+    <defs><linearGradient id="pwcG" x1="0" x2="1"><stop offset="0" stop-color="#f08fb0"/><stop offset=".5" stop-color="#e86a9a"/><stop offset="1" stop-color="#a98be6"/></linearGradient>
+      <linearGradient id="pwcF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6a9c4" stop-opacity=".45"/><stop offset="1" stop-color="#f6a9c4" stop-opacity="0"/></linearGradient></defs>
+    ${spk}<path class="pwc-a" d="${sm} L${X(L).toFixed(1)} 158 L${X(1).toFixed(1)} 158 Z"/><path class="pwc-shade" d="${sm}"/><path class="pwc-l" d="${sm}"/>${st}${rib}
+    <g class="pwc-you"><circle class="pwc-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="12"/><text class="pwc-heart" x="${hx.toFixed(1)}" y="${(hy + 5).toFixed(1)}" text-anchor="middle">💗</text>
+      <rect class="pwc-pill" x="${(yx - 32).toFixed(1)}" y="${(hy + 15 > 128 ? hy - 38 : hy + 15).toFixed(1)}" width="64" height="18" rx="9"/><text class="pwc-pt" x="${yx.toFixed(1)}" y="${(hy + 15 > 128 ? hy - 25.5 : hy + 27.5).toFixed(1)}" text-anchor="middle">${esc(T('You, day'))} ${cd}</text></g></svg>
+    <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
+}
 // a price for one day of Monthly, in her own currency
 function pwPerDay(k = 'month', by = 30) {
   const m = PLANS[k]; if (!(m.amt > 0)) return '';
@@ -17848,7 +17876,7 @@ function pwPage(k, lock) {
   }
   if (k === 1) return `<section class="pw2-head pw8-head"><span class="pw2-chip">${icon('chart', 13)} Your month, mapped</span>
       <h2 class="pw2-h">Stop guessing.<br><em>Plan with your body${PW_SWIRL}</em></h2></section>
-    <div class="pw8-cv">${pwCurve()}<img class="pw8-cat" src="images/taeri/taeri-open.webp" alt="" aria-hidden="true" decoding="async">
+    <div class="pw8-cv">${pwCurveCute()}<img class="pw8-cat" src="images/taeri/taeri-open.webp" alt="" aria-hidden="true" decoding="async">
       <i class="pw8-fl a" aria-hidden="true">✨</i><i class="pw8-fl b" aria-hidden="true">💗</i><i class="pw8-fl c" aria-hidden="true">✨</i></div>
     <section class="pw8-ba"><div class="pw8-ba-h"><span>Guessing</span><span>Knowing</span></div>
       ${PW_KNOW2.map(([e1, a, e2, b], j) => `<div class="pw8-r" style="--i:${j};--r:${[-1.2, .9, -.7, 1.1][j]}deg"><span class="pw8-a"><i aria-hidden="true">${e1}</i>${a}</span><b class="pw8-to" aria-hidden="true">✦</b><span class="pw8-b"><i aria-hidden="true">${e2}</i>${b}</span></div>`).join('')}</section>`;
@@ -17902,7 +17930,7 @@ function viewPaywall(lock) {
   <div class="pw7-full" id="pw7Full" aria-hidden="true" style="--pw7:${k === PW_N - 1 ? 1 : 0}"><img src="images/pay/pw-collage.webp" alt="" decoding="async"></div>
   <div class="pad ul ul3 ul4 pwl${lock ? ' pwl-lock' : ''}">
     <div class="pwl-track" id="pwTrack">${PW_PAGES.map(j => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
-    <div class="pwl-foot"><div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div>${last ? '<span></span>' : `<button class="pwl-skip" data-action="pwGo" data-i="${PW_N - 1}">See plans</button>`}</div>
+    <div class="pwl-foot"><div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div><span></span></div>
       ${last ? `<p class="pwl-safe"><i class="ul3-tick">${O3_TICK}</i>${isSub(pwSel()) ? 'No commitment, cancel anytime' : 'One payment, no subscription'}</p>` : ''}
       <button class="candy pxb pwl-cta" data-action="pwCta" ${ui.paying && last ? 'disabled' : ''} aria-label="${esc(T(cta))}">${pxLbl(cta)}</button>${ui.paying && last ? `<button class="busy-x" data-action="payStop">Cancel</button>` : ''}
 </div>
