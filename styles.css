@@ -23838,3 +23838,7 @@ html .xb-lk svg.plk { width: 40px; height: 50px; }
 .cdx-hs { position: absolute; inset: -8% -10% auto; width: 120%; height: auto; overflow: visible; pointer-events: none; }
 .cdx-sheet .cdx-art, .cdx-art { filter: none; }
 .cdx-sheet .cdx-hug { width: min(190px, 52vw); }
+
+/* test builds only: the way back to her own account while she goes through setup as a new user */
+.onb-testx { position: fixed; z-index: 500; left: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); padding: 7px 14px; border: 0; border-radius: 99px;
+  background: rgba(35,51,90,.78); color: #fff; font: 500 12px/1 var(--font); }

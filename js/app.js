@@ -62,9 +62,13 @@ const STORE_RELEASE = false;
 let ONB_TEST = false;
 // the account she had before the test ('' = none): nothing syncs while another login is on this phone, until that login is gone
 let ONB_HOLD = null, onbOut = null;
+// 13 Dec 2026 (her ask: "see everything a new user sees, the full introduction and the locks"): the device's "already seen"
+// marks are set aside for the test run too (first butterfly, paywall pages, opened locks, phase welcome...), then put back
+const ONB_FIRST = ['rhythm.visit1', 'rhythm.visit', 'rhythm.bfly', 'rhythm.goldSeen', 'uts.pwSeen', 'uts.freed', 'uts.phSeen', 'uts.daySeen', 'uts.ptip', 'uts.tourAt', 'uts.calmWays'];
+function onbLsBack() { try { const o = JSON.parse(localStorage.getItem('uts.onbTestLs') || 'null'); if (!o) return; ONB_FIRST.forEach(k => { if (o[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, o[k]); }); localStorage.removeItem('uts.onbTestLs'); } catch {} }
 // snow falls on the background in winter (7 Dec 2026, her friend's "homepage mit schnee" video): December to February
 document.documentElement.classList.toggle('snowy', [11, 0, 1].includes(new Date().getMonth()));
-try { if (state?.onboarded) localStorage.removeItem('uts.onbTest'); else { const bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); if (bk?.onboarded) { state = bk; localStorage.setItem(KEY, JSON.stringify(bk)); localStorage.removeItem('uts.onbTest'); } } const h = localStorage.getItem('uts.onbTestAcc'); if (h != null) ONB_HOLD = h; } catch {}
+try { if (state?.onboarded) localStorage.removeItem('uts.onbTest'); else { const bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); if (bk?.onboarded) { state = bk; localStorage.setItem(KEY, JSON.stringify(bk)); localStorage.removeItem('uts.onbTest'); onbLsBack(); } } const h = localStorage.getItem('uts.onbTestAcc'); if (h != null) ONB_HOLD = h; } catch {}
 const ui = {
   nourishPhase: null, openNeed: 0,
   shareAudience: 'partner', shareFertile: false,
@@ -15359,7 +15363,7 @@ function onbTestSignOut() {
 }
 function onbTestEnd() {
   let bk = null; try { bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); } catch {}
-  ONB_TEST = false; state = bk?.onboarded ? bk : load(); try { localStorage.removeItem('uts.onbTest'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.viewOnly'); } catch {}
+  ONB_TEST = false; onbLsBack(); state = bk?.onboarded ? bk : load(); try { localStorage.removeItem('uts.onbTest'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.viewOnly'); } catch {}
   onbTestSignOut(); // she signed into another account during the test: it leaves the phone before anything syncs
   try { checkOwned(); } catch {}
   ui.onbStep = 0; ui.acStep = null; ui.arrive = false; ui.tourDue = false; ui.scrollMem = {}; ui.navStack = [];
@@ -15392,7 +15396,7 @@ const actions = {
   onbTestBack: () => { if (ONB_TEST) onbTestEnd(); },
   onbTest: () => { if (!TEST_BUILD || ONB_TEST || sync.busy || !state?.onboarded || !confirm('Go through onboarding and Taeri’s tour as a new user? Nothing you enter is saved. Profile › “Back to my own account” brings your data back.')) return;
     try { localStorage.setItem('uts.onbTest', JSON.stringify(state)); } catch { return toast('Could not set your data aside, so the test did not start'); }
-    ONB_HOLD = A.currentUser()?.id || ''; try { localStorage.setItem('uts.onbTestAcc', ONB_HOLD); } catch {} ONB_TEST = true; state = null; ui.onb = { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] }; ui.onbStep = 0; ui.acStep = null; wsClose(true); go('today'); render(); window.scrollTo(0, 0); },
+    ONB_HOLD = A.currentUser()?.id || ''; try { localStorage.setItem('uts.onbTestAcc', ONB_HOLD); } catch {} try { const o = {}; ONB_FIRST.forEach(k => { o[k] = localStorage.getItem(k); localStorage.removeItem(k); }); localStorage.setItem('uts.onbTestLs', JSON.stringify(o)); } catch {} ONB_TEST = true; ui.trialSeen = null; ui.pw = null; state = null; ui.onb = { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] }; ui.onbStep = 0; ui.acStep = null; wsClose(true); go('today'); render(); window.scrollTo(0, 0); },
   pickCountry: (d, el) => {
     const v = d.v; if (!v) return;
     if (d.scope === 'profile') { state.profile.country = v; save(); render(); toast(`Home set to ${ctryName(v) || v}`); return; }
@@ -17328,7 +17332,7 @@ function trialStart() { const t = todayISO(); if (!realDay(state.trialStart) || 
 // on iPhone the first day also lives in the Keychain, so deleting and reinstalling the app can't start the 30 days again
 function trialKeep() {
   let u; try { u = UTSS; } catch { return; } // UTSS is declared further down; an early render must not trip on it
-  if (!u || !state?.onboarded) return;
+  if (!u || !state?.onboarded || ONB_TEST) return;
   u.trialDay({ day: state.trialStart || todayISO() }).then(r => {
     const d = String(r?.day || ''), sn = String(r?.seen || '');
     if (/^\d{4}-\d{2}-\d{2}$/.test(sn) && sn !== ui.trialSeen) { ui.trialSeen = sn; render(); }
@@ -17528,7 +17532,7 @@ async function ownedPlan() {
   return answered ? null : undefined;
 }
 function checkOwned() {
-  if (!UTSS) return;
+  if (!UTSS || ONB_TEST) return; // the onboarding test is a brand-new free user (no plan, her free days start today)
   trialKeep(); checkOwned.at = Date.now();
   UTSS.owned({ productId: TRIAL_ID }).then(r => { if (r?.owned) appleTrialDay(r.day); }).catch(() => {});
   ownedPlan().then(o => {
@@ -18255,7 +18259,7 @@ function render() {
     document.documentElement.dataset.phase = '';
     const still = ui.onbStill, wy = window.scrollY; // a pick on the same step keeps her place instead of jumping to the top
     I18N.setNames([ui.onb?.name?.trim()]); // her name during setup, so 'made just for Mia' translates as one line
-    $app.innerHTML = `${statusbar()}<div class="view onb-view ${fresh ? 'enter' : ''}" id="view">${viewOnboarding()}</div>`;
+    $app.innerHTML = `${statusbar()}<div class="view onb-view ${fresh ? 'enter' : ''}" id="view">${viewOnboarding()}</div>${ONB_TEST ? '<button class="onb-testx" data-action="onbTestBack">Back to my account</button>' : ''}`;
     if (still && !fresh) { if (keep) document.getElementById('view').scrollTop = keep; if (wy) window.scrollTo(0, wy); }
     mountFigures();
     // the hormone panel: drag along the chart too, it moves the day slider
