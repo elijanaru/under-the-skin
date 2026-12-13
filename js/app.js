@@ -3616,7 +3616,7 @@ function viewCalendar() {
     </section>
     ${tempCard()}
     ${calWeekCard()}
-    ${calPlanner()}
+    ${'' /* 14 Dec 2026, her ask: the 'Plan around your cycle' planner is removed from the Calendar (calPlanner kept for v2) */}
   </div>
 `;
 }
