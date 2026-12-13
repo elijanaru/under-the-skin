@@ -17807,26 +17807,25 @@ function pwPage(k, lock) {
     <p class="pw3-care">And it truly cares about you <i aria-hidden="true">💗</i></p>`;
   }
   const sel = pwSel();
-  // 13 Dec 2026 (her ask: "make the deciding page whimsical with pictures and graphs, easy to decide; no free-days reminder,
-  // no 'nothing is charged' line, only Terms of Use and Privacy Policy, more breathing room")
-  const money = v => { const c = PLANS.month.cur; try { if (c) return new Intl.NumberFormat(I18N.LOC || undefined, { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(v); } catch {}
-    const n = String(PLANS.month.price).match(/\d[\d.,\s]*\d|\d/); return n ? PLANS.month.price.replace(n[0], String(Math.round(v))) : String(Math.round(v)); };
-  const yr = { year: PLANS.year.amt, month: PLANS.month.amt * 12, life: PLANS.life.amt }, top = Math.max(yr.year || 0, yr.month || 0, yr.life || 0) || 1;
-  const plan = (p, emo, title, sub, per, badge) => `<button class="pwl-plan pw2-plan pw3-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
-      <i class="pwl-radio" aria-hidden="true"></i><span class="pw3-emo" aria-hidden="true">${emo}</span><span class="pwl-pl"><b>${title}</b><small>${sub}</small>
-      ${yr[p] > 0 ? `<span class="pw3-bar" aria-hidden="true"><i style="--w:${Math.max(8, yr[p] / top * 100).toFixed(0)}%"></i><em>${money(yr[p])}${p === 'life' ? ' forever' : ' a year'}</em></span>` : ''}</span>
-      <span class="pwl-pr"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b><small>${per}</small></span>${badge ? `<em class="pwl-badge">${badge}</em>` : ''}</button>`;
+  // 13 Dec 2026 (her ask: "the spacing is off and that line is not understandable, learn from the best paywalls, with all features"):
+  // the way top subscription apps do it: one headline, everything she gets as a clear checklist, three clean plan rows
+  // (name, one plain line, price on the right, a small save pill on Yearly), no bars or pictures to decode
   const pm = pwPerDay('year', 12), sv = yearSave();
-  const OPEN = [['images/sf/pumpkin-seeds.webp', 'Superfoods', 1], ['images/cup-matcha.webp', 'Full tea guide', 1], ...(qpOK() ? [['images/taeri/taeri-sleepy.webp', 'Quiet phone', 1]] : []), ['images/pay/lotus-pink.webp', 'Everything else', 1]];
-  return `<section class="pw2-head pw2-head-s pw3-ph">
+  const ALL = ['Cycle & predictions', 'Daily hormone plan', 'Food for each phase', 'Full tea guide', 'Superfoods', 'Breathe & meditate',
+    'Letters from your body', 'Partner & friends', 'Report for your doctor', qpOK() ? 'Quiet phone' : 'Steps & balance'];
+  const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
+  const plan = (p, title, sub, per, save) => `<button class="pwl-plan pw4-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
+      <i class="pwl-radio" aria-hidden="true"></i><span class="pw4-pl"><b>${title}${save ? `<em class="pw4-save">${save}</em>` : ''}</b><small>${sub}</small></span>
+      <span class="pw4-pr"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b><small>${per}</small></span></button>`;
+  return `<section class="pw2-head pw2-head-s pw4-head">
       <h2 class="pw2-h">${lock ? 'Keep your<br><em>glow going' : `${nm ? `${nm}, ready` : 'Ready'} to<br><em>bloom all year?`}${PW_SWIRL}</em></h2>
       ${lock ? '<p class="pw2-sub">Your free cycle is over. Everything you logged is safe and waiting.</p>' : ''}</section>
-    <div class="pw3-open" aria-label="What opens">${OPEN.map(([img, t], j) => `<span class="pw3-pol" style="--i:${j};--r:${[-5, 3, -2, 4][j]}deg"><span class="pw2-tape" aria-hidden="true"></span><span class="pw3-pi"><img src="${img}" alt="" loading="lazy" decoding="async"></span><b>${t}</b><em class="pw3-lk">${padlock('open')}</em></span>`).join('')}</div>
-    <div class="pwl-plans" role="radiogroup" aria-label="Plans">
-      ${plan('year', '🌸', 'Yearly', pm ? `${pm} a month · renews yearly` : 'Renews yearly, cancel anytime', 'a year', sv >= 10 ? `Save ${sv}%` : 'Most popular')}
-      ${plan('life', '💎', 'Lifetime', 'Pay once, yours forever', 'once', '')}
-      ${plan('month', '🌱', 'Monthly', 'Renews monthly, cancel anytime', 'a month', '')}</div>
-    <div class="ul-links pw3-links"><button data-action="creatorCode">Have a creator code?</button><button data-action="restoreUnlock">Restore purchase</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
+    <section class="pw4-all"><h3>Everything included</h3><ul>${ALL.map(t => `<li><i>${tick}</i>${t}</li>`).join('')}</ul></section>
+    <div class="pwl-plans pw4-plans" role="radiogroup" aria-label="Plans">
+      ${plan('year', 'Yearly', pm ? `${pm} a month, billed yearly` : 'Billed yearly', 'a year', sv >= 10 ? `Save ${sv}%` : 'Best value')}
+      ${plan('life', 'Lifetime', 'Pay once, yours forever', 'once', '')}
+      ${plan('month', 'Monthly', 'Billed monthly', 'a month', '')}</div>
+    <div class="ul-links pw3-links pw4-links"><button data-action="restoreUnlock">Restore purchase</button><button data-action="creatorCode">Creator code</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
     ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
     <p class="fine center pwl-fine pw3-legal"><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }

@@ -23881,3 +23881,30 @@ html .xb-lk svg.plk { width: 40px; height: 50px; }
 /* test builds only: the way back to her own account while she goes through setup as a new user */
 .onb-testx { position: fixed; z-index: 500; left: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); padding: 7px 14px; border: 0; border-radius: 99px;
   background: rgba(35,51,90,.78); color: #fff; font: 500 12px/1 var(--font); }
+/* ---------- plans page, 13 Dec 2026 (her ask: spacing was off, the price bars made no sense; learn from the best paywalls, show every feature).
+   One rhythm: 16px between blocks, 8px between plans. Headline, an "Everything included" checklist, three plain plan rows. ---------- */
+.pwl-p[data-i="3"] { display: flex; flex-direction: column; }
+.pwl-p[data-i="3"] .pw4-head { margin: 0; text-align: center; }
+.pwl-p[data-i="3"] .pw4-head .pw2-h { margin-top: 0; font-size: 28px; }
+.pw4-all { margin: 20px 0 0; padding: 14px 16px 12px; border-radius: 24px; background: rgba(255,255,255,.9); box-shadow: 0 10px 26px rgba(35,51,90,.08), inset 0 0 0 1px rgba(255,255,255,.95); }
+.pw4-all h3 { margin: 0 0 8px; font: 600 11.5px/1 var(--font); letter-spacing: .08em; text-transform: uppercase; color: rgba(35,51,90,.55); text-align: center; }
+.pw4-all ul { display: grid; grid-template-columns: 1fr 1fr; gap: 7px 10px; margin: 0; padding: 0; list-style: none; }
+.pw4-all li { display: flex; align-items: center; gap: 7px; min-width: 0; font: 500 13px/1.2 var(--font); color: #23335a; letter-spacing: -.005em; }
+.pw4-all li i { flex: none; display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #fbe3ec; }
+.pw4-all li svg { width: 12px; height: 12px; fill: none; stroke: #c03d6c; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+html body .pwl-p[data-i="3"] .pw4-plans { margin-top: 16px; gap: 8px; }
+html body .pwl-p[data-i="3"] .pw4-plan { display: flex; align-items: center; gap: 12px; padding: 12px 16px; min-height: 62px; border-radius: 20px; background: rgba(255,255,255,.88); border: 2px solid rgba(255,255,255,.95); box-shadow: 0 6px 18px rgba(35,51,90,.07); }
+html body .pwl-p[data-i="3"] .pw4-plan.on { background: #fff; border-color: #c03d6c; box-shadow: 0 10px 24px rgba(192,61,108,.16); }
+.pw4-plan .pwl-radio { border-color: rgba(35,51,90,.28); }
+.pw4-plan.on .pwl-radio { border-color: #c03d6c; } .pw4-plan.on .pwl-radio::after { background: #c03d6c; }
+.pw4-pl { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pw4-pl b { display: flex; align-items: center; gap: 8px; font: 600 16.5px/1.15 var(--font); color: #23335a; }
+.pw4-save { padding: 3px 8px; border-radius: 99px; font: 600 11px/1.2 var(--font); font-style: normal; color: #fff; background: #c03d6c; letter-spacing: .01em; }
+.pw4-pl small { font: 400 13px/1.25 var(--font); color: rgba(35,51,90,.62); }
+.pw4-pr { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.pw4-pr b { font: 600 17px/1.1 var(--font); color: #23335a; letter-spacing: -.01em; }
+.pw4-pr small { font: 400 12px/1.2 var(--font); color: rgba(35,51,90,.6); }
+html body .pwl-p[data-i="3"] .pw4-links { margin: 14px 0 0; gap: 18px; }
+.pw4-links button { font: 500 13px var(--font); }
+html body .pwl-p[data-i="3"] .pw3-legal { margin: 6px 0 0 !important; }
+.pw4-links button, .pwl-p[data-i="3"] .pw3-legal a, .pwl-p[data-i="3"] .pw3-legal button { color: #23335a; text-decoration-color: rgba(35,51,90,.3); }
