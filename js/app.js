@@ -17807,25 +17807,30 @@ function pwPage(k, lock) {
     <p class="pw3-care">And it truly cares about you <i aria-hidden="true">💗</i></p>`;
   }
   const sel = pwSel();
-  // 13 Dec 2026, laid out like Opal's paywall (her pick): a title, her journey as a short timeline with round icons
-  // (what is done, what opens today, what comes next), then one pearl sheet: what the picked plan costs in one plain line,
+  // 13 Dec 2026, laid out like Opal's paywall (her pick): a title, a rising graph, then one pearl sheet: what the picked plan costs in one plain line,
   // the plans as simple rows (name left, price right), and the button below
   const pm = pwPerDay('year', 12), sv = yearSave();
-  const I = {
-    done: '<path d="M6 12.5l4 4 8-9"/>',
-    open: '<rect x="5" y="11" width="14" height="9.5" rx="2.6"/><path d="M8.5 11V8a3.5 3.5 0 0 1 6.8-1.2"/>',
-    leaf: '<path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14Z"/><path d="M5 19 13 11"/>',
-    star: '<path d="m12 4 2.3 4.9 5.2.6-3.9 3.6 1.1 5.2L12 15.6l-4.7 2.7 1.1-5.2-3.9-3.6 5.2-.6Z"/>' };
-  const STEPS = lock ? [['done', 'Your free cycle is done', 'Everything you logged is safe and waiting'], ['open', 'Today: pick up where you left off', 'Your plan, food, tea and letters open again'],
-      ['leaf', 'Next phase: it changes with you', 'New food, tea and rest as your hormones shift'], ['star', 'Every cycle: it knows you better', 'Predictions get sharper with each check-in']]
-    : [['done', 'Your plan is ready', 'Made from your answers'], ['open', `Today: everything opens`, `Superfoods, the full tea guide${qpOK() ? ', Quiet phone' : ''} and all the rest`],
-      ['leaf', 'Next phase: it changes with you', 'New food, tea and rest as your hormones shift'], ['star', 'Every cycle: it knows you better', 'Predictions get sharper with each check-in']];
   const SUM = { year: [`${esc(PLANS.year.price)} a year`, pm ? `That is just ${pm} a month` : 'Renews yearly, cancel anytime'],
     life: [`${esc(PLANS.life.price)} once`, 'Pay one time, yours forever'], month: [`${esc(PLANS.month.price)} a month`, 'Renews monthly, cancel anytime'] }[sel];
   const plan = (p, title, right, sub, save) => `<button class="pwl-plan pw5-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
       <span class="pw5-n">${title}${save ? `<em>${save}</em>` : ''}</span><span class="pw5-r"><b class="notranslate" translate="no">${right}</b><small>${sub}</small></span></button>`;
-  return `<section class="pw5-head"><h2 class="pw5-h">${lock ? 'Keep your glow going' : `${nm ? `${nm}, your` : 'Your'} bloom starts now`}</h2></section>
-    <ol class="pw5-steps">${STEPS.map(([ic, t, d], j) => `<li class="${j ? '' : 'done'}" style="--i:${j}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${I[ic]}</svg></i><span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ol>
+  // her pick 13 Dec 2026: Slowdive's rising graph (rainbow lines fanning up to "the new you") with her lotus at the top, above Opal's sheet
+  const W = 320, H = 138, sx = 28, sy = 106, ex = 268, RB = ['#e8709e', '#f39a7b', '#f0c35a', '#9cc78a', '#7fb3e0', '#a98fdc'];
+  const line = i => `M${sx} ${sy} C 96 ${sy - 1}, 128 ${sy - 8}, 160 80 S 228 ${32 + i * 7}, ${ex} ${28 + i * 7}`; // all six rise together, then fan out upward
+  const grow = `<figure class="pw6-g" aria-label="Your energy and glow rise as you follow your rhythm"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+      <defs><linearGradient id="pw6a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7a6c2" stop-opacity=".55"/><stop offset="1" stop-color="#fbe3ec" stop-opacity="0"/></linearGradient></defs>
+      ${[88, 148, 208].map(x => `<line class="pw6-grid" x1="${x}" y1="18" x2="${x}" y2="${H - 22}"/>`).join('')}
+      <path class="pw6-area" d="${line(0)} L${ex} ${H - 22} L${sx} ${H - 22} Z" fill="url(#pw6a)"/>
+      ${RB.map((c, i) => `<path class="pw6-l" style="--d:${(i * .07).toFixed(2)}s" d="${line(RB.length - 1 - i)}" stroke="${RB[RB.length - 1 - i]}"/>`).join('')}
+      <line class="pw6-dash" x1="${ex}" y1="28" x2="${ex}" y2="${H - 22}"/>
+      <circle class="pw6-dot" cx="${sx}" cy="${sy}" r="6"/>
+      <text class="pw6-ax" x="${sx}" y="${H - 6}" text-anchor="start">Today</text><text class="pw6-ax" x="${ex}" y="${H - 6}" text-anchor="middle">One cycle</text></svg>
+    <span class="pw6-tag pw6-now" style="left:${(sx / W * 100).toFixed(1)}%;top:${((sy - 20) / H * 100).toFixed(1)}%">You, today</span>
+    <img class="pw6-lotus" src="images/pay/lotus-pink.webp" alt="" style="left:${(ex / W * 100).toFixed(1)}%;top:${(28 / H * 100).toFixed(1)}%">
+    <span class="pw6-tag pw6-new" style="left:${(ex / W * 100).toFixed(1)}%;top:${(28 / H * 100).toFixed(1)}%">You, blooming</span></figure>`;
+  return `<section class="pw5-head"><h2 class="pw5-h">${lock ? 'Keep your glow going' : `${nm ? `${nm}, your` : 'Your'} bloom starts now`}</h2>
+      <p class="pw6-sub">Live with your rhythm and feel the change in one cycle</p></section>
+    ${grow}
     <section class="pw5-sheet"><p class="pw5-sum"><b class="notranslate" translate="no">${SUM[0]}</b><small>${SUM[1]}</small></p>
     <div class="pwl-plans pw5-plans" role="radiogroup" aria-label="Plans">
       ${plan('year', 'Yearly', `${esc(PLANS.year.price)}/year`, pm ? `${pm} a month` : 'Billed yearly', sv >= 10 ? `Save ${sv}%` : '')}
