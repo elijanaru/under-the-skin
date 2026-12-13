@@ -24174,3 +24174,12 @@ html body .pwl-p[data-i="1"] .pw8-head { margin-top: -14px; padding-top: 0; }
 .lk2-many em { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 8px 14px; font-size: 15px; box-shadow: 0 6px 16px rgba(192,61,108,.25); }
 .lk2-lock h3 { font-size: 20px; }
 .lk2-lock p { margin-bottom: 14px; }
+.fx-lkd .fx-ti img { filter: blur(6px) saturate(1.05); transform: scale(1.2); }
+.fx-lkd .fx-ti { overflow: hidden; }
+/* short iPhones (SE, 667pt): the paywall still fits one screen with prices, Restore and the legal links in view (release review 14 Dec 2026) */
+@media (max-height: 700px) {
+  .pw8-head .pw2-chip, .pw8-cv .pwc figcaption, .pw8-cat { display: none; }
+  .pw8-ba .pw8-r:nth-of-type(n+4) { display: none; }
+  .pw7-feat li:nth-child(n+5) { display: none; }
+  .pwl-p[data-i="1"] { padding-top: 6px !important; }
+}

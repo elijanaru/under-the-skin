@@ -4075,7 +4075,7 @@ function logIntroSheet() {
 // sheet. Same short sheet and candy button as "Why check in?".
 const PAGE_HI = {
   calendar: ['Your calendar', 'Your whole month at a glance, with your next period already marked.', [['📅', 'Tap any day', 'See it, log bleeding or add a note'], ['👉', 'Swipe the month', 'Look back or plan ahead'], ['🩸', 'Next period', 'Counted down at the top']]],
-  insights: ['Your insights', 'How your hormones move, and what your check-ins show.', [['🌊', 'Cycle', 'Your hormones today, as one wave'], ['🔍', 'Patterns', 'What keeps coming back for you'], ['📖', 'Learn', 'Your body, explained simply']]],
+  insights: ['Your insights', 'How your hormones move, and what your check-ins show.', [['🌊', 'Cycle', 'Your hormones today, as one wave'], ['🔮', 'Learns quietly', 'Warns you before what keeps coming back'], ['📖', 'Learn', 'Your body, explained simply']]],
   plan: ['Your food', 'What to eat for the phase you’re in and the season outside.', [['🥣', 'Recipes', 'Picked for your phase and your diet'], ['🍓', 'In season', 'What’s fresh right now'], ['🧺', 'Grocery list', 'Your week, ready to shop']]],
   profile: ['Your profile', 'You, your cycle and your reminders, all in one place.', [['🙋‍♀️', 'You', 'Your name, goals and language'], ['🔁', 'Cycle', 'Cycle length and birth control'], ['⏰', 'Reminders', 'What nudges you, and when']]],
   pill: ['Your pill', 'What your pill does, what’s normal, and your pack.', [['💊', 'Set up my pack', 'So the app knows your pill days'], ['👆', 'Tap a card', 'Each one opens the full story'], ['⏰', 'If you miss one', 'What to do, step by step']]],
@@ -4776,7 +4776,8 @@ function foodExplore(phase, info) {
   } else if (k === 'foods') {
     const S = SUPERFOODS[phase], L = S.list.filter(f => !(f[5] && myDiet() === 'vegan') && (myDiet() !== 'animal' || lineFits(f[1], 'animal')) && SF_CUT[f[1]]).slice(0, 9);
     lead = S.lead;
-    body = `<div class="fx-g fx-sfg">${L.map(f => tile(`images/sf/${SF_CUT[f[1]][0]}.webp`, f[1], 'data-action="superGo"').replace('</b></button>', `</b><small>${SF_DOES[f[1]] || SF_CUT[f[1]][1] || ''}</small></button>`)).join('')}</div>`;
+    const mem = member(); // before she buys the superfoods stay a blurred peek here too (release review 14 Dec 2026)
+    body = `<div class="fx-g fx-sfg${mem ? '' : ' fx-lkd'}">${L.map(f => tile(`images/sf/${SF_CUT[f[1]][0]}.webp`, mem ? f[1] : '', mem ? 'data-action="superGo"' : 'data-action="superGo" aria-label="Members only superfood"').replace('</b></button>', mem ? `</b><small>${SF_DOES[f[1]] || SF_CUT[f[1]][1] || ''}</small></button>` : '</b></button>')).join('')}</div>`;
   } else if (k === 'drinks' || k === 'supps') {
     const C0 = EAT_GUIDE[phase].cats[k], L = warmChips(C0[1], k, warm && phase === (info && info.phase)).slice(0, 9);
     lead = C0[0].split('. ')[0].replace(/\.?$/, '.');
@@ -4888,7 +4889,7 @@ function viewPlan() {
     } else if (sub === 'foods') {
       const recent = recentSymptoms().filter(s => SYMPTOM_FOODS[s]).slice(0, 2);
       body = member() ? `${superIntro()}${recent.length ? `<div class="ff-top">${feelFoods(recent, warmWindow(info))}</div>` : ''}<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${superInner(phase)}</div><div class="eat-cat eb eb-free sf-top apo-top">${apoInner()}</div>${dietGuideCard(phase)}`
-        : `${superIntro()}${(() => { const sf = planSuper(phase, myDiet()), L = (SUPERFOODS[phase] || SUPERFOODS.follicular).list.filter(f => SF_CUT[f[1]] && (!sf || f[1] !== sf.n)), G = (SUPERFOODS[phase] || {}).gems || [];
+        : `${superIntro()}${(() => { const sf = planSuper(phase, myDiet()), dt = myDiet(), L = (SUPERFOODS[phase] || SUPERFOODS.follicular).list.filter(f => SF_CUT[f[1]] && (!sf || f[1] !== sf.n) && !(f[5] && dt === 'vegan') && (dt !== 'animal' || lineFits(f[1], 'animal')) && forAnimal(f[1])), G = ((SUPERFOODS[phase] || {}).gems || []).filter(g => forAnimal(g[1]));
           return lockRest(sf ? { img: sf.img, cut: true, n: sf.n, tag: sf.does, why: sf.why, amt: sf.dose ? String(sf.dose).split(/[.;]/)[0] : '' } : { img: 'images/fx/super-honey.webp', n: 'Raw honey', tag: '' },
             L.slice(0, 7).map(f => `images/sf/${SF_CUT[f[1]][0]}.webp`), L.length + G.length - Math.min(7, L.length), `${L.length + G.length} superfoods waiting for you`, `Picked for your ${ph.name.toLowerCase()} days.`, 'Unlock all superfoods'); })()}`; // before she buys: the intro and today's pick are open
     } else if (sub === 'super') { location.replace('#/plan/foods'); return '';
@@ -5072,6 +5073,7 @@ const SF_DOES = { Ginger: 'Eases cramps', 'Goji berries': 'Builds blood', 'Black
   'Sesame seeds and tahini': 'Progesterone days', 'Sunflower seeds': 'Calmer PMS', 'Fennel seeds': 'Eases bloating' };
 const SF_TITLE = { menstrual: 'Warm & rebuild', follicular: 'Fresh & clear', ovulatory: 'Light & bright', luteal: 'Calm & steady' };
 function superInner(phase) {
+  if (!member()) return ''; // members only, whoever calls it (release review 14 Dec 2026)
   const S = SUPERFOODS[phase], warm = warmWindow(M.info);
   const list = S.list.filter(f => !(f[5] && myDiet() === 'vegan') && forAnimal(f[1]));
   const pic = (f, e) => { const [file] = SF_CUT[f] || []; return file ? `<img src="images/sf/${file}.webp" alt="" loading="lazy" decoding="async">` : `<em>${e}</em>`; };
@@ -9158,8 +9160,12 @@ function mwStart() {
   MW.st = 1;
   const v = document.createElement('video'); v.className = 'em-vsrc'; v.muted = true; v.defaultMuted = true; v.playsInline = true;
   v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.preload = 'auto'; v.src = 'images/aura-woman.mp4';
-  const cv = document.createElement('canvas'); cv.className = 'em-vid'; cv.width = MW_W; cv.height = MW_H; cv.setAttribute('aria-hidden', 'true');
-  MW.v = v; MW.cv = cv; MW.gl = mwGL(cv, fig.querySelector('img')); // 13 Dec 2026 (her ask: the woman lagged the whole app): keyed on the graphics chip
+  let cv = document.createElement('canvas'); cv.className = 'em-vid'; cv.width = MW_W; cv.height = MW_H; cv.setAttribute('aria-hidden', 'true');
+  MW.gl = mwGL(cv, fig.querySelector('img'));
+  if (!MW.gl) { try { cv.getContext('webgl')?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} // a half-made GL canvas can't draw 2D: start over on a fresh one
+    cv = document.createElement('canvas'); cv.className = 'em-vid'; cv.width = MW_W; cv.height = MW_H; cv.setAttribute('aria-hidden', 'true'); }
+  else cv.addEventListener('webglcontextlost', () => mwEnd(), { once: true }); // iOS dropped the chip: the still comes back
+  MW.v = v; MW.cv = cv; // 13 Dec 2026 (her ask: the woman lagged the whole app): keyed on the graphics chip
   MW.cx = MW.gl ? null : cv.getContext('2d', { willReadFrequently: true });
   if (!MW.gl && !MW.edge) { const e = MW.edge = new Float32Array(MW_W * MW_H), ex = MW_W * .08, ey = MW_H * .08;
     for (let y = 0; y < MW_H; y++) for (let x = 0; x < MW_W; x++) e[y * MW_W + x] = Math.min(1, Math.min(x, MW_W - 1 - x) / ex, Math.min(y, MW_H - 1 - y) / ey); }
@@ -9716,6 +9722,7 @@ function t4Detail(ph, i) {
     <p class="t4-warn t4-fact"><b>Good to know</b> ${PHASE_TEA_FACT[ph][i]}</p>`;
 }
 function cycleTeas(info) {
+  if (!member()) return ''; // members only, whoever calls it
   const ph = (info && info.phase) || 'follicular', T = PHASE_TEAS[ph], sel = -1;
   return `<section class="t4" data-ph="${ph}" style="--c:${PH_HEX[ph]}">
     <header class="t4-h"><small>${PHASES[ph].name} phase${info && info.cd ? ` · day ${dayNo(info)}` : ''}</small><h2>Your 4 teas right now</h2><p>Each one does one job for your body this week. Tap a cup to see how to make it.</p></header>
@@ -17949,8 +17956,8 @@ const PW_BOUND = new WeakSet(); // (a redraw keeps the element but drops unknown
 // down just enough to fit (smaller phones, the desktop phone frame); on a normal iPhone nothing changes.
 function pwFit() {
   document.querySelectorAll('.pwl-p').forEach(p => { p.style.zoom = ''; let z = 1;
-    for (let n = 0; n < 6 && p.clientHeight > 0 && p.scrollHeight > p.clientHeight + 1 && z > .78; n++) { // the measure is in zoomed pixels, so a few small steps
-      z = Math.max(.78, Math.floor(z * p.clientHeight / p.scrollHeight * 1000) / 1000 - .004); p.style.zoom = z; } });
+    for (let n = 0; n < 6 && p.clientHeight > 0 && p.scrollHeight > p.clientHeight + 1 && z > .7; n++) { // the measure is in zoomed pixels, so a few small steps
+      z = Math.max(.7, Math.floor(z * p.clientHeight / p.scrollHeight * 1000) / 1000 - .004); p.style.zoom = z; } });
 }
 addEventListener('resize', () => { if (document.getElementById('pwTrack')) pwFit(); });
 function pwBind() {
@@ -18194,7 +18201,7 @@ function pageInto(el, html) { const t = document.createElement('template'); t.in
 // every page of the app by its name (r is the route it is drawn for)
 function viewsOf(r) {
   return {
-    today: viewToday, saved: viewSaved, ground: viewIntimacy, desire: viewIntimacy, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrainBubbles(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? (!member() && !/^day-/.test(r.id) && ui.prevRoute === 'tea' ? viewPeek('tea', r.id) : viewTeaItem(r.id)) : viewTea()), drink: () => viewDrink(r.id), quiet: () => (member() ? viewQuiet() : viewPeek('quiet')), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), pvme: viewPvMe, hormones: viewHormones, move: viewMove, steps: viewSteps, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
+    today: viewToday, saved: viewSaved, ground: viewIntimacy, desire: viewIntimacy, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrainBubbles(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? (!member() && !/^day-/.test(r.id) ? viewPeek('tea', r.id) : viewTeaItem(r.id)) : viewTea()), drink: () => viewDrink(r.id), quiet: () => (member() ? viewQuiet() : viewPeek('quiet')), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), pvme: viewPvMe, hormones: viewHormones, move: viewMove, steps: viewSteps, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
     unlock: viewUnlock,
     touch: viewTouch,
     after: viewAfter,
