@@ -4887,7 +4887,8 @@ function viewPlan() {
         <div class="grid2 pv-rec">${recGrid(recs, cur)}</div>`;
     } else if (sub === 'foods') {
       const recent = recentSymptoms().filter(s => SYMPTOM_FOODS[s]).slice(0, 2);
-      body = `${superIntro()}${recent.length ? `<div class="ff-top">${feelFoods(recent, warmWindow(info))}</div>` : ''}<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${superInner(phase)}</div><div class="eat-cat eb eb-free sf-top apo-top">${apoInner()}</div>${dietGuideCard(phase)}`;
+      body = member() ? `${superIntro()}${recent.length ? `<div class="ff-top">${feelFoods(recent, warmWindow(info))}</div>` : ''}<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${superInner(phase)}</div><div class="eat-cat eb eb-free sf-top apo-top">${apoInner()}</div>${dietGuideCard(phase)}`
+        : `${superIntro()}${lockRest(`<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${superInner(phase)}</div>`, 'All your superfoods', `The foods picked for your ${ph.name.toLowerCase()} days, each with how much to take and why.`, 'Unlock Superfoods')}`; // before she buys: the intro is open, the foods blurred
     } else if (sub === 'super') { location.replace('#/plan/foods'); return '';
     } else if (sub === 'drinks' || sub === 'supps') {
       body = `${sub === 'drinks' ? `${plTea()}<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${drinksInner(phase)}</div>${cafCard()}` : `<section class="card eat-cat eb" data-phase="${phase}">${eatCatInner(phase, sub)}</section>`}
@@ -9862,11 +9863,14 @@ function brewGrid(info) {
 // its first part (today's tea and how to brew it); the rest sits softly blurred under a members card that opens the plans.
 function teaLockRest(info) {
   const all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0);
+  return lockRest(cycleTeas(info), 'The full tea guide', `Your 4 teas for this phase, how to brew them right, and ${all} teas for every feeling.`, 'Unlock the tea guide');
+}
+// The members lock (14 Dec 2026, her ask: same for Superfoods): the page's first part stays open, the rest blurred under this card
+function lockRest(inner, title, text, cta) {
   const lk = '<svg class="pk3-lki" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
-  return `<section class="tlk"><div class="tlk-blur" inert aria-hidden="true">${cycleTeas(info)}</div>
-    <div class="tlk-card"><small>${lk}Members only</small><h2>The full tea guide</h2>
-      <p>Your 4 teas for this phase, how to brew them right, and ${all} teas for every feeling.</p>
-      <button class="ul3-cta pk3-cta" data-action="peekBuy">Unlock the tea guide</button></div></section>`;
+  return `<section class="tlk"><div class="tlk-blur" inert aria-hidden="true">${inner}</div>
+    <div class="tlk-card"><small>${lk}Members only</small><h2>${title}</h2><p>${text}</p>
+      <button class="ul3-cta pk3-cta" data-action="peekBuy">${cta}</button></div></section>`;
 }
 function viewTea() {
   const info = M.info, w = info ? dayWindow(info) : 'rising', td = TEA_DAY[w], k = ui.teaK, G = k && TEA_GUIDE.find(x => x.k === k);
@@ -17763,8 +17767,12 @@ function cycleClose() { clearTimeout(cycleShow.t); const el = document.querySele
 // It sells the outcome first: 1 her edge (her own cycle ring, "you are here"), 2 the woman who knows herself (guessing vs
 // knowing), 3 everything in one app, 4 the plans. Swipe, tap Continue or a dot. After the first time it opens on the plans.
 const TK3_BARS = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2];
-const PW_N = 4;
+// 14 Dec 2026 (her ask): the "Made for what you want most" page is gone; the pages keep their own numbers (styles hang on them)
+const PW_PAGES = [1, 2, 3], PW_N = PW_PAGES.length;
 // Sell the life she wants, not the features (her ask, 5 Dec 2026): every line says what she becomes
+// 14 Dec 2026 (her ask: "pull it up, more whimsical, more cute"): before and after as little bubbles, a sparkle between them
+const PW_KNOW2 = [['😩', 'Running on empty', '💪', 'Push on good days'], ['🌪️', 'Random moods', '🔮', 'See moods coming'],
+  ['🍟', 'Food that fights you', '🥗', 'Food for your phase'], ['😱', 'Period surprises', '📅', 'Always prepared']];
 const PW_KNOW = [['Pushing on empty, then blaming yourself', 'You plan big on your strongest days'], ['Moods that come out of nowhere', 'You see them coming and stay calm'],
   ['Food and workouts that fight your hormones', 'Your food, movement and rest work with you'], ['Your period catching you off guard', 'Your period never surprises you again']];
 // [emoji, what she gets, the feature behind it]
@@ -17796,11 +17804,11 @@ function pwCurve() {
   const pts = Array.from({ length: L }, (_, k) => [X(k + 1), Y(C.energyAt(k + 1, L, P, noOv))]);
   const path = pts.map(([x, y], k) => `${k ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
   const bands = C.phaseRanges(L, P).map(r => `<rect x="${X(r.from).toFixed(1)}" y="8" width="${Math.max(2, X(r.to + 1 > L ? L : r.to + 1) - X(r.from)).toFixed(1)}" height="120" rx="10" fill="${PHASE_COLOR.dark[r.key]}" opacity=".13"/>`).join('');
-  const lab = noOv ? [] : [[P / 2 + .5, 'Rest'], [Math.round(L / 2) - 1, 'Push'], [L - 3, 'Slow down']];
+  const lab = noOv ? [] : [[P / 2 + .5, 'Rest'], [Math.round(L / 2) - 1, 'Push'], [L - 3, 'Slow down']], EMO = { Rest: '🌙 ', Push: '☀️ ', 'Slow down': '🍵 ' };
   const [hx, hy] = pts[cd - 1];
   return `<figure class="pw2-curve"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${bands}
     <path class="pw2-cv-a" d="${path} L${X(L)} 128 L${X(1)} 128 Z"/><path class="pw2-cv" d="${path}"/>
-    ${lab.map(([d, w]) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1]; const end = w === 'Slow down'; return `<g class="pw2-cl"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5"/><text x="${(end ? x + 4 : x).toFixed(1)}" y="${(end ? y + 22 : y - 11).toFixed(1)}" text-anchor="${end ? 'end' : 'middle'}">${esc(T(w))}</text></g>`; }).join('')}
+    ${lab.map(([d, w]) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1]; const end = w === 'Slow down'; return `<g class="pw2-cl"><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.5"/><text x="${(end ? x + 4 : x).toFixed(1)}" y="${(end ? y + 22 : y - 11).toFixed(1)}" text-anchor="${end ? 'end' : 'middle'}">${EMO[w]}${esc(T(w))}</text></g>`; }).join('')}
     <circle class="pw2-here-g" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="11"/><circle class="pw2-here" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5.5"/>
     <text class="pw2-you" x="${Math.min(W - 30, Math.max(30, hx)).toFixed(1)}" y="${Math.min(H - 4, hy + 26).toFixed(1)}" text-anchor="middle">${esc(T('You, day'))} ${cd}</text></svg>
     <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
@@ -17826,11 +17834,12 @@ function pwPage(k, lock) {
       <span class="pw2-gp"><img src="${img}" alt="" loading="lazy" decoding="async"></span><span class="pw2-gt"><b>${t}</b><small>${s}</small></span></div>`; }).join('')}</div>
     <p class="pw2-when"><i aria-hidden="true">🌱</i><span>It starts today and <b>learns you</b> with every check-in</span></p>`;
   }
-  if (k === 1) return `<section class="pw2-head"><span class="pw2-chip">${icon('chart', 13)} Your month, mapped</span>
+  if (k === 1) return `<section class="pw2-head pw8-head"><span class="pw2-chip">${icon('chart', 13)} Your month, mapped</span>
       <h2 class="pw2-h">Stop guessing.<br><em>Plan with your body${PW_SWIRL}</em></h2></section>
-    ${pwCurve()}
-    <section class="pw2-vs"><div class="pw2-vs-h"><span>Guessing</span><span>Knowing</span></div>
-      ${PW_KNOW.map(([a, b], j) => `<div class="pw2-vs-r" style="--i:${j}"><span class="pw2-vs-a"><span class="o3-x">${O3_X}</span>${a}</span><span class="pw2-vs-b"><i class="ul3-tick">${O3_TICK}</i>${b}</span></div>`).join('')}</section>`;
+    <div class="pw8-cv">${pwCurve()}<img class="pw8-cat" src="images/taeri/taeri-open.webp" alt="" aria-hidden="true" decoding="async">
+      <i class="pw8-fl a" aria-hidden="true">✨</i><i class="pw8-fl b" aria-hidden="true">💗</i><i class="pw8-fl c" aria-hidden="true">✨</i></div>
+    <section class="pw8-ba"><div class="pw8-ba-h"><span>Guessing</span><span>Knowing</span></div>
+      ${PW_KNOW2.map(([e1, a, e2, b], j) => `<div class="pw8-r" style="--i:${j};--r:${[-1.2, .9, -.7, 1.1][j]}deg"><span class="pw8-a"><i aria-hidden="true">${e1}</i>${a}</span><b class="pw8-to" aria-hidden="true">✦</b><span class="pw8-b"><i aria-hidden="true">${e2}</i>${b}</span></div>`).join('')}</section>`;
   if (k === 2) {
     // 13 Dec 2026 (her ask: "nobody cares about hormones in plain words; show what makes the app special: friends, superfoods,
     // food and tea, breathing, predictions, keeps you accountable, screen time, check-ins, your own guide that says when to chill")
@@ -17875,12 +17884,12 @@ function viewPaywall(lock) {
   if (ui.pw == null) ui.pw = lsGet('uts.pwSeen') ? PW_N - 1 : 0;
   const k = Math.max(0, Math.min(PW_N - 1, ui.pw)), last = k === PW_N - 1;
   const dots = Array.from({ length: PW_N }, (_, j) => `<button class="pwl-dot ${j === k ? 'on' : ''}" data-action="pwGo" data-i="${j}" aria-label="${T('Page')} ${j + 1}"${j === k ? ' aria-current="true"' : ''}></button>`).join('');
-  const cta = ui.paying && last ? 'Opening payment…' : ['This is me', 'Plan with my body', 'I want it all', 'Start blooming'][k];
+  const cta = ui.paying && last ? 'Opening payment…' : { 0: 'This is me', 1: 'Plan with my body', 2: 'I want it all', 3: 'Start blooming' }[PW_PAGES[k]];
   // her widgets collage fills the screen from the very top on the plans page (13 Dec 2026, her ask: "fill it to the top"); it fades in as she swipes there
   return `${lock ? '' : topbar('Underskin', { back: true })}
   <div class="pw7-full" id="pw7Full" aria-hidden="true" style="--pw7:${k === PW_N - 1 ? 1 : 0}"><img src="images/pay/pw-collage.webp" alt="" decoding="async"></div>
   <div class="pad ul ul3 ul4 pwl${lock ? ' pwl-lock' : ''}">
-    <div class="pwl-track" id="pwTrack">${Array.from({ length: PW_N }, (_, j) => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
+    <div class="pwl-track" id="pwTrack">${PW_PAGES.map(j => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
     <div class="pwl-foot"><div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div>${last ? '<span></span>' : `<button class="pwl-skip" data-action="pwGo" data-i="${PW_N - 1}">See plans</button>`}</div>
       ${last ? `<p class="pwl-safe"><i class="ul3-tick">${O3_TICK}</i>${isSub(pwSel()) ? 'No commitment, cancel anytime' : 'One payment, no subscription'}</p>` : ''}
       <button class="candy pxb pwl-cta" data-action="pwCta" ${ui.paying && last ? 'disabled' : ''} aria-label="${esc(T(cta))}">${pxLbl(cta)}</button>${ui.paying && last ? `<button class="busy-x" data-action="payStop">Cancel</button>` : ''}
@@ -18138,7 +18147,7 @@ function pageInto(el, html) { const t = document.createElement('template'); t.in
 // every page of the app by its name (r is the route it is drawn for)
 function viewsOf(r) {
   return {
-    today: viewToday, saved: viewSaved, ground: viewIntimacy, desire: viewIntimacy, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrainBubbles(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: () => (route().id === 'foods' && !member() ? viewPeek('super') : viewPlan()), diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? (!member() && !/^day-/.test(r.id) && ui.prevRoute === 'tea' ? viewPeek('tea', r.id) : viewTeaItem(r.id)) : viewTea()), drink: () => viewDrink(r.id), quiet: () => (member() ? viewQuiet() : viewPeek('quiet')), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), pvme: viewPvMe, hormones: viewHormones, move: viewMove, steps: viewSteps, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
+    today: viewToday, saved: viewSaved, ground: viewIntimacy, desire: viewIntimacy, roadmap: viewRoadmap, calendar: viewCalendar, log: viewLog, brain: () => viewBrainBubbles(r.id), breathe: () => viewBreathe(r.id), do: () => viewTopic(r.id), plan: viewPlan, diet: viewDiet, insights: viewInsights, profile: viewProfile, share: viewShare, cosmic: viewCalendar, manifest: viewManifest, moon: viewCalendar, grocery: viewGrocery, remedy: () => viewRemedy(r.id), supp: () => (r.id ? viewSupp(r.id) : viewSupps()), habits: viewReliefIndex, guide: viewGuide, sugar: viewSugar, tea: () => (r.id ? (!member() && !/^day-/.test(r.id) && ui.prevRoute === 'tea' ? viewPeek('tea', r.id) : viewTeaItem(r.id)) : viewTea()), drink: () => viewDrink(r.id), quiet: () => (member() ? viewQuiet() : viewPeek('quiet')), nutrients: () => (r.id ? viewNutrient(r.id) : viewNutrients()), rhythm: viewRhythm, partners: () => viewPartners(r.id), pvme: viewPvMe, hormones: viewHormones, move: viewMove, steps: viewSteps, stress: viewStress, season: () => viewSeason(r.id), apothecary: () => { location.replace('#/plan/foods'); return ''; }, world: () => viewWorld(r.id), privacy: viewPrivacy, imprint: viewImprint, relief: () => (r.id ? viewRelief(r.id) : viewReliefIndex()),
     unlock: viewUnlock,
     touch: viewTouch,
     after: viewAfter,
