@@ -17779,8 +17779,8 @@ function cycleClose() { clearTimeout(cycleShow.t); const el = document.querySele
 // It sells the outcome first: 1 her edge (her own cycle ring, "you are here"), 2 the woman who knows herself (guessing vs
 // knowing), 3 everything in one app, 4 the plans. Swipe, tap Continue or a dot. After the first time it opens on the plans.
 const TK3_BARS = [3, 1, 2, 1, 1, 3, 1, 2, 2, 1, 3, 1, 1, 2, 1, 3, 2, 1, 1, 2, 3, 1, 2, 1, 1, 3, 1, 2];
-// 14 Dec 2026 (her ask): the "Made for what you want most" page is gone; the pages keep their own numbers (styles hang on them)
-const PW_PAGES = [1, 2, 3], PW_N = PW_PAGES.length;
+// 14 Dec 2026 (her asks): the "Made for what you want most" page and the "Your own personal guide" page are gone; the pages keep their own numbers (styles hang on them)
+const PW_PAGES = [1, 3], PW_N = PW_PAGES.length;
 // Sell the life she wants, not the features (her ask, 5 Dec 2026): every line says what she becomes
 // 14 Dec 2026 (her ask: "pull it up, more whimsical, more cute"): before and after as little bubbles, a sparkle between them
 const PW_KNOW2 = [['😩', 'Running on empty', '💪', 'Push on good days'], ['🌪️', 'Random moods', '🔮', 'See moods coming'],
@@ -17893,7 +17893,7 @@ function pwPage(k, lock) {
     <p class="fine center pwl-fine pw3-legal"><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
 function viewPaywall(lock) {
-  if (ui.pw == null) ui.pw = lsGet('uts.pwSeen') ? PW_N - 1 : 0;
+  if (ui.pw == null) ui.pw = lsGet('uts.pwSeen') ? PW_N - 1 : 0; if (ui.pw >= PW_N) ui.pw = PW_N - 1;
   const k = Math.max(0, Math.min(PW_N - 1, ui.pw)), last = k === PW_N - 1;
   const dots = Array.from({ length: PW_N }, (_, j) => `<button class="pwl-dot ${j === k ? 'on' : ''}" data-action="pwGo" data-i="${j}" aria-label="${T('Page')} ${j + 1}"${j === k ? ' aria-current="true"' : ''}></button>`).join('');
   const cta = ui.paying && last ? 'Opening payment…' : { 0: 'This is me', 1: 'Plan with my body', 2: 'I want it all', 3: 'Start blooming' }[PW_PAGES[k]];
