@@ -9863,7 +9863,7 @@ function brewGrid(info) {
 // its first part (today's tea and how to brew it); the rest sits softly blurred under a members card that opens the plans.
 function teaLockRest(info) {
   const ph = (info && info.phase) || 'follicular', T = PHASE_TEAS[ph] || PHASE_TEAS.follicular, S = (PHASE_TEA_SPEC[ph] || [])[0] || [], all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0);
-  return lockRest({ img: `images/tea4/${ph}-0.webp`, n: T[0][0], tag: T[0][1], why: firstLine(S[0] || ''), amt: S[3] ? `Steep ${S[3]}` : '' },
+  return lockRest(null, // her ask 14 Dec 2026: no free card on top here, today's tea is already open just above
     [1, 2, 3].map(i => `images/tea4/${ph}-${i}.webp`), 0, `${T.length - 1} more teas for your ${PHASES[ph].name.toLowerCase()} days`, `Plus how to brew them right and ${all} teas for every feeling.`, 'Unlock all teas');
 }
 // The members lock (14 Dec 2026, her asks: same for Superfoods; "more whimsical, cute; preview one thing for their cycle, for
@@ -9871,9 +9871,9 @@ function teaLockRest(info) {
 // peeking out blurred, and the pixel button to the plans.
 function lockRest(free, thumbs, more, title, text, cta) {
   return `<section class="lk2">
-    <div class="lk2-free"><span class="lk2-tape" aria-hidden="true"></span>
+    ${free ? `<div class="lk2-free"><span class="lk2-tape" aria-hidden="true"></span>
       <div class="lk2-row"><span class="lk2-ph${free.cut ? ' cut' : ''}"><img src="${free.img}" alt="" loading="lazy" decoding="async"></span>
-        <div class="lk2-tx"><small>${esc(free.tag || '')}</small><b>${esc(free.n)}</b>${free.why ? `<p>${esc(free.why)}</p>` : ''}${free.amt ? `<span class="lk2-am">${esc(free.amt)}</span>` : ''}</div></div></div>
+        <div class="lk2-tx"><small>${esc(free.tag || '')}</small><b>${esc(free.n)}</b>${free.why ? `<p>${esc(free.why)}</p>` : ''}${free.amt ? `<span class="lk2-am">${esc(free.amt)}</span>` : ''}</div></div></div>` : ''}
     <div class="lk2-lock"><i class="lk2-sp a" aria-hidden="true">✦</i><i class="lk2-sp b" aria-hidden="true">♡</i><i class="lk2-sp c" aria-hidden="true">✦</i>
       <div class="lk2-peek" aria-hidden="true">${thumbs.slice(0, 3).map((u, i) => `<span style="--i:${i}"><img src="${u}" alt="" loading="lazy" decoding="async"></span>`).join('')}${more > 0 ? `<em>+${more}</em>` : ''}</div>
       <span class="lk2-cat" aria-hidden="true"><img src="images/taeri/taeri-hug.webp" alt="" decoding="async">${padlock('lk2-plk')}</span>
