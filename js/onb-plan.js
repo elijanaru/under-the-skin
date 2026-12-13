@@ -55,42 +55,43 @@ function radar(S) {
     <g class="gf-dots">${dots}</g>
     <g class="gf-lbs">${labels}</g></svg>`;
 }
-// What her plan does for her (6 Dec 2026, her ask: "very professional, very specific, what you can do"): her three areas,
-// each with one real thing the app does and her own cycle days. No made-up percentages.
-const TINT = { energy: '#fff4d6', mood: '#eef0ff', sleep: '#e9efff', skin: '#fff0f6', body: '#e9f7ef', gut: '#eaf6fb', food: '#eef8e6', cycle: '#ffeef3' };
-function planDoes(k, c) {
+// 13 Dec 2026 (her ask: "more benefits she actually needs, not just food; what she ticked, personalised: pregnant,
+// Chinese medicine..."): one tile per thing she asked for, most important first (trying for a baby, coming off the pill,
+// then her goals in the order she cares about most), up to six. Each chip is a real number or day from her answers.
+const GOAL_ORDER = ['pms', 'tcm', 'regular', 'skin', 'energy', 'body', 'bloat', 'hormones', 'eat', 'mood', 'sleep'];
+function benefit(k, c) {
   const r = key => (c.ranges || []).find(x => x.key === key), fol = r('follicular'), ov = r('ovulatory'), lut = r('luteal'), L = c.L;
-  const days = !c.flat && fol && ov && lut, hi = days ? `${fol.from}–${ov.to}` : '', lo = days ? `${Math.max(lut.from, L - 5)}–${L}` : '';
-  switch (k) {
-    case 'energy': return days ? ['Plan your big days', 'Your energy runs highest on these days. Slower days are marked before they come.', 'Days ' + hi]
-      : ['A steady plan every day', 'Sleep, food and movement tuned to you, so your energy stays even.', 'Daily'];
-    case 'mood': return days ? ['A heads-up before tender days', 'A letter each morning says what to expect, with calming food and tea.', 'Days ' + lo]
-      : ['A letter every morning', 'What to expect today, with calming food and tea.', 'Daily'];
-    case 'sleep': return ['Sleep you can see', 'Log your night in one tap and see what helps you rest. An evening tea for your phase.', '1 tap'];
-    case 'skin': return days ? ['Skin care for each phase', `Extra care on days ${lo}, when breakouts are most likely.`, '4 phases']
-      : ['Skin care that fits you', 'Simple daily care and foods for calmer, clearer skin.', 'Daily'];
-    case 'body': return days ? ['Movement that fits your energy', `Strength when it’s high (days ${hi}), walks and stretching on days ${lo}.`, 'Days ' + hi]
-      : ['Movement that fits your day', 'Strength, walks and stretching, picked for how you feel.', 'Daily'];
-    case 'gut': return ['Easier digestion', `Warm, gentle meals in the days before your period, from ${c.meals} recipes.`, c.meals + ' meals'];
-    case 'food': return ['Meals made for your phase', `${c.meals} meals and ${c.teas} teas, picked for your phase${c.dietName ? ' and ' + c.dietName.toLowerCase() : ''}.`, c.meals + ' meals'];
-    default: return c.flat ? ['Your cycle map', 'It fills in from your first logged bleed.', 'Day 1']
-      : c.unsure ? ['Your real cycle length', 'It starts at 28 days, then learns yours from what you log.', 'Learns']
-      : [`Next period: ${c.nextMon.charAt(0) + c.nextMon.slice(1).toLowerCase()} ${c.nextDay}`, 'Predicted from your answers, and sharper with every cycle you log.', `in ${c.inDays} days`];
-  }
+  const days = !c.flat && fol && ov && lut, hi = days ? `Days ${fol.from}–${ov.to}` : 'Daily', lo = days ? `Days ${Math.max(lut.from, L - 5)}–${L}` : 'Daily';
+  const next = c.flat || c.unsure ? 'Learns yours' : `Next: ${c.nextMon.charAt(0) + c.nextMon.slice(1).toLowerCase()} ${c.nextDay}`;
+  return {
+    conceive: ['🥚', 'Your best days to try', c.fert ? c.fert.label : 'From your 1st period', '#fff3d9'],
+    offpill: ['🌱', c.offPill === 'think' ? 'Off the pill, if you choose' : 'Off the pill, step by step', '3 months', '#e9f7ef'],
+    pms: ['🌷', 'Gentler PMS & cramps', lo, '#ffeef3'],
+    tcm: ['🍵', 'Chinese medicine for your phase', c.organ ? `${c.organ} care` : 'Teas & points', '#f1ecff'],
+    regular: ['🗓️', 'Your period, predicted', next, '#ffeef3'],
+    skin: ['💧', 'Clearer skin', '4 phases', '#eaf4ff'],
+    energy: ['⚡', 'Your big days, marked', hi, '#fff4d6'],
+    body: ['💪', 'Move with your energy', 'Lift & walk', '#e9f7ef'],
+    bloat: ['🫧', 'A happier belly', 'Warm meals', '#eaf6fb'],
+    hormones: ['🧬', 'Your live hormone map', 'Day by day', '#ece6ff'],
+    eat: ['🥗', 'Meals for your phase', `${c.meals} meals`, '#eef8e6'],
+    mood: ['💌', 'A letter every morning', 'Daily', '#eef0ff'],
+    sleep: ['🌙', 'Deeper sleep', '1 tap', '#e9efff'],
+  }[k];
 }
-// 10 Dec 2026 (her ask: "the biggest levers, too much text; more salesy, whimsical, cute"): three sticker tiles of a few words
-// each, then what's waiting for her in big pixel numbers
-const SHORT = { energy: 'Your big days, marked', mood: 'A letter every morning', sleep: 'Deeper sleep', skin: 'Clearer skin', body: 'Move with your energy',
-  gut: 'A happier belly', food: 'Meals for your phase', cycle: 'Your period, predicted' };
 export function glowUpsHTML(c) {
-  const S = areaScores(c), picked = S.filter(s => s.picked), rest = ['energy', 'cycle', 'mood'].map(k => S.find(s => s.k === k));
-  const top = [...picked, ...rest].filter((s, i, a) => a.indexOf(s) === i).slice(0, 3);
+  const goals = new Set(c.goals || []), keys = [];
+  if (c.purpose === 'conceive') keys.push('conceive');
+  if (c.offPill) keys.push('offpill');
+  GOAL_ORDER.forEach(k => goals.has(k) && keys.push(k));
+  for (const k of ['regular', 'energy', 'mood']) if (keys.length < 3 && !keys.includes(k)) keys.push(k); // she ticked little: the basics
+  const T = keys.slice(0, 6).map(k => ({ k, b: benefit(k, c) })).filter(t => t.b), n = T.length;
   return `<section class="gf gf-only" aria-label="What your plan does for you">
     <div class="gf-card gw">
       <small class="gw-eye">made from your answers</small>
       <h3 class="gw-h">What’s waiting for <em>you</em></h3>
-      <ul class="gw-tiles">${top.map((s, i) => { const [, , chip] = planDoes(s.k, c);
-        return `<li style="--i:${i};--t:${TINT[s.k] || '#fff0f5'}"><span class="gw-ic">${s.e}</span><b>${esc(SHORT[s.k] || s.t)}</b><span class="gw-chip">${esc(chip)}</span></li>`; }).join('')}</ul>
+      <ul class="gw-tiles gw-n${n}">${T.map(({ k, b: [e, t, chip, tint] }, i) =>
+        `<li class="gw-${k}" style="--i:${i % 3};--t:${tint}"><span class="gw-ic">${e}</span><b>${esc(t)}</b><span class="gw-chip">${esc(chip)}</span></li>`).join('')}</ul>
       <div class="gw-nums"><span><b>${c.meals}</b><small>recipes</small></span><span><b>${c.teas}</b><small>teas</small></span><span><b>${c.L}</b><small>days mapped</small></span></div>
     </div>
   </section>`;
@@ -226,6 +227,37 @@ const hy = (v, k) => 78 - v * HORM[k].s * 66;
 const smooth = P => P.map((p, i) => { if (!i) return `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;
   const a = P[i - 2] || P[i - 1], b = P[i - 1], d = P[i + 1] || p, f = x => x.toFixed(1);
   return `C${f(b[0] + (p[0] - a[0]) / 6)} ${f(b[1] + (p[1] - a[1]) / 6)} ${f(p[0] - (d[0] - b[0]) / 6)} ${f(p[1] - (d[1] - b[1]) / 6)} ${f(p[0])} ${f(p[1])}`; }).join('');
+// 13 Dec 2026 (her ask: "show if fertile, and this graph thing more creative, whimsical and cute"): her cycle as a soft wavy
+// ribbon in the four phase colours, a little sticker under each phase, her fertile days as a sparkly band with a tiny egg on
+// egg day, and "today" as a pearl pin with a lotus in it. Trying for a baby: the fertile days are the star ("best days to try").
+const RW = 300, WAVE = x => 21 + 4.2 * Math.sin(x / 300 * Math.PI * 2 * 3.5);
+function ribbon(c) {
+  const L = c.L, x = d => 8 + (d - .5) / L * (RW - 16), f = c.fert, star = c.purpose === 'conceive';
+  const seg = (a, b) => { const pts = []; for (let X = a; X <= b + .01; X += 2.5) pts.push(`${X.toFixed(1)} ${WAVE(X).toFixed(2)}`); return 'M' + pts.join(' L'); };
+  const parts = c.ranges.map(r => `<path class="rb-ph" d="${seg(x(r.from - .5) + 3, x(r.to + .5) - 3)}" stroke="${PH[r.key].c}"/>`).join('');
+  const icons = c.ranges.map(r => `<text class="rb-ic" x="${x((r.from + r.to) / 2).toFixed(1)}" y="45">${PH[r.key].e}</text>`).join('');
+  let band = '';
+  if (f) {
+    const a = x(f.fs - .5), b = x(f.fe + .5), ex = x(f.ov), ey = WAVE(ex) - 7.5;
+    const sp = [[a + 4, 6], [(a + b) / 2 - 6, 4.5], [b - 5, 7.5], [a + (b - a) * .3, 35.5]].map(([sx, sy], i) =>
+      `<path class="rb-sp" style="--i:${i}" d="M${sx.toFixed(1)} ${sy - 3.4}Q${sx.toFixed(1)} ${sy} ${(sx + 3.4).toFixed(1)} ${sy}Q${sx.toFixed(1)} ${sy} ${sx.toFixed(1)} ${sy + 3.4}Q${sx.toFixed(1)} ${sy} ${(sx - 3.4).toFixed(1)} ${sy}Q${sx.toFixed(1)} ${sy} ${sx.toFixed(1)} ${sy - 3.4}Z"/>`).join('');
+    band = `<rect class="rb-band${star ? ' star' : ''}" x="${a.toFixed(1)}" y="5" width="${(b - a).toFixed(1)}" height="31" rx="12"/>${sp}
+      <g class="rb-egg" style="transform-origin:${ex.toFixed(1)}px ${(ey + 7).toFixed(1)}px"><ellipse cx="${ex.toFixed(1)}" cy="${ey.toFixed(1)}" rx="5.4" ry="7" fill="#fff8ea" stroke="#e3b45f" stroke-width="1.4"/>
+        <ellipse cx="${(ex - 1.8).toFixed(1)}" cy="${(ey - 2.6).toFixed(1)}" rx="1.4" ry="2.2" fill="#fff"/><circle cx="${(ex - 2.4).toFixed(1)}" cy="${(ey + 2).toFixed(1)}" r="1.1" fill="#f6b3c8"/><circle cx="${(ex + 2.4).toFixed(1)}" cy="${(ey + 2).toFixed(1)}" r="1.1" fill="#f6b3c8"/></g>`;
+  }
+  const px = x(c.cd), py = WAVE(px);
+  return `<svg class="phx-rb" viewBox="0 0 ${RW} 50" role="img" aria-label="Your cycle: day ${c.cd} of ${L}${f ? `, fertile days ${f.label}` : ''}">
+    <defs><linearGradient id="rbF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".95"/><stop offset="1" stop-color="#ffc9dc" stop-opacity=".85"/></linearGradient></defs>
+    ${band}<g class="rb-wave">${parts}</g>${icons}
+    <g class="rb-pin" style="transform-origin:${px.toFixed(1)}px ${py.toFixed(1)}px"><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="8.6" fill="#fff" stroke="#23335a" stroke-width="2.4"/>
+      <path d="M${px.toFixed(1)} ${(py - 4.6).toFixed(1)}c1.9 1.6 2.2 3.6 0 6c-2.2-2.4-1.9-4.4 0-6zM${(px - 1).toFixed(1)} ${(py + 1.6).toFixed(1)}c-1.6-.2-3.4-1.2-3.8-3.2c1.8-.1 3.2.6 3.8 1.6zM${(px + 1).toFixed(1)} ${(py + 1.6).toFixed(1)}c1.6-.2 3.4-1.2 3.8-3.2c-1.8-.1-3.2.6-3.8 1.6z" fill="#ea7aa3"/></g>
+  </svg>`;
+}
+function fertChip(c) {
+  const f = c.fert; if (!f) return '';
+  if (c.purpose === 'conceive') return `<p class="phx-fert star"><span aria-hidden="true">💗</span>${f.now ? 'Best days to try: now,' : 'Best days to try'} <b>${esc(f.label)}</b></p>`;
+  return `<p class="phx-fert"><span aria-hidden="true">🥚</span>${f.now ? (c.unsure ? 'Likely fertile now,' : 'Fertile now,') : c.unsure ? 'Likely fertile' : 'Fertile days'} <b>${esc(f.label)}</b></p>`;
+}
 // 10 Dec 2026 (her ask: "a big picture in the front that catches me, made for me; then superfood, tea, the hormone map; less text,
 // more cute"): the page opens on her own lotus for today on the pond, with her name and day on it. The cycle card is folded into it.
 export function blueprintHTML(c) {
@@ -236,14 +268,15 @@ export function blueprintHTML(c) {
       <div class="phx-scene"><img class="phx-bg" src="images/pond-dusk.webp" alt="" decoding="async"><img class="phx-fl" src="images/lotus-${c.flat ? 'follicular' : c.ph}.webp" alt="" decoding="async">
         <canvas class="pond3d" data-guest="1" data-cd="${c.cd}" data-l="${L}" data-p="${c.P}" data-ov="${c.ov}"${c.flat ? ' data-stage="2"' : ''} role="img" aria-label="Your lotus for day ${c.cd}"></canvas></div>
       <div class="phx-top"><span class="phx-eye">made just for ${nm || 'you'}</span>
-        <h2 class="phx-h">${nm ? `${nm}, your` : 'Your'} plan is <em>ready</em></h2></div>
+        <h2 class="phx-h">${nm ? `${nm}, your` : 'Your'} plan is <em>ready</em></h2>
+        <p class="phx-sub">This lotus is yours. It opens and closes with your cycle.</p></div>
       <div class="phx-glass">
         ${c.flat ? `<p class="phx-one"><b>Day 1</b> of your plan</p><p class="phx-say">Your lotus grows with you, every day.</p>` : `
         <div class="phx-row"><span class="phx-day"><small>Day</small><b>${c.cd}</b></span>
           <span class="phx-mid"><span class="phx-ph">${ph.e} ${ph.n}</span><span class="phx-say">${esc(c.lean.charAt(0).toUpperCase() + c.lean.slice(1))}</span></span>
           <span class="phx-nx"><small>Next period</small><b>${nextP}</b></span></div>
-        <div class="phx-track" style="--you:${((c.cd - .5) / L * 100).toFixed(2)}%">${R.map(r => `<i style="flex:${r.to - r.from + 1};--c:${PH[r.key].c}"></i>`).join('')}<span class="phx-pin" aria-hidden="true"></span></div>
-        <p class="phx-note">This lotus is yours. It opens and closes with your cycle.</p>`}
+        ${ribbon(c)}
+        ${fertChip(c)}`}
       </div>
     </div>
 

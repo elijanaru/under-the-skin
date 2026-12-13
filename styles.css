@@ -23462,3 +23462,32 @@ html .ws-cdx .ws-sh { background: linear-gradient(180deg, #fff6fa 0%, #fbe6ef 45
 .bfl-lin { filter: drop-shadow(0 0 .6px rgba(168,106,64,.8)) drop-shadow(0 0 5px rgba(255,214,160,.85)); }
 /* App Review 3.1.2: the trial page names what the plans cost after the free days */
 .o3-path .o3-after { grid-column: 1 / -1; position: relative; margin: 8px 0 0; text-align: center; font-size: 12px; line-height: 1.4; color: #4a5270; }
+
+/* Plan page cycle ribbon and her tiles (13 Dec 2026, her ask: "show if fertile, more creative, whimsical and cute; benefits from what she ticked") */
+.phx-sub { max-width: 300px; margin: 0; text-wrap: balance; font: 400 13px/1.35 var(--font); color: rgba(255,255,255,.9); text-shadow: 0 1px 8px rgba(10,18,44,.45); }
+.phx-rb { display: block; width: 100%; height: auto; margin: 8px 0 0; overflow: visible; }
+.rb-ph { fill: none; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.rb-ic { font-size: 9.5px; text-anchor: middle; }
+.rb-band { fill: url(#rbF); stroke: rgba(255,255,255,.95); stroke-width: 1; filter: drop-shadow(0 2px 6px rgba(240,170,90,.35)); }
+.rb-band.star { stroke: #f39ac0; stroke-width: 1.6; filter: drop-shadow(0 2px 8px rgba(234,106,155,.45)); }
+.rb-sp { fill: #f2b544; }
+.phx-fert { display: flex; align-items: center; justify-content: center; gap: 6px; width: fit-content; margin: 6px auto 0; padding: 5px 12px; border-radius: 99px;
+  font: 500 12.5px/1.2 var(--font); color: #23335a; background: rgba(255,240,200,.75); box-shadow: inset 0 0 0 1px rgba(255,255,255,.9); }
+.phx-fert b { font-weight: 700; color: #b8741c; }
+.phx-fert.star { background: linear-gradient(100deg, #ffe0ec, #fff0c9); box-shadow: 0 4px 12px -6px rgba(214,70,130,.5), inset 0 0 0 1px rgba(255,255,255,.95); }
+.phx-fert.star b { color: #d2347a; }
+@media (prefers-reduced-motion: no-preference) {
+  .rb-ph { stroke-dasharray: 400; stroke-dashoffset: 400; animation: rbDraw 1.4s cubic-bezier(.3,.7,.2,1) .2s forwards; }
+  @keyframes rbDraw { to { stroke-dashoffset: 0; } }
+  .rb-sp { transform-box: fill-box; transform-origin: center; animation: rbTw 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * .55s); }
+  @keyframes rbTw { 0%, 100% { opacity: .35; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.15); } }
+  .rb-egg { animation: rbEgg 3.2s ease-in-out infinite; }
+  @keyframes rbEgg { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+  .rb-pin { animation: rbPin 3s ease-in-out infinite; }
+  @keyframes rbPin { 50% { transform: scale(1.1); } }
+}
+/* her tiles: three in a row, two by two when she has four, rows centred */
+.gw-tiles { display: flex; flex-wrap: wrap; justify-content: center; }
+.gw-tiles li { flex: 0 0 calc((100% - 16px) / 3); box-sizing: border-box; rotate: calc((var(--i) - 1) * 1.6deg); }
+.gw-tiles.gw-n2 li, .gw-tiles.gw-n4 li { flex-basis: calc((100% - 8px) / 2); }
+.gw-tiles .gw-conceive { box-shadow: 0 8px 18px -10px rgba(214,70,130,.45), inset 0 0 0 1.5px #f7b6cf; }

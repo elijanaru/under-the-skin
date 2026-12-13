@@ -1952,7 +1952,18 @@ function planCtx(keys) {
     horm: Array.from({ length: L }, (_, i) => { const h = C.hormonesRel(i + 1, L, P); return [h.estrogen, h.progesterone, h.testosterone, h.lh, h.fsh]; }),
     ...(() => { const n = new Date(); n.setDate(n.getDate() + (L - cd + 1)); return { inDays: L - cd + 1, nextDay: n.getDate(), nextMon: fmt(n, { month: 'short' }).toUpperCase() }; })(),
     diet: o.diet && o.diet !== 'all' ? o.diet : '', dietName: o.diet && o.diet !== 'all' ? (DIETS.find(d => d.k === o.diet) || {}).t || '' : '',
+    // 13 Dec 2026 (her ask): the plan page shows her fertile days and builds its tiles from what she ticked
+    purpose: o.purpose === 'conceive' ? 'conceive' : 'know', offPill: hormonalBC(o.bc) && ['stop', 'think'].includes(o.bcPlan) ? o.bcPlan : '',
+    organ: (TCM[ph] || {}).organ || '', fert: flat ? null : planFertile(cd, L, C.ovulationDay(L, P)),
     ...planNow(goals, ph), sf: planSuper(ph, o.diet || 'all') };
+}
+// her fertile days as dates: the 5 days before egg release and the day itself (as in cycle.js); once they have passed,
+// next cycle's. Same month: "Dec 21–27", else "Dec 30 – Jan 5".
+function planFertile(cd, L, ov) {
+  const fs = Math.max(1, ov - 5), fe = ov, next = cd > fe ? L : 0, t = C.startOfDay(new Date());
+  const from = C.addDays(t, fs - cd + next), to = C.addDays(t, fe - cd + next), md = d => fmt(d, { month: 'short', day: 'numeric' });
+  const now = cd >= fs && cd <= fe;
+  return { fs, fe, ov, now, next: !!next, label: now ? `until ${md(to)}` : from.getMonth() === to.getMonth() ? `${md(from)}–${to.getDate()}` : `${md(from)} – ${md(to)}` };
 }
 // one superfood for her phase and diet, with a picture and a few plain words on why (6 Dec 2026, her ask)
 function planSuper(ph, diet) {
