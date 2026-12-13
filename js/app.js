@@ -3065,7 +3065,7 @@ function exploreGrid(info) {
   const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xfd" aria-hidden="true"><img src="images/xb/fold-${to}.webp" alt="" loading="lazy" decoding="async"></span><span class="xb-t">${t}</span></button>`;
   // members-only folders wear a little lock in the free month; the first visit after buying, the locks pop open (once)
   const freed = member() && !lsGet('uts.freed'); if (freed) setTimeout(() => { try { localStorage.setItem('uts.freed', '1'); } catch {} }, 2500);
-  const lockOf = to => PEEK[to] ? (member() ? (freed ? `<span class="xb-lk xb-open" aria-hidden="true">${icon('lock', 14, 2.4)}</span>` : '') : `<span class="xb-lk" aria-hidden="true">${icon('lock', 14, 2.4)}</span>`) : '';
+  const lockOf = to => PEEK[to] ? (member() ? (freed ? `<span class="xb-lk xb-open" aria-hidden="true"><i class="xb-rib"></i>${padlock('open')}</span>` : '') : `<span class="xb-lk" aria-hidden="true"><i class="xb-rib"></i>${padlock()}</span>`) : '';
   return `<div class="xp3">${tiles.filter(x => x[0] !== 'quiet' || qpOK()).map((x, i) => bub(x, i).replace('<span class="xb-t">', `${lockOf(x[0])}<span class="xb-t">`)).join('')}</div>`;
 }
 // Home: today's habits as a cute tick list; her phase's habits first, a little sprout that grows leaves as she ticks.
@@ -17790,40 +17790,50 @@ function pwPage(k, lock) {
     <section class="pw2-vs"><div class="pw2-vs-h"><span>Guessing</span><span>Knowing</span></div>
       ${PW_KNOW.map(([a, b], j) => `<div class="pw2-vs-r" style="--i:${j}"><span class="pw2-vs-a"><span class="o3-x">${O3_X}</span>${a}</span><span class="pw2-vs-b"><i class="ul3-tick">${O3_TICK}</i>${b}</span></div>`).join('')}</section>`;
   if (k === 2) {
-    const rows = [['Period & fertile days', 1], ['Your hormones today, in plain words', 0], ['Food & tea for your phase', 0], ['When to push, when to rest', 0], ['Letters from your body', 0], ['Your partner knows how to love you', 0]];
-    return `<section class="pw2-head"><span class="pw2-chip">${icon('heart', 13)} All in one app</span>
-      <h2 class="pw2-h">More than a<br><em>period tracker${PW_SWIRL}</em></h2></section>
-    <div class="pw2-pics" aria-hidden="true">${[['images/period-food.webp', -4], ['images/tea-ginger.webp', 3], ['images/partner-hands.jpg', -2]].map(([s, r], j) => `<span class="pw2-pol" style="--r:${r}deg;--i:${j}">${PW_TAPE}<img src="${s}" alt="" loading="lazy" decoding="async"></span>`).join('')}</div>
-    <section class="pw2-tbl" aria-label="Underskin compared with a basic period app"><div class="pw2-tr pw2-th"><span></span><span>Period app</span><span class="pw2-us">Underskin</span></div>
-      ${rows.map(([t, both], j) => `<div class="pw2-tr" style="--i:${j}"><span>${t}</span><span>${both ? `<i class="pw2-ok">${O3_TICK}</i>` : '<i class="pw2-no">–</i>'}</span><span class="pw2-us"><i class="pw2-ok on">${O3_TICK}</i></span></div>`).join('')}</section>`;
+    // 13 Dec 2026 (her ask: "nobody cares about hormones in plain words; show what makes the app special: friends, superfoods,
+    // food and tea, breathing, predictions, keeps you accountable, screen time, check-ins, your own guide that says when to chill")
+    const F = [['images/partner-hands.jpg', 'Friends & partner'], ['images/sf/goji.webp', 'Superfoods', 1], ['images/cup-matcha.webp', 'Food & tea', 1],
+      ['images/stress-meditate.webp', 'Breathe & meditate'], ['images/taeri/taeri-open.webp', 'Daily check-ins', 1], ['images/tile-walk.webp', 'Keeps you on track'],
+      ['images/lotus-follicular.webp', 'Spot-on predictions'], qpOK() ? ['images/taeri/taeri-sleepy.webp', 'Screen-time breaks', 1] : ['images/tea-ginger.webp', 'Period relief'], ['images/cortisol-mol.webp', 'Your hormones', 1]];
+    const W = 300, wave = Array.from({ length: 61 }, (_, i) => { const x = i / 60, y = 34 - Math.sin(x * Math.PI * 2 - .6) * 20; return `${i ? 'L' : 'M'}${(10 + x * (W - 20)).toFixed(1)} ${y.toFixed(1)}`; }).join(' ');
+    return `<section class="pw2-head pw3-head"><span class="pw2-chip">${icon('heart', 13)} Only in Underskin</span>
+      <h2 class="pw2-h">Your own<br><em>personal guide${PW_SWIRL}</em></h2></section>
+    <section class="pw3-guide"><svg viewBox="0 0 ${W} 64" aria-hidden="true"><path class="pw3-w" d="${wave}"/>
+      <g class="pw3-t"><circle cx="${(10 + .35 * (W - 20)).toFixed(1)}" cy="14" r="5"/><text x="${(10 + .35 * (W - 20)).toFixed(1)}" y="5" text-anchor="middle">push ☀️</text></g>
+      <g class="pw3-t lo"><circle cx="${(10 + .85 * (W - 20)).toFixed(1)}" cy="54" r="5"/><text x="${(10 + .85 * (W - 20) - 14).toFixed(1)}" y="62" text-anchor="end">chill 🌙</text></g></svg>
+      <p>Tells you when to push, and when to slow down</p></section>
+    <div class="pw3-grid">${F.map(([img, t, cut], j) => `<span class="pw3-f" style="--i:${j}"><span class="pw3-p${cut ? ' cut' : ''}"><img src="${img}" alt="" loading="lazy" decoding="async"></span><b>${t}</b></span>`).join('')}</div>
+    <p class="pw3-care">And it truly cares about you <i aria-hidden="true">💗</i></p>`;
   }
-  const sel = pwSel(), end = trialEnd();
-  const plan = (p, title, sub, per, badge) => `<button class="pwl-plan pw2-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
-      <i class="pwl-radio" aria-hidden="true"></i><span class="pwl-pl"><b>${title}</b>${sub ? `<small>${sub}</small>` : ''}</span>
+  const sel = pwSel();
+  // 13 Dec 2026 (her ask: "make the deciding page whimsical with pictures and graphs, easy to decide; no free-days reminder,
+  // no 'nothing is charged' line, only Terms of Use and Privacy Policy, more breathing room")
+  const money = v => { const c = PLANS.month.cur; try { if (c) return new Intl.NumberFormat(I18N.LOC || undefined, { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(v); } catch {}
+    const n = String(PLANS.month.price).match(/\d[\d.,\s]*\d|\d/); return n ? PLANS.month.price.replace(n[0], String(Math.round(v))) : String(Math.round(v)); };
+  const yr = { year: PLANS.year.amt, month: PLANS.month.amt * 12, life: PLANS.life.amt }, top = Math.max(yr.year || 0, yr.month || 0, yr.life || 0) || 1;
+  const plan = (p, emo, title, sub, per, badge) => `<button class="pwl-plan pw2-plan pw3-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
+      <i class="pwl-radio" aria-hidden="true"></i><span class="pw3-emo" aria-hidden="true">${emo}</span><span class="pwl-pl"><b>${title}</b><small>${sub}</small>
+      ${yr[p] > 0 ? `<span class="pw3-bar" aria-hidden="true"><i style="--w:${Math.max(8, yr[p] / top * 100).toFixed(0)}%"></i><em>${money(yr[p])}${p === 'life' ? ' forever' : ' a year'}</em></span>` : ''}</span>
       <span class="pwl-pr"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b><small>${per}</small></span>${badge ? `<em class="pwl-badge">${badge}</em>` : ''}</button>`;
-  // what she gets, next to a basic period app: a checklist and a comparison in one small table (her ask, 9 Dec 2026)
-  const rows = [['Period & fertile days', 1], ['Hormones in plain words', 0], ['Food & tea for your phase', 0], ['Letters from your body', 0]];
   const pm = pwPerDay('year', 12), sv = yearSave();
-  return `<section class="pw2-head pw2-head-s"><img class="pw2-lotus" src="images/pay/lotus-pink.webp" alt="" width="84" height="84" decoding="async">
-      <h2 class="pw2-h">${lock ? 'Keep your<br><em>glow going' : `${nm ? `${nm}, your` : 'Your'} best self<br><em>starts here`}${PW_SWIRL}</em></h2>
+  const OPEN = [['images/sf/pumpkin-seeds.webp', 'Superfoods', 1], ['images/cup-matcha.webp', 'Full tea guide', 1], ...(qpOK() ? [['images/taeri/taeri-sleepy.webp', 'Quiet phone', 1]] : []), ['images/pay/lotus-pink.webp', 'Everything else', 1]];
+  return `<section class="pw2-head pw2-head-s pw3-ph">
+      <h2 class="pw2-h">${lock ? 'Keep your<br><em>glow going' : `${nm ? `${nm}, ready` : 'Ready'} to<br><em>bloom all year?`}${PW_SWIRL}</em></h2>
       ${lock ? '<p class="pw2-sub">Your free cycle is over. Everything you logged is safe and waiting.</p>' : ''}</section>
-    <section class="pw2-tbl pw2-tbl-s" aria-label="What you get, compared with a basic period app"><div class="pw2-tr pw2-th"><span></span><span>Period app</span><span class="pw2-us">Underskin</span></div>
-      ${rows.map(([t, both], j) => `<div class="pw2-tr" style="--i:${j}"><span>${t}</span><span>${both ? `<i class="pw2-ok">${O3_TICK}</i>` : '<i class="pw2-no">–</i>'}</span><span class="pw2-us"><i class="pw2-ok on">${O3_TICK}</i></span></div>`).join('')}</section>
+    <div class="pw3-open" aria-label="What opens">${OPEN.map(([img, t], j) => `<span class="pw3-pol" style="--i:${j};--r:${[-5, 3, -2, 4][j]}deg"><span class="pw2-tape" aria-hidden="true"></span><span class="pw3-pi"><img src="${img}" alt="" loading="lazy" decoding="async"></span><b>${t}</b><em class="pw3-lk">${padlock('open')}</em></span>`).join('')}</div>
     <div class="pwl-plans" role="radiogroup" aria-label="Plans">
-      ${plan('year', 'Yearly', pm ? `Just ${pm} a month${sv >= 10 ? `, save ${sv}%` : ''}` : 'A whole year, cancel anytime', 'a year', 'Most popular')}
-      ${plan('life', 'Lifetime', 'Pay once, yours forever', 'once', '')}
-      ${plan('month', 'Monthly', 'Cancel anytime', 'a month', '')}</div>
-    ${lock ? '' : `<p class="pw2-free">${icon('gift', 14)}<span><b>${left} ${left === 1 ? 'day' : 'days'} free</b> · we remind you ${fmt(C.addDays(end, -2), { month: 'short', day: 'numeric' })}</span></p>`}
-    <div class="ul-links"><button data-action="creatorCode">Have a creator code?</button><button data-action="restoreUnlock">Restore purchase</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
+      ${plan('year', '🌸', 'Yearly', pm ? `${pm} a month · renews yearly` : 'Renews yearly, cancel anytime', 'a year', sv >= 10 ? `Save ${sv}%` : 'Most popular')}
+      ${plan('life', '💎', 'Lifetime', 'Pay once, yours forever', 'once', '')}
+      ${plan('month', '🌱', 'Monthly', 'Renews monthly, cancel anytime', 'a month', '')}</div>
+    <div class="ul-links pw3-links"><button data-action="creatorCode">Have a creator code?</button><button data-action="restoreUnlock">Restore purchase</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
     ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
-    <p class="fine center pwl-fine">Nothing is charged until you tap to buy. Yearly and Monthly renew at the same price unless you cancel 24 hours before the period ends. Lifetime is paid once.
-      <a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
+    <p class="fine center pwl-fine pw3-legal"><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
 function viewPaywall(lock) {
   if (ui.pw == null) ui.pw = lsGet('uts.pwSeen') ? PW_N - 1 : 0;
   const k = Math.max(0, Math.min(PW_N - 1, ui.pw)), last = k === PW_N - 1;
   const dots = Array.from({ length: PW_N }, (_, j) => `<button class="pwl-dot ${j === k ? 'on' : ''}" data-action="pwGo" data-i="${j}" aria-label="${T('Page')} ${j + 1}"${j === k ? ' aria-current="true"' : ''}></button>`).join('');
-  const cta = ui.paying && last ? 'Opening payment…' : ['This is me', 'Plan with my body', 'I want it all', 'Unlock my best self'][k];
+  const cta = ui.paying && last ? 'Opening payment…' : ['This is me', 'Plan with my body', 'I want it all', 'Start blooming'][k];
   return `${lock ? '' : topbar('Underskin', { back: true })}
   <div class="pad ul ul3 ul4 pwl${lock ? ' pwl-lock' : ''}">
     <div class="pwl-track" id="pwTrack">${Array.from({ length: PW_N }, (_, j) => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
@@ -17932,36 +17942,54 @@ const QP_MODES = [['morning', '🌅', 'Phone-free morning', 'Light, water and br
 // Members-only corners (13 Dec 2026, her ask): in the free month Superfoods, the deep tea guide and Quiet phone stay closed.
 // Their folder wears a little lock; opening one gives a real, useful taste and a blurred peek at the rest. Never a hard sell.
 const member = () => !!state.paid;
+// 13 Dec 2026 (her ask: "the actual lock animation, the lock better animated"): a little pink padlock with a gold shackle and a
+// heart keyhole. It hangs from a ribbon and sways, every few seconds the shackle gets a tiny tug; .open pops the shackle and
+// the lock floats away
+let plkN = 0;
+function padlock(cls = '') {
+  const n = ++plkN;
+  return `<svg class="plk ${cls}" viewBox="0 0 40 50" aria-hidden="true"><defs>
+    <linearGradient id="plkB${n}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe0ea"/><stop offset=".45" stop-color="#f8adc8"/><stop offset="1" stop-color="#e27aa2"/></linearGradient>
+    <linearGradient id="plkS${n}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e6bf6c"/><stop offset=".45" stop-color="#fff3cc"/><stop offset="1" stop-color="#d2a24c"/></linearGradient></defs>
+    <path class="plk-sh" d="M12 24V15a8 8 0 0 1 16 0v9" fill="none" stroke="url(#plkS${n})" stroke-width="5" stroke-linecap="round"/>
+    <g class="plk-b"><rect x="4" y="21" width="32" height="26" rx="9" fill="url(#plkB${n})"/>
+    <rect x="4" y="21" width="32" height="26" rx="9" fill="none" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/>
+    <path d="M10 26.5h20" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>
+    <path d="M20 41c-4.6-3.1-6.6-5.5-6.6-7.9 0-1.9 1.5-3.2 3.2-3.2 1.4 0 2.5.8 3.4 1.9.9-1.1 2-1.9 3.4-1.9 1.7 0 3.2 1.3 3.2 3.2 0 2.4-2 4.8-6.6 7.9z" fill="#fff"/></g></svg>`;
+}
 const PEEK = { super: ['Superfoods', 'super'], tea: ['Tea guide', 'tea'], quiet: ['Quiet phone', 'quiet'] };
 function viewPeek(k, id) {
+  // 13 Dec 2026 (her ask: "make the entire page better, the pumpkin seeds out of the frame, more whimsical, nice spacing"):
+  // the folder with its padlock, one paper card with today's real pick popping out of it, the rest as little locked bubbles
   k = PEEK[k] ? k : 'super'; const [title, fold] = PEEK[k], info = M.info, ph = info ? info.phase : 'follicular', pn = PHASES[ph].name.toLowerCase();
-  let taste = '', more = [], left = 0;
+  let pop = '', eye = '', name = '', line = '', chip = '', more = [], label = '';
   if (k === 'super') {
     const sf = planSuper(ph, myDiet()), L = (SUPERFOODS[ph] || SUPERFOODS.follicular).list.filter(f => SF_CUT[f[1]] && (!sf || f[1] !== sf.n));
-    taste = sf ? `<div class="pk-taste"><img src="${sf.img}" alt="" decoding="async"><div><small>Today’s pick</small><b>${esc(sf.n)}</b><p>${esc(sf.does || sf.why)}</p>${sf.dose ? `<span class="pk-dose">${esc(String(sf.dose).split(/[.;]/)[0])}</span>` : ''}</div></div>` : '';
-    more = L.slice(0, 6).map(f => `images/sf/${SF_CUT[f[1]][0]}.webp`); left = L.length;
+    if (sf) { pop = `<img class="pk2-pop cut" src="${sf.img}" alt="" decoding="async">`; eye = 'Today’s pick'; name = sf.n; line = sf.does || sf.why; chip = sf.dose ? String(sf.dose).split(/[.;]/)[0] : ''; }
+    more = L.slice(0, 5).map(f => `<img src="images/sf/${SF_CUT[f[1]][0]}.webp" alt="" loading="lazy" decoding="async">`); label = `${L.length} more, picked for your ${pn} days`;
   } else if (k === 'tea') {
     const m = String(id || '').match(/^(.+)-(\d+)$/), G = m && TEA_GUIDE.find(x => x.k === m[1]), t = G && G.teas[+m[2]];
-    const w = info ? dayWindow(info) : 'rising', td = TEA_DAY[w], n = t ? t[1] : td[1], why = t ? firstLine(t[2]) : td[2];
-    taste = `<div class="pk-taste"><img src="${teaPhoto(n, 300, 300)}" alt="" decoding="async"><div><small>${t ? `For ${esc(G.n.toLowerCase())}` : 'Today’s cup'}</small><b>${esc(n)}</b><p>${esc(why)}</p></div></div>`;
-    more = TEA_GUIDE.slice(0, 6).map(g => teaPhoto(g.teas[0][1], 160, 160)); left = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0);
+    const w = info ? dayWindow(info) : 'rising', td = TEA_DAY[w], n = t ? t[1] : td[1];
+    pop = `<img class="pk2-pop round" src="${teaPhoto(n, 300, 300)}" alt="" decoding="async">`; eye = t ? `For ${G.n.toLowerCase()}` : 'Today’s cup'; name = n; line = firstLine(t ? t[2] : td[2]);
+    const all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0) - 1;
+    more = TEA_GUIDE.slice(0, 5).map(g => `<img class="ph" src="${teaPhoto(g.teas[0][1], 160, 160)}" alt="" loading="lazy" decoding="async">`); label = `${all} more teas, one for every feeling`;
   } else {
     const w = qpWindow(), fd = d => fmt(d, { day: 'numeric', month: 'short' });
-    taste = `<div class="pk-taste pk-q"><span class="pk-moon" aria-hidden="true">🌙</span><div><small>Your next quiet days</small><b>${w ? `${fd(w[0])} – ${fd(w[1])}` : 'Around your period'}</b><p>Your apps can rest while you do.</p></div></div>`;
-    more = []; left = 0;
+    pop = '<img class="pk2-pop cut cat" src="images/taeri/taeri-sleepy.webp" alt="" decoding="async">'; eye = 'Your next quiet days'; name = w ? `${fd(w[0])} – ${fd(w[1])}` : 'Around your period'; line = 'Your apps rest while you do.';
+    more = ['📸', '🎵', '🛍️', '💬', '📺'].map(e => `<i>${e}</i>`); label = 'You pick the apps that steal your calm';
   }
-  const peekRow = more.length ? `<div class="pk-more" aria-hidden="true">${more.map((src, i) => `<span style="--i:${i}"><img src="${src}" alt="" loading="lazy" decoding="async"></span>`).join('')}</div>
-    <p class="pk-n">+${left} more for your ${pn} days</p>`
-    : `<div class="pk-more pk-apps" aria-hidden="true">${['📸', '🎵', '🛍️', '💬', '📺', '🎮'].map((e, i) => `<span style="--i:${i}"><i>${e}</i></span>`).join('')}</div><p class="pk-n">Pick the apps that pull you in</p>`;
+  const sp = `<svg class="pk2-sp" viewBox="0 0 360 200" aria-hidden="true">${o3Spark('#f1d58a', 52, 40, 0)}${o3Spark('#fff', 300, 30, 1.1)}${o3Spark('#f6c6d4', 40, 170, 1.6)}${o3Spark('#f1d58a', 318, 160, .6)}</svg>`;
   return `${topbar(title, { back: true })}
-  <div class="pad ul3 ul4 pk">
-    <div class="pk-stage"><span class="pk-fold"><img src="images/xb/fold-${fold}.webp" alt="" decoding="async"></span><span class="pk-lock" aria-hidden="true">${icon('lock', 20, 2.2)}</span>
-      <svg class="ul4-sp" viewBox="0 0 360 250" aria-hidden="true">${o3Spark('#f1d58a', 40, 50, 0)}${o3Spark('#fff', 320, 40, 1.1)}${o3Spark('#f6c6d4', 30, 200, 1.6)}</svg></div>
-    <section class="o3-note pk-note"><small class="ul4-eye">Members only</small>
-      <h2 class="ul4-h">A little <em>taste</em></h2>
-      ${taste}${peekRow}
-      <button class="ul3-cta" data-action="peekBuy">Open it all</button>
-      <p class="o3-sign">With any plan, lifetime too <i>♡</i></p></section>
+  <div class="pad pk2">
+    <button class="pk2-stage" data-action="peekBuy" aria-label="Open it all">${sp}<span class="pk2-fold"><img src="images/xb/fold-${fold}.webp" alt="" decoding="async"></span>
+      <span class="pk2-lk"><i class="xb-rib"></i>${padlock()}</span></button>
+    <section class="pk2-card"><span class="pk2-tape" aria-hidden="true"></span>${pop}
+      <small class="pk2-eye">✦ Members only</small><h2 class="pk2-h">A little <em>taste</em></h2>
+      ${name ? `<div class="pk2-pick"><small>${esc(eye)}</small><b>${esc(name)}</b>${line ? `<p>${esc(line)}</p>` : ''}${chip ? `<span class="pk2-chip">${esc(chip)}</span>` : ''}</div>` : ''}</section>
+    <section class="pk2-more" aria-label="${esc(label)}"><div class="pk2-bub" aria-hidden="true">${more.map((x, i) => `<span style="--i:${i}">${x}<em>${padlock()}</em></span>`).join('')}</div>
+      <p>${esc(label)}</p></section>
+    <button class="ul3-cta pk2-cta" data-action="peekBuy">Open it all</button>
+    <p class="pk2-sign">Yours the moment you pick a plan <i>♡</i></p>
   </div>`;
 }
 function viewQuiet() {
