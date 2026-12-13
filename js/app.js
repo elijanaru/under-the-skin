@@ -17837,19 +17837,23 @@ function pwCurveCute() {
   const RIB = { menstrual: '#f6b8c8', follicular: '#c9e3b4', ovulation: '#fcd98a', ovulatory: '#fcd98a', luteal: '#d9c8f5' };
   const rib = C.phaseRanges(L, P).map(r => { const x0 = X(r.from) - (r.from === 1 ? 6 : 0), x1 = r.to >= L ? X(L) + 6 : X(r.to + 1);
     return `<rect x="${x0.toFixed(1)}" y="166" width="${Math.max(4, x1 - x0 - 3).toFixed(1)}" height="9" rx="4.5" fill="${RIB[r.key] || '#eee'}"/>`; }).join('');
-  const lab = noOv ? [] : [[P / 2 + .5, 'Rest', '🌙'], [Math.round(L / 2) - 1, 'Push', '☀️'], [L - 3, 'Slow down', '🍵']];
+  // her ask: drawn little icons, no emoji (moon, sun, tea cup, all centred on 0 0)
+  const ICO = { moon: '<path fill="#f3c96b" d="M3.2-7.4A7.6 7.6 0 1 0 6.9 4.6 6 6 0 0 1 3.2-7.4Z"/><circle cx="-2.4" cy="-1" r="1" fill="#e6b04f"/><circle cx="-.6" cy="3.2" r=".7" fill="#e6b04f"/>',
+    sun: '<g stroke="#f0b64a" stroke-width="1.8" stroke-linecap="round">' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => { const r = a * Math.PI / 180; return `<line x1="${(Math.cos(r) * 6.6).toFixed(1)}" y1="${(Math.sin(r) * 6.6).toFixed(1)}" x2="${(Math.cos(r) * 9).toFixed(1)}" y2="${(Math.sin(r) * 9).toFixed(1)}"/>`; }).join('') + '</g><circle r="4.6" fill="#f6c453"/><circle cx="-1.4" cy="-1.5" r="1.3" fill="#fff" opacity=".6"/>',
+    tea: '<path d="M-2.6-9.2c-1.2 1.4 1.2 2.2 0 3.6M1.2-9.6c-1.2 1.4 1.2 2.2 0 3.6" fill="none" stroke="#c9b8ee" stroke-width="1.3" stroke-linecap="round"/><path fill="#8fbf74" d="M-7-4h12.6v3.4A6.3 6.3 0 0 1-.7 5.7h0A6.3 6.3 0 0 1-7-.6Z"/><path fill="#b9dba5" d="M-6.2-4h11v1.6h-11Z"/><path d="M5.6-2.6h1.2a2.2 2.2 0 0 1 0 4.4H5" fill="none" stroke="#8fbf74" stroke-width="1.4"/><rect x="-8.6" y="6.2" width="15.8" height="1.8" rx=".9" fill="#e9a3c0"/>' };
+  const lab = noOv ? [] : [[P / 2 + .5, 'Rest', 'moon'], [Math.round(L / 2) - 1, 'Push', 'sun'], [L - 3, 'Slow down', 'tea']];
   const [hx, hy] = pts[cd - 1], yx = Math.min(W - 34, Math.max(34, hx));
   const st = lab.map(([d, w, e], n) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1], up = w === 'Push', sy = up ? y - 30 : y + 30;
     return `<g class="pwc-st" style="--i:${n}"><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${sy.toFixed(1)}"/><circle class="pwc-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2"/>
-      <circle class="pwc-bub" cx="${x.toFixed(1)}" cy="${sy.toFixed(1)}" r="14"/><text class="pwc-emo" x="${x.toFixed(1)}" y="${(sy + 5).toFixed(1)}" text-anchor="middle">${e}</text>
+      <circle class="pwc-bub" cx="${x.toFixed(1)}" cy="${sy.toFixed(1)}" r="14"/><g transform="translate(${x.toFixed(1)} ${sy.toFixed(1)})">${ICO[e]}</g>
       <text class="pwc-lb" x="${(up ? x + 20 : Math.min(W - 26, Math.max(26, x))).toFixed(1)}" y="${(up ? sy + 4 : sy + 27).toFixed(1)}" text-anchor="${up ? 'start' : 'middle'}">${esc(T(w))}</text></g>`; }).join('');
   const spk = [[26, 22, 7, '#f1c56a'], [250, 30, 6, '#e9a3c0'], [100, 16, 5, '#b9a6ec'], [214, 150, 5, '#f1c56a'], [92, 148, 4, '#e9a3c0']]
     .map(([x, y, r, c], n) => `<path class="pwc-sp" style="--i:${n}" fill="${c}" d="M${x} ${y - r}Q${x + r * .18} ${y - r * .18} ${x + r} ${y}Q${x + r * .18} ${y + r * .18} ${x} ${y + r}Q${x - r * .18} ${y + r * .18} ${x - r} ${y}Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z"/>`).join('');
   return `<figure class="pw2-curve pwc"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
     <defs><linearGradient id="pwcG" x1="0" x2="1"><stop offset="0" stop-color="#f08fb0"/><stop offset=".5" stop-color="#e86a9a"/><stop offset="1" stop-color="#a98be6"/></linearGradient>
-      <linearGradient id="pwcF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6a9c4" stop-opacity=".45"/><stop offset="1" stop-color="#f6a9c4" stop-opacity="0"/></linearGradient></defs>
+      <linearGradient id="pwcH" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff9cc0"/><stop offset="1" stop-color="#e2457f"/></linearGradient><linearGradient id="pwcF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6a9c4" stop-opacity=".45"/><stop offset="1" stop-color="#f6a9c4" stop-opacity="0"/></linearGradient></defs>
     ${spk}<path class="pwc-a" d="${sm} L${X(L).toFixed(1)} 158 L${X(1).toFixed(1)} 158 Z"/><path class="pwc-shade" d="${sm}"/><path class="pwc-l" d="${sm}"/>${st}${rib}
-    <g class="pwc-you"><circle class="pwc-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="12"/><text class="pwc-heart" x="${hx.toFixed(1)}" y="${(hy + 5).toFixed(1)}" text-anchor="middle">💗</text>
+    <g class="pwc-you"><circle class="pwc-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="12"/><g class="pwc-heart" transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)})"><path fill="url(#pwcH)" stroke="#fff" stroke-width="1.6" d="M0 6.4C-4.8 3-7.6.3-7.6-2.8A3.9 3.9 0 0 1 0-4.4 3.9 3.9 0 0 1 7.6-2.8C7.6.3 4.8 3 0 6.4Z"/><ellipse cx="-3.4" cy="-2.6" rx="1.6" ry="1" fill="#fff" opacity=".75" transform="rotate(-30 -3.4 -2.6)"/></g>
       <rect class="pwc-pill" x="${(yx - 32).toFixed(1)}" y="${(hy + 15 > 128 ? hy - 38 : hy + 15).toFixed(1)}" width="64" height="18" rx="9"/><text class="pwc-pt" x="${yx.toFixed(1)}" y="${(hy + 15 > 128 ? hy - 25.5 : hy + 27.5).toFixed(1)}" text-anchor="middle">${esc(T('You, day'))} ${cd}</text></g></svg>
     <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
 }
@@ -17877,7 +17881,7 @@ function pwPage(k, lock) {
   if (k === 1) return `<section class="pw2-head pw8-head"><span class="pw2-chip">${icon('chart', 13)} Your month, mapped</span>
       <h2 class="pw2-h">Stop guessing.<br><em>Plan with your body${PW_SWIRL}</em></h2></section>
     <div class="pw8-cv">${pwCurveCute()}<img class="pw8-cat" src="images/taeri/taeri-open.webp" alt="" aria-hidden="true" decoding="async">
-      <i class="pw8-fl a" aria-hidden="true">✨</i><i class="pw8-fl b" aria-hidden="true">💗</i><i class="pw8-fl c" aria-hidden="true">✨</i></div>
+      </div>
     <section class="pw8-ba"><div class="pw8-ba-h"><span>Guessing</span><span>Knowing</span></div>
       ${PW_KNOW2.map(([e1, a, e2, b], j) => `<div class="pw8-r" style="--i:${j};--r:${[-1.2, .9, -.7, 1.1][j]}deg"><span class="pw8-a"><i aria-hidden="true">${e1}</i>${a}</span><b class="pw8-to" aria-hidden="true">✦</b><span class="pw8-b"><i aria-hidden="true">${e2}</i>${b}</span></div>`).join('')}</section>`;
   if (k === 2) {
