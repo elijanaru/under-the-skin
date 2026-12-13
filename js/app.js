@@ -4888,7 +4888,9 @@ function viewPlan() {
     } else if (sub === 'foods') {
       const recent = recentSymptoms().filter(s => SYMPTOM_FOODS[s]).slice(0, 2);
       body = member() ? `${superIntro()}${recent.length ? `<div class="ff-top">${feelFoods(recent, warmWindow(info))}</div>` : ''}<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${superInner(phase)}</div><div class="eat-cat eb eb-free sf-top apo-top">${apoInner()}</div>${dietGuideCard(phase)}`
-        : `${superIntro()}${lockRest(`<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${superInner(phase)}</div>`, 'All your superfoods', `The foods picked for your ${ph.name.toLowerCase()} days, each with how much to take and why.`, 'Unlock Superfoods')}`; // before she buys: the intro is open, the foods blurred
+        : `${superIntro()}${(() => { const sf = planSuper(phase, myDiet()), L = (SUPERFOODS[phase] || SUPERFOODS.follicular).list.filter(f => SF_CUT[f[1]] && (!sf || f[1] !== sf.n)), G = (SUPERFOODS[phase] || {}).gems || [];
+          return lockRest(sf ? { img: sf.img, cut: true, n: sf.n, tag: sf.does, why: sf.why, amt: sf.dose ? String(sf.dose).split(/[.;]/)[0] : '' } : { img: 'images/fx/super-honey.webp', n: 'Raw honey', tag: '' },
+            L.slice(0, 3).map(f => `images/sf/${SF_CUT[f[1]][0]}.webp`), L.length + G.length - Math.min(3, L.length), `${L.length + G.length} more superfoods for you`, `Picked for your ${ph.name.toLowerCase()} days, each with how much and why.`, 'Unlock all superfoods'); })()}`; // before she buys: the intro and today's pick are open
     } else if (sub === 'super') { location.replace('#/plan/foods'); return '';
     } else if (sub === 'drinks' || sub === 'supps') {
       body = `${sub === 'drinks' ? `${plTea()}<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${drinksInner(phase)}</div>${cafCard()}` : `<section class="card eat-cat eb" data-phase="${phase}">${eatCatInner(phase, sub)}</section>`}
@@ -9862,15 +9864,24 @@ function brewGrid(info) {
 // 13 Dec 2026 (her ask: "the tea guide also make it restricted, only the first page"): before she buys, the guide shows only
 // its first part (today's tea and how to brew it); the rest sits softly blurred under a members card that opens the plans.
 function teaLockRest(info) {
-  const all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0);
-  return lockRest(cycleTeas(info), 'The full tea guide', `Your 4 teas for this phase, how to brew them right, and ${all} teas for every feeling.`, 'Unlock the tea guide');
+  const ph = (info && info.phase) || 'follicular', T = PHASE_TEAS[ph] || PHASE_TEAS.follicular, S = (PHASE_TEA_SPEC[ph] || [])[0] || [], all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0);
+  return lockRest({ img: `images/tea4/${ph}-0.webp`, n: T[0][0], tag: T[0][1], why: firstLine(S[0] || ''), amt: S[3] ? `Steep ${S[3]}` : '' },
+    [1, 2, 3].map(i => `images/tea4/${ph}-${i}.webp`), 0, `${T.length - 1} more teas for your ${PHASES[ph].name.toLowerCase()} days`, `Plus how to brew them right and ${all} teas for every feeling.`, 'Unlock all teas');
 }
-// The members lock (14 Dec 2026, her ask: same for Superfoods): the page's first part stays open, the rest blurred under this card
-function lockRest(inner, title, text, cta) {
-  const lk = '<svg class="pk3-lki" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
-  return `<section class="tlk"><div class="tlk-blur" inert aria-hidden="true">${inner}</div>
-    <div class="tlk-card"><small>${lk}Members only</small><h2>${title}</h2><p>${text}</p>
-      <button class="ul3-cta pk3-cta" data-action="peekBuy">${cta}</button></div></section>`;
+// The members lock (14 Dec 2026, her asks: same for Superfoods; "more whimsical, cute; preview one thing for their cycle, for
+// more they pay"): one real pick for her phase is open, then a pastel sticker card with Taeri holding the lock, the next picks
+// peeking out blurred, and the pixel button to the plans.
+function lockRest(free, thumbs, more, title, text, cta) {
+  return `<section class="lk2">
+    <div class="lk2-free"><span class="lk2-tape" aria-hidden="true"></span><span class="lk2-tag">✿ Free for you today</span>
+      <div class="lk2-row"><span class="lk2-ph${free.cut ? ' cut' : ''}"><img src="${free.img}" alt="" loading="lazy" decoding="async"></span>
+        <div class="lk2-tx"><small>${esc(free.tag || '')}</small><b>${esc(free.n)}</b>${free.why ? `<p>${esc(free.why)}</p>` : ''}${free.amt ? `<span class="lk2-am">${esc(free.amt)}</span>` : ''}</div></div></div>
+    <div class="lk2-lock"><i class="lk2-sp a" aria-hidden="true">✦</i><i class="lk2-sp b" aria-hidden="true">♡</i><i class="lk2-sp c" aria-hidden="true">✦</i>
+      <div class="lk2-peek" aria-hidden="true">${thumbs.slice(0, 3).map((u, i) => `<span style="--i:${i}"><img src="${u}" alt="" loading="lazy" decoding="async"></span>`).join('')}${more > 0 ? `<em>+${more}</em>` : ''}</div>
+      <span class="lk2-cat" aria-hidden="true"><img src="images/taeri/taeri-hug.webp" alt="" decoding="async">${padlock('lk2-plk')}</span>
+      <h3>${esc(title)}</h3><p>${esc(text)}</p>
+      <button class="candy pxb lk2-cta" data-action="peekBuy" aria-label="${esc(T(cta))}">${pxLbl(cta)}</button></div>
+  </section>`;
 }
 function viewTea() {
   const info = M.info, w = info ? dayWindow(info) : 'rising', td = TEA_DAY[w], k = ui.teaK, G = k && TEA_GUIDE.find(x => x.k === k);

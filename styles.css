@@ -24092,3 +24092,32 @@ html body .pwl-p[data-i="1"] .pw8-head { margin-top: -14px; padding-top: 0; }
 .tlk > .tlk-blur, .tlk > .tlk-card { grid-area: 1 / 1; }
 .tlk-blur { max-height: 300px; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
 .tlk-card { position: relative; left: auto; right: auto; top: auto; align-self: center; margin: 0 6px; }
+/* members lock, cute (14 Dec 2026): today's free pick as a taped sticker, then a pastel card with Taeri holding the lock */
+.lk2 { margin-top: 16px; display: flex; flex-direction: column; gap: 14px; }
+.lk2-free { position: relative; padding: 22px 16px 16px; border-radius: 26px; background: #fff; box-shadow: 0 12px 28px rgba(35,51,90,.1); transform: rotate(-.8deg); }
+.lk2-tape { position: absolute; top: -9px; left: 50%; width: 74px; height: 20px; margin-left: -37px; border-radius: 3px; transform: rotate(-3deg);
+  background: repeating-linear-gradient(90deg, rgba(246,196,214,.85) 0 6px, rgba(255,255,255,.7) 6px 9px); }
+.lk2-tag { position: absolute; top: 12px; right: 14px; padding: 4px 10px; border-radius: 99px; font: 600 11px/1 var(--font); color: #5a7a2c; background: #edf5df; }
+.lk2-row { display: flex; gap: 14px; align-items: center; margin-top: 8px; }
+.lk2-ph { flex: none; width: 82px; height: 82px; border-radius: 22px; overflow: hidden; background: #fdf3f6; display: grid; place-items: center; }
+.lk2-ph img { width: 100%; height: 100%; object-fit: cover; } .lk2-ph.cut img { width: 84%; height: 84%; object-fit: contain; }
+.lk2-tx { min-width: 0; } .lk2-tx small { display: block; font: 500 12px/1.2 var(--font); color: #c03d6c; }
+.lk2-tx b { display: block; margin-top: 3px; font: 600 18px/1.15 var(--font); color: #23335a; }
+.lk2-tx p { margin: 4px 0 0; font: 400 13px/1.35 var(--font); color: rgba(35,51,90,.68); }
+.lk2-am { display: inline-block; margin-top: 7px; padding: 3px 9px; border-radius: 99px; font: 500 12px/1.2 var(--font); color: #7a5a1e; background: #fbf0d6; }
+.lk2-lock { position: relative; padding: 20px 18px 18px; border-radius: 30px; text-align: center; overflow: hidden;
+  background: radial-gradient(120% 80% at 0% 0%, #fde6ee, transparent 60%), radial-gradient(120% 80% at 100% 100%, #e8e2fa, transparent 60%), #fff8fb;
+  border: 1.5px dashed #f2bfd2; box-shadow: 0 14px 30px rgba(192,61,108,.12); }
+.lk2-sp { position: absolute; font-style: normal; color: #e7a73c; animation: pw8Float 3.4s ease-in-out infinite; }
+.lk2-sp.a { left: 16px; top: 18px; font-size: 14px; } .lk2-sp.b { right: 20px; top: 26px; color: #e46b98; font-size: 15px; animation-delay: -1.2s; } .lk2-sp.c { right: 40px; bottom: 76px; font-size: 11px; animation-delay: -2.1s; }
+.lk2-peek { display: flex; justify-content: center; align-items: center; }
+.lk2-peek span { width: 54px; height: 54px; margin: 0 -7px; border-radius: 50%; overflow: hidden; background: #fff; border: 3px solid #fff; box-shadow: 0 6px 14px rgba(35,51,90,.12); transform: rotate(calc((var(--i) - 1) * 8deg)); }
+.lk2-peek img { width: 100%; height: 100%; object-fit: cover; filter: blur(3.5px) saturate(.9); transform: scale(1.15); }
+.lk2-peek em { margin-left: 12px; padding: 6px 10px; border-radius: 99px; font: 700 13px/1 var(--font); font-style: normal; color: #c03d6c; background: #fff; box-shadow: 0 4px 10px rgba(192,61,108,.15); }
+.lk2-cat { position: relative; display: block; width: 86px; margin: 8px auto 0; }
+.lk2-cat > img { display: block; width: 100%; height: auto; animation: pw8Peek 3.6s ease-in-out infinite; }
+.lk2-cat .lk2-plk { position: absolute; right: -10px; bottom: 2px; width: 30px; height: auto; transform: rotate(10deg); }
+.lk2-lock h3 { margin: 6px 0 4px; font: 600 19px/1.2 var(--font); color: var(--title-ink, #23335a); }
+.lk2-lock p { margin: 0 0 14px; font: 400 13.5px/1.4 var(--font); color: rgba(35,51,90,.66); }
+.lk2-cta { width: 100%; }
+@media (prefers-reduced-motion: reduce) { .lk2-sp, .lk2-cat > img { animation: none; } }
