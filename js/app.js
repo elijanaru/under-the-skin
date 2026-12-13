@@ -9864,7 +9864,7 @@ function brewGrid(info) {
 function teaLockRest(info) {
   const ph = (info && info.phase) || 'follicular', T = PHASE_TEAS[ph] || PHASE_TEAS.follicular, S = (PHASE_TEA_SPEC[ph] || [])[0] || [], all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0);
   return lockRest(null, // her ask 14 Dec 2026: no free card on top here, today's tea is already open just above
-    [1, 2, 3].map(i => `images/tea4/${ph}-${i}.webp`), 0, `${T.length - 1} more teas for your ${PHASES[ph].name.toLowerCase()} days`, `Plus how to brew them right and ${all} teas for every feeling.`, 'Unlock all teas');
+    [1, 2, 3].map(i => `images/tea4/${ph}-${i}.webp`), all + T.length - 4, `${all + T.length - 1} teas are waiting for you`, `Your other ${PHASES[ph].name.toLowerCase()} teas, plus a tea for cramps, sleep, stress, skin, bloating and ${TEA_GUIDE.length - 5} more feelings, each with exactly how to brew it.`, 'Unlock all teas');
 }
 // The members lock (14 Dec 2026, her asks: same for Superfoods; "more whimsical, cute; preview one thing for their cycle, for
 // more they pay"): one real pick for her phase is open, then a pastel sticker card with Taeri holding the lock, the next picks
