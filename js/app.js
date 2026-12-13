@@ -17860,8 +17860,7 @@ function pwPage(k, lock) {
   const plan = (p, title, sub, strike, off) => `<button class="pwl-plan pw7-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
       <span class="pw7-top"><b class="pw7-t"><i aria-hidden="true">✦</i>${title}</b><span class="pw7-p"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b>${strike ? `<s class="notranslate" translate="no">${strike}</s>` : ''}</span></span>
       <small>${sub}</small>${off ? `<em class="pw7-off">${off}</em>` : ''}</button>`;
-  return `<div class="pw7-bg" aria-hidden="true"><img src="images/pay/pw-collage.webp" alt="" decoding="async"></div>
-    <section class="pw7-head"><h2 class="pw7-h">${lock ? 'Keep your <em>glow</em>' : 'Underskin <em>Premium</em>'}</h2>
+  return `<section class="pw7-head"><h2 class="pw7-h">${lock ? 'Keep your <em>glow</em>' : 'Underskin <em>Premium</em>'}</h2>
       ${lock ? '<p class="pw6-sub">Your free cycle is over. Everything you logged is safe and waiting.</p>' : ''}</section>
     <ul class="pw7-feat">${FEAT.map(([e, t]) => `<li><i aria-hidden="true">${emoRaw(e)}</i><span>${t}</span><b class="pw7-ck">${tick}</b></li>`).join('')}</ul>
     <div class="pwl-plans pw7-plans" role="radiogroup" aria-label="Plans">
@@ -17877,7 +17876,9 @@ function viewPaywall(lock) {
   const k = Math.max(0, Math.min(PW_N - 1, ui.pw)), last = k === PW_N - 1;
   const dots = Array.from({ length: PW_N }, (_, j) => `<button class="pwl-dot ${j === k ? 'on' : ''}" data-action="pwGo" data-i="${j}" aria-label="${T('Page')} ${j + 1}"${j === k ? ' aria-current="true"' : ''}></button>`).join('');
   const cta = ui.paying && last ? 'Opening payment…' : ['This is me', 'Plan with my body', 'I want it all', 'Start blooming'][k];
+  // her widgets collage fills the screen from the very top on the plans page (13 Dec 2026, her ask: "fill it to the top"); it fades in as she swipes there
   return `${lock ? '' : topbar('Underskin', { back: true })}
+  <div class="pw7-full" id="pw7Full" aria-hidden="true" style="--pw7:${k === PW_N - 1 ? 1 : 0}"><img src="images/pay/pw-collage.webp" alt="" decoding="async"></div>
   <div class="pad ul ul3 ul4 pwl${lock ? ' pwl-lock' : ''}">
     <div class="pwl-track" id="pwTrack">${Array.from({ length: PW_N }, (_, j) => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
     <div class="pwl-foot"><div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div>${last ? '<span></span>' : `<button class="pwl-skip" data-action="pwGo" data-i="${PW_N - 1}">See plans</button>`}</div>
@@ -17895,6 +17896,7 @@ function pwBind() {
   tr.addEventListener('scroll', () => {
     const near = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth)); // the dots follow her finger at once
     document.querySelectorAll('.pwl-dot').forEach((d, j) => d.classList.toggle('on', j === near));
+    document.getElementById('pw7Full')?.style.setProperty('--pw7', Math.max(0, Math.min(1, tr.scrollLeft / Math.max(1, tr.clientWidth) - (PW_N - 2))).toFixed(3));
     clearTimeout(t); t = setTimeout(() => {
     const k = Math.round(tr.scrollLeft / Math.max(1, tr.clientWidth));
     if (k === ui.pw || k < 0 || k >= PW_N) return; ui.pw = k; if (k === PW_N - 1) { try { localStorage.setItem('uts.pwSeen', '1'); } catch {} } buzz('tick'); render();
