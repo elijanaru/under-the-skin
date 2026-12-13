@@ -17238,7 +17238,7 @@ function motionBridge() {
   document.querySelectorAll('.mn-pg').forEach(row => { const on = row.querySelector('.on'); if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2; });
   // today's tea as a turning 3D cup; the tea photo stays if 3D can't run
   // The 3D cup only loads once its card is on screen and the phone is idle, so the app opens fast.
-  pwBind();
+  pwBind(); pwFit();
   document.querySelectorAll('canvas.teacup3d').forEach(c => {
     const hero = c.closest('.tg-hero, .cup3d-w'), fail = () => { hero?.classList.remove('tg-3d', 'tg-ready'); c.remove(); };
     const start = () => import('./teacup3d.js').then(m => {
@@ -17889,6 +17889,14 @@ function viewPaywall(lock) {
 }
 // the track keeps its place when the page is redrawn; a swipe that settles on another page updates the dots and the button
 const PW_BOUND = new WeakSet(); // (a redraw keeps the element but drops unknown attributes, so a data- mark wouldn't hold)
+// Every paywall page is one screen, never a scroll (14 Dec 2026, her ask): a page taller than the space it has is scaled
+// down just enough to fit (smaller phones, the desktop phone frame); on a normal iPhone nothing changes.
+function pwFit() {
+  document.querySelectorAll('.pwl-p').forEach(p => { p.style.zoom = ''; let z = 1;
+    for (let n = 0; n < 6 && p.clientHeight > 0 && p.scrollHeight > p.clientHeight + 1 && z > .78; n++) { // the measure is in zoomed pixels, so a few small steps
+      z = Math.max(.78, Math.floor(z * p.clientHeight / p.scrollHeight * 1000) / 1000 - .004); p.style.zoom = z; } });
+}
+addEventListener('resize', () => { if (document.getElementById('pwTrack')) pwFit(); });
 function pwBind() {
   const tr = document.getElementById('pwTrack'); if (!tr || PW_BOUND.has(tr)) return; PW_BOUND.add(tr);
   tr.scrollLeft = (ui.pw || 0) * tr.clientWidth;
