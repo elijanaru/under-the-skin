@@ -24087,3 +24087,8 @@ html body .pwl-p[data-i="1"] .pw8-head { margin-top: -14px; padding-top: 0; }
 .pw8-to { text-align: center; color: #e7a73c; font-size: 13px; animation: pw8Float 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * -.6s); }
 @media (prefers-reduced-motion: reduce) { .pw8-cat, .pw8-fl, .pw8-to, .pw8-r { animation: none; } }
 .pw8-a, .pw8-b { min-height: 36px; padding: 6px 10px; white-space: nowrap; font-size: 12.5px; } .pw8-a { overflow: hidden; text-overflow: ellipsis; }
+/* members lock, tighter (14 Dec 2026, her ask: "remove weird spacing"): the blurred peek is only a little taller than the card */
+.tlk { display: grid; margin-top: 12px; }
+.tlk > .tlk-blur, .tlk > .tlk-card { grid-area: 1 / 1; }
+.tlk-blur { max-height: 300px; -webkit-mask-image: linear-gradient(180deg, #000 60%, transparent); mask-image: linear-gradient(180deg, #000 60%, transparent); }
+.tlk-card { position: relative; left: auto; right: auto; top: auto; align-self: center; margin: 0 6px; }
