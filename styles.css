@@ -24154,3 +24154,5 @@ html body .pwl-p[data-i="1"] .pw8-head { margin-top: -14px; padding-top: 0; }
 .pw8-r .pw8-q { color: rgba(35,51,90,.4); border: 1.5px dashed rgba(35,51,90,.25); }
 .pw8-r .pw8-ok { background: linear-gradient(180deg, #ff9cc0, #e2457f); box-shadow: 0 2px 6px rgba(226,69,127,.3); }
 .pw8-r .pw8-ok svg { width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.pwc-here { fill: #e2457f; stroke: #fff; stroke-width: 2.5; }
+.pwc .pwc-lb { font-size: 11.5px; }

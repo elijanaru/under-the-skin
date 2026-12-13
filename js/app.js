@@ -17843,17 +17843,16 @@ function pwCurveCute() {
     tea: '<path d="M-2.6-9.2c-1.2 1.4 1.2 2.2 0 3.6M1.2-9.6c-1.2 1.4 1.2 2.2 0 3.6" fill="none" stroke="#c9b8ee" stroke-width="1.3" stroke-linecap="round"/><path fill="#8fbf74" d="M-7-4h12.6v3.4A6.3 6.3 0 0 1-.7 5.7h0A6.3 6.3 0 0 1-7-.6Z"/><path fill="#b9dba5" d="M-6.2-4h11v1.6h-11Z"/><path d="M5.6-2.6h1.2a2.2 2.2 0 0 1 0 4.4H5" fill="none" stroke="#8fbf74" stroke-width="1.4"/><rect x="-8.6" y="6.2" width="15.8" height="1.8" rx=".9" fill="#e9a3c0"/>' };
   const lab = noOv ? [] : [[P / 2 + .5, 'Rest', 'moon'], [Math.round(L / 2) - 1, 'Push', 'sun'], [L - 3, 'Slow down', 'tea']];
   const [hx, hy] = pts[cd - 1], yx = Math.min(W - 34, Math.max(34, hx));
-  const st = lab.map(([d, w, e], n) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1], up = w === 'Push', sy = up ? y - 30 : y + 30;
-    return `<g class="pwc-st" style="--i:${n}"><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${sy.toFixed(1)}"/><circle class="pwc-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.2"/>
-      <circle class="pwc-bub" cx="${x.toFixed(1)}" cy="${sy.toFixed(1)}" r="14"/><g transform="translate(${x.toFixed(1)} ${sy.toFixed(1)})">${ICO[e]}</g>
-      <text class="pwc-lb" x="${(up ? x + 20 : Math.min(W - 26, Math.max(26, x))).toFixed(1)}" y="${(up ? sy + 4 : sy + 27).toFixed(1)}" text-anchor="${up ? 'start' : 'middle'}">${esc(T(w))}</text></g>`; }).join('');
+  const st = lab.map(([d, w, e], n) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1], up = w === 'Push';
+    return `<g class="pwc-st" style="--i:${n}"><circle class="pwc-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>
+      <text class="pwc-lb" x="${Math.min(W - 26, Math.max(26, x)).toFixed(1)}" y="${(up ? y - 13 : y + 22).toFixed(1)}" text-anchor="middle">${esc(T(w))}</text></g>`; }).join('');
   const spk = [[26, 22, 7, '#f1c56a'], [250, 30, 6, '#e9a3c0'], [100, 16, 5, '#b9a6ec'], [214, 150, 5, '#f1c56a'], [92, 148, 4, '#e9a3c0']]
     .map(([x, y, r, c], n) => `<path class="pwc-sp" style="--i:${n}" fill="${c}" d="M${x} ${y - r}Q${x + r * .18} ${y - r * .18} ${x + r} ${y}Q${x + r * .18} ${y + r * .18} ${x} ${y + r}Q${x - r * .18} ${y + r * .18} ${x - r} ${y}Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z"/>`).join('');
   return `<figure class="pw2-curve pwc"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
     <defs><linearGradient id="pwcG" x1="0" x2="1"><stop offset="0" stop-color="#f08fb0"/><stop offset=".5" stop-color="#e86a9a"/><stop offset="1" stop-color="#a98be6"/></linearGradient>
       <linearGradient id="pwcH" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff9cc0"/><stop offset="1" stop-color="#e2457f"/></linearGradient><linearGradient id="pwcF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6a9c4" stop-opacity=".45"/><stop offset="1" stop-color="#f6a9c4" stop-opacity="0"/></linearGradient></defs>
     ${spk}<path class="pwc-a" d="${sm} L${X(L).toFixed(1)} 158 L${X(1).toFixed(1)} 158 Z"/><path class="pwc-shade" d="${sm}"/><path class="pwc-l" d="${sm}"/>${st}${rib}
-    <g class="pwc-you"><circle class="pwc-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="12"/><g class="pwc-heart" transform="translate(${hx.toFixed(1)} ${hy.toFixed(1)})"><path fill="url(#pwcH)" stroke="#fff" stroke-width="1.6" d="M0 6.4C-4.8 3-7.6.3-7.6-2.8A3.9 3.9 0 0 1 0-4.4 3.9 3.9 0 0 1 7.6-2.8C7.6.3 4.8 3 0 6.4Z"/><ellipse cx="-3.4" cy="-2.6" rx="1.6" ry="1" fill="#fff" opacity=".75" transform="rotate(-30 -3.4 -2.6)"/></g>
+    <g class="pwc-you"><circle class="pwc-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="12"/><circle class="pwc-here" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5.5"/>
       <rect class="pwc-pill" x="${(yx - 32).toFixed(1)}" y="${(hy + 15 > 128 ? hy - 38 : hy + 15).toFixed(1)}" width="64" height="18" rx="9"/><text class="pwc-pt" x="${yx.toFixed(1)}" y="${(hy + 15 > 128 ? hy - 25.5 : hy + 27.5).toFixed(1)}" text-anchor="middle">${esc(T('You, day'))} ${cd}</text></g></svg>
     <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
 }
@@ -17883,7 +17882,7 @@ function pwPage(k, lock) {
     <div class="pw8-cv">${pwCurveCute()}<img class="pw8-cat" src="images/taeri/taeri-open.webp" alt="" aria-hidden="true" decoding="async">
       </div>
     <section class="pw8-ba"><div class="pw8-ba-h"><span>Guessing</span><span>Knowing</span></div>
-      ${PW_KNOW2.map(([e1, a, e2, b], j) => `<div class="pw8-r" style="--i:${j};--r:${[-1.2, .9, -.7, 1.1][j]}deg"><span class="pw8-a"><i class="pw8-q" aria-hidden="true">?</i>${a}</span><b class="pw8-to" aria-hidden="true">✦</b><span class="pw8-b"><i class="pw8-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i>${b}</span></div>`).join('')}</section>`;
+      ${PW_KNOW2.map(([e1, a, e2, b], j) => `<div class="pw8-r" style="--i:${j};--r:${[-1.2, .9, -.7, 1.1][j]}deg"><span class="pw8-a"><i aria-hidden="true">${e1}</i>${a}</span><b class="pw8-to" aria-hidden="true">✦</b><span class="pw8-b"><i aria-hidden="true">${e2}</i>${b}</span></div>`).join('')}</section>`;
   if (k === 2) {
     // 13 Dec 2026 (her ask: "nobody cares about hormones in plain words; show what makes the app special: friends, superfoods,
     // food and tea, breathing, predictions, keeps you accountable, screen time, check-ins, your own guide that says when to chill")
