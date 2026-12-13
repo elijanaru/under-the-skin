@@ -5598,10 +5598,8 @@ function superIntro() {
       <small class="ul4-eye">Why superfoods</small>
       <h2 class="ul4-h">Small foods,<br><em>big work${swirl}</em></h2>
       <p class="o3-lead">Your body builds every hormone from what you eat. A spoon of the <mark>right food</mark> for your phase brings the iron, zinc and good fats it needs.</p>
-      <p class="sgx-st"><b>Why so little</b>They carry the most nutrients per spoon, so a thumb of ginger or a tablespoon of seeds already counts.</p>
       <p class="o3-sign">a spoon a day, a softer cycle <i>♡</i></p>
-    </section>
-    <ul class="ul3-no">${['No pills needed', 'No big changes', 'No guesswork'].map((t, i) => `<li style="--r:${[-2, 1.5, -1][i]}deg"><span class="o3-x">${O3_X}</span>${t}</li>`).join('')}</ul></div>`;
+    </section></div>`;
 }
 function sugarSection(phase) {
   const on = sugarDone(), pat = M.info ? patterns().list.filter(x => SUGAR_SYMPTOMS.includes(x.name)) : [], luteal = phase === 'luteal';
@@ -9873,7 +9871,7 @@ function teaLockRest(info) {
 // peeking out blurred, and the pixel button to the plans.
 function lockRest(free, thumbs, more, title, text, cta) {
   return `<section class="lk2">
-    <div class="lk2-free"><span class="lk2-tape" aria-hidden="true"></span><span class="lk2-tag">✿ Free for you today</span>
+    <div class="lk2-free"><span class="lk2-tape" aria-hidden="true"></span>
       <div class="lk2-row"><span class="lk2-ph${free.cut ? ' cut' : ''}"><img src="${free.img}" alt="" loading="lazy" decoding="async"></span>
         <div class="lk2-tx"><small>${esc(free.tag || '')}</small><b>${esc(free.n)}</b>${free.why ? `<p>${esc(free.why)}</p>` : ''}${free.amt ? `<span class="lk2-am">${esc(free.amt)}</span>` : ''}</div></div></div>
     <div class="lk2-lock"><i class="lk2-sp a" aria-hidden="true">✦</i><i class="lk2-sp b" aria-hidden="true">♡</i><i class="lk2-sp c" aria-hidden="true">✦</i>
