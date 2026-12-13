@@ -17828,32 +17828,36 @@ function pwCurve() {
 // the cute energy curve for the first paywall page (14 Dec 2026, her ask: "more cute, whimsical"): a candy gradient line,
 // round emoji stickers at rest / push / slow down, a heart for her day, a pastel phase ribbon underneath
 function pwCurveCute() {
+  // 14 Dec 2026 (her asks): cute and rich, but no icons on the graph: pastel phase windows, soft guides, label pills, her day marked
   const i = M?.info || {}, L = i.L || 28, P = i.P || 5, cd = Math.max(1, Math.min(i.cd || 1, L)), noOv = !!i.noOv;
-  const W = 320, H = 184, X = d => 16 + (d - 1) / (L - 1) * (W - 32), Y = e => 128 - e * 72;
+  const W = 320, H = 196, X = d => 22 + (d - 1) / (L - 1) * (W - 40), Y = e => 132 - e * 80, B = 140;
   const pts = Array.from({ length: L }, (_, k) => [X(k + 1), Y(C.energyAt(k + 1, L, P, noOv))]);
-  // a smooth line through the days (Catmull-Rom to Bezier)
   const sm = pts.map(([x, y], k) => { if (!k) return `M${x.toFixed(1)} ${y.toFixed(1)}`; const p0 = pts[k - 2] || pts[k - 1], p1 = pts[k - 1], p3 = pts[k + 1] || [x, y];
     return `C${(p1[0] + (x - p0[0]) / 6).toFixed(1)} ${(p1[1] + (y - p0[1]) / 6).toFixed(1)} ${(x - (p3[0] - p1[0]) / 6).toFixed(1)} ${(y - (p3[1] - p1[1]) / 6).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join(' ');
-  const RIB = { menstrual: '#f6b8c8', follicular: '#c9e3b4', ovulation: '#fcd98a', ovulatory: '#fcd98a', luteal: '#d9c8f5' };
-  const rib = C.phaseRanges(L, P).map(r => { const x0 = X(r.from) - (r.from === 1 ? 6 : 0), x1 = r.to >= L ? X(L) + 6 : X(r.to + 1);
-    return `<rect x="${x0.toFixed(1)}" y="166" width="${Math.max(4, x1 - x0 - 3).toFixed(1)}" height="9" rx="4.5" fill="${RIB[r.key] || '#eee'}"/>`; }).join('');
-  // her ask: drawn little icons, no emoji (moon, sun, tea cup, all centred on 0 0)
-  const ICO = { moon: '<path fill="#f3c96b" d="M3.2-7.4A7.6 7.6 0 1 0 6.9 4.6 6 6 0 0 1 3.2-7.4Z"/><circle cx="-2.4" cy="-1" r="1" fill="#e6b04f"/><circle cx="-.6" cy="3.2" r=".7" fill="#e6b04f"/>',
-    sun: '<g stroke="#f0b64a" stroke-width="1.8" stroke-linecap="round">' + [0, 45, 90, 135, 180, 225, 270, 315].map(a => { const r = a * Math.PI / 180; return `<line x1="${(Math.cos(r) * 6.6).toFixed(1)}" y1="${(Math.sin(r) * 6.6).toFixed(1)}" x2="${(Math.cos(r) * 9).toFixed(1)}" y2="${(Math.sin(r) * 9).toFixed(1)}"/>`; }).join('') + '</g><circle r="4.6" fill="#f6c453"/><circle cx="-1.4" cy="-1.5" r="1.3" fill="#fff" opacity=".6"/>',
-    tea: '<path d="M-2.6-9.2c-1.2 1.4 1.2 2.2 0 3.6M1.2-9.6c-1.2 1.4 1.2 2.2 0 3.6" fill="none" stroke="#c9b8ee" stroke-width="1.3" stroke-linecap="round"/><path fill="#8fbf74" d="M-7-4h12.6v3.4A6.3 6.3 0 0 1-.7 5.7h0A6.3 6.3 0 0 1-7-.6Z"/><path fill="#b9dba5" d="M-6.2-4h11v1.6h-11Z"/><path d="M5.6-2.6h1.2a2.2 2.2 0 0 1 0 4.4H5" fill="none" stroke="#8fbf74" stroke-width="1.4"/><rect x="-8.6" y="6.2" width="15.8" height="1.8" rx=".9" fill="#e9a3c0"/>' };
-  const lab = noOv ? [] : [[P / 2 + .5, 'Rest', 'moon'], [Math.round(L / 2) - 1, 'Push', 'sun'], [L - 3, 'Slow down', 'tea']];
-  const [hx, hy] = pts[cd - 1], yx = Math.min(W - 34, Math.max(34, hx));
-  const st = lab.map(([d, w, e], n) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1], up = w === 'Push';
-    return `<g class="pwc-st" style="--i:${n}"><circle class="pwc-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>
-      <text class="pwc-lb" x="${Math.min(W - 26, Math.max(26, x)).toFixed(1)}" y="${(up ? y - 13 : y + 22).toFixed(1)}" text-anchor="middle">${esc(T(w))}</text></g>`; }).join('');
-  const spk = [[26, 22, 7, '#f1c56a'], [250, 30, 6, '#e9a3c0'], [100, 16, 5, '#b9a6ec'], [214, 150, 5, '#f1c56a'], [92, 148, 4, '#e9a3c0']]
+  const RIB = { menstrual: '#f6b8c8', follicular: '#c9e3b4', ovulatory: '#fcd98a', luteal: '#d9c8f5' };
+  const NAME = { menstrual: 'Period', follicular: 'Rising', ovulatory: 'Peak', luteal: 'Calm' };
+  const rg = C.phaseRanges(L, P).map(r => { const x0 = r.from === 1 ? 14 : X(r.from) - (X(2) - X(1)) / 2, x1 = r.to >= L ? W - 10 : X(r.to + 1) - (X(2) - X(1)) / 2; return { ...r, x0, x1 }; });
+  const win = rg.map(r => `<rect x="${(r.x0 + 1).toFixed(1)}" y="20" width="${Math.max(3, r.x1 - r.x0 - 2).toFixed(1)}" height="${B - 20}" rx="12" fill="${RIB[r.key]}" opacity=".22"/>`).join('');
+  const rib = rg.map(r => { const w = r.x1 - r.x0 - 3, c = r.x0 + (r.x1 - r.x0) / 2;
+    return `<rect x="${(r.x0 + 1.5).toFixed(1)}" y="${B + 22}" width="${Math.max(4, w).toFixed(1)}" height="14" rx="7" fill="${RIB[r.key]}"/>${w > 40 ? `<text class="pwc-rt" x="${c.toFixed(1)}" y="${B + 32}" text-anchor="middle">${esc(T(NAME[r.key]))}</text>` : ''}`; }).join('');
+  const guide = [.25, .55, .85].map(e => `<line class="pwc-gd" x1="14" x2="${W - 10}" y1="${Y(e).toFixed(1)}" y2="${Y(e).toFixed(1)}"/>`).join('');
+  const days = [1, Math.round(L / 4) + 1, Math.round(L / 2), Math.round(3 * L / 4), L].map(d => `<text class="pwc-dn" x="${X(d).toFixed(1)}" y="${B + 52}" text-anchor="middle">${d}</text>`).join('');
+  const pill = (x, y, t, c, cls = '') => { const w = t.length * 5.9 + 24, px = Math.min(W - 6 - w, Math.max(6, x - w / 2));
+    return `<g class="pwc-pl ${cls}"><rect x="${px.toFixed(1)}" y="${(y - 10).toFixed(1)}" width="${w.toFixed(1)}" height="20" rx="10"/><circle cx="${(px + 11).toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${c}"/><text x="${(px + 18).toFixed(1)}" y="${(y + 3.8).toFixed(1)}">${esc(t)}</text></g>`; };
+  const lab = noOv ? [] : [[P / 2 + .5, 'Rest', '#e2457f', 1], [Math.round(L / 2) - 1, 'Push', '#f0b64a', -1], [L - 3, 'Slow down', '#a98be6', 1]];
+  const st = lab.map(([d, w, c, dir], n) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1], ly = dir < 0 ? y - 24 : y + 26;
+    return `<g class="pwc-st" style="--i:${n}"><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(ly + (dir < 0 ? 10 : -10)).toFixed(1)}"/><circle class="pwc-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" style="stroke:${c}"/>${pill(x, ly, T(w), c)}</g>`; }).join('');
+  const [hx, hy] = pts[cd - 1], you = `${T('You, day')} ${cd}`, yw = you.length * 5.9 + 16, yx = Math.min(W - 6 - yw, Math.max(6, hx - yw / 2));
+  const spk = [[34, 12, 5, '#f1c56a'], [W - 30, 16, 5, '#e9a3c0'], [W / 2 + 40, 10, 4, '#b9a6ec']]
     .map(([x, y, r, c], n) => `<path class="pwc-sp" style="--i:${n}" fill="${c}" d="M${x} ${y - r}Q${x + r * .18} ${y - r * .18} ${x + r} ${y}Q${x + r * .18} ${y + r * .18} ${x} ${y + r}Q${x - r * .18} ${y + r * .18} ${x - r} ${y}Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z"/>`).join('');
   return `<figure class="pw2-curve pwc"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
     <defs><linearGradient id="pwcG" x1="0" x2="1"><stop offset="0" stop-color="#f08fb0"/><stop offset=".5" stop-color="#e86a9a"/><stop offset="1" stop-color="#a98be6"/></linearGradient>
-      <linearGradient id="pwcH" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff9cc0"/><stop offset="1" stop-color="#e2457f"/></linearGradient><linearGradient id="pwcF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6a9c4" stop-opacity=".45"/><stop offset="1" stop-color="#f6a9c4" stop-opacity="0"/></linearGradient></defs>
-    ${spk}<path class="pwc-a" d="${sm} L${X(L).toFixed(1)} 158 L${X(1).toFixed(1)} 158 Z"/><path class="pwc-shade" d="${sm}"/><path class="pwc-l" d="${sm}"/>${st}${rib}
+      <linearGradient id="pwcF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6a9c4" stop-opacity=".5"/><stop offset="1" stop-color="#f6a9c4" stop-opacity="0"/></linearGradient></defs>
+    ${win}${guide}${spk}
+    <line class="pwc-yl" x1="${hx.toFixed(1)}" x2="${hx.toFixed(1)}" y1="${hy.toFixed(1)}" y2="${B + 20}"/>
+    <path class="pwc-a" d="${sm} L${X(L).toFixed(1)} ${B} L${X(1).toFixed(1)} ${B} Z"/><path class="pwc-shade" d="${sm}"/><path class="pwc-l" d="${sm}"/>${st}${rib}${days}
     <g class="pwc-you"><circle class="pwc-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="12"/><circle class="pwc-here" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5.5"/>
-      <rect class="pwc-pill" x="${(yx - 32).toFixed(1)}" y="${(hy + 15 > 128 ? hy - 38 : hy + 15).toFixed(1)}" width="64" height="18" rx="9"/><text class="pwc-pt" x="${yx.toFixed(1)}" y="${(hy + 15 > 128 ? hy - 25.5 : hy + 27.5).toFixed(1)}" text-anchor="middle">${esc(T('You, day'))} ${cd}</text></g></svg>
+      <rect class="pwc-pill" x="${yx.toFixed(1)}" y="${(B + 2).toFixed(1)}" width="${yw.toFixed(1)}" height="17" rx="8.5"/><text class="pwc-pt" x="${(yx + yw / 2).toFixed(1)}" y="${(B + 14).toFixed(1)}" text-anchor="middle">${esc(you)}</text></g></svg>
     <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
 }
 // a price for one day of Monthly, in her own currency
