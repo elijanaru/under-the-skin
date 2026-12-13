@@ -17960,37 +17960,49 @@ function padlock(cls = '') {
 }
 const PEEK = { super: ['Superfoods', 'super'], tea: ['Tea guide', 'tea'], quiet: ['Quiet phone', 'quiet'] };
 function viewPeek(k, id) {
-  // 13 Dec 2026 (her ask: "make the entire page better, the pumpkin seeds out of the frame, more whimsical, nice spacing"):
-  // the folder with its padlock, one paper card with today's real pick popping out of it, the rest as little locked bubbles
+  // 13 Dec 2026 (her ask: "make the locked feature more premium like this reference, give them a clean preview, Apple style, everything clear"):
+  // one dark premium card (blurred aura top, day tile, big title, white pill), then today's free pick explained, then a clean list of what's inside
   k = PEEK[k] ? k : 'super'; const [title, fold] = PEEK[k], info = M.info, ph = info ? info.phase : 'follicular', pn = PHASES[ph].name.toLowerCase();
-  let pop = '', eye = '', name = '', line = '', chip = '', more = [], label = '';
+  const lk = '<svg class="pk3-lki" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
+  let h = '', sub = '', cta = '', free = null, rows = [], listH = '', blur = [];
   if (k === 'super') {
     const sf = planSuper(ph, myDiet()), L = (SUPERFOODS[ph] || SUPERFOODS.follicular).list.filter(f => SF_CUT[f[1]] && (!sf || f[1] !== sf.n));
-    if (sf) { pop = `<img class="pk2-pop cut" src="${sf.img}" alt="" decoding="async">`; eye = 'Today’s pick'; name = sf.n; line = sf.does || sf.why; chip = sf.dose ? String(sf.dose).split(/[.;]/)[0] : ''; }
-    more = L.slice(0, 5).map(f => `<img src="images/sf/${SF_CUT[f[1]][0]}.webp" alt="" loading="lazy" decoding="async">`); label = `${L.length} more, picked for your ${pn} days`;
+    const n = L.length + (sf ? 1 : 0);
+    h = `Superfoods for your ${pn} days`; sub = `${n} foods picked for this phase, each with how much to take and why.`; cta = 'Unlock Superfoods';
+    if (sf) free = { img: sf.img, cut: true, n: sf.n, tag: 'Today’s pick, a new one every day', spec: [[`Why in your ${pn} days`, sf.does || sf.why], ['How much', sf.dose ? String(sf.dose).split(/[.;]/)[0] : '']] };
+    rows = L.slice(0, 6).map(f => ({ img: `images/sf/${SF_CUT[f[1]][0]}.webp`, cut: true, n: f[1], tag: SF_CUT[f[1]][1] }));
+    blur = L.slice(0, 3).map(f => `images/sf/${SF_CUT[f[1]][0]}.webp`); listH = 'Inside Superfoods';
   } else if (k === 'tea') {
     const m = String(id || '').match(/^(.+)-(\d+)$/), G = m && TEA_GUIDE.find(x => x.k === m[1]), t = G && G.teas[+m[2]];
-    const w = info ? dayWindow(info) : 'rising', td = TEA_DAY[w], n = t ? t[1] : td[1];
-    pop = `<img class="pk2-pop round" src="${teaPhoto(n, 300, 300)}" alt="" decoding="async">`; eye = t ? `For ${G.n.toLowerCase()}` : 'Today’s cup'; name = n; line = firstLine(t ? t[2] : td[2]);
-    const all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0) - 1;
-    more = TEA_GUIDE.slice(0, 5).map(g => `<img class="ph" src="${teaPhoto(g.teas[0][1], 160, 160)}" alt="" loading="lazy" decoding="async">`); label = `${all} more teas, one for every feeling`;
+    const w = info ? dayWindow(info) : 'rising', td = TEA_DAY[w], tn = t ? t[1] : td[1], all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0);
+    h = 'A tea for every feeling'; sub = `${all} teas, each with how to brew it and when to skip it.`; cta = 'Unlock the tea guide';
+    free = { img: teaPhoto(tn, 200, 200), n: tn, tag: t ? G.n : 'Today’s cup', spec: [['What it does', firstLine(t ? t[2] : td[2])]] };
+    rows = TEA_GUIDE.slice(0, 6).map(g => ({ img: teaPhoto(g.teas[0][1], 120, 120), n: g.n, tag: `${g.teas.length} teas` }));
+    blur = TEA_GUIDE.slice(0, 3).map(g => teaPhoto(g.teas[0][1], 200, 200)); listH = 'Inside the tea guide';
   } else {
     const w = qpWindow(), fd = d => fmt(d, { day: 'numeric', month: 'short' });
-    pop = '<img class="pk2-pop cut cat" src="images/taeri/taeri-sleepy.webp" alt="" decoding="async">'; eye = 'Your next quiet days'; name = w ? `${fd(w[0])} – ${fd(w[1])}` : 'Around your period'; line = 'Your apps rest while you do.';
-    more = ['📸', '🎵', '🛍️', '💬', '📺'].map(e => `<i>${e}</i>`); label = 'You pick the apps that steal your calm';
+    h = 'Quiet phone for your slow days'; sub = 'Pause the apps that steal your calm, on the days your body asks for rest.'; cta = 'Unlock Quiet phone';
+    free = { img: 'images/taeri/taeri-sleepy.webp', cut: true, n: w ? `${fd(w[0])} – ${fd(w[1])}` : 'Around your period', tag: 'Your next quiet days', spec: [['What happens', 'The apps you pick rest while you do. Apple keeps your list private.']] };
+    rows = QP_MODES.map(([, e, t, s2]) => ({ emo: e, n: t, tag: s2 })); listH = 'Inside Quiet phone';
   }
-  const sp = `<svg class="pk2-sp" viewBox="0 0 360 200" aria-hidden="true">${o3Spark('#f1d58a', 52, 40, 0)}${o3Spark('#fff', 300, 30, 1.1)}${o3Spark('#f6c6d4', 40, 170, 1.6)}${o3Spark('#f1d58a', 318, 160, .6)}</svg>`;
+  const pic = (r, c) => r.emo ? `<span class="${c} emo" aria-hidden="true">${r.emo}</span>` : `<span class="${c}${r.cut ? ' cut' : ''}"><img src="${r.img}" alt="" loading="lazy" decoding="async"></span>`;
   return `${topbar(title, { back: true })}
-  <div class="pad pk2">
-    <button class="pk2-stage" data-action="peekBuy" aria-label="Open it all">${sp}<span class="pk2-fold"><img src="images/xb/fold-${fold}.webp" alt="" decoding="async"></span>
-      <span class="pk2-lk"><i class="xb-rib"></i>${padlock()}</span></button>
-    <section class="pk2-card"><span class="pk2-tape" aria-hidden="true"></span>${pop}
-      <small class="pk2-eye">✦ Members only</small><h2 class="pk2-h">A little <em>taste</em></h2>
-      ${name ? `<div class="pk2-pick"><small>${esc(eye)}</small><b>${esc(name)}</b>${line ? `<p>${esc(line)}</p>` : ''}${chip ? `<span class="pk2-chip">${esc(chip)}</span>` : ''}</div>` : ''}</section>
-    <section class="pk2-more" aria-label="${esc(label)}"><div class="pk2-bub" aria-hidden="true">${more.map((x, i) => `<span style="--i:${i}">${x}<em>${padlock()}</em></span>`).join('')}</div>
-      <p>${esc(label)}</p></section>
-    <button class="ul3-cta pk2-cta" data-action="peekBuy">Open it all</button>
-    <p class="pk2-sign">Yours the moment you pick a plan <i>♡</i></p>
+  <div class="pad pk3">
+    <section class="pk3-hero">
+      <div class="pk3-art" aria-hidden="true"><img class="pk3-aura" src="images/xb/aura-${fold}.webp" alt="" decoding="async">${blur.map((u, i) => `<img class="pk3-b b${i}" src="${u}" alt="" decoding="async">`).join('')}</div>
+      ${info ? `<span class="pk3-day" aria-hidden="true"><b>DAY</b><i class="dotnum">${info.cd}</i><small>${esc(pn)}</small></span>` : ''}
+      <span class="pk3-lk" aria-hidden="true">${lk}</span>
+      <div class="pk3-txt"><small>Members only</small><h2>${esc(h)}</h2><p>${esc(sub)}</p></div>
+      <button class="pk3-cta" data-action="peekBuy">${esc(cta)}</button>
+    </section>
+    <p class="pk3-inc">Included in every plan</p>
+    ${free ? `<h3 class="pk3-sh">Free today</h3>
+    <section class="pk3-card pk3-free">
+      <div class="pk3-row">${pic(free, 'pk3-ph pk3-big')}<span><b>${esc(free.n)}</b><small>${esc(free.tag)}</small></span></div>
+      ${free.spec.filter(x => x[1]).map(([l, v]) => `<div class="pk3-spec"><small>${esc(l)}</small><p>${esc(v)}</p></div>`).join('')}
+    </section>` : ''}
+    <h3 class="pk3-sh">${esc(listH)}</h3>
+    <section class="pk3-card pk3-list">${rows.map(r => `<button class="pk3-row" data-action="peekBuy">${pic(r, 'pk3-ph')}<span><b>${esc(r.n)}</b><small>${esc(r.tag)}</small></span>${lk}</button>`).join('')}</section>
   </div>`;
 }
 function viewQuiet() {

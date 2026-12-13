@@ -23786,6 +23786,53 @@ html .xb-lk.xb-open { animation: plkAway 1.8s ease-in 1.1s both; }
 .pk2-cta { margin-top: 4px; }
 .pk2-sign { margin: -4px 0 0; text-align: center; font: 400 13.5px/1.3 var(--font); color: #8a6b7d; }
 .pk2-sign i { font-style: normal; color: #e27aa2; }
+/* members preview, premium (13 Dec 2026): dark card with a blurred aura top, white pill; free pick explained; clean list of what is inside */
+.pk3 { display: flex; flex-direction: column; gap: 10px; padding-bottom: 34px; }
+.pk3-hero { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; min-height: 432px; padding: 22px 18px 18px; border-radius: 34px;
+  background: #121729; box-shadow: 0 22px 44px -18px rgba(20,26,48,.55), inset 0 0 0 1px rgba(255,255,255,.1); isolation: isolate; }
+.pk3-art { position: absolute; inset: 0 0 34% 0; z-index: -1; overflow: hidden; }
+.pk3-aura { position: absolute; left: 50%; top: 46%; width: 170%; aspect-ratio: 1; translate: -50% -50%; object-fit: cover; filter: blur(18px) saturate(1.15); opacity: .95; }
+.pk3-b { position: absolute; width: 112px; height: 112px; object-fit: contain; filter: blur(7px) saturate(1.1); opacity: .9; }
+.pk3-b.b0 { left: 50%; top: 22%; translate: -50% 0; width: 136px; height: 136px; }
+.pk3-b.b1 { left: 8%; top: 40%; } .pk3-b.b2 { right: 8%; top: 36%; }
+.pk3-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18,23,41,0) 30%, rgba(18,23,41,.7) 72%, #121729 100%); }
+.pk3-day { position: absolute; top: 16px; left: 16px; display: flex; flex-direction: column; align-items: center; width: 66px; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 6px 16px rgba(18,23,41,.22); }
+.pk3-day b { align-self: stretch; padding: 5px 0 4px; background: #121729; text-align: center; font: 600 11px/1 var(--font); letter-spacing: .12em; color: #fff; }
+.pk3-day i { padding-top: 6px; font-style: normal; font-size: 22px; line-height: 1; color: #121729; }
+.pk3-day small { padding: 3px 4px 8px; font: 400 11px/1 var(--font); color: #8b90a3; }
+.pk3-lk { position: absolute; top: 16px; right: 16px; display: grid; place-items: center; width: 58px; height: 58px; border-radius: 18px;
+  background: rgba(255,255,255,.26); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); box-shadow: inset 0 0 0 1px rgba(255,255,255,.4); }
+.pk3-lk .pk3-lki { width: 24px; height: 24px; stroke: #fff; }
+.pk3-lki { flex: none; width: 18px; height: 18px; fill: none; stroke: #9aa0b4; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pk3-txt { padding: 0 6px; }
+.pk3-txt small { display: block; font: 500 12.5px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: rgba(255,255,255,.6); }
+.pk3-txt h2 { margin: 10px 0 0; font: 300 31px/1.12 var(--font); letter-spacing: -.01em; color: #fff; text-wrap: balance; }
+.pk3-txt p { margin: 10px 0 0; font: 400 15px/1.45 var(--font); color: rgba(255,255,255,.66); text-wrap: pretty; }
+.pk3-cta { display: flex; align-items: center; justify-content: center; width: 100%; margin-top: 20px; height: 56px; padding: 0 20px; text-align: center; border: 0; border-radius: 999px; background: #fff; color: #121729; font: 600 17px/1 var(--font); letter-spacing: -.01em; cursor: pointer; }
+.pk3-cta:active { transform: scale(.97); }
+.pk3-inc { margin: 2px 0 8px; text-align: center; font: 400 13.5px/1.3 var(--font); color: #5b6380; }
+.pk3-sh { margin: 10px 6px 2px; font: 500 13px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: var(--title-ink, #23335a); opacity: .7; }
+.pk3-card { border-radius: 26px; background: #fff; box-shadow: 0 10px 28px -14px rgba(35,51,90,.22); }
+.pk3-free { padding: 16px 18px 6px; }
+.pk3-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: 0; border: 0; background: none; text-align: left; font: inherit; color: inherit; }
+.pk3-row > span:not([class]) { flex: 1; min-width: 0; }
+.pk3-row b { display: block; font: 500 17px/1.25 var(--font); color: #23335a; }
+.pk3-row small { display: block; margin-top: 3px; font: 400 14px/1.35 var(--font); color: #7a8099; }
+.pk3-ph { flex: none; display: grid; place-items: center; width: 46px; height: 46px; overflow: hidden; border-radius: 14px; background: #f4eff2; }
+.pk3-ph img { width: 100%; height: 100%; object-fit: cover; }
+.pk3-ph.cut img { width: 82%; height: 82%; object-fit: contain; }
+.pk3-ph.emo { font-size: 24px; }
+.pk3-ph.pk3-big { width: 64px; height: 64px; border-radius: 18px; }
+.pk3-free .pk3-row b { font-size: 20px; }
+.pk3-spec { margin-top: 14px; padding: 12px 0 10px; border-top: 1px solid rgba(35,51,90,.08); }
+.pk3-spec small { display: block; font: 500 13px/1.2 var(--font); color: #7a8099; }
+.pk3-spec p { margin: 4px 0 0; font: 400 15.5px/1.45 var(--font); color: #23335a; }
+.pk3-free .pk3-spec + .pk3-spec { margin-top: 0; }
+.pk3-list { padding: 4px 0; }
+.pk3-list .pk3-row { position: relative; padding: 12px 18px; cursor: pointer; }
+.pk3-list .pk3-row + .pk3-row::before { content: ""; position: absolute; top: 0; left: 78px; right: 0; height: 1px; background: rgba(35,51,90,.08); }
+.pk3-list .pk3-row:active { background: rgba(35,51,90,.04); }
+.pk3-list .pk3-row small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .pw3-head { margin-bottom: 4px; }
 .pw3-guide { margin: 8px 0 14px; padding: 12px 16px 14px; border-radius: 24px; background: #fff; box-shadow: 0 10px 24px rgba(35,51,90,.08); text-align: center; }
