@@ -9158,10 +9158,11 @@ function mwStart() {
   const v = document.createElement('video'); v.className = 'em-vsrc'; v.muted = true; v.defaultMuted = true; v.playsInline = true;
   v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true'); v.preload = 'auto'; v.src = 'images/aura-woman.mp4';
   const cv = document.createElement('canvas'); cv.className = 'em-vid'; cv.width = MW_W; cv.height = MW_H; cv.setAttribute('aria-hidden', 'true');
-  MW.v = v; MW.cv = cv; MW.cx = cv.getContext('2d', { willReadFrequently: true });
-  if (!MW.edge) { const e = MW.edge = new Float32Array(MW_W * MW_H), ex = MW_W * .08, ey = MW_H * .08;
+  MW.v = v; MW.cv = cv; MW.gl = mwGL(cv, fig.querySelector('img')); // 13 Dec 2026 (her ask: the woman lagged the whole app): keyed on the graphics chip
+  MW.cx = MW.gl ? null : cv.getContext('2d', { willReadFrequently: true });
+  if (!MW.gl && !MW.edge) { const e = MW.edge = new Float32Array(MW_W * MW_H), ex = MW_W * .08, ey = MW_H * .08;
     for (let y = 0; y < MW_H; y++) for (let x = 0; x < MW_W; x++) e[y * MW_W + x] = Math.min(1, Math.min(x, MW_W - 1 - x) / ex, Math.min(y, MW_H - 1 - y) / ey); }
-  MW.body = null; const still = fig.querySelector('img'); // her shape from the still: inside it the video's body, outside only soft glow
+  MW.body = null; const still = MW.gl ? null : fig.querySelector('img'); // her shape from the still: inside it the video's body, outside only soft glow
   if (still?.complete && still.naturalWidth) try { const o = document.createElement('canvas'); o.width = MW_W; o.height = MW_H; const ox = o.getContext('2d', { willReadFrequently: true });
     ox.drawImage(still, 0, 0, MW_W, MW_H); const d = ox.getImageData(0, 0, MW_W, MW_H).data, B = MW.body = new Float32Array(MW_W * MW_H); for (let j = 0; j < B.length; j++) B[j] = d[j * 4 + 3] / 255; } catch {}
   v.addEventListener('ended', mwEnd); v.addEventListener('error', mwEnd);
@@ -9170,7 +9171,38 @@ function mwStart() {
   mwPlace(fig);
   setTimeout(() => { if (MW.st === 1 && !MW.drawn) mwEnd(); }, 6000); // never got going (no autoplay): the still simply stays
 }
+// The same keying as mwDraw, as a WebGL shader: the frame goes straight from the video to the graphics chip, nothing is
+// read back or looped over pixel by pixel on the main thread (that loop ran 30 times a second and made the app stutter).
+function mwGL(cv, still) {
+  try {
+    const gl = cv.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, preserveDrawingBuffer: false, powerPreference: 'low-power' });
+    if (!gl) return null;
+    const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw 0; return o; };
+    const pr = gl.createProgram();
+    gl.attachShader(pr, sh(gl.VERTEX_SHADER, 'attribute vec2 p;varying vec2 u;void main(){u=vec2(p.x*.5+.5,.5-p.y*.5);gl_Position=vec4(p,0.,1.);}'));
+    gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `precision mediump float;varying vec2 u;uniform sampler2D V,B;uniform vec3 S,G;uniform float HB;
+      void main(){vec3 c=texture2D(V,u).rgb;float m=max(c.r,max(c.g,c.b))*255.;float k=smoothstep(140.,190.,m);
+      k*=mix(1.,texture2D(B,u).a,HB);float q=1.-k;float a=.8*clamp((m-6.)/255.*1.4,0.,1.);
+      float e=min(1.,min(min(u.x,1.-u.x),min(u.y,1.-u.y))/.08);vec3 rgb=clamp((c+S)*k+G*q,0.,1.);float al=k+q*a*e;gl_FragColor=vec4(rgb*al,al);}`));
+    gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null; gl.useProgram(pr);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(pr, 'p'); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const tex = (unit) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t);
+      [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T].forEach(w => gl.texParameteri(gl.TEXTURE_2D, w, gl.CLAMP_TO_EDGE)); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); return t; };
+    const tv = tex(0), tb = tex(1); let hb = 0;
+    if (still?.complete && still.naturalWidth) try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, still); hb = 1; } catch {}
+    gl.uniform1i(gl.getUniformLocation(pr, 'V'), 0); gl.uniform1i(gl.getUniformLocation(pr, 'B'), 1); gl.uniform1f(gl.getUniformLocation(pr, 'HB'), hb);
+    const [dr, dg, db] = MW_D[MW.lvl] || MW_D[2], [gr, gg, gb] = MW_G[MW.lvl] || MW_G[2];
+    gl.uniform3f(gl.getUniformLocation(pr, 'S'), dr / 255, dg / 255, db / 255); gl.uniform3f(gl.getUniformLocation(pr, 'G'), gr / 255, gg / 255, gb / 255);
+    gl.viewport(0, 0, cv.width, cv.height); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tv);
+    return gl;
+  } catch { return null; }
+}
 function mwDraw() {
+  if (MW.gl) { const v = MW.v, gl = MW.gl; if (!v || v.readyState < 2) return;
+    try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); } catch { return mwEnd(); }
+    if (!MW.drawn) { MW.drawn = true; document.querySelector('#view .em-fig')?.classList.add('mw-on'); }
+    return; }
   const v = MW.v, c = MW.cx; if (!v || !c || v.readyState < 2) return;
   c.drawImage(v, 0, 0, MW_W, MW_H);
   let im; try { im = c.getImageData(0, 0, MW_W, MW_H); } catch { return mwEnd(); }
@@ -9184,9 +9216,9 @@ function mwDraw() {
 }
 function mwEnd() {
   if (MW.st === 2) return; MW.st = 2; MW.io?.disconnect(); MW.io = null;
-  const fig = MW.cv?.parentElement, v = MW.v, cv = MW.cv; MW.v = MW.cv = MW.cx = null;
+  const fig = MW.cv?.parentElement, v = MW.v, cv = MW.cv, gl = MW.gl; MW.v = MW.cv = MW.cx = MW.gl = null;
   fig?.classList.remove('mw-on'); // the still fades back in under the last frame
-  setTimeout(() => { try { v?.pause(); v?.removeAttribute('src'); v?.load(); } catch {} v?.remove(); cv?.remove(); }, 900);
+  setTimeout(() => { try { v?.pause(); v?.removeAttribute('src'); v?.load(); } catch {} v?.remove(); cv?.remove(); try { gl?.getExtension('WEBGL_lose_context')?.loseContext(); } catch {} }, 900); // frees the graphics memory too
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && MW.st === 1 && MW.v?.paused && MW.v.isConnected) MW.v.play().catch(mwEnd); });
 function compassSec(info) {
@@ -17807,36 +17839,27 @@ function pwPage(k, lock) {
     <p class="pw3-care">And it truly cares about you <i aria-hidden="true">💗</i></p>`;
   }
   const sel = pwSel();
-  // 13 Dec 2026, laid out like Opal's paywall (her pick): a title, a rising graph, then one pearl sheet: what the picked plan costs in one plain line,
-  // the plans as simple rows (name left, price right), and the button below
+  // 13 Dec 2026, her reference (a streaming app's "Premium Plan"): her own Home widgets as a tilted collage behind the top,
+  // hazed into the page; a big title; what opens as icon rows with ticks; plan cards where the picked one glows with a
+  // rainbow edge, shows the old price struck through and a corner "Save" tab; the others are one quiet line each
   const pm = pwPerDay('year', 12), sv = yearSave();
-  const SUM = { year: [`${esc(PLANS.year.price)} a year`, pm ? `That is just ${pm} a month` : 'Renews yearly, cancel anytime'],
-    life: [`${esc(PLANS.life.price)} once`, 'Pay one time, yours forever'], month: [`${esc(PLANS.month.price)} a month`, 'Renews monthly, cancel anytime'] }[sel];
-  const plan = (p, title, right, sub, save) => `<button class="pwl-plan pw5-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
-      <span class="pw5-n">${title}${save ? `<em>${save}</em>` : ''}</span><span class="pw5-r"><b class="notranslate" translate="no">${right}</b><small>${sub}</small></span></button>`;
-  // her pick 13 Dec 2026: Slowdive's rising graph (rainbow lines fanning up to "the new you") with her lotus at the top, above Opal's sheet
-  const W = 320, H = 138, sx = 28, sy = 106, ex = 268, RB = ['#e8709e', '#f39a7b', '#f0c35a', '#9cc78a', '#7fb3e0', '#a98fdc'];
-  const line = i => `M${sx} ${sy} C 96 ${sy - 1}, 128 ${sy - 8}, 160 80 S 228 ${32 + i * 7}, ${ex} ${28 + i * 7}`; // all six rise together, then fan out upward
-  const grow = `<figure class="pw6-g" aria-label="Your energy and glow rise as you follow your rhythm"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
-      <defs><linearGradient id="pw6a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7a6c2" stop-opacity=".55"/><stop offset="1" stop-color="#fbe3ec" stop-opacity="0"/></linearGradient></defs>
-      ${[88, 148, 208].map(x => `<line class="pw6-grid" x1="${x}" y1="18" x2="${x}" y2="${H - 22}"/>`).join('')}
-      <path class="pw6-area" d="${line(0)} L${ex} ${H - 22} L${sx} ${H - 22} Z" fill="url(#pw6a)"/>
-      ${RB.map((c, i) => `<path class="pw6-l" style="--d:${(i * .07).toFixed(2)}s" d="${line(RB.length - 1 - i)}" stroke="${RB[RB.length - 1 - i]}"/>`).join('')}
-      <line class="pw6-dash" x1="${ex}" y1="28" x2="${ex}" y2="${H - 22}"/>
-      <circle class="pw6-dot" cx="${sx}" cy="${sy}" r="6"/>
-      <text class="pw6-ax" x="${sx}" y="${H - 6}" text-anchor="start">Today</text><text class="pw6-ax" x="${ex}" y="${H - 6}" text-anchor="middle">One cycle</text></svg>
-    <span class="pw6-tag pw6-now" style="left:${(sx / W * 100).toFixed(1)}%;top:${((sy - 20) / H * 100).toFixed(1)}%">You, today</span>
-    <img class="pw6-lotus" src="images/pay/lotus-pink.webp" alt="" style="left:${(ex / W * 100).toFixed(1)}%;top:${(28 / H * 100).toFixed(1)}%">
-    <span class="pw6-tag pw6-new" style="left:${(ex / W * 100).toFixed(1)}%;top:${(28 / H * 100).toFixed(1)}%">You, blooming</span></figure>`;
-  return `<section class="pw5-head"><h2 class="pw5-h">${lock ? 'Keep your glow going' : `${nm ? `${nm}, your` : 'Your'} bloom starts now`}</h2>
-      <p class="pw6-sub">Live with your rhythm and feel the change in one cycle</p></section>
-    ${grow}
-    <section class="pw5-sheet"><p class="pw5-sum"><b class="notranslate" translate="no">${SUM[0]}</b><small>${SUM[1]}</small></p>
-    <div class="pwl-plans pw5-plans" role="radiogroup" aria-label="Plans">
-      ${plan('year', 'Yearly', `${esc(PLANS.year.price)}/year`, pm ? `${pm} a month` : 'Billed yearly', sv >= 10 ? `Save ${sv}%` : '')}
-      ${plan('life', 'Lifetime', esc(PLANS.life.price), 'Pay once', '')}
-      ${plan('month', 'Monthly', `${esc(PLANS.month.price)}/month`, 'Cancel anytime', '')}</div></section>
-    <div class="ul-links pw3-links pw4-links pw5-links"><button data-action="restoreUnlock">Restore purchase</button><button data-action="creatorCode">Creator code</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
+  const cash = v => { const c = PLANS.month.cur; try { if (c) return new Intl.NumberFormat(I18N.LOC || undefined, { style: 'currency', currency: c }).format(v); } catch {}
+    const n = String(PLANS.month.price).match(/\d[\d.,\s]*\d|\d/); return n ? PLANS.month.price.replace(n[0], v.toFixed(2).replace('.', /,\d{2}$/.test(n[0]) ? ',' : '.')) : ''; }; // twelve months of Monthly, in her own currency
+  const was = sv >= 10 ? cash(PLANS.month.amt * 12) : '';
+  const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>';
+  const FEAT = [['🍯', 'Superfoods for every phase'], ['🍵', 'The full tea guide'], qpOK() ? ['📵', 'Quiet phone on your slow days'] : ['💌', 'Letters from your body'], ['🌸', 'Your whole plan, all year']];
+  const plan = (p, title, sub, strike, off) => `<button class="pwl-plan pw7-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
+      <span class="pw7-top"><b class="pw7-t"><i aria-hidden="true">✦</i>${title}</b><span class="pw7-p"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b>${strike ? `<s class="notranslate" translate="no">${strike}</s>` : ''}</span></span>
+      <small>${sub}</small>${off ? `<em class="pw7-off">${off}</em>` : ''}</button>`;
+  return `<div class="pw7-bg" aria-hidden="true"><img src="images/pay/pw-collage.webp" alt="" decoding="async"></div>
+    <section class="pw7-head"><h2 class="pw7-h">${lock ? 'Keep your <em>glow</em>' : 'Underskin <em>Premium</em>'}</h2>
+      ${lock ? '<p class="pw6-sub">Your free cycle is over. Everything you logged is safe and waiting.</p>' : ''}</section>
+    <ul class="pw7-feat">${FEAT.map(([e, t]) => `<li><i aria-hidden="true">${emoRaw(e)}</i><span>${t}</span><b class="pw7-ck">${tick}</b></li>`).join('')}</ul>
+    <div class="pwl-plans pw7-plans" role="radiogroup" aria-label="Plans">
+      ${plan('year', 'Yearly', `${pm ? `Just ${pm} a month` : 'A full year'}, renews yearly`, was, sv >= 10 ? `Save ${sv}%` : '')}
+      ${plan('life', 'Lifetime', 'Pay once, yours forever', '', '')}
+      ${plan('month', 'Monthly', 'Renews monthly, cancel anytime', '', '')}</div>
+    <div class="ul-links pw3-links pw4-links pw5-links pw7-links"><button data-action="restoreUnlock">Restore purchase</button><button data-action="creatorCode">Creator code</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
     ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
     <p class="fine center pwl-fine pw3-legal"><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
