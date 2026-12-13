@@ -17856,13 +17856,13 @@ function pwPage(k, lock) {
     const n = String(PLANS.month.price).match(/\d[\d.,\s]*\d|\d/); return n ? PLANS.month.price.replace(n[0], v.toFixed(2).replace('.', /,\d{2}$/.test(n[0]) ? ',' : '.')) : ''; }; // twelve months of Monthly, in her own currency
   const was = sv >= 10 ? cash(PLANS.month.amt * 12) : '';
   const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 12.5l4.2 4.2L18.5 7.5"/></svg>';
-  const FEAT = [['🍯', 'Superfoods for every phase'], ['🍵', 'The full tea guide'], qpOK() ? ['📵', 'Quiet phone on your slow days'] : ['💌', 'Letters from your body'], ['🌸', 'Your whole plan, all year']];
+  const FEAT = [['🍯', 'Superfoods'], ['🍵', 'Full tea guide'], ...(qpOK() ? [['📵', 'Quiet phone']] : []), ['🥗', 'Phase food'], ['🌸', 'Push or rest'], ['🧠', 'Daily hormones'], ['👟', 'Steps & energy']]; // her picks, 14 Dec 2026
   const plan = (p, title, sub, strike, off) => `<button class="pwl-plan pw7-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
       <span class="pw7-top"><b class="pw7-t"><i aria-hidden="true">✦</i>${title}</b><span class="pw7-p"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b>${strike ? `<s class="notranslate" translate="no">${strike}</s>` : ''}</span></span>
       <small>${sub}</small>${off ? `<em class="pw7-off">${off}</em>` : ''}</button>`;
-  return `<section class="pw7-head"><h2 class="pw7-h">${lock ? 'Keep your <em>glow</em>' : 'Underskin <em>Premium</em>'}</h2>
+  return `<section class="pw7-head${FEAT.length > 6 ? ' tight' : ''}"><h2 class="pw7-h">${lock ? 'Keep your <em>glow</em>' : 'Bloom <em>fully</em>'}</h2>
       ${lock ? '<p class="pw6-sub">Your free cycle is over. Everything you logged is safe and waiting.</p>' : ''}</section>
-    <ul class="pw7-feat">${FEAT.map(([e, t]) => `<li><i aria-hidden="true">${emoRaw(e)}</i><span>${t}</span><b class="pw7-ck">${tick}</b></li>`).join('')}</ul>
+    <ul class="pw7-feat${FEAT.length % 2 ? ' odd' : ''}">${FEAT.map(([e, t]) => `<li><i aria-hidden="true">${emoRaw(e)}</i><span>${t}</span><b class="pw7-ck">${tick}</b></li>`).join('')}</ul>
     <div class="pwl-plans pw7-plans" role="radiogroup" aria-label="Plans">
       ${plan('year', 'Yearly', `${pm ? `Just ${pm} a month` : 'A full year'}, renews yearly`, was, sv >= 10 ? `Save ${sv}%` : '')}
       ${plan('life', 'Lifetime', 'Pay once, yours forever', '', '')}
