@@ -11855,6 +11855,21 @@ function butterflyDue() {
   } catch { return false; }
 }
 function butterflySeen() { try { localStorage.setItem(BFLY_KEY, bflyMonth()); } catch {} }
+// Pond visitors (13 Dec 2026, her ask): the butterfly always comes the first time she meets her Home; the monthly butterfly
+// stays; on about one day in six (the same days for everyone, from the date) a bee, a dragonfly or a ladybug visits instead,
+// once that day. Never on reduced motion (lotus3d leaves it out) and never on someone else's page.
+const VIS_FIRST = 'rhythm.visit1', VIS_DAY = 'rhythm.visit';
+function visitorDue() {
+  try {
+    if (DEV_HOST) { const q = new URLSearchParams(location.search).get('visitor'); if (q) return { k: q, why: 'test' }; }
+    if (!localStorage.getItem(VIS_FIRST)) return { k: 'butterfly', why: 'first' };
+    if (butterflyDue()) return { k: 'butterfly', why: 'month' };
+    const d = new Date(), day = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; if (localStorage.getItem(VIS_DAY) === day) return null;
+    let h = 2166136261; for (const c of day + 'visit') h = Math.imul(h ^ c.charCodeAt(0), 16777619); h ^= h >>> 15; h = Math.imul(h, 2246822507) >>> 0; h ^= h >>> 13; h >>>= 0;
+    return h % 6 ? null : { k: ['bee', 'dragonfly', 'ladybug'][(h >>> 4) % 3], why: 'day', day };
+  } catch { return null; }
+}
+function visitorSeen(v) { try { localStorage.setItem(VIS_FIRST, '1'); if (v.why === 'month' || v.why === 'first') butterflySeen(); if (v.why === 'day') localStorage.setItem(VIS_DAY, v.day); } catch {} }
 function afterSplash(fn) {
   const sp = document.getElementById('splash');
   if (!sp || sp.classList.contains('out') || getComputedStyle(sp).display === 'none') return fn();
@@ -17026,7 +17041,7 @@ function mountFigures() {
     const later = f => guest ? setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : f()), 300) : f();
     later(() => import('./lotus3d.js').then(m => {
       if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
-      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: guest ? null : new Promise(r => afterSplash(r)), butterfly: !guest && butterflyDue(), onButterfly: butterflySeen, onReady: () => bub?.classList.add('pond-on'), onFail: fail,
+      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: guest ? null : new Promise(r => afterSplash(r)), ...(v => v ? { visitor: v.k, onVisitor: () => visitorSeen(v) } : {})(guest ? null : visitorDue()), onReady: () => bub?.classList.add('pond-on'), onFail: fail,
         poster: pp ? { t0: +pp.dataset.t || 0 } : null, onFirst: () => { first = true; ppGone(); c.parentElement?.classList.add('p3-on'); }, motion: motionBridge(), onTap: () => buzz('tap'),
         onPoster: guest || pp ? null : (blob, t) => { const k = lpKey({ cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, noPred: c.dataset.stage != null }); if (k && cw && ch) lpSave(k, blob, cw, ch, t); } }));
     }).catch(fail));
