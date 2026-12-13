@@ -17958,11 +17958,11 @@ function padlock(cls = '') {
     <path d="M10 26.5h20" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/>
     <path d="M20 41c-4.6-3.1-6.6-5.5-6.6-7.9 0-1.9 1.5-3.2 3.2-3.2 1.4 0 2.5.8 3.4 1.9.9-1.1 2-1.9 3.4-1.9 1.7 0 3.2 1.3 3.2 3.2 0 2.4-2 4.8-6.6 7.9z" fill="#fff"/></g></svg>`;
 }
-const PEEK = { super: ['Superfoods', 'super'], tea: ['Tea guide', 'tea'], quiet: ['Quiet phone', 'quiet'] };
+const PEEK = { super: ['Superfoods', 'super', 'images/xb/peek-super.webp'], tea: ['Tea guide', 'tea', 'images/xb/peek-tea.webp'], quiet: ['Quiet phone', 'quiet'] }; // photos: Pexels (free to use), her picks 13 Dec 2026
 function viewPeek(k, id) {
   // 13 Dec 2026 (her ask: "make the locked feature more premium like this reference, give them a clean preview, Apple style, everything clear"):
   // one dark premium card (blurred aura top, day tile, big title, white pill), then today's free pick explained, then a clean list of what's inside
-  k = PEEK[k] ? k : 'super'; const [title, fold] = PEEK[k], info = M.info, ph = info ? info.phase : 'follicular', pn = PHASES[ph].name.toLowerCase();
+  k = PEEK[k] ? k : 'super'; const [title, fold, photo] = PEEK[k], info = M.info, ph = info ? info.phase : 'follicular', pn = PHASES[ph].name.toLowerCase();
   const lk = '<svg class="pk3-lki" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
   let h = '', sub = '', cta = '', free = null, rows = [], listH = '', blur = [];
   if (k === 'super') {
@@ -17989,7 +17989,7 @@ function viewPeek(k, id) {
   return `${topbar(title, { back: true })}
   <div class="pad pk3">
     <section class="pk3-hero">
-      <div class="pk3-art" aria-hidden="true"><img class="pk3-aura" src="images/xb/aura-${fold}.webp" alt="" decoding="async">${blur.map((u, i) => `<img class="pk3-b b${i}" src="${u}" alt="" decoding="async">`).join('')}</div>
+      <div class="pk3-art${photo ? ' ph' : ''}" aria-hidden="true">${photo ? `<img class="pk3-photo" src="${photo}" alt="" decoding="async">` : `<img class="pk3-aura" src="images/xb/aura-${fold}.webp" alt="" decoding="async">${blur.map((u, i) => `<img class="pk3-b b${i}" src="${u}" alt="" decoding="async">`).join('')}`}</div>
       ${info ? `<span class="pk3-day" aria-hidden="true"><b>DAY</b><i class="dotnum">${info.cd}</i><small>${esc(pn)}</small></span>` : ''}
       <span class="pk3-lk" aria-hidden="true">${lk}</span>
       <div class="pk3-txt"><small>Members only</small><h2>${esc(h)}</h2><p>${esc(sub)}</p></div>

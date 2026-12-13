@@ -23795,6 +23795,8 @@ html .xb-lk.xb-open { animation: plkAway 1.8s ease-in 1.1s both; }
 .pk3-b { position: absolute; width: 112px; height: 112px; object-fit: contain; filter: blur(7px) saturate(1.1); opacity: .9; }
 .pk3-b.b0 { left: 50%; top: 22%; translate: -50% 0; width: 136px; height: 136px; }
 .pk3-b.b1 { left: 8%; top: 40%; } .pk3-b.b2 { right: 8%; top: 36%; }
+.pk3-art.ph { inset: 0 0 30% 0; }
+.pk3-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .pk3-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(18,23,41,0) 30%, rgba(18,23,41,.7) 72%, #121729 100%); }
 .pk3-day { position: absolute; top: 16px; left: 16px; display: flex; flex-direction: column; align-items: center; width: 66px; overflow: hidden; border-radius: 16px; background: #fff; box-shadow: 0 6px 16px rgba(18,23,41,.22); }
 .pk3-day b { align-self: stretch; padding: 5px 0 4px; background: #121729; text-align: center; font: 600 11px/1 var(--font); letter-spacing: .12em; color: #fff; }
