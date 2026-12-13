@@ -24149,3 +24149,8 @@ html body .pwl-p[data-i="1"] .pw8-head { margin-top: -14px; padding-top: 0; }
 /* the "Your month, mapped" chip was clipped at the top of the first page */
 .pwl-p[data-i="1"] { padding-top: 16px !important; }
 @media (prefers-reduced-motion: reduce) { .pwc-l, .pwc-st, .pwc-ring, .pwc-sp { animation: none; } }
+/* guessing / knowing rows without emoji (14 Dec 2026, her ask: not too many emojis) */
+.pw8-r .pw8-q, .pw8-r .pw8-ok { flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 7px; border-radius: 50%; font: 700 11px/1 var(--font); font-style: normal; }
+.pw8-r .pw8-q { color: rgba(35,51,90,.4); border: 1.5px dashed rgba(35,51,90,.25); }
+.pw8-r .pw8-ok { background: linear-gradient(180deg, #ff9cc0, #e2457f); box-shadow: 0 2px 6px rgba(226,69,127,.3); }
+.pw8-r .pw8-ok svg { width: 13px; height: 13px; fill: none; stroke: #fff; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }

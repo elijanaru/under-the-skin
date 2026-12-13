@@ -17883,7 +17883,7 @@ function pwPage(k, lock) {
     <div class="pw8-cv">${pwCurveCute()}<img class="pw8-cat" src="images/taeri/taeri-open.webp" alt="" aria-hidden="true" decoding="async">
       </div>
     <section class="pw8-ba"><div class="pw8-ba-h"><span>Guessing</span><span>Knowing</span></div>
-      ${PW_KNOW2.map(([e1, a, e2, b], j) => `<div class="pw8-r" style="--i:${j};--r:${[-1.2, .9, -.7, 1.1][j]}deg"><span class="pw8-a"><i aria-hidden="true">${e1}</i>${a}</span><b class="pw8-to" aria-hidden="true">✦</b><span class="pw8-b"><i aria-hidden="true">${e2}</i>${b}</span></div>`).join('')}</section>`;
+      ${PW_KNOW2.map(([e1, a, e2, b], j) => `<div class="pw8-r" style="--i:${j};--r:${[-1.2, .9, -.7, 1.1][j]}deg"><span class="pw8-a"><i class="pw8-q" aria-hidden="true">?</i>${a}</span><b class="pw8-to" aria-hidden="true">✦</b><span class="pw8-b"><i class="pw8-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 12.5l4 4 8-9"/></svg></i>${b}</span></div>`).join('')}</section>`;
   if (k === 2) {
     // 13 Dec 2026 (her ask: "nobody cares about hormones in plain words; show what makes the app special: friends, superfoods,
     // food and tea, breathing, predictions, keeps you accountable, screen time, check-ins, your own guide that says when to chill")
