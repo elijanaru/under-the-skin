@@ -17916,10 +17916,6 @@ function pwFit() {
   document.querySelectorAll('.pwl-p').forEach(p => { p.style.zoom = ''; let z = 1;
     for (let n = 0; n < 6 && p.clientHeight > 0 && p.scrollHeight > p.clientHeight + 1 && z > .78; n++) { // the measure is in zoomed pixels, so a few small steps
       z = Math.max(.78, Math.floor(z * p.clientHeight / p.scrollHeight * 1000) / 1000 - .004); p.style.zoom = z; } });
-  // the three widgets behind the plans title sit whole in the gap between the top bar and the title (14 Dec 2026, her ask: never cut off)
-  const full = document.getElementById('pw7Full'), tb = document.querySelector('#view .topbar'), h = document.querySelector('.pw7-h');
-  if (full && tb && h) { const r0 = full.getBoundingClientRect().top, t = tb.getBoundingClientRect().bottom - r0 + 4, b = h.getBoundingClientRect().top - r0 + 6;
-    if (b - t > 60) { full.style.setProperty('--pwct', t + 'px'); full.style.setProperty('--pwch', (b - t) + 'px'); } }
 }
 addEventListener('resize', () => { if (document.getElementById('pwTrack')) pwFit(); });
 function pwBind() {
