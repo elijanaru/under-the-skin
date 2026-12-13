@@ -24121,3 +24121,9 @@ html body .pwl-p[data-i="1"] .pw8-head { margin-top: -14px; padding-top: 0; }
 .lk2-lock p { margin: 0 0 14px; font: 400 13.5px/1.4 var(--font); color: rgba(35,51,90,.66); }
 .lk2-cta { width: 100%; }
 @media (prefers-reduced-motion: reduce) { .lk2-sp, .lk2-cat > img { animation: none; } }
+/* plans title bigger, the second line in a pink-to-lilac shimmer (14 Dec 2026, her ask) */
+.pw7-h { font-size: 33px; line-height: 1.06; letter-spacing: -.03em; }
+.pw7-h em { display: inline-block; padding: 0 2px 4px; font-size: 39px; font-weight: 800; letter-spacing: -.035em;
+  background: linear-gradient(100deg, #e0559a 0%, #f07fa8 35%, #b48ce6 70%, #8b7fe0 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: none; filter: drop-shadow(0 2px 10px rgba(255,255,255,.95)) drop-shadow(0 1px 1px rgba(255,255,255,.9)); }
+@container pwl (max-height: 720px) { .pw7-h { font-size: 29px; } .pw7-h em { font-size: 34px; } }
