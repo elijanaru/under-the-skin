@@ -24025,7 +24025,7 @@ html body .pwl-p[data-i="3"] .pw7-plan.on { padding: 13px 18px 12px; }
   -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent 100%); mask-image: linear-gradient(180deg, #000 45%, transparent 100%); }
 .pw7-full img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .pw7-full::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(248,240,244,.18) 0%, rgba(248,240,244,.45) 50%, rgba(248,240,244,.8) 100%); }
-.pwl-track, .pwl-foot { position: relative; z-index: 2; }
+.pwl-track { position: relative; z-index: 2; } /* the footer keeps its own sticky place (z-index 5) */
 .pwl .topbar, body:has(.pw7-full) .topbar { position: relative; z-index: 3; }
 .pw7-full { height: 70vh; -webkit-mask-image: linear-gradient(180deg, #000 40%, transparent 100%); mask-image: linear-gradient(180deg, #000 40%, transparent 100%); }
 .pw7-full img { filter: blur(.4px) saturate(.92); }
@@ -24046,3 +24046,19 @@ html body .pwl-p[data-i="3"] .pw7-plan.on { padding: 13px 18px 12px; }
 .pw7-head.tight + .pw7-feat li { padding-top: 4px; padding-bottom: 4px; }
 .pw7-h { font-size: 29px; line-height: 1.12; }
 .pw7-head { margin-top: 80px; } .pw7-head.tight { margin-top: 44px; }
+/* the paywall fits the app's own height (inside the desktop phone frame too, where 100dvh is the browser window) */
+.pwl.ul3 { height: calc(var(--viewH, 100dvh) - 128px); }
+.pwl-lock.pwl.ul3, .pwl.ul3.pwl-lock { height: var(--viewH, 100dvh); }
+/* shorter phones (and the desktop phone frame): the plans page tightens so the links still show */
+.pwl.ul3 { container-type: size; container-name: pwl; }
+@container pwl (max-height: 720px) {
+  .pw7-head { margin-top: 44px; } .pw7-head.tight { margin-top: 26px; }
+  .pw7-h { font-size: 26px; }
+  .pw7-feat, .pw7-head.tight + .pw7-feat { gap: 6px 10px; margin-top: 10px; }
+  .pw7-feat li { padding-top: 3px; padding-bottom: 3px; }
+  html body .pwl-p[data-i="3"] .pw7-plans { margin-top: 12px; gap: 7px; }
+  html body .pwl-p[data-i="3"] .pw7-plan { padding: 10px 18px; }
+  html body .pwl-p[data-i="3"] .pw7-plan.on { padding: 11px 18px 10px; }
+  .pw7-plan.on .pw7-p b { font-size: 24px; }
+  html body .pwl-p[data-i="3"] .pw7-links { margin-top: 8px; }
+}
