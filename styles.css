@@ -23908,3 +23908,30 @@ html body .pwl-p[data-i="3"] .pw4-links { margin: 14px 0 0; gap: 18px; }
 .pw4-links button { font: 500 13px var(--font); }
 html body .pwl-p[data-i="3"] .pw3-legal { margin: 6px 0 0 !important; }
 .pw4-links button, .pwl-p[data-i="3"] .pw3-legal a, .pwl-p[data-i="3"] .pw3-legal button { color: #23335a; text-decoration-color: rgba(35,51,90,.3); }
+/* ---------- plans page laid out like Opal (13 Dec 2026, her pick): title, journey timeline, one pearl sheet with the plans ---------- */
+.pwl-p[data-i="3"] .pw5-head { margin: 0; text-align: center; }
+.pw5-h { margin: 0; font: 600 27px/1.12 var(--font); letter-spacing: -.02em; color: var(--title-ink, #23335a); text-shadow: 0 1px 12px rgba(255,255,255,.6); }
+.pw5-steps { position: relative; margin: 20px 0 0; padding: 0 4px; list-style: none; display: flex; flex-direction: column; gap: 14px; }
+.pw5-steps::before { content: ''; position: absolute; left: 21px; top: 18px; bottom: 18px; width: 3px; border-radius: 3px; background: linear-gradient(#c03d6c 0 22%, rgba(255,255,255,.9) 22%); }
+.pw5-steps li { position: relative; display: flex; align-items: flex-start; gap: 14px; animation: bbIn .5s cubic-bezier(.3,1.3,.5,1) calc(.1s + var(--i) * .08s) both; }
+.pw5-steps li > i { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 4px 12px rgba(35,51,90,.12); }
+.pw5-steps li.done > i { background: #c03d6c; }
+.pw5-steps svg { width: 18px; height: 18px; fill: none; stroke: #c03d6c; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.pw5-steps li.done svg { stroke: #fff; stroke-width: 2.8; }
+.pw5-steps li > span { display: flex; flex-direction: column; gap: 2px; padding-top: 1px; min-width: 0; }
+.pw5-steps b { font: 600 15.5px/1.2 var(--font); color: #23335a; }
+.pw5-steps small { font: 400 13px/1.3 var(--font); color: rgba(35,51,90,.7); }
+.pw5-sheet { margin: 20px -8px 0; padding: 16px 12px 12px; border-radius: 30px; background: rgba(255,255,255,.92); box-shadow: 0 14px 34px rgba(35,51,90,.1), inset 0 0 0 1px #fff; }
+.pw5-sum { display: flex; flex-direction: column; align-items: center; gap: 2px; margin: 0 0 12px; text-align: center; }
+.pw5-sum b { font: 600 18px/1.2 var(--font); color: #23335a; }
+.pw5-sum small { font: 400 13px/1.2 var(--font); color: rgba(35,51,90,.65); }
+html body .pwl-p[data-i="3"] .pw5-plans { margin: 0; gap: 8px; }
+html body .pwl-p[data-i="3"] .pw5-plan { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 58px; padding: 9px 16px; border-radius: 18px; background: #f8f3f5; border: 2px solid transparent; box-shadow: none; }
+html body .pwl-p[data-i="3"] .pw5-plan.on { background: #fff; border-color: #c03d6c; box-shadow: 0 8px 20px rgba(192,61,108,.14); }
+.pw5-n { display: flex; align-items: center; gap: 8px; font: 600 16px/1.2 var(--font); color: #23335a; }
+.pw5-n em { padding: 3px 8px; border-radius: 99px; font: 600 11px/1.2 var(--font); font-style: normal; color: #fff; background: #c03d6c; }
+.pw5-r { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.pw5-r b { font: 600 16px/1.15 var(--font); color: #23335a; }
+.pw5-r small { font: 400 12.5px/1.2 var(--font); color: rgba(35,51,90,.62); }
+html body .pwl-p[data-i="3"] .pw5-links { margin: 12px 0 0; }
+@media (prefers-reduced-motion: reduce) { .pw5-steps li { animation: none !important; } }

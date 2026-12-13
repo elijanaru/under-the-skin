@@ -17807,25 +17807,31 @@ function pwPage(k, lock) {
     <p class="pw3-care">And it truly cares about you <i aria-hidden="true">💗</i></p>`;
   }
   const sel = pwSel();
-  // 13 Dec 2026 (her ask: "the spacing is off and that line is not understandable, learn from the best paywalls, with all features"):
-  // the way top subscription apps do it: one headline, everything she gets as a clear checklist, three clean plan rows
-  // (name, one plain line, price on the right, a small save pill on Yearly), no bars or pictures to decode
+  // 13 Dec 2026, laid out like Opal's paywall (her pick): a title, her journey as a short timeline with round icons
+  // (what is done, what opens today, what comes next), then one pearl sheet: what the picked plan costs in one plain line,
+  // the plans as simple rows (name left, price right), and the button below
   const pm = pwPerDay('year', 12), sv = yearSave();
-  const ALL = ['Cycle & predictions', 'Daily hormone plan', 'Food for each phase', 'Full tea guide', 'Superfoods', 'Breathe & meditate',
-    'Letters from your body', 'Partner & friends', 'Report for your doctor', qpOK() ? 'Quiet phone' : 'Steps & balance'];
-  const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg>';
-  const plan = (p, title, sub, per, save) => `<button class="pwl-plan pw4-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
-      <i class="pwl-radio" aria-hidden="true"></i><span class="pw4-pl"><b>${title}${save ? `<em class="pw4-save">${save}</em>` : ''}</b><small>${sub}</small></span>
-      <span class="pw4-pr"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b><small>${per}</small></span></button>`;
-  return `<section class="pw2-head pw2-head-s pw4-head">
-      <h2 class="pw2-h">${lock ? 'Keep your<br><em>glow going' : `${nm ? `${nm}, ready` : 'Ready'} to<br><em>bloom all year?`}${PW_SWIRL}</em></h2>
-      ${lock ? '<p class="pw2-sub">Your free cycle is over. Everything you logged is safe and waiting.</p>' : ''}</section>
-    <section class="pw4-all"><h3>Everything included</h3><ul>${ALL.map(t => `<li><i>${tick}</i>${t}</li>`).join('')}</ul></section>
-    <div class="pwl-plans pw4-plans" role="radiogroup" aria-label="Plans">
-      ${plan('year', 'Yearly', pm ? `${pm} a month, billed yearly` : 'Billed yearly', 'a year', sv >= 10 ? `Save ${sv}%` : 'Best value')}
-      ${plan('life', 'Lifetime', 'Pay once, yours forever', 'once', '')}
-      ${plan('month', 'Monthly', 'Billed monthly', 'a month', '')}</div>
-    <div class="ul-links pw3-links pw4-links"><button data-action="restoreUnlock">Restore purchase</button><button data-action="creatorCode">Creator code</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
+  const I = {
+    done: '<path d="M6 12.5l4 4 8-9"/>',
+    open: '<rect x="5" y="11" width="14" height="9.5" rx="2.6"/><path d="M8.5 11V8a3.5 3.5 0 0 1 6.8-1.2"/>',
+    leaf: '<path d="M5 19C5 10 11 5 19 5c0 8-5 14-14 14Z"/><path d="M5 19 13 11"/>',
+    star: '<path d="m12 4 2.3 4.9 5.2.6-3.9 3.6 1.1 5.2L12 15.6l-4.7 2.7 1.1-5.2-3.9-3.6 5.2-.6Z"/>' };
+  const STEPS = lock ? [['done', 'Your free cycle is done', 'Everything you logged is safe and waiting'], ['open', 'Today: pick up where you left off', 'Your plan, food, tea and letters open again'],
+      ['leaf', 'Next phase: it changes with you', 'New food, tea and rest as your hormones shift'], ['star', 'Every cycle: it knows you better', 'Predictions get sharper with each check-in']]
+    : [['done', 'Your plan is ready', 'Made from your answers'], ['open', `Today: everything opens`, `Superfoods, the full tea guide${qpOK() ? ', Quiet phone' : ''} and all the rest`],
+      ['leaf', 'Next phase: it changes with you', 'New food, tea and rest as your hormones shift'], ['star', 'Every cycle: it knows you better', 'Predictions get sharper with each check-in']];
+  const SUM = { year: [`${esc(PLANS.year.price)} a year`, pm ? `That is just ${pm} a month` : 'Renews yearly, cancel anytime'],
+    life: [`${esc(PLANS.life.price)} once`, 'Pay one time, yours forever'], month: [`${esc(PLANS.month.price)} a month`, 'Renews monthly, cancel anytime'] }[sel];
+  const plan = (p, title, right, sub, save) => `<button class="pwl-plan pw5-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
+      <span class="pw5-n">${title}${save ? `<em>${save}</em>` : ''}</span><span class="pw5-r"><b class="notranslate" translate="no">${right}</b><small>${sub}</small></span></button>`;
+  return `<section class="pw5-head"><h2 class="pw5-h">${lock ? 'Keep your glow going' : `${nm ? `${nm}, your` : 'Your'} bloom starts now`}</h2></section>
+    <ol class="pw5-steps">${STEPS.map(([ic, t, d], j) => `<li class="${j ? '' : 'done'}" style="--i:${j}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${I[ic]}</svg></i><span><b>${t}</b><small>${d}</small></span></li>`).join('')}</ol>
+    <section class="pw5-sheet"><p class="pw5-sum"><b class="notranslate" translate="no">${SUM[0]}</b><small>${SUM[1]}</small></p>
+    <div class="pwl-plans pw5-plans" role="radiogroup" aria-label="Plans">
+      ${plan('year', 'Yearly', `${esc(PLANS.year.price)}/year`, pm ? `${pm} a month` : 'Billed yearly', sv >= 10 ? `Save ${sv}%` : '')}
+      ${plan('life', 'Lifetime', esc(PLANS.life.price), 'Pay once', '')}
+      ${plan('month', 'Monthly', `${esc(PLANS.month.price)}/month`, 'Cancel anytime', '')}</div></section>
+    <div class="ul-links pw3-links pw4-links pw5-links"><button data-action="restoreUnlock">Restore purchase</button><button data-action="creatorCode">Creator code</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
     ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
     <p class="fine center pwl-fine pw3-legal"><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
