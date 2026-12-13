@@ -17860,7 +17860,7 @@ function pwPage(k, lock) {
   const plan = (p, title, sub, strike, off) => `<button class="pwl-plan pw7-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
       <span class="pw7-top"><b class="pw7-t"><i aria-hidden="true">✦</i>${title}</b><span class="pw7-p"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b>${strike ? `<s class="notranslate" translate="no">${strike}</s>` : ''}</span></span>
       <small>${sub}</small>${off ? `<em class="pw7-off">${off}</em>` : ''}</button>`;
-  return `<section class="pw7-head${FEAT.length > 6 ? ' tight' : ''}"><h2 class="pw7-h">${lock ? 'Keep your <em>glow</em>' : 'Bloom <em>fully</em>'}</h2>
+  return `<section class="pw7-head${FEAT.length > 6 ? ' tight' : ''}"><h2 class="pw7-h">${lock ? 'Keep your <em>glow</em>' : 'Your hormones,<br><em>finally understood</em>'}</h2>
       ${lock ? '<p class="pw6-sub">Your free cycle is over. Everything you logged is safe and waiting.</p>' : ''}</section>
     <ul class="pw7-feat${FEAT.length % 2 ? ' odd' : ''}">${FEAT.map(([e, t]) => `<li><i aria-hidden="true">${emoRaw(e)}</i><span>${t}</span><b class="pw7-ck">${tick}</b></li>`).join('')}</ul>
     <div class="pwl-plans pw7-plans" role="radiogroup" aria-label="Plans">

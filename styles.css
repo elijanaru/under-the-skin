@@ -24044,3 +24044,5 @@ html body .pwl-p[data-i="3"] .pw7-plan.on { padding: 13px 18px 12px; }
 .pw7-head.tight { margin-top: 64px; }
 .pw7-head.tight + .pw7-feat { gap: 7px 10px; margin-top: 10px; }
 .pw7-head.tight + .pw7-feat li { padding-top: 4px; padding-bottom: 4px; }
+.pw7-h { font-size: 29px; line-height: 1.12; }
+.pw7-head { margin-top: 80px; } .pw7-head.tight { margin-top: 44px; }
