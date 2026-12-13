@@ -13445,8 +13445,10 @@ function viewInsights() {
       <span class="bph-r">${icon('drop', 13)}${sy ? `${esc(sy[0])} <small>${sy[1]}×</small>` : '<small>No symptoms</small>'}</span></div>`;
   }).join('');
 
-  const tab = ui.insTab || 'cycle'; const read = state.read || {};
-  const tabs = [['cycle', 'Cycle'], ['patterns', 'Patterns'], ['learn', 'Learn']];
+  // 14 Dec 2026 (her ask): the Patterns tab is gone; the app still learns her patterns quietly (heads-up, predictions),
+  // and the doctor report moved to Settings
+  const tab = ui.insTab === 'learn' ? 'learn' : 'cycle'; const read = state.read || {};
+  const tabs = [['cycle', 'Cycle'], ['learn', 'Learn']];
   let body = '';
   if (tab === 'cycle') body = `
     ${info.noOv || info.pillDay != null ? `<section class="card glass big-chart">${cycleChart(info, { id: 'ins' })}
@@ -14077,6 +14079,7 @@ function viewProfile() {
     ${sectionTitle('Your data')}
     <section class="card glass">
       ${A.currentUser() ? '' : `<button class="list-btn" data-action="demo"><span class="pf-ic">${icon('spark', 16)}</span><span class="pf-lt">Load sample cycles<small>See the app with example data</small></span></button>`}
+      ${M.info ? `<button class="list-btn" data-action="docReport"><span class="pf-ic">${icon('chart', 16)}</span><span class="pf-lt">Report for your doctor<small>PDF · your cycles, moods and symptoms</small></span>${icon('chevR', 15)}</button>` : ''}
       <button class="list-btn" data-action="tourStart"><span class="pf-ic">${icon('hand', 16)}</span><span class="pf-lt">Show me around<small>Taeri’s short tour of the app</small></span></button>
       <button class="list-btn" data-action="nav" data-to="privacy"><span class="pf-ic">${icon('save', 16)}</span><span class="pf-lt">Privacy<small>How your data is kept</small></span>${icon('chevR', 15)}</button>
       <div class="stepper-row"><span class="pf-ic">${icon('mail', 16)}</span><span>Send error reports<small>If something breaks, only the error and app version go to us. Never what you log.</small></span><button class="toggle ${errOn() ? 'on' : ''}" data-action="errToggle" role="switch" aria-checked="${errOn()}" aria-label="Send error reports"><i></i></button></div>
