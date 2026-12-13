@@ -24009,3 +24009,14 @@ html body .pwl-p[data-i="3"] .pw7-plan.on { padding: 13px 18px 12px; }
 .pw7-bg::after { background: linear-gradient(180deg, rgba(248,240,244,.3) 0%, rgba(248,240,244,.5) 55%, rgba(248,240,244,.8) 100%); }
 .pw7-plan:not(.on) .pw7-p s { display: none; }
 .pw7-plan:not(.on) .pw7-off { top: -10px; right: 18px; padding: 3px 9px; border-radius: 99px; font-size: 11px; box-shadow: 0 3px 8px rgba(192,61,108,.18); }
+/* tea guide before she buys (13 Dec 2026): only the first part is open, the rest blurred under a members card */
+.tlk { position: relative; margin-top: 18px; }
+.tlk-blur { filter: blur(7px) saturate(.9); opacity: .75; pointer-events: none; user-select: none; max-height: 420px; overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, #000 55%, transparent); mask-image: linear-gradient(180deg, #000 55%, transparent); }
+.tlk-card { position: absolute; left: 6px; right: 6px; top: 50px; padding: 22px 22px 20px; border-radius: 28px; text-align: center;
+  background: rgba(255,255,255,.9); border: 1px solid rgba(255,255,255,.95); box-shadow: 0 18px 40px rgba(35,51,90,.14); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.tlk-card small { display: inline-flex; align-items: center; gap: 6px; font: 500 12px/1 var(--font); letter-spacing: .06em; text-transform: uppercase; color: #c03d6c; }
+.tlk-card .pk3-lki { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; }
+.tlk-card h2 { margin: 10px 0 6px; font: 600 22px/1.2 var(--font); color: var(--title-ink, #23335a); }
+.tlk-card p { margin: 0 0 16px; font: 400 14.5px/1.45 var(--font); color: rgba(35,51,90,.7); }
+.tlk-card .pk3-cta { width: 100%; }

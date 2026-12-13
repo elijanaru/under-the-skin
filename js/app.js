@@ -9858,18 +9858,27 @@ function brewGrid(info) {
     ['Around your period', '<b class="bg-w">Drink it hot</b>', vs('images/drinks/iced-matcha.svg', 'images/drinks/ginger-tea.svg', 'Iced', 'Hot'), 'From 3 days before your period until it ends.']];
   return `<div class="bg4" style="--pc:${pc}">${T.map(([t, v, g, d], i) => `<div class="bg4-t" style="--i:${i}"><small class="bg4-k">${t}</small><span class="bg4-v">${v}</span>${g}<p>${d}</p></div>`).join('')}</div>`;
 }
+// 13 Dec 2026 (her ask: "the tea guide also make it restricted, only the first page"): before she buys, the guide shows only
+// its first part (today's tea and how to brew it); the rest sits softly blurred under a members card that opens the plans.
+function teaLockRest(info) {
+  const all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0);
+  const lk = '<svg class="pk3-lki" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="3"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></svg>';
+  return `<section class="tlk"><div class="tlk-blur" inert aria-hidden="true">${cycleTeas(info)}</div>
+    <div class="tlk-card"><small>${lk}Members only</small><h2>The full tea guide</h2>
+      <p>Your 4 teas for this phase, how to brew them right, and ${all} teas for every feeling.</p>
+      <button class="ul3-cta pk3-cta" data-action="peekBuy">Unlock the tea guide</button></div></section>`;
+}
 function viewTea() {
   const info = M.info, w = info ? dayWindow(info) : 'rising', td = TEA_DAY[w], k = ui.teaK, G = k && TEA_GUIDE.find(x => x.k === k);
   const steep = (td[3].match(/\d+(?:–\d+)?\s*min/) || [''])[0], near = w === 'flow-start' || w === 'flow-end' || w === 'premenstrual';
   return `${topbar('Tea', { back: true })}<div class="pad tg">
     ${teaWheel(info, w, td, steep, near)}
-
-    ${cycleTeas(info)}
+    ${member() ? `${cycleTeas(info)}
 
     <section class="t4 tbr">
       <header class="t4-h"><small>Brew it right</small><h2>Four small things that make it work.</h2></header>
       ${brewGrid(info)}
-    </section>
+    </section>` : teaLockRest(info)}
     <p class="fine center">Herbal teas are gentle support, not medicine. Pregnant, on medication or unsure? Ask your doctor or midwife first.</p>
   </div>`;
 }
