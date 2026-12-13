@@ -65,9 +65,10 @@ let ONB_HOLD = null, onbOut = null;
 // 13 Dec 2026 (her ask: "see everything a new user sees, the full introduction and the locks"): the device's "already seen"
 // marks are set aside for the test run too (first butterfly, paywall pages, opened locks, phase welcome...), then put back
 const ONB_FIRST = ['rhythm.visit1', 'rhythm.visit', 'rhythm.bfly', 'rhythm.goldSeen', 'uts.pwSeen', 'uts.freed', 'uts.phSeen', 'uts.daySeen', 'uts.ptip', 'uts.tourAt', 'uts.calmWays'];
-function onbLsBack() { try { const o = JSON.parse(localStorage.getItem('uts.onbTestLs') || 'null'); if (!o) return; ONB_FIRST.forEach(k => { if (o[k] == null) localStorage.removeItem(k); else localStorage.setItem(k, o[k]); }); localStorage.removeItem('uts.onbTestLs'); } catch {} }
+function onbLsBack() { try { const o = JSON.parse(localStorage.getItem('uts.onbTestLs') || 'null'); if (!o || typeof o !== 'object' || Array.isArray(o)) return; ONB_FIRST.forEach(k => { if (typeof o[k] === 'string') localStorage.setItem(k, o[k]); else localStorage.removeItem(k); }); localStorage.removeItem('uts.onbTestLs'); } catch {} }
 // snow falls on the background in winter (7 Dec 2026, her friend's "homepage mit schnee" video): December to February
 document.documentElement.classList.toggle('snowy', [11, 0, 1].includes(new Date().getMonth()));
+onbLsBack(); // the app was closed mid-test: the device's already-seen marks come back too
 try { if (state?.onboarded) localStorage.removeItem('uts.onbTest'); else { const bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); if (bk?.onboarded) { state = bk; localStorage.setItem(KEY, JSON.stringify(bk)); localStorage.removeItem('uts.onbTest'); onbLsBack(); } } const h = localStorage.getItem('uts.onbTestAcc'); if (h != null) ONB_HOLD = h; } catch {}
 const ui = {
   nourishPhase: null, openNeed: 0,
@@ -583,16 +584,16 @@ const STRUGGLES = [['cramps', '🌷', 'Cramps'], ['belly', '🫧', 'Bloated bell
 const STRUGGLE_HELP = { // [picture, title, how we help (short), where it opens]
   cramps: ['images/tea-ginger.webp', 'Softer cramps', 'Warmth, tea and rest, timed to the days before.', 'relief/Cramps'],
   belly: ['images/cup-mint.webp', 'A flatter belly', 'Foods and teas that calm the bloat, on the days it comes.', 'relief/Bloating'],
-  moods: ['images/tile-meditate.webp', 'Calmer moods', 'Know which days feel heavy, and what lifts them.', 'relief/Mood%20swings'],
+  moods: ['images/tile-meditate.webp', 'Calmer moods', 'Know which days feel heavy, and what lifts them.', 'relief/PMS%20mood'],
   tired: ['images/rhythm-sun.webp', 'Steady energy', 'Iron, light and rest on your low days.', 'relief/Fatigue'],
   skin: ['images/season-fruit.webp', 'Clearer skin', 'What your skin needs in each phase.', 'relief/Acne'],
   sleep: ['images/lotus-follicular.webp', 'Deeper sleep', 'Evening rituals that match your hormones.', 'relief/Insomnia'],
-  cravings: ['images/season-veg.webp', 'Fewer cravings', 'Meals that keep your blood sugar calm.', 'relief/Cravings'],
-  stress: ['images/forest-calm.jpg', 'Less stress', 'A two-minute breath for the hard moments.', 'relief/Stressed'],
+  cravings: ['images/season-veg.webp', 'Fewer cravings', 'Meals that keep your blood sugar calm.', 'plan'],
+  stress: ['images/forest-calm.jpg', 'Less stress', 'A two-minute breath for the hard moments.', 'breathe/stress'],
   irregular: ['images/period-food.webp', 'A calmer cycle', 'Habits that help your cycle find its rhythm.', 'article/four-phases'],
   phone: ['images/tile-meditate.webp', 'Less scrolling', 'Your apps rest when your body needs you.', 'quiet'],
 };
-const myStruggles = () => (state?.profile?.struggles || []).filter(k => STRUGGLE_HELP[k]);
+const myStruggles = () => { const v = state?.profile?.struggles; return Array.isArray(v) ? v.filter(k => typeof k === 'string' && Object.hasOwn(STRUGGLE_HELP, k)) : []; };
 // Home: one small card for what she finds hardest (a different one each day when she picked several)
 function focusCard() {
   const L = myStruggles(); if (!L.length) return '';
@@ -6877,7 +6878,7 @@ function remindersSection() {
 
 // ---------- relief guide ----------
 const MOOD_TO_RELIEF = { Irritable: 'PMS mood', Anxious: 'PMS mood', Sad: 'PMS mood', Stressed: 'PMS mood', Angry: 'PMS mood', 'Low mood': 'PMS mood', 'Mood swings': 'PMS mood', Tearful: 'PMS mood' };
-function reliefKey(sym) { return RELIEF[sym] ? sym : MOOD_TO_RELIEF[sym] || null; }
+function reliefKey(sym) { return Object.hasOwn(RELIEF, sym) ? sym : Object.hasOwn(MOOD_TO_RELIEF, sym) ? MOOD_TO_RELIEF[sym] : null; }
 // What often bothers women in each part of the cycle (shown first, after anything she logged).
 const RELIEF_WINDOW = { 'flow-start': ['Cramps', 'Fatigue', 'Headache'], 'flow-end': ['Fatigue', 'Cramps'], rising: [], building: [], peak: ['Ovulation pain', 'Bloating'], settle: ['Bloating', 'Tender breasts'], focus: ['Tender breasts', 'Insomnia', 'Acne'], premenstrual: ['PMS mood', 'Bloating', 'Headache'] };
 // Drawn line icon for each relief topic (no emoji).
@@ -7567,7 +7568,7 @@ function reliefSheet(k) {
 }
 const reliefOpen = k => wsOpen(reliefSheet(k), 'ws-herb ws-sf ws-rl');
 function viewRelief(id) {
-  const k = decodeURIComponent(id || ''), R = RELIEF[k]; if (!R) return viewMissing();
+  let k = ''; try { k = decodeURIComponent(id || ''); } catch {} const R = Object.hasOwn(RELIEF, k) ? RELIEF[k] : null; if (!R) return viewMissing();
   const food = SYMPTOM_FOODS[k] || (k === 'PMS mood' ? SYMPTOM_FOODS.Cravings : null), L = RELIEF_LINKS[k] || {};
   const help = (state.reliefHelp || {})[k] || [], order = R.steps.map((_, i) => i).sort((a, b) => help.includes(b) - help.includes(a));
   const [w0, ...wr] = splitSentences(R.why), [ph, whenT] = RELIEF_WHEN[k] || [[], ''], me = M.info && M.info.phase;
@@ -15251,7 +15252,7 @@ function viewPrivacy() {
     <p><b>Delete your account anytime.</b> Profile → Account → “Delete account” erases your account and every copy of your data on our server straight away.</p>
     <p><b>Partner signals.</b> Love letters, care nudges and the rhythm you share with the people you connect travel through a free relay (ntfy.sh). Everything is end-to-end encrypted on your phone first, so the relay only carries scrambled text it cannot read. It still receives standard web requests (like your IP address). Notes and your journal are never sent.</p>
     <p><b>Your location.</b> The first time you see the UV card, the app asks for your approximate location so the UV index, vitamin D and sun times fit where you are. Once a day it quietly checks again, so it follows you when you travel. Your location stays on your phone; only a rounded area (about 10 km) is sent to Open-Meteo to get the UV forecast. Say no and the app uses your country instead. You can change this anytime in your phone’s Settings.</p>
-    <p><b>Apple Health.</b> Only if you allow it, the app reads period days, ovulation tests, wrist and body temperature, sleep, steps, walking distance, resting heart rate and heart rate variability, to learn your cycle, estimate your egg day and work out your balance score. These numbers stay on your phone: they are never uploaded, shared or used for ads, and the app never writes to Health. Period days you bring in from Health become part of your log, so they are in your backup if you have an account. Turn access off anytime in Settings → Health → Data Access & Devices.</p>
+    <p><b>Apple Health.</b> Only if you allow it, the app reads period days, ovulation tests, wrist and body temperature, sleep, steps, walking distance, resting heart rate and heart rate variability, to learn your cycle, estimate your egg day and work out your balance score. These numbers stay on your phone: they are never uploaded or used for ads, and the app never writes to Health. Unless you turn off your fertile window in sharing, the egg day and luteal length the app works out from them go, end-to-end encrypted, to the people you connected. Period days you bring in from Health become part of your log, so they are in your backup if you have an account. Turn access off anytime in Settings → Health → Data Access & Devices.</p>
     <p><b>Calendar, microphone and photos.</b> The calendar is used to add your cycle to a “My cycle” calendar and, if you choose, to show your next two weeks of plans; nothing from it is uploaded. The microphone only records while you make a voice note for a date invite, which is end-to-end encrypted to the person you send it to. Photos you pick stay on your phone unless you back them up to your account.</p>
     <p><b>Purchases.</b> Plans are paid through Apple only. We never see your card or payment details.</p>
     <p><b>No tracking.</b> No analytics, no advertising, no cookies for tracking.</p>
@@ -15363,7 +15364,7 @@ function onbTestSignOut() {
 }
 function onbTestEnd() {
   let bk = null; try { bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); } catch {}
-  ONB_TEST = false; onbLsBack(); state = bk?.onboarded ? bk : load(); try { localStorage.removeItem('uts.onbTest'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.viewOnly'); } catch {}
+  ONB_TEST = false; onbLsBack(); state = bk?.onboarded ? bk : load(); try { if (bk?.onboarded) localStorage.setItem(KEY, JSON.stringify(bk)); } catch {} try { localStorage.removeItem('uts.onbTest'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.viewOnly'); } catch {}
   onbTestSignOut(); // she signed into another account during the test: it leaves the phone before anything syncs
   try { checkOwned(); } catch {}
   ui.onbStep = 0; ui.acStep = null; ui.arrive = false; ui.tourDue = false; ui.scrollMem = {}; ui.navStack = [];
@@ -15445,8 +15446,8 @@ const actions = {
     try { await A.setPassword(pw); ui.acRecover = false; toast('New password saved'); render(); } catch (e) { acMsg(e.message, true); }
   },
   acSync: async () => { await cloudSync(); toast(sync.err ? 'Could not sync: try again' : 'Synced'); },
-  acSignOut: async () => { if (!confirm('Sign out? Your data stays on this phone.')) return; try { await A.signOut(); if (state?.fresh) { delete state.fresh; save(true); } toast('Signed out'); } catch { toast('Couldn’t sign out: check your connection'); } render(); },
-  acDelete: async () => {
+  acSignOut: async () => { if (ONB_TEST) return toast('This is the onboarding test. Tap “Back to my account” first'); if (!confirm('Sign out? Your data stays on this phone.')) return; try { await A.signOut(); if (state?.fresh) { delete state.fresh; save(true); } toast('Signed out'); } catch { toast('Couldn’t sign out: check your connection'); } render(); },
+  acDelete: async () => { if (ONB_TEST) return toast('This is the onboarding test. Tap “Back to my account” first');
     if (!confirm('Delete your account and the copy of your data in the cloud? This cannot be undone. The data on this phone stays.')) return;
     try { await A.deleteAccount(); if (state) { delete state.account; save(true); } toast('Account deleted'); render(); } catch (e) { toast(e?.message && !/[{}<>]|error|fetch/i.test(e.message) ? e.message : 'That didn’t go through. Try again in a moment.'); }
   },
@@ -15637,7 +15638,7 @@ const actions = {
   },
   rmFlip: (d, el) => el.classList.toggle('open'),
   onbPurpose: d => { ui.onb.purpose = d.v; markOn('onbPurpose', d.v, true); },
-  onbStr: d => { const f = ui.onb.struggles = ui.onb.struggles || []; const i = f.indexOf(d.v); if (!STRUGGLE_HELP[d.v]) return; i < 0 ? f.push(d.v) : f.splice(i, 1); markOn('onbStr', d.v); },
+  onbStr: d => { const f = ui.onb.struggles = ui.onb.struggles || []; const i = f.indexOf(d.v); if (!Object.hasOwn(STRUGGLE_HELP, d.v)) return; i < 0 ? f.push(d.v) : f.splice(i, 1); markOn('onbStr', d.v); },
   onbFocus: d => { const f = ui.onb.focus = ui.onb.focus || []; const i = f.indexOf(d.v); i < 0 ? f.push(d.v) : f.splice(i, 1); markOn('onbFocus', d.v); },
   setPurpose: d => { state.profile.purpose = d.v; if (d.v === 'after' && !state.profile.preg) state.profile.preg = 'kids'; save(); toast(d.v === 'conceive' ? 'Fertility guidance on' : d.v === 'after' ? 'After-birth guidance on' : 'Saved');
     // on Profile only the picker changes: move the tick in place, so the photo ring and the locked chains don't replay
@@ -16598,7 +16599,7 @@ const actions = {
     saveFile(`underskin-${todayISO()}.json`, JSON.stringify({ ...rest, profile, partners: (state.partners || []).map(({ ky, pb, ...x }) => x) }, null, 2), 'application/json');
   },
   demo: () => { if (confirm('Replace your logs with sample cycles?')) { state = demoState(state.profile.name); save(); toast('Sample cycles loaded'); go('today'); render(); } },
-  reset: () => { if (confirm('Delete all your Underskin data from this device?')) { localStorage.removeItem(KEY); try { localStorage.removeItem(KEY + '.backup'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.daySeen'); } catch {} state = null; logSnap(); ui.onbStep = 0; go('today'); render(); } },
+  reset: () => { if (ONB_TEST) return toast('This is the onboarding test. Tap “Back to my account” first'); if (confirm('Delete all your Underskin data from this device?')) { localStorage.removeItem(KEY); try { localStorage.removeItem(KEY + '.backup'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.daySeen'); } catch {} state = null; logSnap(); ui.onbStep = 0; go('today'); render(); } },
 };
 
 // A web photo that fails (offline, blocked host) gets a flag so its slot can show a tinted tile instead of a blank hole.
@@ -17776,7 +17777,7 @@ function pwPage(k, lock) {
   const nm = esc(rcptName()), left = trialLeft();
   if (k === 0) {
     const goals = focusKeys().filter(f => PW_GOAL[f]), str = myStruggles().map(k => 's:' + k), list = [...str, ...goals].slice(0, 3).length ? [...str, ...goals].slice(0, 3) : ['energy', 'hormones', 'pms'];
-    const gOf = f => f.startsWith('s:') ? STRUGGLE_HELP[f.slice(2)] : PW_GOAL[f];
+    const gOf = f => f.startsWith('s:') ? (Object.hasOwn(STRUGGLE_HELP, f.slice(2)) ? STRUGGLE_HELP[f.slice(2)] : null) : PW_GOAL[f];
     return `<section class="pw2-head"><span class="pw2-chip">${icon('spark', 13)} ${nm ? `${nm}, your plan is ready` : 'Your plan is ready'}</span>
       <h2 class="pw2-h">Made for what<br><em>you want most${PW_SWIRL}</em></h2>
       <p class="pw2-sub">From your answers. Here is how we get you there, starting today.</p></section>
@@ -18236,7 +18237,7 @@ function render() {
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${viewLove(r.q)}</div>${appPill()}`;
     return;
   }
-  if (r.name === 'recap' && state?.onboarded) { M = model(); if (fresh) ui.rcI = 0; $app.innerHTML = viewRecap(r.id); rcTimer(); return; } // full screen, no tab bar
+  if (r.name === 'recap' && state?.onboarded && !locked()) { M = model(); if (fresh) ui.rcI = 0; $app.innerHTML = viewRecap(r.id); rcTimer(); return; } // full screen, no tab bar
   if (r.name === 'account' || ((r.name === 'privacy' || r.name === 'imprint') && !(state && state.onboarded))) {
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${r.name === 'account' ? viewAccount() : r.name === 'imprint' ? viewImprint() : viewPrivacy()}</div>`;
     return;

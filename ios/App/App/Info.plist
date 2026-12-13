@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>NSHealthShareUsageDescription</key>
-	<string>Underskin reads your period days, sleep, steps, walking distance, resting heart rate, heart rate variability, wrist and body temperature and ovulation tests from Apple Health to learn your cycle, estimate when you released an egg and work out your balance score. Your Health numbers stay on your phone; only period days you add to your log are part of your optional account backup. Underskin never writes to Health.</string>
+	<string>Underskin reads your period days, sleep, steps, walking distance, resting heart rate, heart rate variability, wrist and body temperature and ovulation tests from Apple Health to learn your cycle, estimate when you released an egg and work out your balance score. Your Health numbers stay on your phone; only period days you add to your log are part of your optional account backup, and unless you turn off your fertile window in sharing, the estimated egg day and luteal length go, end-to-end encrypted, to the people you connected. Underskin never writes to Health.</string>
 	<key>NSHealthUpdateUsageDescription</key>
 	<string>Underskin only reads from Apple Health (your period days, sleep, steps and the other things it asks for). It never adds or changes anything in Health.</string>
 	<key>CAPACITOR_DEBUG</key>

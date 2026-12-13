@@ -93,12 +93,12 @@ export function recapSlides(d, H) {
       <p class="wrp-s">One for each cycle. ${src}</p>${chart}${chart ? '<p class="wrp-fine">Your last cycle: the warm days after it are progesterone at work.</p>' : ''}`]);
   }
   if (d.moods.length) { const [m, c] = d.moods[0], more = d.moods.slice(1, 3);
-    S.push(['feel', `<div class="wrp-blob" aria-hidden="true">${emoRaw(EMO[m] || '✨')}</div><p class="wrp-eb">you felt most</p><h2 class="wrp-h">${esc(m)}</h2>
+    S.push(['feel', `<div class="wrp-blob" aria-hidden="true">${emoRaw(Object.hasOwn(EMO, m) ? EMO[m] : '✨')}</div><p class="wrp-eb">you felt most</p><h2 class="wrp-h">${esc(m)}</h2>
       <p class="wrp-s">on ${plural(c, 'day')}${more.length ? `, then ${more.map(([x]) => esc(x).toLowerCase()).join(' and ')}` : ''}.</p>`]); }
   if (d.power) S.push(['power', `<div class="wrp-stars" aria-hidden="true"><i></i><i></i><i></i></div><p class="wrp-eb">your power days</p><p class="wrp-big wrp-rng"><small>days</small><b class="dotnum">${d.power.from}</b><small>to</small><b class="dotnum">${d.power.to}</b></p>
     <p class="wrp-s">Your highest energy came in your ${PH_SEASON[d.powerPh] || 'cycle'}. Plan your big things there.</p>`]);
   if (d.body.length) { const top = d.body.slice(0, 3), less = d.prevBody != null && d.bodyDays < d.prevBody;
-    S.push(['body', `<p class="wrp-eb">your body said</p><div class="wrp-bub">${top.map(([n, c], k) => `<span style="--k:${k}">${emoRaw(EMO[n] || '•')}<b>${esc(n)}</b><small>${plural(c, 'day')}</small></span>`).join('')}</div>
+    S.push(['body', `<p class="wrp-eb">your body said</p><div class="wrp-bub">${top.map(([n, c], k) => `<span style="--k:${k}">${emoRaw(Object.hasOwn(EMO, n) ? EMO[n] : '•')}<b>${esc(n)}</b><small>${plural(c, 'day')}</small></span>`).join('')}</div>
       <p class="wrp-s">${less ? `Fewer symptom days than the ${d.months} months before (${d.bodyDays} vs ${d.prevBody}). Something is working.` : `${plural(d.bodyDays, 'day')} with symptoms. Your log shows what helps.`}</p>`]); }
   if (d.stepDays >= 5 || d.sleep) S.push(['move', `<div class="wrp-sh wrp-sh-move" aria-hidden="true"><i></i><i></i></div><p class="wrp-eb">you moved</p>
     ${d.stepDays >= 5 ? big(d.steps >= 10000 ? `${Math.round(d.steps / 1000)}k` : d.steps, 'steps') : ''}
