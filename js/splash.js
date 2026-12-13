@@ -4,11 +4,16 @@
 // background, the opening is skipped and she lands straight back where she was.
 (function () {
   var b = null; try { b = localStorage.getItem('uts.beat'); } catch (e) {}
-  var fresh = b && b !== 'h' && Date.now() - +b < 5000;
-  if (!(fresh || document.visibilityState === 'hidden')) return;
+  // 13 Dec 2026: a page that iOS prewarms or loads in the background keeps its opening (it starts once she sees it);
+  // only a restart within 2 minutes of her using the app skips it
+  var hid = b && b.indexOf('h:') === 0, at = hid ? +b.slice(2) : +b;
+  var fresh = b && at && (hid ? Date.now() - at < 120000 : Date.now() - at < 5000);
+  if (!fresh) return;
   window.__utsResumed = true;
   var el = document.getElementById('splash'); if (el) el.remove();
 })();
+var t0v = 0;
+function whenSeen(fn) { if (document.visibilityState !== 'hidden') return fn(); var on = function () { if (document.visibilityState === 'hidden') return; document.removeEventListener('visibilitychange', on); fn(); }; document.addEventListener('visibilitychange', on); }
 // The opening splash: the lotus animation and when the splash may leave. In its own file so no inline script is needed (30 Nov 2026).
   // The bud rises from the water (0.06 to 0.42 s), then the petals open ring by ring (0.27 to 1.17 s).
   (function () {
@@ -32,17 +37,23 @@
     st.style.backgroundImage = 'url(images/splash/intro-end.webp)'; v.src = 'images/splash/intro.mp4';
     var still = function () { st.classList.add('on'); }, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (calm) { v.remove(); still(); return; }
-    v.addEventListener('playing', function () { v.classList.add('on'); st.classList.remove('on'); clearTimeout(t); }, { once: true });
+    var go = function () {
+    v.addEventListener('playing', function () { v.classList.add('on'); st.classList.remove('on'); clearTimeout(t); t0v = Date.now(); }, { once: true });
     v.addEventListener('ended', function () { still(); });
-    var t = setTimeout(still, 450);
+    t = setTimeout(still, 900);
     var p = v.play(); if (p && p.catch) p.catch(still);
+    }, t = 0;
+    whenSeen(go);
   })();
 
   // stays at least until the lotus has opened, and until the app has drawn its first screen
   (function () {
     var t0 = Date.now(), calm = matchMedia('(prefers-reduced-motion: reduce)').matches, min = calm ? 250 : 1650, done = false;
-    function hide() { if (done) return; done = true; var el = document.getElementById('splash'); if (!el) return;
+    whenSeen(function () { t0 = Date.now(); });
+    function hide() { if (done) return; if (document.visibilityState === 'hidden') { whenSeen(hide); return; } done = true; var el = document.getElementById('splash'); if (!el) return;
+      // the intro video always plays to its end: at least its length after it really started
+      if (t0v) min = Math.max(min, Date.now() - t0 + Math.max(0, 1420 - (Date.now() - t0v)));
       setTimeout(function () { el.classList.add('out'); try { performance.mark('uts-splash-out'); } catch (e) {} setTimeout(function () { el.remove(); }, 380); }, Math.max(0, min - (Date.now() - t0))); }
     window.__appReady = hide;
-    setTimeout(hide, 6000); // never trap her behind it
+    whenSeen(function () { setTimeout(hide, 6000); }); // never trap her behind it
   })();

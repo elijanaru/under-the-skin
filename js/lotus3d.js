@@ -45,7 +45,7 @@ const softDot = (inner, outer) => canvasTex(64, (g, n) => { const r = g.createRa
 
 // the pond photo as living water: cover-fit to the hero, its ripple centre pinned under the flower, gently swaying,
 // and, only on the opening transition, one ripple that rolls out from the stem and dies away (lit like real water)
-const POND = { src: 'images/pond-dusk.webp', aspect: 896 / 1200, ring: [0.497, 0.492] };
+const POND = { src: 'images/pond-dusk.webp', flip: 'images/pond-dusk-flip.webp', aspect: 896 / 1200, ring: [0.497, 0.492] };
 function pondMat(tex) {
   return new THREE.ShaderMaterial({
     depthTest: false, depthWrite: false,
@@ -112,24 +112,24 @@ function hinge(mesh, side) { const h = new THREE.Group(); mesh.scale.x = side; h
 
 // the butterfly: rounder pastel wings (pink at the body, lilac, then sky blue), pearl polka dots and a tiny heart, a soft
 // round body, big eyes and curly antennae
-function makeButterfly(aniso) {
+function makeButterfly(aniso, gold = false) { // gold: her gift for unlocking every Steps sticker
   const tex = fore => canvasTex(256, (g, n) => {
     g.save(); g.translate(8, n / 2);
     const p = new Path2D();
     if (fore) { p.moveTo(0, -4); p.bezierCurveTo(26, -112, 196, -124, 218, -66); p.bezierCurveTo(238, -18, 168, 6, 100, 8); p.bezierCurveTo(48, 10, 12, 6, 0, 2); }
     else { p.moveTo(0, 2); p.bezierCurveTo(44, 4, 156, 8, 170, 62); p.bezierCurveTo(182, 108, 116, 126, 82, 102); p.bezierCurveTo(44, 78, 10, 34, 0, 8); }
     const gr = g.createRadialGradient(0, 0, 6, 0, 0, fore ? 236 : 190);
-    gr.addColorStop(0, '#ec6fa6'); gr.addColorStop(.3, '#f39cc6'); gr.addColorStop(.58, '#c0a6f0'); gr.addColorStop(.82, '#8fb6f0'); gr.addColorStop(1, '#dcebff');
+    (gold ? [[0, '#e9a93a'], [.3, '#f6c95c'], [.58, '#ffe08a'], [.82, '#fff0b8'], [1, '#fffaf0']] : [[0, '#ec6fa6'], [.3, '#f39cc6'], [.58, '#c0a6f0'], [.82, '#8fb6f0'], [1, '#dcebff']]).forEach(([o, c]) => gr.addColorStop(o, c));
     g.fillStyle = gr; g.fill(p); g.clip(p);
     g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 2.4;                         // soft pale veins
     for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(0, 0); const a = (fore ? -1.15 : .2) + i * .3; g.quadraticCurveTo(Math.cos(a) * 80, Math.sin(a) * 60, Math.cos(a) * 240, Math.sin(a) * 190); g.stroke(); }
     g.fillStyle = 'rgba(255,255,255,.92)';                                               // polka dots along the edge
     (fore ? [[196, -82, 7], [214, -54, 6], [200, -28, 5], [172, -98, 5]] : [[150, 76, 6], [128, 98, 5], [160, 50, 4]]).forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); });
     if (fore) { g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); g.moveTo(128, -40); g.bezierCurveTo(128, -52, 112, -54, 112, -42); g.bezierCurveTo(112, -32, 128, -24, 128, -18); g.bezierCurveTo(128, -24, 144, -32, 144, -42); g.bezierCurveTo(144, -54, 128, -52, 128, -40); g.fill(); } // a tiny heart
-    g.strokeStyle = 'rgba(122,96,168,.8)'; g.lineWidth = 7; g.stroke(p);
+    g.strokeStyle = gold ? 'rgba(176,116,30,.85)' : 'rgba(122,96,168,.8)'; g.lineWidth = 7; g.stroke(p);
     g.restore();
   });
-  const mat = t => { t.anisotropy = aniso; return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .5, emissive: new THREE.Color(0xf6c6e0), emissiveMap: t, emissiveIntensity: .3 }); };
+  const mat = t => { t.anisotropy = aniso; return new THREE.MeshStandardMaterial({ map: t, transparent: true, alphaTest: .4, side: THREE.DoubleSide, roughness: .5, emissive: new THREE.Color(gold ? 0xffd27a : 0xf6c6e0), emissiveMap: t, emissiveIntensity: gold ? .45 : .3, metalness: gold ? .35 : 0 }); };
   const S = .085, geo = wingGeo(S), fore = mat(tex(true)), hind = mat(tex(false)), g = new THREE.Group(), wings = [];
   [[fore, 1, 0], [fore, -1, 0], [hind, 1, 1], [hind, -1, 1]].forEach(([m, sd, back]) => { const w = new THREE.Mesh(geo, m); w.position.z = back ? -.006 : .004; w.rotation.y = sd * (back ? -.28 : .12);
     const h = hinge(w, sd); h.userData.back = back; wings.push(h); g.add(h); });
@@ -211,7 +211,7 @@ function makeLadybug(aniso) {
       wings.forEach(w => { w.visible = open > .3; w.rotation.z = w.userData.side * (.2 + v * (.4 + .4 * Math.sin(ph))); }); } };
   o.visible = false; return o;
 }
-const VISITORS = { butterfly: makeButterfly, bee: makeBee, dragonfly: makeDragonfly, ladybug: makeLadybug };
+const VISITORS = { gold: a => makeButterfly(a, true), butterfly: makeButterfly, bee: makeBee, dragonfly: makeDragonfly, ladybug: makeLadybug };
 
 // poster: { t0, el } when a saved picture of this very scene already lies over the canvas (it is removed once the live 3D
 // has drawn the same frame). onPoster(blob, t): called once with a picture of the finished scene, for the next visit.
@@ -360,9 +360,12 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     const A = W / H, I = POND.aspect, z = 1.12, kx = (A < I ? A / I : 1) / z, ky = (A < I ? 1 : I / A) / z;
     const cv = v => ({ x: (v.x - .5) * kx + .5, y: (v.y - .5) * ky + .5 }), c = cv({ x: U.sc.value.x, y: 1 - (1 - U.sc.value.y) * ex });
     const ox = POND.ring[0] - c.x, oy = POND.ring[1] - c.y;
-    canvas.style.backgroundImage = `url(${POND.src})`; canvas.style.backgroundRepeat = 'no-repeat';
-    canvas.style.backgroundSize = `${W / kx}px ${H / ky}px`;
-    canvas.style.backgroundPosition = `${(.5 - (.5 + ox) / kx) * W}px ${(1 - (.5 + (.5 - oy) / ky)) * H}px`;
+    // 13 Dec 2026 (her ask: "a blurred line under 'when did you sleep'"): the photo's bottom edge sat behind that pill. Below
+    // the photo comes its mirror image, exactly as the shader mirrors the water, so there is no edge anywhere
+    const bw = W / kx, bh = H / ky, bx = (.5 - (.5 + ox) / kx) * W, by = (1 - (.5 + (.5 - oy) / ky)) * H;
+    canvas.style.backgroundImage = `url(${POND.src}), url(${POND.flip})`; canvas.style.backgroundRepeat = 'no-repeat';
+    canvas.style.backgroundSize = `${bw}px ${bh}px, ${bw}px ${bh}px`;
+    canvas.style.backgroundPosition = `${bx}px ${by}px, ${bx}px ${by + bh - 1}px`;
     lined = true;
   }
   const scroller = canvas.closest('.view'); let zp = 0;
