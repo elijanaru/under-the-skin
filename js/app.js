@@ -3071,10 +3071,8 @@ function exploreGrid(info) {
   // each orb's painted rim colour, which also glows softly around it
   const glow = ['#ff8a3d', '#f2477a', '#f0185a', '#f6a12e', '#c9b0ff', '#c9b8f0'];
   const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xbq" aria-hidden="true"><img src="${XBQ_PIC[to]()}" alt="" decoding="async"></span><span class="xb-t">${t}</span></button>`;
-  // members-only folders wear a little lock in the free month; the first visit after buying, the locks pop open (once)
-  const freed = member() && !lsGet('uts.freed'); if (freed) setTimeout(() => { try { localStorage.setItem('uts.freed', '1'); } catch {} }, 2500);
-  const lockOf = to => PEEK[to] ? (member() ? (freed ? `<span class="xb-lk xb-open" aria-hidden="true"><i class="xb-rib"></i>${padlock('open')}</span>` : '') : `<span class="xb-lk" aria-hidden="true"><i class="xb-rib"></i>${padlock()}</span>`) : '';
-  return `<div class="xp3">${tiles.filter(x => x[0] !== 'quiet' || qpOK()).map((x, i) => bub(x, i).replace('<span class="xb-t">', `${lockOf(x[0])}<span class="xb-t">`)).join('')}</div>`;
+  // 14 Dec 2026 (her ask): no locks on the Explore tiles; the members peek still opens on tap
+  return `<div class="xp3">${tiles.filter(x => x[0] !== 'quiet' || qpOK()).map((x, i) => bub(x, i)).join('')}</div>`;
 }
 // Home: today's habits as a cute tick list; her phase's habits first, a little sprout that grows leaves as she ticks.
 const HB_SHORT = { 'morning-sun': ['sun', 'Morning sun'], lemon: ['drop', 'Warm lemon water'], 'phone-free': ['mind', 'No phone first hour'], walk: ['leaf', 'Walk after meals'], calm: ['heart', 'Breathe 5 minutes'], ground: ['seed', 'Barefoot on the ground'] };
