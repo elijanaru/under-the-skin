@@ -3058,7 +3058,7 @@ function viewToday() {
 }
 // Explore: every button a full photo with a frosted label.
 // 14 Dec 2026 (her ask, a dreamy pink app reference): rounded square photo tiles with a frosted name, no folders
-const XBQ_PIC = { super: () => teaPhoto('Goji berries', 420, 420), quiet: () => 'images/sun-night.webp', tea: () => teaPhoto('Rose', 420, 420), breathe: () => 'images/welcome-pond.jpg' };
+const XBQ_PIC = { super: () => teaPhoto('Goji berries', 420, 420), quiet: () => 'images/sun-night.webp', tea: () => teaPhoto('Rose', 420, 420), breathe: () => 'images/xb/breathe-pond.webp' }; // small wide crop of her pond lily (14 Dec: the tall 720x1560 photo painted half-blank on her phone)
 function exploreGrid(info) {
   // her own painted orbs (from Canva) with a little airbrushed motif: bee, ring of 28 days, a soft yin-yang on her heart orb, soft lungs on her starburst orb, a steaming cup
   // 'Balance hormones' folder removed for now (her ask, 10 Dec 2026); 'Cycle guide' folder removed and Quiet phone (app blocking
@@ -3070,7 +3070,7 @@ function exploreGrid(info) {
   const dot = ['#f2552c', '#e01e5f', '#f0185a', '#ea7a14', '#b393f7', '#7f9f55']; // Glass aura orbs (23 Nov 2026, her pick)
   // each orb's painted rim colour, which also glows softly around it
   const glow = ['#ff8a3d', '#f2477a', '#f0185a', '#f6a12e', '#c9b0ff', '#c9b8f0'];
-  const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xbq" aria-hidden="true"><img src="${XBQ_PIC[to]()}" alt="" loading="lazy" decoding="async"></span><span class="xb-t">${t}</span></button>`;
+  const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xbq" aria-hidden="true"><img src="${XBQ_PIC[to]()}" alt="" decoding="async"></span><span class="xb-t">${t}</span></button>`;
   // members-only folders wear a little lock in the free month; the first visit after buying, the locks pop open (once)
   const freed = member() && !lsGet('uts.freed'); if (freed) setTimeout(() => { try { localStorage.setItem('uts.freed', '1'); } catch {} }, 2500);
   const lockOf = to => PEEK[to] ? (member() ? (freed ? `<span class="xb-lk xb-open" aria-hidden="true"><i class="xb-rib"></i>${padlock('open')}</span>` : '') : `<span class="xb-lk" aria-hidden="true"><i class="xb-rib"></i>${padlock()}</span>`) : '';
@@ -12396,9 +12396,13 @@ function viewPartners(id) {
       ${ptPair(me, first, mi ? `You · day ${mi.cd}` : 'You', first ? `${esc(first.n)} · day ${snapInfo(first, new Date()).cd}` : 'Them')}
       <h1 class="ptp-h">See each other’s <span>rhythm</span></h1>
       <p class="ptp-sub">${ps.some(x => x.ky) ? 'You’re connected. Everything updates on its own every day.' : 'Send one link. They see your phase and energy every day. If she tracks too, you see each other.'}</p>
-      <div class="ptp-key"><span class="you"><i></i>You</span><span class="them"><i></i>Them</span></div>
     </section>
-    <div class="ptp-see">${[['you', 'drop', 'Your phase'], ['you', 'bolt', 'Your energy'], ['them', 'heart', 'How to show up']].map(([c, ic, t]) => `<span class="${c}">${icon(ic, 18)}<b>${t}</b></span>`).join('')}</div>
+    ${'' /* 14 Dec 2026 (her ask: "more creative and whimsical"): three taped little polaroids with a tiny drawing each */}
+    <div class="ptp-see ptw">${[
+      ['p1', 'Your phase', 'where you are', `<svg viewBox="0 0 60 60" aria-hidden="true"><g fill="none" stroke-width="9" stroke-linecap="round"><path d="M30 8a22 22 0 0 1 22 22" stroke="#f6b8c8"/><path d="M52 30a22 22 0 0 1-22 22" stroke="#c9e3b4"/><path d="M30 52A22 22 0 0 1 8 30" stroke="#fcd98a"/><path d="M8 30A22 22 0 0 1 30 8" stroke="#d9c8f5"/></g><circle class="ptw-dot" cx="49" cy="20" r="5" fill="#fff" stroke="#e0457b" stroke-width="2.5"/><path d="M30 22c-4 4-4 10 0 14 4-4 4-10 0-14z" fill="#f2a7c0"/><path d="M30 36c-5-1-8-4-9-8 5 0 8 3 9 8zm0 0c5-1 8-4 9-8-5 0-8 3-9 8z" fill="#f7c6d6"/></svg>`],
+      ['p2', 'Your energy', 'how full you feel', `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="17" y="10" width="26" height="42" rx="9" fill="#fff" stroke="#c7b6ee" stroke-width="2.5"/><rect x="25" y="5" width="10" height="6" rx="3" fill="#c7b6ee"/><clipPath id="ptwB"><rect x="20" y="13" width="20" height="36" rx="6.5"/></clipPath><g clip-path="url(#ptwB)"><path class="ptw-wv" d="M8 30c5-3 9 3 14 0s9-3 14 0 9 3 14 0 9-3 14 0V52H8z" fill="#f4a6c4"/><circle class="ptw-bb" cx="26" cy="44" r="2" fill="#fff" opacity=".8"/><circle class="ptw-bb b2" cx="33" cy="47" r="1.5" fill="#fff" opacity=".8"/></g><path d="M31 18l-5 9h5l-2 8 7-11h-5l2-6z" fill="#fff" opacity=".95"/></svg>`],
+      ['p3', 'How to show up', 'little ways to help', `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="9" y="20" width="42" height="28" rx="6" fill="#fff" stroke="#f1b27c" stroke-width="2.5"/><path d="M10 22l20 14 20-14" fill="none" stroke="#f1b27c" stroke-width="2.5" stroke-linejoin="round"/><path class="ptw-ht" d="M30 33s-8-5-8-10a4.3 4.3 0 0 1 8-2.2 4.3 4.3 0 0 1 8 2.2c0 5-8 10-8 10z" fill="#ef6f98"/><path class="ptw-sp" d="M49 9l1.5 3.5L54 14l-3.5 1.5L49 19l-1.5-3.5L44 14l3.5-1.5z" fill="#ffc14d"/></svg>`]
+    ].map(([c, t, sub, art]) => `<span class="ptw-c ${c}"><i class="ptw-tp" aria-hidden="true"></i><span class="ptw-a">${art}</span><b>${t}</b><small>${sub}</small></span>`).join('')}</div>
 
     ${relinkAsk ? `<div class="pt-ask pt-relink"><span class="pt-b"><b>Sharing is now private between your phones</b><small>Only you and your people can read it. A link you sent earlier no longer opens. Send your link one time and it stays for good.</small></span></div>` : ''}
     ${(state.pairAsk || []).map(q => { const sn = inSnap(q.d); return sn ? `<div class="pt-ask">${ptAvatar({ ...sn, t: q.t || sn.t })}
@@ -12701,7 +12705,6 @@ function viewPartner(p) {
     ${partnerCare(pi, esc(p.n))}
     ${fr ? '' : duoBring(pi)}
     ${fr ? '' : ideasCard(pi, esc(p.n), { pid: p.id, ask: !!(p.ky && p.pb) && !dateSentToday(p.id) })}
-    ${fr || !p.ky || !p.pb ? '' : dtAskHtml(esc(p.n), p.id)}
 
     ${sectionTitle('Her hormones')}
     ${herHormones(pi, 'pt')}
@@ -12711,7 +12714,6 @@ function viewPartner(p) {
     ${sectionTitle(p.a === 'friend' ? 'How to be a good friend' : 'How to show up today')}
     <section class="card glass">${list(sup.do.slice(0, 3), 'yes')}</section>
     ${sup.gifts ? `${sectionTitle('Little gifts')}<div class="hscroll">${sup.gifts.map(g => `<div class="rcard gift g2">${giftArt(g)}<div class="rc-t">${esc(g.replace(/\s*😉/, ''))}</div></div>`).join('')}</div>` : ''}
-    <p class="fine center">Updates on its own whenever ${esc(p.n)} logs a period or checks in. Every body is different, so ask her too.</p>
     <button class="tiny-link" data-action="removePartner" data-id="${esc(p.id)}">remove</button>
   </div>`;
 }
@@ -14634,17 +14636,40 @@ const IDEA_PIC = [[/fort|film|cocoa|blanket|candle|puzzle|book|read|spa|bath|soa
   [/hug|hand|kiss|skin|cuddle|spoon|hold|touch|chest|lie|belly|back/i, 'images/partner-hands.jpg'], [/shop|gift|perfume|scent/i, PXL(713042)]];
 const CUD_PICS = ['images/partner-hands.jpg', PXL(17979088), 'images/autumn-candle.webp', PXL(27168241), 'images/partner-sunset.jpg'];
 const IDEA_ALT = [PXL(17979088), 'images/friends-sunset.webp', PXL(27168241), 'images/forest-path.jpg'];
-function ideaPics(list) { let prev = ''; return list.map(([, t, d], k) => { let u = (IDEA_PIC.find(([r]) => r.test(`${t} ${d}`)) || [0, IDEA_ALT[k % 4]])[1]; if (u === prev) u = IDEA_ALT.find(x => x !== prev && x !== u) || u; prev = u; return u; }); }
+// 14 Dec 2026 (her ask: "aesthetic, cinematic pics from Pexels"): one photo picked for each date idea and each cuddle
+const IDEA_PHOTO = { 'Blanket Fort': 14945290, 'Throwback Films': 6789630, 'Puzzle and Soup': 6633488, 'Spa at Home': 7162198, 'Read to Me': 7191873, 'Blind Tea Tasting': 39405324,
+  'Half and Half Canvas': 4406724, 'Ramen Bar at Home': 31317028, 'Chestnuts and a Game': 36172668, '36 Questions': 5054097, 'First Row': 5788297, 'Grandma’s Cookies': 11561104,
+  'Letter Swap': 36824938, 'Bath and a Story': 9252956, 'Colour Hunt': 18630419, 'Alphabet Date': 10252316, 'Mystery Day Out': 8367669, 'Make Each Other a Mug': 36370411,
+  'Bouldering Taster': 6675610, 'To the Last Stop': 8652980, 'Dice Walk': 31415449, 'Market Challenge': 15167296, 'Bookshop Swap': 15537483, 'New Cuisine Night': 26582549,
+  'Museum Mission': 2372979, 'Paddle Out': 6273553, 'Plant Shop Date': 9412344, 'Build Night': 30907891, 'Gift Challenge': 6832992, 'Photo Walk': 11328536, 'Golden Hour': 19492387,
+  'Karaoke Night': 29298514, 'Salsa Class': 270789, 'Jazz Bar Front Row': 19412263, 'Gala for Two': 19564503, 'Night Market': 2421503, 'Bowling with Bets': 9821621,
+  'Comedy Night': 23522931, 'Potluck Double Date': 6554673, 'Ferris Wheel at Dusk': 14977079, 'Thermal Baths': 28407597, 'Dance Till Late': 9105123, 'Cook-Off': 12673639,
+  'Candle Dinner': 36799035, 'Date Jar': 701336, 'Stargazing Drive': 30918150, 'Playlist Swap': 3944105, 'Three Leaves Walk': 35133699, 'Three-Hour Stew': 39408392,
+  'Our Little Gallery': 16813427, 'First Loaf': 36202913, 'Sauna Evening': 39237331, 'Chess and Cocoa': 27739300, 'Bedside Flowers': 4499850, 'Dream Trip on Paper': 8828450,
+  'Cosy Sock Exchange': 19847117 };
+const CUD_PHOTO = [[/spoon/i, 20267706, 4132372], [/no fixing|hold her,/i, 13710512, 28880821], [/feet|calves/i, 6663561, 5793888], [/back|oil|massage/i, 19641816, 31054289], [/danc/i, 4554419, 5814410],
+  [/hand/i, 9859357, 6719078], [/hair/i, 20813827, 13193328], [/kiss/i, 24602233, 9566493], [/chest|skin/i, 6559656, 31054289], [/hug/i, 14391560, 31103786]];
+const cudPics = list => { const used = new Set(); return list.map(([, t], k) => { const m = CUD_PHOTO.find(([r]) => r.test(t)) || CUD_PHOTO[k % CUD_PHOTO.length], id = used.has(m[1]) ? m[2] : m[1]; used.add(id); return PXL(id); }); };
+function ideaPics(list) { let prev = ''; return list.map(([, t, d], k) => { if (IDEA_PHOTO[t]) return (prev = PXL(IDEA_PHOTO[t])); let u = (IDEA_PIC.find(([r]) => r.test(`${t} ${d}`)) || [0, IDEA_ALT[k % 4]])[1]; if (u === prev) u = IDEA_ALT.find(x => x !== prev && x !== u) || u; prev = u; return u; }); }
+// 14 Dec 2026, later (her ask: "combine both widgets, the date ideas and the button, more aesthetic, cinematic pics, you can
+// swipe, they have text"): one card: a row of tall cinematic photo cards with the idea written on them, swipe through, a tap
+// opens the full deck at that card; the cuddles as the last card; "Ask her on a date" right under the photos.
 function ideasCard(info, name, o = {}) {
-  const ph = info.phase, dates = DATE_IDEAS[ph] || [], cud = TOUCH_HIM[ph] || [], pics = ideaPics(dateIdeas(info, 3));
+  const ph = info.phase, list = dateIdeas(info, 8), pics = ideaPics(list), cud = TOUCH_HIM[ph] || [], all = (DATE_IDEAS[ph] || []).length;
+  const da = `data-ph="${ph}" data-n="${name}" ${o.pid ? `data-pid="${esc(o.pid)}" ` : ''}data-ask="${o.ask ? 1 : ''}"`;
+  const card = (d, k) => `<button class="idw-c" data-action="idkOpen" ${da} data-k="${k}" style="--k:${k}"><img src="${pics[k]}" alt="" ${k > 1 ? 'loading="lazy" ' : ''}decoding="async"><span class="idw-g" aria-hidden="true"></span>
+      <span class="idw-t"><span class="idw-e">${emoRaw(d[0])}</span><small>${k ? 'Date idea' : 'Tonight’s pick'}</small><b>${esc(d[1])}</b><em>${esc(d[2])}</em></span></button>`;
+  const cudCard = cud.length ? `<button class="idw-c idw-cud" data-action="idkOpen" ${da} data-t="cuddle"><img src="${cudPics(cud)[0]}" alt="" loading="lazy" decoding="async"><span class="idw-g" aria-hidden="true"></span>
+      <span class="idw-t"><span class="idw-e">🫂</span><small>${cud.length} cuddle ideas</small><b>Ways to hold her this week</b><em>Small touches for her ${PHASES[ph].name.toLowerCase()} phase</em></span></button>` : '';
   return `${sectionTitle('Ideas for you two')}
-    <button class="idc" data-action="idkOpen" data-ph="${ph}" data-n="${name}" ${o.pid ? `data-pid="${esc(o.pid)}" ` : ''}data-ask="${o.ask ? 1 : ''}" aria-label="Open ${dates.length + cud.length} ideas for you two">
-      <span class="idc-st" aria-hidden="true">${pics.map((u, k) => `<span class="idc-c" style="--k:${k}"><img src="${u}" alt="" loading="lazy" decoding="async"></span>`).join('')}</span>
-      <span class="idc-b"><small>For her ${PHASES[ph].name.toLowerCase()} phase</small><b>${dates.length} dates & ${cud.length} cuddles</b><em>Swipe through them ${icon('chevR', 12)}</em></span>
-      ${[0, 1, 2, 3].map(k => `<i class="idc-sp" style="--k:${k}" aria-hidden="true">✦</i>`).join('')}</button>`;
+    <section class="idw">
+      <div class="idw-h"><span><small>For her ${PHASES[ph].name.toLowerCase()} phase</small><b>Swipe for a date</b></span><button class="idw-all" data-action="idkOpen" ${da}>All ${all + cud.length} ${icon('chevR', 12)}</button></div>
+      <div class="idw-tr">${list.map(card).join('')}${cudCard}</div>
+      ${o.ask ? `<button class="candy pxb idw-ask" data-action="dtOpen" ${o.pid ? `data-pid="${esc(o.pid)}" ` : ''}aria-label="Ask ${name} on a date">${pxLbl('Ask her on a date')}</button>` : ''}
+      ${[0, 1, 2].map(k => `<i class="idc-sp" style="--k:${k}" aria-hidden="true">✦</i>`).join('')}</section>`;
 }
 function idkHtml() {
-  const s = ui.idk, info = { phase: s.ph }, cud = s.tab === 'cuddle', list = cud ? TOUCH_HIM[s.ph] || [] : dateIdeas(info, 14), pics = cud ? list.map((_, k) => CUD_PICS[k % CUD_PICS.length]) : ideaPics(list);
+  const s = ui.idk, info = { phase: s.ph }, cud = s.tab === 'cuddle', list = cud ? TOUCH_HIM[s.ph] || [] : dateIdeas(info, 14), pics = cud ? cudPics(list) : ideaPics(list);
   const cards = list.map((d, k) => `<article class="idk-c" style="--k:${k}"><span class="idk-ph"><img src="${pics[k]}" alt="" ${k > 2 ? 'loading="lazy" ' : ''}decoding="async"></span>
       <span class="idk-e">${emoRaw(d[0])}</span><div class="idk-t"><small>${cud ? 'Cuddle idea' : k ? 'Date idea' : 'Tonight’s pick'}</small><b>${esc(d[1])}</b><p>${esc(d[2])}</p>
       ${!cud && s.ask ? `<button class="idk-ask" data-action="dtOpen" data-idea="${k}" ${s.pid ? `data-pid="${esc(s.pid)}" ` : ''}>${icon('heart', 13)} Ask ${esc(s.n)} on this date</button>` : ''}</div></article>`).join('');
@@ -14672,6 +14697,7 @@ function sparkleAt(el) {
 function idkMount() {
   const el = document.querySelector('.idk'); if (!el) return; el.innerHTML = idkHtml(); I18N.tr(el);
   const tr = el.querySelector('.idk-tr'), dots = el.querySelectorAll('.idk-dots i'), bg = el.querySelector('.idk-bg img'); let last = -1;
+  const at = ui.idk.at || 0; ui.idk.at = 0; if (at) { const c = tr.querySelectorAll('.idk-c')[at]; if (c) tr.scrollLeft = c.offsetLeft - (tr.clientWidth - c.offsetWidth) / 2; }
   tilt3d(tr, '.idk-c', k => { if (k === last) return; last = k; dots.forEach((d, j) => d.classList.toggle('on', j === k)); const im = tr.querySelectorAll('.idk-c img')[k]; if (bg && im && bg.src !== im.src) bg.src = im.src; });
 }
 function idkClose() { const el = document.querySelector('.idk'); if (!el) return; el.classList.remove('up'); setTimeout(() => el.remove(), 320); }
@@ -14827,7 +14853,6 @@ function pvToday(info, name, sup, snap) {
   const day = dayNum(C.startOfDay(new Date())), her = C.energyAt(info.cd, info.L, info.P, info.noOv);
   const when = warm ? 'Tonight, at home' : her > .7 ? `From ${hLabel(w + 7)}, your strongest hours` : `From ${hLabel(w + 11)}, when you’re calmer`;
   return `${duoBring(info)}
-    ${dtAskHtml(name)}
     ${ideasCard(info, name, { ask: !dateSentToday() })}
     ${snap && (snap.a || 'partner') === 'partner' ? `<button class="lb2 lbw dt-send" data-action="pvLove" aria-label="Send ${name} love">
       <span class="lb2-hearts" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i style="--d:${i * .9}s;--x:${[18, 38, 62, 80][i]}%">${HEART(i % 2 ? '#f4c6d6' : '#e6809c')}</i>`).join('')}</span>
@@ -16662,7 +16687,7 @@ const actions = {
   vtVoiceDel: () => { if (ui.vtAtt) delete ui.vtAtt.v; vtAttSync(); },
   vtDrawDel: () => { if (ui.vtAtt) delete ui.vtAtt.d; vtAttSync(); },
   vtDraw: () => { wsOpen(vtDrawSheet(), 'ws-ty'); vtPadInit(); },
-  idkOpen: (d, el) => { idkClose(); ui.idk = { ph: d.ph || 'follicular', n: d.n || 'her', pid: d.pid || '', ask: !!d.ask, tab: 'date' };
+  idkOpen: (d, el) => { idkClose(); ui.idk = { ph: d.ph || 'follicular', n: d.n || 'her', pid: d.pid || '', ask: !!d.ask, tab: d.t === 'cuddle' ? 'cuddle' : 'date', at: Math.max(0, Math.min(13, +d.k || 0)) };
     const o = document.createElement('div'); o.className = 'idk'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Ideas for you two');
     document.getElementById('app').parentElement.appendChild(o); idkMount(); sparkleAt(el); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('up'))); },
   idkTab: d => { if (!ui.idk || ui.idk.tab === d.t) return; ui.idk.tab = d.t === 'cuddle' ? 'cuddle' : 'date'; buzz('tick'); idkMount(); },
