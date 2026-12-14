@@ -24718,3 +24718,20 @@ html body .fx-cats { padding: 12px 24px 10px 30px; scroll-padding-inline: 30px;
 @media (prefers-reduced-motion: reduce) { .mh2-pack, .mh2-orb, .mh2-pack i.now { animation: none; } }
 .mh2 .ul3-ic.mh2-ore { background: linear-gradient(160deg, #fff, #f6eef3); box-shadow: inset 0 0 0 1px rgba(35,51,90,.06); }
 .px-ore { display: block; image-rendering: pixelated; filter: drop-shadow(0 2px 1.5px rgba(80,40,70,.22)); }
+/* Balance: keep an eye on (14 Dec 2026 her ask): every hormone disruptor, how often it showed up in the last 7 days */
+html .bfl-watch { padding: 18px 16px 16px; text-align: center; }
+html .bfl-watch .bfl-h { margin: 0; }
+.bfl-ws { display: block; margin: 4px 0 14px; font: 400 12.5px/1.35 var(--font); color: #6a7390; }
+.bfl-wg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.bfl-w { display: grid; justify-items: center; align-content: start; gap: 5px; padding: 12px 4px 10px; border-radius: 20px; background: #fff;
+  box-shadow: 0 0 0 1px rgba(35,51,90,.06), 0 6px 14px -10px rgba(150,70,110,.3); animation: bflPop .5s calc(var(--i) * 40ms) cubic-bezier(.3,1.4,.5,1) both; }
+.bfl-we { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #f6f1f4; }
+.bfl-we .emo, .bfl-we img.emo { display: block; font-size: 18px; line-height: 1; width: auto; height: auto; } .bfl-we img.emo { width: 19px; height: 19px; }
+.bfl-w b { font: 600 11.5px/1.2 var(--font); color: #23335a; text-align: center; min-height: 2.4em; display: grid; place-items: center; }
+.bfl-wd { display: flex; gap: 3px; } .bfl-wd i { width: 6px; height: 6px; border-radius: 2px; background: #ece6ea; }
+.bfl-w small { font: 500 10.5px/1 var(--font); color: #8a90a6; }
+.bfl-w.ok .bfl-we { background: #e5f4ec; } .bfl-w.ok small { color: #3f8f6a; }
+.bfl-w.mid .bfl-we { background: #fdf0dc; } .bfl-w.mid .bfl-wd i.on { background: #f0b04a; } .bfl-w.mid small { color: #b9771d; }
+.bfl-w.hi { background: #fff4f7; box-shadow: 0 0 0 1.5px #f3b6cb; } .bfl-w.hi .bfl-we { background: #fde1ea; } .bfl-w.hi .bfl-wd i.on { background: #e0679a; } .bfl-w.hi small { color: #c2416f; }
+.bfl-w.unk { opacity: .7; }
+@media (prefers-reduced-motion: reduce) { .bfl-w { animation: none; } }

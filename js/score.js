@@ -136,7 +136,7 @@ export function hormoneScore(ctx) {
   // fewer than 3 logged days: a gentle start at 70, moving toward her data as it comes
   let pct = wsum ? used.reduce((t, p) => t + wOf(p) * out[p.id].v, 0) / wsum : 70;
   if (logged < 3) pct = (pct * logged + 70 * (3 - logged)) / 3;
-  return { pct: Math.round(clamp(pct, 1, 99)), pillars: out, markers: mk, logged, raw, ...factors(ctx, days.slice(-7), infoOf), links: links(ctx, infoOf) };
+  return { pct: Math.round(clamp(pct, 1, 99)), pillars: out, markers: mk, logged, raw, ...factors(ctx, days.slice(-7), infoOf), watch: watchList(ctx, days.slice(-7), infoOf), links: links(ctx, infoOf) };
 }
 
 // What lifted and what pulled her score in the last 7 days, in plain words with counts
@@ -164,6 +164,27 @@ function factors(ctx, week, infoOf) {
   add(down, cnt(([, l]) => (l.disrupt || []).includes('Alcohol')), n => `Alcohol on ${n} ${n === 1 ? 'day' : 'days'}`);
   add(down, cnt(([, l]) => (l.disrupt || []).includes('Big stress')), n => `Big stress on ${n} ${n === 1 ? 'day' : 'days'}`);
   return { up: up.sort((a, b) => b.n - a.n).slice(0, 4).map(x => x.t(x.n)), down: down.sort((a, b) => b.n - a.n).slice(0, 4).map(x => x.t(x.n)) };
+}
+
+// What pulls hormones off balance, checked against her last 7 days (14 Dec 2026, her ask: "all the bad things to keep check on").
+// n = days it showed up; null = nothing logged this week, so we can't say yet. Never coffee or tea.
+const WATCH = [
+  ['late', '🌙', 'Late nights', l => bedOf(l) != null ? bedOf(l) >= LATE : null],
+  ['short', '😴', 'Short sleep', (l, h) => (l.sleep ?? h.sl) != null ? (l.sleep ?? h.sl) < 6.5 : null],
+  ['stress', '🌪️', 'High stress', l => l.stress || l.disrupt ? (l.stress >= 4 || (l.disrupt || []).includes('Big stress')) : null],
+  ['sugar', '🍬', 'Lots of sugar', l => l.eat ? l.eat.includes('Lots of sugar') : null],
+  ['skip', '🍽️', 'Skipped meals', l => l.eat ? l.eat.includes('Skipped a meal') : null],
+  ['dinner', '🕙', 'Late dinners', l => l.eat ? l.eat.includes('Late dinner') : null],
+  ['pack', '📦', 'Packaged food', l => l.eat ? l.eat.includes('Mostly packaged food') : null],
+  ['alc', '🍷', 'Alcohol', l => l.disrupt || l.eat ? (l.disrupt || []).includes('Alcohol') : null],
+  ['cold', '🧊', 'Cold food near your period', (l, h, di) => di && nearPeriod(di) ? (l.intake ? l.intake.includes('Raw & cold food') : null) : false],
+];
+function watchList(ctx, week, infoOf) {
+  return WATCH.map(([id, e, t, f]) => {
+    let n = 0, seen = 0;
+    for (const k of week) { const l = ctx.logs[k]; if (!l) continue; const v = f(l, ctx.hk?.[k] || {}, infoOf(k)); if (v === null || v === undefined) continue; seen++; if (v) n++; }
+    return { id, e, t, n: seen ? n : null };
+  }).sort((a, b) => (b.n ?? -1) - (a.n ?? -1));
 }
 
 // Her own links: does a habit come before more symptoms the next day? Needs 4+ days with and without it.

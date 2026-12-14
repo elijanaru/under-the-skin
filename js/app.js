@@ -1458,7 +1458,11 @@ function viewScore() {
       <p><b>${LV[lv][1]}</b> · ${LVS[lv]}</p></section>
     <section class="card bfl-next" style="--c:${pc(weak ? weak.id : 'cycle')[0]}"><span class="bfl-blob">${emoRaw((SC.PILLARS.find(x => x.id === (weak ? weak.id : 'cycle')) || SC.PILLARS[4]).e)}</span>
       <span><small>try this next</small><b>${SC.NEXT_STEP[weak ? weak.id : 'cycle']}</b></span></section>
-    ${sc.up.length || sc.down.length ? `<section class="card bfl-wk"><p class="bfl-h">this week</p><div class="bfl-chips">${sc.up.map(t => `<span class="up"><i aria-hidden="true">↑</i>${esc(t)}</span>`).join('')}${sc.down.map(t => `<span class="dn"><i aria-hidden="true">↓</i>${esc(t)}</span>`).join('')}</div></section>` : ''}
+    ${(sc.watch || []).length ? `<section class="card bfl-watch"><p class="bfl-h">keep an eye on</p><small class="bfl-ws">What pulls your hormones off balance, from your last 7 days</small>
+      <div class="bfl-wg">${sc.watch.map((x, i) => `<div class="bfl-w ${x.n == null ? 'unk' : x.n >= 3 ? 'hi' : x.n ? 'mid' : 'ok'}" style="--i:${i}"><span class="bfl-we">${emoRaw(x.e)}</span><b>${x.t}</b>
+        <span class="bfl-wd" aria-label="${x.n == null ? 'not logged yet' : `${x.n} of 7 days`}">${Array.from({ length: 7 }, (_, j) => `<i class="${x.n != null && j < x.n ? 'on' : ''}"></i>`).join('')}</span>
+        <small>${x.n == null ? 'not logged' : x.n ? `${x.n} of 7 days` : 'all clear'}</small></div>`).join('')}</div></section>` : ''}
+    ${sc.up.length ? `<section class="card bfl-wk"><p class="bfl-h">going well this week</p><div class="bfl-chips">${sc.up.map(t => `<span class="up"><i aria-hidden="true">↑</i>${esc(t)}</span>`).join('')}</div></section>` : ''}
     ${/* 14 Dec 2026, her ask: the 'your cycle' markers card removed from this page */''}
     ${sc.links.length ? `<section class="card bfl-wk"><p class="bfl-h">learned about you</p><div class="bfl-chips">${sc.links.map(x => `<span class="lk"><i aria-hidden="true">✦</i>${esc(x.t)}</span>`).join('')}</div></section>` : ''}
     ${hkCard()}
