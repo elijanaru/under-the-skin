@@ -3058,7 +3058,8 @@ function viewToday() {
 }
 // Explore: every button a full photo with a frosted label.
 // 14 Dec 2026 (her ask, a dreamy pink app reference): rounded square photo tiles with a frosted name, no folders
-const XBQ_PIC = { super: () => teaPhoto('Goji berries', 420, 420), quiet: () => 'images/sun-night.webp', tea: () => teaPhoto('Rose', 420, 420), breathe: () => 'images/xb/breathe-forest.webp' }; // 14 Dec (her ask: a different picture): small wide crop of the misty pink forest
+// 14 Dec 2026 (her picks, Pexels): Superfoods = a candlelit feast with pomegranates and a brass pot, Tea guide = a kettle on the fire in the fog
+const XBQ_PIC = { super: () => 'images/xb/super-feast.webp', quiet: () => 'images/sun-night.webp', tea: () => 'images/xb/tea-kettle.webp', breathe: () => 'images/xb/breathe-forest.webp' }; // 14 Dec (her ask: a different picture): small wide crop of the misty pink forest
 function exploreGrid(info) {
   // her own painted orbs (from Canva) with a little airbrushed motif: bee, ring of 28 days, a soft yin-yang on her heart orb, soft lungs on her starburst orb, a steaming cup
   // 'Balance hormones' folder removed for now (her ask, 10 Dec 2026); 'Cycle guide' folder removed and Quiet phone (app blocking
