@@ -5623,10 +5623,8 @@ function superIntro() {
       <svg class="ul4-sp" viewBox="0 0 360 220" aria-hidden="true">${o3Spark('#f1d58a', 30, 30, 0)}${o3Spark('#fff', 330, 26, 1.1)}${o3Spark('#c9d6a8', 340, 190, 2)}${o3Spark('#f6c6d4', 18, 196, 1.6)}</svg>
       <img class="sfi-hero" src="images/fx/super-honey.webp" alt="A bee sipping a drop of raw honey"></div>
     <section class="o3-note ul3-note ul4-note sfi-note">
-      <small class="ul4-eye">Why superfoods</small>
       <h2 class="ul4-h">Small foods,<br><em>big work${swirl}</em></h2>
-      <p class="o3-lead">Your body builds every hormone from what you eat. A spoon of the <mark>right food</mark> for your phase brings the iron, zinc and good fats it needs.</p>
-      <p class="o3-sign">a spoon a day, a softer cycle <i>♡</i></p>
+      <p class="o3-lead">Your hormones are built from food. <mark>A spoon a day</mark> feeds your phase.</p>
     </section></div>`;
 }
 function sugarSection(phase) {
@@ -9849,13 +9847,18 @@ function teaWheel(info, w, td, steep, near, inPage) {
     const pos = side === 't' || side === 'b' ? `left:50%;top:calc(50% + ${y + (side === 't' ? -12 : 12)}px)` : side === 'r' ? `left:calc(50% + ${x + 10}px);top:calc(50% + ${y}px)` : `right:calc(50% + ${-x + 10}px);top:calc(50% + ${y}px)`;
     return `<i class="tgw-dot" style="left:calc(50% + ${x}px);top:calc(50% + ${y}px)"></i><span class="tgw-l ${side}" style="${pos};--i:${i}">${t.replace(/(\S)-(\S)/g, '$1\u2011$2')}</span>`;
   }).join('');
-  return `<section class="tgw${inPage ? ' in-page' : ''}">
+  // 14 Dec 2026 (her ask: same fundamentals, whimsical and creative): blush paper with washi tape and sparkles, the day as a candy pill,
+  // a swirl under the name, the benefits as pastel sticker pills on a dashed orbit round a soft halo, steam curling from the cup
+  const swirl = '<svg class="tgw-sw" viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
+  const deco = inPage ? '' : `<i class="tgw-tape" aria-hidden="true"></i><svg class="tgw-spk" viewBox="0 0 352 600" preserveAspectRatio="none" aria-hidden="true">${o3Spark('#f1d58a', 30, 34, 0)}${o3Spark('#f6c6d4', 322, 40, 1.2)}${o3Spark('#c9d6a8', 26, 330, 2.1)}${o3Spark('#d9c8f5', 326, 300, .6)}</svg>`;
+  const steam = inPage ? '' : '<span class="tgw-steam" aria-hidden="true"><svg viewBox="0 0 64 54"><path d="M18 50c-6-8 6-12 0-22s4-14 2-22"/><path d="M32 50c-6-8 6-12 0-22s4-14 2-22"/><path d="M46 50c-6-8 6-12 0-22s4-14 2-22"/></svg></span>';
+  return `<section class="tgw${inPage ? ' in-page' : ' tgw-wh'}">${deco}
       <small class="tgw-k">${info ? `Day ${dayNo(info)} · ${PHASES[info.phase].name}` : 'Your tea today'}</small>
-      <h1 class="tgw-t">${td[1].replace(/ & /, ' <em>&amp;</em> ')}</h1>${inPage ? '' : `<p class="tgw-sub">${td[2]}</p>`}
-      <div class="tgw-stage"><span class="tgw-ring" aria-hidden="true"></span>${labels}
+      <h1 class="tgw-t">${inPage ? td[1].replace(/ & /, ' <em>&amp;</em> ') : `<span class="tgw-tn">${td[1]}${swirl}</span>`}</h1>${inPage ? '' : `<p class="tgw-sub">${td[2]}</p>`}
+      <div class="tgw-stage"><span class="tgw-ring" aria-hidden="true"></span>${steam}${labels}
         <span class="cup3d-w tgw-cup"><img src="${teaCupImg(td[1])}" alt="" decoding="async">${teaCupAttr(td[1]) ? `<canvas class="teacup3d"${teaCupAttr(td[1])} data-fit="${/matcha/i.test(td[1]) ? 0.92 : /green tea/i.test(td[1]) ? 1.1 : 1.3}" aria-label="${td[1]}, turning slowly"></canvas>` : ''}</span></div>
       ${inPage ? `<dl class="t4-spec tbr-l tgw-sp">${(TEA_REASONS[w] || []).map(([ic, t, x]) => `<div><dt><span>${icon(ic, 17)}</span></dt><dd><b>${t}</b><small>${x}</small></dd></div>`).join('')}<div><dt><span>${icon('cup', 17)}</span></dt><dd><b>Brew</b><small>${td[3]}</small></dd></div></dl>` : teaBubbles(w, info)}
-      <button class="tgw-cta" data-action="nav" data-to="tea/day-${w}">How to brew it ${icon('chevR', 15)}</button>
+      ${inPage ? `<button class="tgw-cta" data-action="nav" data-to="tea/day-${w}">How to brew it ${icon('chevR', 15)}</button>` : `<button class="candy pxb tgw-px" data-action="nav" data-to="tea/day-${w}" aria-label="${esc(T('How to brew it'))}">${pxLbl('How to brew it')}</button>`}
     </section>`;
 }
 // "How do you feel?": one pill per feeling, the chosen tea as a spec card (Apple style, like the four teas).
