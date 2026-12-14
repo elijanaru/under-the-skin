@@ -608,7 +608,7 @@ function focusCard() {
 const STR_LOOK = (() => { try { const v = +new URLSearchParams(location.search).get('strlook'); if (v >= 1 && v <= 3) return v; } catch {} return 1; })();
 const STR_SHORT = { cramps: 'Cramps', belly: 'Bloating', moods: 'Moods', tired: 'Tired', skin: 'Skin', sleep: 'Sleep', cravings: 'Cravings', stress: 'Stress', irregular: 'Irregular', phone: 'Phone' };
 const STR_LV = ['not at all', 'a little', 'quite a bit', 'a lot'];
-function strLv(o, k) { const m = o.strLv || {}; return m[k] != null ? m[k] : (o.struggles || []).includes(k) ? 2 : 0; }
+function strLv(o, k) { const m = o.strLv || {}; return m[k] != null ? Math.max(0, Math.min(3, m[k] | 0)) : (o.struggles || []).includes(k) ? 2 : 0; }
 function struggleGraph(o) {
   if (STR_LOOK === 2) {
     const POS = [[22, 15, 104], [64, 12, 92], [42, 37, 118], [82, 35, 84], [15, 44, 86], [70, 59, 104], [27, 70, 98], [86, 76, 78], [50, 83, 82], [10, 88, 70]];
@@ -3570,7 +3570,7 @@ document.addEventListener('scroll', e => { if (e.target?.id !== 'view' || !e.tar
 function calStyleSheet() {
   const T0 = ui.calTry || {}, saved = state.profile.calCover || '', cur = T0.c !== undefined ? T0.c : saved;
   const inkK = T0.i || (CAL_INKS.find(x => x[0] === state.profile.calInk) || CAL_INKS[0])[0], ink = (CAL_INKS.find(x => x[0] === inkK) || CAL_INKS[0])[1];
-  const src = cur === 'own' ? CAL_OWN : (CAL_COVERS.find(c => c[0] === cur) || [])[1], pos = (CAL_COVERS.find(c => c[0] === cur) || [])[3] || '50% 50%', now = new Date();
+  const src0 = cur === 'own' ? CAL_OWN : (CAL_COVERS.find(c => c[0] === cur) || [])[1], src = /^(blob:|images\/)[^'"()\\\s]*$/.test(src0 || '') ? src0 : '', pos = (CAL_COVERS.find(c => c[0] === cur) || [])[3] || '50% 50%', now = new Date();
   const changed = (T0.c !== undefined && T0.c !== saved) || (T0.i && T0.i !== (state.profile.calInk || CAL_INKS[0][0]));
   const prev = `<div class="cvp" aria-label="Preview"><section class="cph cvp-card ${src ? 'has-cv' : ''}" style="--ck:${ink}${src ? `;background:url('${esc(src)}') ${pos}/cover no-repeat` : ''}">${src ? '<i class="cph-veil" aria-hidden="true"></i>' : ''}
       <div class="cph-c"><b class="cph-m">${esc(now.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b><b class="cph-n">${now.getDate()}</b></div></section>
@@ -15920,6 +15920,11 @@ const actions = {
     if (!x) return;
     src.ttc = d.v; src.ttcSince = C.iso(C.addDays(new Date(), -x[4])); if (d.scope !== 'onb') save(); ui.onbStill = true; render(); },
   pregSet: d => {
+    // security review 14 Dec 2026: only known answers are stored
+    if (!['onb', 'profile'].includes(d.scope) && d.scope !== undefined) return;
+    if (d.f === 'preg' && !PREG.some(x => x[0] === d.v && x[0] !== 'skip')) return;
+    if (d.f === 'ln' && !LOSS_N.some(x => x[0] === d.v)) return;
+    if (!['preg', 'lwhen', 'ln', 'bf', 'when'].includes(d.f)) return;
     const src = d.scope === 'onb' ? ui.onb : state.profile;
     if (d.f === 'preg') { src.preg = d.v; if (d.v !== 'kids') { delete src.ppAt; delete src.ppOld; delete src.bf; } if (d.v !== 'loss') ['lossAt', 'lossOld', 'lossN', 'lossHelp', 'lossCare'].forEach(k => delete src[k]); }
     else if (d.f === 'lwhen') { if (d.v === 'old') { delete src.lossAt; src.lossOld = true; delete src.lossHelp; } else { delete src.lossOld; if (!lossRecent(src)) src.lossAt = C.iso(C.addDays(new Date(), -30)); } }
@@ -16060,11 +16065,11 @@ const actions = {
     st.splice(i, 1); if (st.length) state.stk[k] = st; else delete state.stk[k]; save(); buzz('tick'); stkSync(); },
   calStkF: d => { ui.calStk = d.e && STK_ALL.has(d.e) ? d.e : null; calRefresh(['.cph-f', '.cal']); },
   calInkPick: () => { ui.calTry = {}; wsOpen(calStyleSheet(), 'ink-ws'); },
-  calCoverTry: d => { const k = d.k || ''; if (k && k !== 'own' && !CAL_COVERS.some(c => c[0] === k)) return; ui.calTry = { ...(ui.calTry || {}), c: k }; buzz('tick'); calSheetSync(); },
+  calCoverTry: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; ui.calTry = { ...(ui.calTry || {}), c: k }; buzz('tick'); calSheetSync(); },
   calInkTry: d => { if (!CAL_INKS.some(i => i[0] === d.k)) return; ui.calTry = { ...(ui.calTry || {}), i: d.k }; buzz('tick'); calSheetSync(); },
   calTryUse: () => { const t = ui.calTry || {}; if (t.i) actions.calInk({ k: t.i }); if (t.c !== undefined) actions.calCoverSet({ k: t.c }); ui.calTry = {}; buzz('done'); calSheetSync(); },
   calAdjust: () => { const src = calCover(); if (src) calEdit(src, false); },
-  calCoverSet: d => { const k = d.k || ''; if (k && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply(); calSheetSync(); },
+  calCoverSet: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply(); calSheetSync(); },
   calInk: d => { const x = CAL_INKS.find(i => i[0] === d.k); if (!x) return; state.profile.calInk = x[0]; save(); buzz('tick');
     document.querySelectorAll('.cal-ink').forEach(e => e.style.setProperty('--ck', x[1]));
     document.querySelectorAll('.inks-o, .cal-sw').forEach(b => { const on = b.dataset.k === x[0]; b.classList.toggle('on', on); b.setAttribute(b.classList.contains('cal-sw') ? 'aria-checked' : 'aria-pressed', on); }); },
@@ -16961,6 +16966,7 @@ function holdSet(v, need) {
 }
 function backHold(v, y) {
   let mine = true; const stop = () => { mine = false; }; v.addEventListener('touchstart', stop, { once: true, passive: true }); v.addEventListener('wheel', stop, { once: true, passive: true });
+  window.addEventListener('statusTap', stop, { once: true }); document.addEventListener('keydown', stop, { once: true });
   [40, 120, 260, 500, 850, 1300].forEach(ms => setTimeout(() => { if (mine && v.isConnected && Math.abs(v.scrollTop - y) > 2) holdPlace(v, y); }, ms));
 }
 function holdPlace(v, top) {
@@ -17378,7 +17384,8 @@ window.addEventListener('statusTap', () => {
   const skip = t => t.closest('input, textarea, select, .cdial, .cyc-pick, .onb-cal, .oc, .hm-plot, .pet-row, [data-noswipe], .strx .sx-w');
   document.addEventListener('touchstart', e => {
     const o = document.querySelector('#view .onb:not(.wl6)'), t = e.touches[0];
-    on = !!o && e.touches.length === 1 && ui.onbStep >= 1 && !ui.onbMaking && !document.querySelector('.ws') && !skip(e.target);
+    const bk = document.querySelector('#view [data-action="onbBack"]');
+    on = !!o && e.touches.length === 1 && ui.onbStep >= 1 && ui.onbStep < 12 && !ui.onbLink && !!bk && bk.offsetParent !== null && !ui.onbMaking && !document.querySelector('.ws') && !skip(e.target);
     if (!on) return; sx = t.clientX; sy = t.clientY; body = o.querySelector('.onb-body');
   }, { passive: true });
   document.addEventListener('touchmove', e => {
@@ -17391,6 +17398,7 @@ window.addEventListener('statusTap', () => {
     if (body) { body.style.transition = 'transform .25s ease'; body.style.transform = ''; }
     if (dx > 70 && Math.abs(dy) < 60) { buzz('tick'); actions.onbBack(); }
   }, { passive: true });
+  document.addEventListener('touchcancel', () => { on = false; if (body) { body.style.transition = 'transform .25s ease'; body.style.transform = ''; } }, { passive: true });
 })();
 
 // ---------- Taeri shows her around (2 Dec 2026, her ask: a little tour that darkens the page and shows the most important parts) ----------
