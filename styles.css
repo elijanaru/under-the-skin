@@ -24530,4 +24530,26 @@ html .tgw-wh .tgb-b b { top: 49px; color: #23335a; }
 html .tgw-wh .tgb-b i { font-weight: 500; color: #5b6380; }
 .tgw-px { margin-top: 18px; }
 @media (prefers-reduced-motion: reduce) { html .tgw-wh .tgw-ring, .tgw-steam path, .tgw-sw path { animation: none; } .tgw-steam { display: none; } }
+/* Steps month puzzle, real jigsaw pieces (14 Dec 2026 her ask: more aesthetic): every day is a piece with a knob right and bottom and a hole left and top,
+   so the month locks together; the picture shows faintly through frosted blush pieces, a past day fills with pink as she walks, a day at her goal
+   shows its piece of the picture */
+html .s5-mo { padding: 18px 16px 16px; background: linear-gradient(180deg, rgba(255,255,255,.9), rgba(253,240,245,.86)); }
+html .s5-wk { gap: 0; width: 95%; margin-left: 1.2%; }
+html .s5-pz { position: relative; gap: 0; width: 95%; margin: 0 0 8px 1.2%; --g: 0px; --cell: calc(100cqw / 7); }
+html .s5-pz::before { content: ''; position: absolute; left: 0; top: 0; width: 100%; height: calc(var(--rows) * var(--cell)); border-radius: 14px; background: var(--pz) center / cover no-repeat; opacity: .16; filter: blur(3px) saturate(1.1); }
+html .s5-md { border-radius: 0; background: none !important; box-shadow: none; filter: drop-shadow(0 0 .6px rgba(176,79,108,.45)) drop-shadow(0 2px 3px rgba(176,79,108,.10)); }
+html .s5-md::before { content: ''; position: absolute; left: 0; top: 0; inset: auto; width: 125%; height: 125%; border-radius: 0;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 125 125'%3E%3Cpath d='M0 0L38 0C34 8 30 24 50 22C70 24 66 8 62 0L100 0L100 38C108 34 124 30 122 50C124 70 108 66 100 62L100 100L62 100C66 108 70 124 50 122C30 124 34 108 38 100L0 100L0 62C8 66 24 70 22 50C24 30 8 34 0 38Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 125 125'%3E%3Cpath d='M0 0L38 0C34 8 30 24 50 22C70 24 66 8 62 0L100 0L100 38C108 34 124 30 122 50C124 70 108 66 100 62L100 100L62 100C66 108 70 124 50 122C30 124 34 108 38 100L0 100L0 62C8 66 24 70 22 50C24 30 8 34 0 38Z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat;
+  background: linear-gradient(0deg, #ffc9dc calc(var(--p, 0) * 1%), rgba(255,247,250,.9) 0); }
+html .s5-md.out { filter: none; } html .s5-md.out::before { content: none; }
+html .s5-md.fu::before { background: rgba(255,255,255,.62); }
+html .s5-md.fu { filter: drop-shadow(0 0 .6px rgba(176,79,108,.25)); }
+html .s5-md.hit::before { content: ''; background: var(--pz) no-repeat; background-size: calc(7.25 * var(--cell)) calc((var(--rows) + .25) * var(--cell));
+  background-position: calc(var(--c) * var(--cell) * -1) calc(var(--r) * var(--cell) * -1); }
+html .s5-md.hit { animation: s5Piece .6s cubic-bezier(.3,1.4,.5,1) both; filter: drop-shadow(0 0 .6px rgba(255,255,255,.9)) drop-shadow(0 3px 5px rgba(35,51,90,.22)); z-index: 1; }
+html .s5-md b { z-index: 2; margin: -2px 0 0; font: 600 12px/1 var(--font); color: #9a6a80; }
+html .s5-md.fu b { color: #d4c3cc; font-weight: 500; }
+html .s5-md.now { box-shadow: none; filter: drop-shadow(0 0 1.4px #e2457f) drop-shadow(0 3px 6px rgba(226,69,127,.3)); z-index: 2; }
+html .s5-md.now b { color: #c03d6c; }
+html .s5-pzn { margin-top: 14px; }
 
