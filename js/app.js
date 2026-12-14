@@ -3058,7 +3058,7 @@ function viewToday() {
 }
 // Explore: every button a full photo with a frosted label.
 // 14 Dec 2026 (her ask, a dreamy pink app reference): rounded square photo tiles with a frosted name, no folders
-const XBQ_PIC = { super: () => teaPhoto('Goji berries', 420, 420), quiet: () => 'images/sun-night.webp', tea: () => teaPhoto('Rose', 420, 420), breathe: () => 'images/xb/breathe-pond.webp' }; // small wide crop of her pond lily (14 Dec: the tall 720x1560 photo painted half-blank on her phone)
+const XBQ_PIC = { super: () => teaPhoto('Goji berries', 420, 420), quiet: () => 'images/sun-night.webp', tea: () => teaPhoto('Rose', 420, 420), breathe: () => 'images/xb/breathe-forest.webp' }; // 14 Dec (her ask: a different picture): small wide crop of the misty pink forest
 function exploreGrid(info) {
   // her own painted orbs (from Canva) with a little airbrushed motif: bee, ring of 28 days, a soft yin-yang on her heart orb, soft lungs on her starburst orb, a steaming cup
   // 'Balance hormones' folder removed for now (her ask, 10 Dec 2026); 'Cycle guide' folder removed and Quiet phone (app blocking
@@ -12661,6 +12661,24 @@ function duoCard(p, pi) {
     ${duoStrip(p, today, low)}
     </section>`;
 }
+// 14 Dec 2026 (her ask: "more clear, creative and cute, that will really help"): three small moves for today on top of a
+// person's page: one line to say, one thing to do, one little thing to bring or plan. Ticking them is kept for the day only.
+const ptMovesDone = id => { try { const o = JSON.parse(localStorage.getItem(`uts.pmv.${id}`) || '{}'); return o.d === todayISO() ? o.k || [] : []; } catch { return []; } };
+function ptMoves(p, pi, sup, fr) {
+  const day = dayNum(C.startOfDay(new Date())), done = ptMovesDone(p.id), at = (a, o = 0) => a && a.length ? a[(day + o) % a.length] : '';
+  const gift = fr ? sup.plan : at(sup.gifts), M3 = [
+    ['say', '💬', fr ? 'Send' : 'Say', sup.say ? `“${esc(sup.say)}”` : '', sup.say],
+    ['do', '🤲', 'Do', esc(at(sup.do, 1))],
+    ['bring', fr ? '📅' : (GIFT_EMO.find(([r]) => r.test(gift)) || [0, '🎁'])[1], fr ? 'Plan' : 'Bring', esc(String(gift || '').replace(/\s*😉/, ''))],
+  ].filter(r => r[3]), n = done.filter(k => M3.some(r => r[0] === k)).length;
+  return `<section class="pz-mv" style="--p:${(n / M3.length).toFixed(3)}"><i class="pz-tape" aria-hidden="true"></i>
+    <div class="pz-mh"><span><small>For ${PHASES[pi.phase].name.toLowerCase()} days</small><b>Your ${M3.length} moves today</b></span>
+      <span class="pz-ht" role="img" aria-label="${n} of ${M3.length} done"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="pzh"><path d="M12 21s-7.6-4.7-9.7-9.3C.8 8.3 3 4.4 6.8 4.4c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 6 3.9 4.5 7.3C19.6 16.3 12 21 12 21z"/></clipPath></defs><path d="M12 21s-7.6-4.7-9.7-9.3C.8 8.3 3 4.4 6.8 4.4c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 6 3.9 4.5 7.3C19.6 16.3 12 21 12 21z" fill="#fde6ee" stroke="#ef8fb0" stroke-width="1.4"/><rect class="pz-hf" x="0" y="0" width="24" height="24" clip-path="url(#pzh)" fill="#f07ea6"/></svg><em>${n}/${M3.length}</em></span></div>
+    ${M3.map(([k, e, t, x, raw], i) => `<div class="pz-m ${done.includes(k) ? 'on' : ''}" style="--i:${i}">
+      <span class="pz-st" aria-hidden="true">${emoRaw(e)}</span><span class="pz-mb"><small>${t}</small><p>${x}</p>${raw ? `<button class="pz-cp" data-action="ptCopy" data-s="${esc(raw)}">Copy</button>` : ''}</span>
+      <button class="pz-tk" data-action="ptMove" data-pid="${esc(p.id)}" data-k="${k}" aria-pressed="${done.includes(k)}" aria-label="Done: ${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`).join('')}
+  </section>`;
+}
 function viewPartner(p) {
   const today = C.startOfDay(new Date()), pi = snapInfo(p, today), ph = PHASES[pi.phase], tcm = TCM[pi.phase], fr = isFr(p), fert = !!p.f;
   const S = SUPPORT[pi.phase], sup = S[p.a === 'friend' ? 'friend' : 'partner'], en = Math.round(C.energyAt(pi.cd, pi.L, pi.P, pi.noOv) * 100);
@@ -12697,23 +12715,23 @@ function viewPartner(p) {
         <div class="feel-chips">${(real ? p.m.map(esc) : moods).map(m => `<span class="${real ? 'real' : ''}">${m}</span>`).join('')}</div>
         <p class="body sm">${partnerRead(pi, p).split('. ').slice(1, 2).join('')}.</p></section>`; })()}
     ${'' /* 10 Dec 2026 (her ask): the 'From her' sticker list with how long ago is removed from a person's page */}
+    ${ptMoves(p, pi, sup, fr)}
     ${SIG_Q.length && ui.mailSnooze ? `<button class="mail-wait" data-action="mailOpen"><img src="images/stk/envelope.webp" alt=""><span>A letter is waiting for you</span></button>` : ''}
     ${loveBtn(p, true)}
     ${p.l ? pvLoss(esc(p.n)) : ''}
-
-    ${fr ? friendDash(p, pi, esc(p.n), sup) : moodDesire(pi, p)}
-    ${partnerCare(pi, esc(p.n))}
-    ${fr ? '' : duoBring(pi)}
-    ${fr ? '' : ideasCard(pi, esc(p.n), { pid: p.id, ask: !!(p.ky && p.pb) && !dateSentToday(p.id) })}
-
-    ${sectionTitle('Her hormones')}
-    ${herHormones(pi, 'pt')}
-
-    ${'' /* 14 Dec 2026 (her ask): 'Coming up' left this page; those dates show in her Calendar on their own (peopleDates) */}
-
-    ${sectionTitle(p.a === 'friend' ? 'How to be a good friend' : 'How to show up today')}
-    <section class="card glass">${list(sup.do.slice(0, 3), 'yes')}</section>
-    ${sup.gifts ? `${sectionTitle('Little gifts')}<div class="hscroll">${sup.gifts.map(g => `<div class="rcard gift g2">${giftArt(g)}<div class="rc-t">${esc(g.replace(/\s*😉/, ''))}</div></div>`).join('')}</div>` : ''}
+    ${'' /* 14 Dec 2026 (her ask: "redesign the page completely, more clear, creative and cute"): the long scroll became
+       three moves for today on top, then four sticker tabs. Only the open tab is drawn, so the page stays short and calm. */}
+    ${(() => { const T = [['care', '💗', 'Care'], ['food', '🍲', 'Food'], fr ? null : ['dates', '🎟️', 'Dates'], ['body', '🌙', 'Her body']].filter(Boolean);
+      const tab = T.some(t => t[0] === ui.ptTab) ? ui.ptTab : 'care', n = esc(p.n);
+      const pan = tab === 'food' ? `${partnerCare(pi, n, 'eat')}${fr ? '' : duoBring(pi)}`
+        : tab === 'dates' ? ideasCard(pi, n, { pid: p.id, ask: !!(p.ky && p.pb) && !dateSentToday(p.id) })
+        : tab === 'body' ? `${fr ? '' : moodDesire(pi, p)}${partnerCare(pi, n, 'stress')}${sectionTitle('Her hormones')}${herHormones(pi, 'pt')}`
+        : `${fr ? friendDash(p, pi, n, sup) : ''}${sectionTitle(p.a === 'friend' ? 'How to be a good friend' : 'How to show up')}
+          <section class="card pz-show">${sup.do.map((x, k) => `<div class="pz-r"><span class="pz-ic" aria-hidden="true">${emoRaw(['🤍', '🫖', '🌷', '🧺', '✨'][k % 5])}</span><p>${esc(x)}</p></div>`).join('')}
+            ${(sup.avoid || []).length ? `<div class="pz-skip"><b>Better skip</b>${sup.avoid.map(x => `<span>${esc(x)}</span>`).join('')}</div>` : ''}</section>
+          ${sup.gifts ? `${sectionTitle('Little gifts')}<div class="hscroll">${sup.gifts.map(g => `<div class="rcard gift g2">${giftArt(g)}<div class="rc-t">${esc(g.replace(/\s*😉/, ''))}</div></div>`).join('')}</div>` : ''}`;
+      return `<div class="pz-tabs" role="tablist" aria-label="${n}">${T.map(([k, e, t]) => `<button role="tab" aria-selected="${k === tab}" class="pz-t ${k === tab ? 'on' : ''}" data-action="ptTab" data-t="${k}"><span class="pz-te" aria-hidden="true">${emoRaw(e)}</span>${t}</button>`).join('')}</div>
+        <div class="pz-pan" role="tabpanel">${pan}</div>`; })()}
     <button class="tiny-link" data-action="removePartner" data-id="${esc(p.id)}">remove</button>
   </div>`;
 }
@@ -14413,19 +14431,20 @@ const ptDateEmo = t => ([[/film|movie|sofa|blanket/i, '🍿'], [/dinner|restaura
 function giftArt(g) { return `<span class="gift-emo" aria-hidden="true">${(GIFT_EMO.find(([r]) => r.test(g)) || [0, '🎁'])[1]}</span>`; }
 // For whoever loves her: how stressed her body tends to be today, and the best foods to bring her.
 const PT_STRESS = { 'flow-start': 'Her body is working hard right now. Take things off her plate and keep plans calm.', 'flow-end': 'Stress is easing as her period ends. A slow walk together keeps it that way.', rising: 'She handles stress well now. A good time for plans and new things.', building: 'Plenty of energy. Help her wind down after busy days.', peak: 'High energy, but cortisol can climb. A calm evening helps.', settle: 'Things are steady. Cosy routines suit her now.', focus: 'Calm and focused, but less patient with chaos. Keep the evenings easy.', premenstrual: 'Stress hits harder these days. Patience, warmth and fewer plans go a long way.' };
-function partnerCare(info, name) {
+function partnerCare(info, name, part) {
   const w = dayWindow(info), lvl = CALM[w][0], warm = info.isPeriod || info.cd > info.L - 4;
   const seen = new Set(), foods = [];
   const nd = NUTRITION[info.phase].needs.filter(x => x.ev !== 'tcm');
   for (let r = 0; r < 4 && foods.length < 6; r++) nd.forEach(x => { const f = x.foods.filter(y => !seen.has(y) && foodPhoto(y))[0]; if (f && foods.length < 6 && x.foods.indexOf(f) <= r) { seen.add(f); foods.push([f, x.n]); } }); // one per nutrient first
-  return `${sectionTitle('Her stress today')}
+  const stress = `${sectionTitle('Her stress today')}
     <section class="card pt-stress lv${lvl}"><div class="pts-top"><span class="pts-wx" aria-hidden="true">${emoRaw(['', '☀️', '⛅', '🌧️'][lvl])}</span><b>${['', 'Low', 'Medium', 'High'][lvl]}</b></div>
       <div class="pts-tube" style="--v:${[0, 16, 50, 84][lvl]}%" role="img" aria-label="${['', 'Low', 'Medium', 'High'][lvl]}"><i class="pts-gl" aria-hidden="true"></i><span class="pts-knob" aria-hidden="true"></span>
         <em class="pts-sp" aria-hidden="true">✦</em><em class="pts-sp b" aria-hidden="true">✦</em></div>
-      <div class="pts-k" aria-hidden="true"><span>Calm</span><span>Some</span><span>High</span></div><p>${PT_STRESS[w]}</p></section>
-    ${sectionTitle(`Best to eat for ${name}`)}
+      <div class="pts-k" aria-hidden="true"><span>Calm</span><span>Some</span><span>High</span></div><p>${PT_STRESS[w]}</p></section>`;
+  const eat = `${sectionTitle(`Best to eat for ${name}`)}
     <div class="hscroll pt-eat">${foods.map(([f, why]) => `<button class="pte" data-action="pteOpen" data-f="${esc(f)}" data-n="${esc(why)}" data-ph="${info.phase}" data-w="${warm ? 1 : ''}" data-who="${name}"><img src="${foodPhoto(f, 300)}" alt="" loading="lazy"><b>${esc(f)}</b><small>For ${why.toLowerCase()}</small></button>`).join('')}</div>
     ${warm ? `<p class="fine pt-warm">${icon('thermo', 13)} Serve it warm and cooked these days. No iced drinks or cold raw food.</p>` : ''}`;
+  return part === 'stress' ? stress : part === 'eat' ? eat : stress + eat;
 }
 // Cook for her (23 Nov 2026): the best recipe for where she is now, shown as its 3D dish floating on a paper card; tap opens the recipe.
 function ptCook(info, name) {
@@ -14654,20 +14673,40 @@ function ideaPics(list) { let prev = ''; return list.map(([, t, d], k) => { if (
 // 14 Dec 2026, later (her ask: "combine both widgets, the date ideas and the button, more aesthetic, cinematic pics, you can
 // swipe, they have text"): one card: a row of tall cinematic photo cards with the idea written on them, swipe through, a tap
 // opens the full deck at that card; the cuddles as the last card; "Ask her on a date" right under the photos.
+// 14 Dec 2026 (her Pinterest pick: "the glassy font with the pages and the glassy pics text and the button ask on date"):
+// big glassy writing, glass pills, the ideas as a stack of pages (swipe or the arrows flip them), the idea written in glass
+// on its photo, and "Ask her on a date" as a pink glass pill between the two arrows.
 function ideasCard(info, name, o = {}) {
-  const ph = info.phase, list = dateIdeas(info, 8), pics = ideaPics(list), cud = TOUCH_HIM[ph] || [], all = (DATE_IDEAS[ph] || []).length;
+  const ph = info.phase, list = dateIdeas(info, 8), pics = ideaPics(list), cud = (TOUCH_HIM[ph] || []).slice(0, 8), cp = cudPics(cud), all = (DATE_IDEAS[ph] || []).length + (TOUCH_HIM[ph] || []).length;
   const da = `data-ph="${ph}" data-n="${name}" ${o.pid ? `data-pid="${esc(o.pid)}" ` : ''}data-ask="${o.ask ? 1 : ''}"`;
-  const card = (d, k) => `<button class="idw-c" data-action="idkOpen" ${da} data-k="${k}" style="--k:${k}"><img src="${pics[k]}" alt="" ${k > 1 ? 'loading="lazy" ' : ''}decoding="async"><span class="idw-g" aria-hidden="true"></span>
-      <span class="idw-t"><span class="idw-e">${emoRaw(d[0])}</span><small>${k ? 'Date idea' : 'Tonight’s pick'}</small><b>${esc(d[1])}</b><em>${esc(d[2])}</em></span></button>`;
-  const cudCard = cud.length ? `<button class="idw-c idw-cud" data-action="idkOpen" ${da} data-t="cuddle"><img src="${cudPics(cud)[0]}" alt="" loading="lazy" decoding="async"><span class="idw-g" aria-hidden="true"></span>
-      <span class="idw-t"><span class="idw-e">🫂</span><small>${cud.length} cuddle ideas</small><b>Ways to hold her this week</b><em>Small touches for her ${PHASES[ph].name.toLowerCase()} phase</em></span></button>` : '';
-  return `${sectionTitle('Ideas for you two')}
-    <section class="idw">
-      <div class="idw-h"><span><small>For her ${PHASES[ph].name.toLowerCase()} phase</small><b>Swipe for a date</b></span><button class="idw-all" data-action="idkOpen" ${da}>All ${all + cud.length} ${icon('chevR', 12)}</button></div>
-      <div class="idw-tr">${list.map(card).join('')}${cudCard}</div>
-      ${o.ask ? `<button class="candy pxb idw-ask" data-action="dtOpen" ${o.pid ? `data-pid="${esc(o.pid)}" ` : ''}aria-label="Ask ${name} on a date">${pxLbl('Ask her on a date')}</button>` : ''}
+  const page = (d, k, pic, cu) => `<button class="idw-p${k ? '' : ' f'}" data-action="idkOpen" ${da} data-k="${k}"${cu ? ' data-t="cuddle"' : ''} style="--d:${Math.min(k, 3)}"${k ? ' tabindex="-1" aria-hidden="true"' : ''}>
+      <span class="idw-ph"><img src="${pic}" alt="" ${k > 1 ? 'loading="lazy" ' : ''}decoding="async"><span class="idw-gl"><small>${cu ? 'Cuddle idea' : k ? 'Date idea' : 'Tonight’s pick'}</small><b>${esc(d[1])}</b></span></span>
+      <span class="idw-pt"><span class="idw-e">${emoRaw(d[0])}</span><em>${esc(d[2])}</em></span></button>`;
+  const arr = dir => `<button class="idw-ar" data-action="idwStep" data-s="${dir}" aria-label="${dir > 0 ? 'Next idea' : 'Previous idea'}"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="${dir > 0 ? 'M5 12h13M13 6l6 6-6 6' : 'M19 12H6M11 6l-6 6 6 6'}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`;
+  return `<section class="idw">
+      <h3 class="idw-big"><span>Ideas</span><span>for you two.</span></h3>
+      <div class="idw-pl"><button class="on" data-action="idwTab" data-t="date">Dates</button>${cud.length ? '<button data-action="idwTab" data-t="cuddle">Cuddles</button>' : ''}<button data-action="idkOpen" ${da}>All ${all}</button></div>
+      <div class="idw-st" data-s="date" data-i="0">${list.map((d, k) => page(d, k, pics[k])).join('')}</div>
+      ${cud.length ? `<div class="idw-st" data-s="cuddle" data-i="0" hidden>${cud.map((d, k) => page(d, k, cp[k], 1)).join('')}</div>` : ''}
+      <div class="idw-nav">${arr(-1)}${o.ask ? `<button class="idw-ask" data-action="dtOpen" ${o.pid ? `data-pid="${esc(o.pid)}" ` : ''}aria-label="Ask ${name} on a date">${icon('heart', 16)} Ask her on a date</button>` : `<button class="idw-ask" data-action="idkOpen" ${da}>See all ideas</button>`}${arr(1)}</div>
       ${[0, 1, 2].map(k => `<i class="idc-sp" style="--k:${k}" aria-hidden="true">✦</i>`).join('')}</section>`;
 }
+function idwGo(st, s) {
+  const ps = st.querySelectorAll('.idw-p'), n = ps.length; if (!n) return; const i = ((+st.dataset.i || 0) + s + n) % n; st.dataset.i = i;
+  ps.forEach((p, k) => { const d = k - i; p.style.setProperty('--d', Math.max(0, Math.min(3, d))); p.style.removeProperty('--dx'); p.style.removeProperty('--dr'); p.classList.toggle('f', !d); p.classList.toggle('gone', d < 0);
+    if (d) { p.tabIndex = -1; p.setAttribute('aria-hidden', 'true'); } else { p.removeAttribute('tabindex'); p.removeAttribute('aria-hidden'); } });
+  buzz('tick');
+}
+// swipe the pages: the front page follows the finger, a flick flips to the next one (and the tap after it opens nothing)
+let idwSw = null, idwSwT = 0;
+document.addEventListener('pointerdown', e => { const st = e.target.closest?.('.idw-st'); idwSw = st ? { st, x: e.clientX, y: e.clientY, f: st.querySelector('.idw-p.f'), h: 0 } : null; }, { passive: true });
+document.addEventListener('pointermove', e => { const s = idwSw; if (!s || !s.f) return; const dx = e.clientX - s.x, dy = e.clientY - s.y;
+  if (!s.h) { if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) { idwSw = null; return; } if (Math.abs(dx) > 8) { s.h = 1; s.f.classList.add('drag'); } }
+  if (s.h) { s.f.style.setProperty('--dx', `${dx}px`); s.f.style.setProperty('--dr', `${(dx * .03).toFixed(2)}deg`); } }, { passive: true });
+const idwEnd = e => { const s = idwSw; idwSw = null; if (!s || !s.h) return; s.f.classList.remove('drag'); const dx = e.clientX - s.x; idwSwT = Date.now();
+  if (e.type === 'pointerup' && Math.abs(dx) > 50) idwGo(s.st, dx < 0 ? 1 : -1); else { s.f.style.removeProperty('--dx'); s.f.style.removeProperty('--dr'); } };
+document.addEventListener('pointerup', idwEnd, { passive: true }); document.addEventListener('pointercancel', idwEnd, { passive: true });
+document.addEventListener('click', e => { if (Date.now() - idwSwT < 450 && e.target.closest?.('.idw-st')) { e.stopPropagation(); e.preventDefault(); } }, true);
 function idkHtml() {
   const s = ui.idk, info = { phase: s.ph }, cud = s.tab === 'cuddle', list = cud ? TOUCH_HIM[s.ph] || [] : dateIdeas(info, 14), pics = cud ? cudPics(list) : ideaPics(list);
   const cards = list.map((d, k) => `<article class="idk-c" style="--k:${k}"><span class="idk-ph"><img src="${pics[k]}" alt="" ${k > 2 ? 'loading="lazy" ' : ''}decoding="async"></span>
@@ -16687,6 +16726,16 @@ const actions = {
   vtVoiceDel: () => { if (ui.vtAtt) delete ui.vtAtt.v; vtAttSync(); },
   vtDrawDel: () => { if (ui.vtAtt) delete ui.vtAtt.d; vtAttSync(); },
   vtDraw: () => { wsOpen(vtDrawSheet(), 'ws-ty'); vtPadInit(); },
+  ptTab: d => { if (ui.ptTab === d.t) return; ui.ptTab = d.t; buzz('tick'); render(); },
+  ptMove: (d, el) => { const k = d.k, row = el.closest('.pz-m'), box = el.closest('.pz-mv'); let o = ptMovesDone(d.pid); o = o.includes(k) ? o.filter(x => x !== k) : [...o, k];
+    try { localStorage.setItem(`uts.pmv.${d.pid}`, JSON.stringify({ d: todayISO(), k: o })); } catch {}
+    const on = o.includes(k); row.classList.toggle('on', on); el.setAttribute('aria-pressed', on); buzz(on ? 'done' : 'tick'); if (on) sparkleAt(el);
+    const all = box.querySelectorAll('.pz-m').length, n = box.querySelectorAll('.pz-m.on').length; box.style.setProperty('--p', (n / all).toFixed(3));
+    const em = box.querySelector('.pz-ht em'); if (em) em.textContent = `${n}/${all}`; box.querySelector('.pz-ht')?.setAttribute('aria-label', `${n} of ${all} done`); },
+  ptCopy: async d => { try { await navigator.clipboard.writeText(d.s); toast('Copied'); buzz('tick'); } catch { toast('Couldn’t copy'); } },
+  idwStep: (d, el) => { const w = el.closest('.idw'), st = w && w.querySelector('.idw-st:not([hidden])'); if (st) idwGo(st, +d.s || 1); },
+  idwTab: (d, el) => { const w = el.closest('.idw'); if (!w) return; w.querySelectorAll('.idw-pl [data-action=idwTab]').forEach(b => b.classList.toggle('on', b === el));
+    w.querySelectorAll('.idw-st').forEach(st => { st.hidden = st.dataset.s !== d.t; }); buzz('tick'); },
   idkOpen: (d, el) => { idkClose(); ui.idk = { ph: d.ph || 'follicular', n: d.n || 'her', pid: d.pid || '', ask: !!d.ask, tab: d.t === 'cuddle' ? 'cuddle' : 'date', at: Math.max(0, Math.min(13, +d.k || 0)) };
     const o = document.createElement('div'); o.className = 'idk'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Ideas for you two');
     document.getElementById('app').parentElement.appendChild(o); idkMount(); sparkleAt(el); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('up'))); },
