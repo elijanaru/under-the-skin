@@ -9114,6 +9114,13 @@ function auraStreak() {
   return s;
 }
 // Short words for the push / slow down card: do, go easy on, move.
+// the widget's one line (14 Dec 2026, her ask): work, going out and rest for today, in one short sentence
+const WIDGET_LINE = {
+  'flow-start': 'Light work, stay in, lots of rest.', 'flow-end': 'Small tasks, one easy plan, early nights.',
+  rising: 'Start new things, say yes to plans, sleep well.', building: 'Big tasks, go out, still sleep well.',
+  peak: 'Pitch and present, go dancing, rest after.', settle: 'Deep work, cosy plans, a bit more sleep.',
+  focus: 'Wrap up work, small dinners, early nights.', premenstrual: 'Only what’s due, stay in, rest early.',
+};
 const COMPASS_SHORT = {
   'flow-start': ['Plan & reflect', 'Big launches', 'Walk & stretch'], 'flow-end': ['Small tasks, set goals', 'A 10-task to-do list', 'Gentle movement'],
   rising: ['Start new things', 'Plans every evening', 'Try something new'], building: ['Big tasks & decisions', 'Skipping sleep', 'Hardest sessions'],
@@ -17638,7 +17645,7 @@ function widgetSync() {
       const w = dayWindow(x), cp = COMPASS[w] || COMPASS.rising, tea = TEA_DAY[w] || TEA_DAY.rising;
       const guess = x.isPeriod && !x.periodActual && i > 0; // a bleed that is only expected is never shown as fact
       const sub = x.away ? 'Period taking a break' : guess ? `Period likely · day ${x.cd}` : x.isPeriod ? `On your period · day ${x.cd}` : x.late ? lateLine(x) : x.dueToday || x.anyDay ? 'Period due any day' : x.noPred ? PHASES[x.phase].name : x.daysToPeriod === 1 ? 'Period tomorrow' : `Period in ${x.daysToPeriod} days`;
-      days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(cp.mode), say: T((COMPASS_SHORT[w] || [])[0] || ''), move: T((COMPASS_SHORT[w] || [])[2] || ''), ease: T((COMPASS_SHORT[w] || [])[1] || ''), bleed: x.isPeriod && !guess ? 1 : 0, moveT: T('Move'), easeT: T('Go easy on'), focT: T('Focus'), teaS: T('Tea'), tip: T(dietProse(cp.body)), work: T(cp.work),
+      days.push({ d: C.iso(d), n: x.cd, L: x.L, ph: x.phase, phn: T(PHASES[x.phase].name), mode: T(cp.mode), say: T((COMPASS_SHORT[w] || [])[0] || ''), move: T((COMPASS_SHORT[w] || [])[2] || ''), ease: T((COMPASS_SHORT[w] || [])[1] || ''), bleed: x.isPeriod && !guess ? 1 : 0, moveT: T('Move'), easeT: T('Go easy on'), focT: T('Focus'), teaS: T('Tea'), tip: T(dietProse(cp.body)), work: T(cp.work), line: T(WIDGET_LINE[w] || ''),
         tea: `${tea[0]} ${T(tea[1])}`, teaN: T(tea[1]), cup: teaCup(tea[1])[1], teaWhy: T(tea[2]), teaFor: T(tea[6] || ''), sub: T(sub), day: T('Day'), dl: T(`Day ${x.cd}`), today: T('Today') });
     }
     // today only (28 Nov 2026, her ask): how she feels from today's check-in, and her heads-ups, for the big widget
