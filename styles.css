@@ -17142,13 +17142,8 @@ html .cdl .cdl-warm svg { flex: none; color: hsl(calc(var(--hb) + 30 * var(--hk)
   font: 500 12px/1.2 var(--font); font-style: normal; color: #20301a; }
 .hs-ph em i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
 .apo-spec .hs-ph { margin: 0 0 4px; }
-/* creator code box on the unlock page (TestFlight and dev only) */
+/* links under the plans */
 .ul-links { flex-wrap: wrap; row-gap: 10px; }
-.ul-code { display: flex; gap: 8px; margin: 10px auto 4px; max-width: 320px; padding: 6px; border-radius: 999px; background: rgba(255,255,255,.82); border: 1px solid rgba(48,64,35,.12); box-shadow: 0 6px 20px rgba(48,64,35,.08); animation: rise .5s ease both; }
-.ul-code input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 14px; font: 500 15px var(--font); letter-spacing: .12em; text-transform: uppercase; color: #304023; outline: none; }
-.ul-code input::placeholder { letter-spacing: .02em; text-transform: none; color: rgba(48,64,35,.45); font-weight: 400; }
-.ul-code button { padding: 10px 18px; border-radius: 999px; background: #f9cfdd; color: #8c3a5c; font: 500 14px var(--font); }
-@media (prefers-reduced-motion: reduce) { .ul-code { animation: none; } }
 /* Golden roots: her painted panel in place of the drawn diagram */
 .grr-art img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; }
 .grr-art { border-color: rgba(60,30,40,.18); }
@@ -23868,9 +23863,6 @@ html .xb-lk svg.plk { width: 40px; height: 50px; }
 .cdx-sheet .cdx-art, .cdx-art { filter: none; }
 .cdx-sheet .cdx-hug { width: min(190px, 52vw); }
 
-/* test builds only: the way back to her own account while she goes through setup as a new user */
-.onb-testx { position: fixed; z-index: 500; left: 12px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); padding: 7px 14px; border: 0; border-radius: 99px;
-  background: rgba(35,51,90,.78); color: #fff; font: 500 12px/1 var(--font); }
 /* ---------- plans page, 13 Dec 2026 (her ask: spacing was off, the price bars made no sense; learn from the best paywalls, show every feature).
    One rhythm: 16px between blocks, 8px between plans. Headline, an "Everything included" checklist, three plain plan rows. ---------- */
 .pwl-p[data-i="3"] { display: flex; flex-direction: column; }

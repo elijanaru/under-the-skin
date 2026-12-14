@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Builds the App Store version and uploads it to App Store Connect.
 # Usage: npm run testflight   (or scripts/ios-release.sh [TEAM_ID], default team 77H93N462G)
-# For the build you submit to App Review: STORE=1 npm run testflight (no test button, no GEMMA code)
+# For the build you submit to App Review: STORE=1 npm run testflight (test-build shortcuts off)
 # Needs: Xcode signed in to the Apple ID of the paid team (an iPhone is registered to the team since 8 Nov 2026).
 set -e -o pipefail
 TEAM="${1:-77H93N462G}"

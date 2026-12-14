@@ -15,10 +15,10 @@ for (const f of FILES) cpSync(f, `www/${f}`, { recursive: true, filter: src => !
     console.error(`index.html breaks the security policy: ${bad.length} inline script(s)${map && !html.includes(want) ? `, import map fingerprint should be ${want}` : ''}`); process.exit(1); } }
 
 // App Store submission (11 Dec 2026): STORE=1 npm run testflight turns the test-only extras off in the app copy
-// (the onboarding test button, the GEMMA creator code, test-build shortcuts). Plain TestFlight builds keep them.
+// (test-build shortcuts such as the look pickers). Plain TestFlight builds keep them.
 if (process.env.STORE === '1') {
   let js = readFileSync('www/js/app.js', 'utf8');
-  for (const [a, b] of [['const STORE_RELEASE = false;', 'const STORE_RELEASE = true;'], ["const CREATOR_CODES = ['GEMMA'];", 'const CREATOR_CODES = [];']]) {
+  for (const [a, b] of [['const STORE_RELEASE = false;', 'const STORE_RELEASE = true;']]) {
     if (!js.includes(a)) { console.error(`STORE build: "${a}" not found in js/app.js`); process.exit(1); } js = js.replace(a, b); }
   writeFileSync('www/js/app.js', js); console.log('App Store build: test-only extras off');
 }

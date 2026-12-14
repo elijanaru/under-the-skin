@@ -58,20 +58,14 @@ const APP_OPENS = (() => { try { const n = (+localStorage.getItem('uts.opens') |
 // App Store submission switch (11 Dec 2026, App Review): `STORE=1 npm run testflight` builds with this set to true, so the
 // reviewer's sandbox build has no test button, no GEMMA code and no test-build shortcuts. TestFlight builds keep it false.
 const STORE_RELEASE = false;
-// TEST ONLY (7 Dec 2026, her ask): "Go through onboarding" on Profile in TestFlight. Her real data is set aside in uts.onbTest,
-// nothing from the test run is saved or synced, and at the end her own data comes back. REMOVE BEFORE THE APP STORE RELEASE:
-// ONB_TEST, onbTest/onbTestEnd, the onbTest button on Profile and the guards in save() and onbFinish().
-let ONB_TEST = false;
-// the account she had before the test ('' = none): nothing syncs while another login is on this phone, until that login is gone
-let ONB_HOLD = null, onbOut = null;
-// 13 Dec 2026 (her ask: "see everything a new user sees, the full introduction and the locks"): the device's "already seen"
-// marks are set aside for the test run too (first butterfly, paywall pages, opened locks, phase welcome...), then put back
+// The TestFlight "Go through onboarding" test was removed for the App Store release (15 Dec 2026). A phone that was closed
+// in the middle of one still gets its own data and its "already seen" marks back, once, at start.
 const ONB_FIRST = ['rhythm.visit1', 'rhythm.visit', 'rhythm.bfly', 'rhythm.goldSeen', 'uts.pwSeen', 'uts.freed', 'uts.phSeen', 'uts.daySeen', 'uts.ptip', 'uts.tourAt', 'uts.calmWays'];
 function onbLsBack() { try { const o = JSON.parse(localStorage.getItem('uts.onbTestLs') || 'null'); if (!o || typeof o !== 'object' || Array.isArray(o)) return; ONB_FIRST.forEach(k => { if (typeof o[k] === 'string') localStorage.setItem(k, o[k]); else localStorage.removeItem(k); }); localStorage.removeItem('uts.onbTestLs'); } catch {} }
 // snow falls on the background in winter (7 Dec 2026, her friend's "homepage mit schnee" video): December to February
 document.documentElement.classList.toggle('snowy', [11, 0, 1].includes(new Date().getMonth()));
 onbLsBack(); // the app was closed mid-test: the device's already-seen marks come back too
-try { if (state?.onboarded) localStorage.removeItem('uts.onbTest'); else { const bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); if (bk?.onboarded) { state = bk; localStorage.setItem(KEY, JSON.stringify(bk)); localStorage.removeItem('uts.onbTest'); onbLsBack(); } } const h = localStorage.getItem('uts.onbTestAcc'); if (h != null) ONB_HOLD = h; } catch {}
+try { if (state?.onboarded) localStorage.removeItem('uts.onbTest'); else { const bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); if (bk?.onboarded) { state = bk; localStorage.setItem(KEY, JSON.stringify(bk)); localStorage.removeItem('uts.onbTest'); onbLsBack(); } } localStorage.removeItem('uts.onbTestAcc'); } catch {}
 const ui = {
   nourishPhase: null, openNeed: 0,
   shareAudience: 'partner', shareFertile: false,
@@ -134,7 +128,6 @@ function mergeDays(win, lose) {
 }
 logSnap();
 function save(quiet) {
-  if (ONB_TEST) return; // the onboarding test run never overwrites her data
   logStamp();
   if (state && !quiet) state.updatedAt = Date.now();
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { // storage full or unavailable: tell her once, so nothing is lost silently (9 Dec 2026 abuse check)
@@ -173,7 +166,7 @@ async function cloudCopy(s) { const ph = await cloudPhoto(s?.profile?.photo); co
 async function cloudPush(s, uid) { await A.push(await cloudCopy(s)); cloudMark(uid, s.updatedAt); }
 function cloudSoon() { if (!A.currentUser() || !state?.onboarded) return; clearTimeout(cloudSoon.t); cloudSoon.t = setTimeout(cloudSync, 1500); }
 async function cloudSync() {
-  const u = A.currentUser(); if (!u || ONB_TEST || (ONB_HOLD != null && u.id !== ONB_HOLD)) return; // never during the onboarding test run, nor with the test's login still on the phone
+  const u = A.currentUser(); if (!u) return;
   if (sync.busy) { sync.again = true; return; } // a change made while a sync is on its way goes up right after it
   sync.busy = true;
   const wasOn = !!state?.onboarded;
@@ -237,7 +230,6 @@ async function cloudSync() {
 function o_ok() { return ui.onb.noPeriod || /^\d{4}-\d\d-\d\d$/.test(ui.onb.last || ''); }
 function lsGet(k) { try { return localStorage.getItem(k); } catch { return null; } }
 A.onUser((u, ev) => {
-  if (ONB_HOLD != null && !ONB_TEST) { onbTestSignOut(); if (u && u.id !== ONB_HOLD) return; }
   if (ev === 'PASSWORD_RECOVERY') { ui.acRecover = true; go('account'); }
   // signed in but no cycle on this phone yet. The sign-up screen is the last onboarding page (30 Nov 2026, her ask), so:
   // an account that already holds a cycle brings it back; a new account is filled with the answers she just gave;
@@ -251,7 +243,7 @@ A.onUser((u, ev) => {
     Promise.race([first, new Promise(r => setTimeout(r, 8000))]).then(() => {
       ui.onbLink = false;
       if (state && state.onboarded) return; // her account already held her cycle: cloudSync opened it
-      if (ui.onbStep === 12 && A.currentUser()) { const t = ONB_TEST; onbFinish(); if (!t) cloudSync(); return; }
+      if (ui.onbStep === 12 && A.currentUser()) { onbFinish(); cloudSync(); return; }
       if (route().name === 'account' && !ui.acRecover) go('today'); else render();
     });
     return;
@@ -14307,8 +14299,6 @@ function viewProfile() {
       <p class="pf-learn">${learn}</p>
       ${signedOut ? `<button class="pill-cta pf-cta" data-action="pfTab" data-v="data"${tab === 'data' ? ' hidden' : ''}>${icon('heart', 15)} Save my cycle to an account</button>` : ''}
     </section>
-    ${ONB_TEST ? `<button class="card glass pf-link pf-onbtest" data-action="onbTestBack"><span>${icon('back', 18)}</span><b>Back to my own account<small>Ends the onboarding test. Your own data comes back</small></b>${icon('chevR', 16)}</button>`
-      : TEST_BUILD ? `<button class="card glass pf-link pf-onbtest" data-action="onbTest"><span>${icon('spark', 18)}</span><b>Go through onboarding<small>Test builds only. Your data comes back at the end</small></b>${icon('chevR', 16)}</button>` : ''}
     <div class="seg pf-seg">${PF_TABS.map(([k, l]) => `<button class="${tab === k ? 'on' : ''}" data-action="pfTab" data-v="${k}">${l}</button>`).join('')}</div>
     ${body}
   </div>`;
@@ -15727,29 +15717,12 @@ function acReady() {
 }
 function acMsg(t, bad) { const m = document.getElementById('ac-msg'); if (m) { m.textContent = t; m.classList.toggle('bad', !!bad); } }
 // The end of onboarding: her answers become her app. Runs once, after the sign-up screen (signed in, or going on without an account).
-// The test's login leaves the phone (locally when offline). Sync stays blocked until the login on the phone is hers again or none.
-function onbTestSignOut() {
-  if (ONB_HOLD == null || onbOut) return;
-  const free = () => { const id = A.currentUser()?.id || ''; if (!id || id === ONB_HOLD) { ONB_HOLD = null; try { localStorage.removeItem('uts.onbTestAcc'); } catch {} } };
-  if ((A.currentUser()?.id || '') === ONB_HOLD) return free();
-  onbOut = A.signOut().catch(() => A.signOutLocal()).catch(() => {}).finally(() => { onbOut = null; free(); if (ONB_HOLD == null) cloudSync(); });
-}
-function onbTestEnd() {
-  let bk = null; try { bk = JSON.parse(localStorage.getItem('uts.onbTest') || 'null'); } catch {}
-  ONB_TEST = false; onbLsBack(); state = bk?.onboarded ? bk : load(); try { if (bk?.onboarded) localStorage.setItem(KEY, JSON.stringify(bk)); } catch {} try { localStorage.removeItem('uts.onbTest'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.viewOnly'); } catch {}
-  onbTestSignOut(); // she signed into another account during the test: it leaves the phone before anything syncs
-  try { checkOwned(); } catch {}
-  ui.onbStep = 0; ui.acStep = null; ui.arrive = false; ui.tourDue = false; ui.scrollMem = {}; ui.navStack = [];
-  M = model(); go('today'); render(); toast('Welcome back. Your own account and data are back');
-}
 function onbFinish() {
   gxPop(false);
   if (state && state.onboarded) return;
   // every way in ends here, so the age tick is checked here too (skip setup, or signing in from the account page, never asked it)
   if (!ui.onb.age16) { ui.onbStep = 1; ui.onbWhere = false; ui.onbAnim = 'back'; render(); window.scrollTo(0, 0); toast('Pick your age to go on'); setTimeout(() => shake(document.querySelector('.onb-ag')), 350); return; }
   try { sessionStorage.removeItem('uts.onbDraft'); } catch {}
-  // the onboarding test (8 Dec 2026, her ask) goes all the way: the new user's app and Taeri's tour, nothing saved;
-  // "Back to my own account" on Profile ends it (onbTestEnd)
   const o = ui.onb, logs = {};
   if (!o.noPeriod && (!/^\d{4}-\d\d-\d\d$/.test(o.last || '') || C.parseISO(o.last) > new Date())) o.last = C.iso(C.addDays(new Date(), -10)); // never a broken or future day
   const s = C.parseISO(o.last);
@@ -15758,18 +15731,14 @@ function onbFinish() {
   let pend = null; try { pend = inSnap(localStorage.getItem('uts.pendingPartner')); localStorage.removeItem('uts.pendingPartner'); } catch {}
   state = { onboarded: true, profile: { age16: !!o.age16, age: AGE_BANDS.some(b => b[0] === o.age) ? o.age : '', name: o.name.trim() || A.givenName(), country: o.country || myCountry(), diet: o.diet || 'all', cycleLength: o.unsure || o.noPeriod ? 28 : o.cycleLength, cycleUnsure: !!(o.unsure || o.noPeriod || o.lastUnknown), noPeriod: !!o.noPeriod || undefined, npWhy: o.noPeriod && o.npWhy?.length ? o.npWhy : undefined, npSince: o.noPeriod ? todayISO() : undefined, preg: o.preg || (o.purpose === 'after' ? 'kids' : undefined), ttc: o.purpose === 'conceive' && o.ttc || undefined, ttcSince: o.purpose === 'conceive' && o.ttcSince || undefined, ppAt: o.ppAt || undefined, ppOld: o.ppOld || undefined, lossAt: o.preg === 'loss' && o.lossAt || undefined, lossOld: o.preg === 'loss' && o.lossOld || undefined, lossN: o.preg === 'loss' && o.lossN || undefined, lossHelp: o.preg === 'loss' && o.lossHelp?.length ? o.lossHelp : undefined, bf: o.bf || undefined, bc: o.bc || 'none', sexWith: o.sexWith || undefined, bcPlan: hormonalBC(o.bc) ? o.bcPlan || 'think' : undefined, pillKind: o.bc === 'pill' && o.pillKind || undefined, pillStart: o.bc === 'pill' && o.pillStart || undefined, bcStop: o.bcPlan === 'stop' ? todayISO() : undefined, planStart: todayISO(), periodLength: o.periodLength, goals: o.goals, purpose: o.purpose || 'know', focus: (o.focus && o.focus.length) ? o.focus : ['hormones', 'energy', 'eat'], struggles: (o.struggles || []).filter(k => STRUGGLE_HELP[k]).length ? o.struggles.filter(k => STRUGGLE_HELP[k]) : undefined, birthday: o.birthday || undefined, birthTime: o.birthday && o.birthTime || undefined, birthPlace: o.birthday && o.birthPlace || undefined, photo: o.photo || undefined, thumb: o.thumb || undefined }, logs, favorites: [] };
   if (o.hk) setTimeout(() => hkDaily(false), 1200);
-  if (pend && pend.s && pend.c && pend.ky && !ONB_TEST) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: waits for her one yes (security review 7 Dec 2026)
+  if (pend && pend.s && pend.c && pend.ky) setTimeout(() => { askPair({ pb: pend.pb, d: b64e(pend), t: pend.t }); save(); }, 1500); // a link she opened before setup: waits for her one yes (security review 7 Dec 2026)
   if (o.geo) state.profile.geo = o.geo; if (o.askG) state.profile.geoAsked = true; // asked on the last onboarding page
   const me = A.currentUser(); if (me && ui.cloudRead !== me.id) state.fresh = { ...logs }; // signed in, but her account hasn't been read yet (see cloudSync): these are the days setup itself filled in
   ui.onbStep = 0; ui.acStep = null;
   ui.scrollMem = {}; ui.navStack = []; save(); checkOwned(); go('today'); render(); toTop(); requestAnimationFrame(toTop); setTimeout(toTop, 400); // she lands at the very top of Today
-  if (ONB_TEST) { /* her own reminders stay as they are during the test */ } else if (o.askG === 'granted' && !o.geo) geoLocate(false).then(() => scheduleSunNative()); else if (o.askN === 'granted') setTimeout(() => scheduleSunNative(), 600);
+  if (o.askG === 'granted' && !o.geo) geoLocate(false).then(() => scheduleSunNative()); else if (o.askN === 'granted') setTimeout(() => scheduleSunNative(), 600);
 }
 const actions = {
-  onbTestBack: () => { if (ONB_TEST) onbTestEnd(); },
-  onbTest: () => { if (!TEST_BUILD || ONB_TEST || sync.busy || !state?.onboarded || !confirm('Go through onboarding and Taeri’s tour as a new user? Nothing you enter is saved. Profile › “Back to my own account” brings your data back.')) return;
-    try { localStorage.setItem('uts.onbTest', JSON.stringify(state)); } catch { return toast('Could not set your data aside, so the test did not start'); }
-    ONB_HOLD = A.currentUser()?.id || ''; try { localStorage.setItem('uts.onbTestAcc', ONB_HOLD); } catch {} try { const o = {}; ONB_FIRST.forEach(k => { o[k] = localStorage.getItem(k); localStorage.removeItem(k); }); localStorage.setItem('uts.onbTestLs', JSON.stringify(o)); } catch {} ONB_TEST = true; ui.trialSeen = null; ui.pw = null; state = null; ui.onb = { name: '', last: C.iso(C.addDays(new Date(), -10)), cycleLength: 28, periodLength: 5, goals: [] }; ui.onbStep = 0; ui.acStep = null; wsClose(true); go('today'); render(); window.scrollTo(0, 0); },
   pickCountry: (d, el) => {
     const v = d.v; if (!v) return;
     if (d.scope === 'profile') { state.profile.country = v; save(); render(); toast(`Home set to ${ctryName(v) || v}`); return; }
@@ -15818,8 +15787,8 @@ const actions = {
     try { await A.setPassword(pw); ui.acRecover = false; toast('New password saved'); render(); } catch (e) { acMsg(e.message, true); }
   },
   acSync: async () => { await cloudSync(); toast(sync.err ? 'Could not sync: try again' : 'Synced'); },
-  acSignOut: async () => { if (ONB_TEST) return toast('This is the onboarding test. Tap “Back to my account” first'); if (!confirm('Sign out? Your data stays on this phone.')) return; try { await A.signOut(); if (state?.fresh) { delete state.fresh; save(true); } toast('Signed out'); } catch { toast('Couldn’t sign out: check your connection'); } render(); },
-  acDelete: async () => { if (ONB_TEST) return toast('This is the onboarding test. Tap “Back to my account” first');
+  acSignOut: async () => { if (!confirm('Sign out? Your data stays on this phone.')) return; try { await A.signOut(); if (state?.fresh) { delete state.fresh; save(true); } toast('Signed out'); } catch { toast('Couldn’t sign out: check your connection'); } render(); },
+  acDelete: async () => {
     if (!confirm('Delete your account and the copy of your data in the cloud? This cannot be undone. The data on this phone stays.')) return;
     try { await A.deleteAccount(); if (state) { delete state.account; save(true); } toast('Account deleted'); render(); } catch (e) { toast(e?.message && !/[{}<>]|error|fetch/i.test(e.message) ? e.message : 'That didn’t go through. Try again in a moment.'); }
   },
@@ -16692,7 +16661,6 @@ const actions = {
   pwPlan: d => { if (PLAN_KEYS.includes(d?.v)) { ui.pwPlan = d.v; buzz('tick'); render(); } },
   restoreUnlock: () => restoreUnlock(),
   creatorCode: () => creatorCode(),
-  testCode: () => testCode(),
   remLettersN: d => { const r = rem(); r.lettersN = +d.v; save(); render(); scheduleLettersNative(); },
   remHour: d => { const r = rem(); r.checkinHour = (r.checkinHour + +d.d + 24) % 24; save(); render(); },
   remCalmHour: d => { const r = rem(); r.calmHour = (r.calmHour + +d.d + 24) % 24; save(); render(); },
@@ -17004,7 +16972,7 @@ const actions = {
     saveFile(`underskin-${todayISO()}.json`, JSON.stringify({ ...rest, profile, partners: (state.partners || []).map(({ ky, pb, ...x }) => x) }, null, 2), 'application/json');
   },
   demo: () => { if (confirm('Replace your logs with sample cycles?')) { state = demoState(state.profile.name); save(); toast('Sample cycles loaded'); go('today'); render(); } },
-  reset: () => { if (ONB_TEST) return toast('This is the onboarding test. Tap “Back to my account” first'); if (confirm('Delete all your Underskin data from this device?')) { localStorage.removeItem(KEY); try { localStorage.removeItem(KEY + '.backup'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.daySeen'); } catch {} state = null; logSnap(); ui.onbStep = 0; go('today'); render(); } },
+  reset: () => { if (confirm('Delete all your Underskin data from this device?')) { localStorage.removeItem(KEY); try { localStorage.removeItem(KEY + '.backup'); localStorage.removeItem('uts.pendingPartner'); localStorage.removeItem('uts.daySeen'); } catch {} state = null; logSnap(); ui.onbStep = 0; go('today'); render(); } },
 };
 
 // A web photo that fails (offline, blocked host) gets a flag so its slot can show a tinted tile instead of a blank hole.
@@ -17066,7 +17034,6 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => { if (e.key !== 'Enter' || (e.target.id !== 'ac-mail' && e.target.id !== 'ac-code')) return; e.preventDefault(); e.target.closest('.ph-auth')?.querySelector(e.target.id === 'ac-code' ? '[data-action="acCode"]' : '.ph-s1 [data-action="acMailCode"]')?.click(); });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && e.target.id === 'ulCode') { e.preventDefault(); return testCode(); }
   // the keyboard's own key does what it says (2 Dec 2026): Go saves, Next moves on, Done puts the keyboard away
   if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target.tagName === 'INPUT') {
     const t = e.target, hit = q => { const b = [...document.querySelectorAll(q)].pop(); if (!b) return false; e.preventDefault(); t.blur(); b.click(); return true; };
@@ -17767,7 +17734,7 @@ function trialStart() { const t = todayISO(); if (!realDay(state.trialStart) || 
 // on iPhone the first day also lives in the Keychain, so deleting and reinstalling the app can't start the 30 days again
 function trialKeep() {
   let u; try { u = UTSS; } catch { return; } // UTSS is declared further down; an early render must not trip on it
-  if (!u || !state?.onboarded || ONB_TEST) return;
+  if (!u || !state?.onboarded) return;
   u.trialDay({ day: state.trialStart || todayISO() }).then(r => {
     const d = String(r?.day || ''), sn = String(r?.seen || '');
     if (/^\d{4}-\d{2}-\d{2}$/.test(sn) && sn !== ui.trialSeen) { ui.trialSeen = sn; render(); }
@@ -17970,7 +17937,7 @@ async function ownedPlan() {
   return answered ? null : undefined;
 }
 function checkOwned() {
-  if (!UTSS || ONB_TEST) return; // the onboarding test is a brand-new free user (no plan, her free days start today)
+  if (!UTSS) return;
   trialKeep(); checkOwned.at = Date.now();
   UTSS.owned({ productId: TRIAL_ID }).then(r => { if (r?.owned) appleTrialDay(r.day); }).catch(() => {});
   ownedPlan().then(o => {
@@ -18009,25 +17976,13 @@ async function restoreUnlock() {
     toast('No plan found for this Apple account'); }
   catch { toast('Couldn’t reach the store. Please try again.'); }
 }
-// Creator codes. In the App Store build "Have a creator code?" opens Apple's offer-code sheet: codes like GEMMA are made in
-// App Store Connect (the in-app purchase, then Offer Codes) and arrive as a normal purchase through the 'unlocked' listener.
-// TESTFLIGHT ONLY: Apple's codes can't be redeemed in test builds, so TestFlight and the dev server show our own code box.
-// Before the App Store release remove CREATOR_CODES, testCode, the ul-code box and the TEST_BUILD branch in creatorCode.
-const CREATOR_CODES = ['GEMMA'];
+// Creator codes (Apple rule 3.1.1): "Creator code" opens Apple's offer-code sheet. Codes like GEMMA are made in App Store
+// Connect (the in-app purchase, then Offer Codes) and arrive as a normal purchase through the 'unlocked' listener.
 function creatorCode() {
-  if (UTSS && !TEST_BUILD) return UTSS.redeemCode()
+  if (UTSS) return UTSS.redeemCode()
     .then(() => ownedPlan()).then(o => { if (o && !state.paid) unlocked(o.ref, o.plan); })
     .catch(() => toast('Couldn’t open the code sheet. Please try again.'));
-  if (!TEST_BUILD) return toast('Creator codes work in the Underskin iPhone app'); // never on the public website
-  ui.codeOpen = !ui.codeOpen; render();
-  if (ui.codeOpen) setTimeout(() => document.getElementById('ulCode')?.focus(), 80);
-}
-function testCode() {
-  if (!TEST_BUILD) return;
-  const v = (document.getElementById('ulCode')?.value || '').trim().toUpperCase();
-  if (!v) return document.getElementById('ulCode')?.focus();
-  if (CREATOR_CODES.includes(v)) { ui.codeOpen = false; return unlocked('creator-' + v); }
-  toast('That code doesn’t work. Check the spelling?');
+  toast('Creator codes work in the Underskin iPhone app'); // never on the public website
 }
 function unlocked(ref, plan) { state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80), plan: PLAN_KEYS.includes(plan) ? plan : 'life' }; ui.paying = false; save(true); location.hash = '#/today'; render(); try { receiptShow(); } catch { toast('Unlocked. Welcome in'); } } // the receipt is a treat: it can never make a finished payment look failed
 // The one big celebration (2 Dec 2026): when Underskin becomes hers for good, lotus petals in the app's own colours drift
@@ -18353,7 +18308,6 @@ function pwPage(k, lock) {
       ${plan('life', 'Lifetime', 'Pay once, yours forever', '', '')}
       ${plan('month', 'Monthly', 'Renews monthly, cancel anytime', '', '')}</div>
     <div class="ul-links pw3-links pw4-links pw5-links pw7-links"><button data-action="restoreUnlock">Restore purchase</button><button data-action="creatorCode">Creator code</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
-    ${ui.codeOpen ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
     <p class="fine center pwl-fine pw3-legal"><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
 function viewPaywall(lock) {
@@ -18813,7 +18767,7 @@ function render() {
     document.documentElement.dataset.phase = '';
     const still = ui.onbStill, wy = window.scrollY; // a pick on the same step keeps her place instead of jumping to the top
     I18N.setNames([ui.onb?.name?.trim()]); // her name during setup, so 'made just for Mia' translates as one line
-    $app.innerHTML = `${statusbar()}<div class="view onb-view ${fresh ? 'enter' : ''}" id="view">${viewOnboarding()}</div>${ONB_TEST ? '<button class="onb-testx" data-action="onbTestBack">Back to my account</button>' : ''}`;
+    $app.innerHTML = `${statusbar()}<div class="view onb-view ${fresh ? 'enter' : ''}" id="view">${viewOnboarding()}</div>`;
     if (still && !fresh) { if (keep) document.getElementById('view').scrollTop = keep; if (wy) window.scrollTo(0, wy); }
     mountFigures();
     // the hormone panel: drag along the chart too, it moves the day slider
