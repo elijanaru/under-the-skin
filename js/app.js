@@ -15586,7 +15586,7 @@ function termsSheet() {
     <a class="tm-link" href="#/privacy">Read the full terms</a></section></div>`;
 }
 // Legal details for the Impressum (§ 5 DDG) and the copyright line. Fill in owner and address before the App Store release.
-const LEGAL = { owner: 'Elija Naruseviciute', address: ['c/o Anilcan Karaaslan', 'Junkerstraße 83', '52064 Aachen', 'Germany'], email: LEGAL_EMAIL, vat: '' };
+const LEGAL = { owner: 'Elija Naruseviciute', address: ['c/o POSTFLEX PFX-136-914', 'Emsdettener Straße 10', '48268 Greven', 'Germany'], email: LEGAL_EMAIL, vat: '' };
 function legalFoot() { const o = LEGAL.owner || 'Underskin';
   return `<p class="fine legal-foot">© ${new Date().getFullYear()} ${esc(o)}. underskin™, Under the Skin™ and the lotus logo are trademarks of ${esc(o)}. <a href="#/imprint">Imprint</a> · <a href="#/privacy">Privacy &amp; terms</a></p>`; }
 function viewImprint() {
