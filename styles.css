@@ -24163,8 +24163,9 @@ html body .pwl-p[data-i="1"] .pw8-head { margin-top: -14px; padding-top: 0; }
 .lk2-many em { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 8px 14px; font-size: 15px; box-shadow: 0 6px 16px rgba(192,61,108,.25); }
 .lk2-lock h3 { font-size: 20px; }
 .lk2-lock p { margin-bottom: 14px; }
-.fx-lkd .fx-ti img { filter: blur(6px) saturate(1.05); transform: scale(1.2); }
-.fx-lkd .fx-ti { overflow: hidden; }
+/* members-only superfoods (14 Dec 2026 her ask): the whole picture shows, never cropped, but blurred until she unlocks
+   (the shared drop-shadow rule is !important, so this one has to be too) */
+html .fx-lkd .fx-ti img { filter: blur(5px) saturate(1.05) !important; transform: none; }
 /* short iPhones (SE, 667pt): the paywall still fits one screen with prices, Restore and the legal links in view (release review 14 Dec 2026) */
 /* energy graph (14 Dec 2026 her ask: lighter, in the page's colours, her day fully readable): a pearl-blush card fading to lilac,
    the grainy pink-gold bloom kept, ink grid, a rose 'You, day' pill with clear room above the phase ribbon */

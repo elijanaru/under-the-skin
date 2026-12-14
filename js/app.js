@@ -3845,7 +3845,7 @@ function calDayLine(sd, si, slog, selLine, isFuture) {
   const wd = sd.toLocaleDateString(I18N.LOC || 'en-US', { weekday: 'short' }).replace(/\.$/, '');
   return `<div class="cdl day-panel dp2" style="--c:${bled ? '#d42a40' : calInk()}">
     <span class="dp-leaf" translate="no" aria-hidden="true"><small>${esc(wd)}</small><b class="dotnum">${sd.getDate()}</b></span>
-    <span class="dp-tt"><b>${title}</b>${si && si.cd ? `<small>Day <b class="dotnum">${si.cd}</b></small>` : ''}</span>
+    <span class="dp-tt"><b>${title}</b></span>
     ${isFuture ? '' : `<div class="dp-act">${due || M.stats.pill || M.stats.noPred ? '' : `<button class="dp-row dp-bl ${bled ? 'on' : ''}" role="switch" aria-checked="${bled}" data-action="calBleed" data-date="${k}"><i class="dp-ic" aria-hidden="true">🩸</i>
       <span class="dp-rt"><b>${bled ? (isToday ? 'Bleeding today' : 'You bled on this day') : (isToday ? 'Bleeding today?' : 'Bleeding on this day?')}</b><small>${bled ? 'Marked as a period day' : 'Tap to mark a period day'}</small></span>
       <span class="dp-sw" aria-hidden="true"><em></em></span></button>`}<button class="dp-row cdl-go" data-action="logDay" data-date="${k}"><i class="dp-ic" aria-hidden="true">${icon(logged ? 'book' : 'plus', 17, 2.2)}</i>
