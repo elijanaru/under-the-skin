@@ -12151,11 +12151,11 @@ try { navigator.getBattery?.().then(b => { const f = () => document.documentElem
 // so it follows her finger and settles softly; back to normal on a new page. Off with reduced motion.
 (() => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const root = document.documentElement; let z = 1, raf = 0;
+  let z = 1, raf = 0, zLast = '', bgEls = []; // 14 Dec 2026 (scroll lag): it used to set a page-wide style value every frame
   const tick = () => {
     const v = document.getElementById('view'), goal = 1 + .06 * Math.min(1, Math.max(0, (v ? v.scrollTop : 0) / 700));
     z += (goal - z) * .12; if (Math.abs(goal - z) < .0003) z = goal;
-    root.style.setProperty('--bgz', z.toFixed(4));
+    const zs = z.toFixed(4); if (zs !== zLast) { zLast = zs; (bgEls.length && bgEls[0].isConnected ? bgEls : (bgEls = [...document.querySelectorAll('.bgx-mist, .bgx-leaves, .bgx-glow')])).forEach(n => { n.style.scale = zs; }); }
     raf = z === goal ? 0 : requestAnimationFrame(tick);
   };
   const go = () => { if (!raf) raf = requestAnimationFrame(tick); };
@@ -16959,6 +16959,10 @@ function holdSet(v, need) {
   if (!sp) { sp = document.createElement('div'); sp.className = 'hold-sp'; sp.setAttribute('aria-hidden', 'true'); v.appendChild(sp); }
   sp.style.height = `${need}px`;
 }
+function backHold(v, y) {
+  let mine = true; const stop = () => { mine = false; }; v.addEventListener('touchstart', stop, { once: true, passive: true }); v.addEventListener('wheel', stop, { once: true, passive: true });
+  [40, 120, 260, 500, 850, 1300].forEach(ms => setTimeout(() => { if (mine && v.isConnected && Math.abs(v.scrollTop - y) > 2) holdPlace(v, y); }, ms));
+}
 function holdPlace(v, top) {
   if (!v) return;
   if (!(top > 0)) return holdSet(v, 0);
@@ -17325,7 +17329,7 @@ document.addEventListener('touchmove', e => {
   const now = performance.now(); if (now - s.pt > 8) { s.v = (p.clientX - s.px) / (now - s.pt); s.px = p.clientX; s.pt = now; }
   let d = dx - s.x0;
   if (s.tab < 0) d = Math.max(0, d);
-  else if (d > 0 ? s.tab === 0 : s.tab === SWIPE_TABS.length - 1) d *= .2; // no page on that side: it gives a little
+  else if (d > 0 ? s.tab === 0 : s.tab === SWIPE_TABS.length - 1) d = 0; // no page on that side: nothing moves (14 Dec 2026, her ask)
   s.dx = d;
   if (s.calm) return;
   // the page she is heading for, drawn on the side it comes from (and swapped when she turns round on a main page)
@@ -18710,7 +18714,7 @@ function render() {
   if (prev && ui.lastRoute) (ui.scrollMem = ui.scrollMem || {})[ui.lastRoute] = prev.scrollTop;
   if (fresh) {
     const st = ui.navStack = ui.navStack || [];
-    if (st.length > 1 && st[st.length - 2] === r.key) { st.pop(); keep = (ui.scrollMem || {})[r.key] || 0; } else st.push(r.key);
+    if (st.length > 1 && st[st.length - 2] === r.key) { st.pop(); keep = (ui.scrollMem || {})[r.key] || 0; ui.backTo = keep; } else st.push(r.key);
   }
   if (fresh) ui.prevRoute = ui.lastRoute;
   const seenR = ui.seenR = ui.seenR || new Set(), again = fresh && seenR.has(r.key); seenR.add(r.key);
@@ -18793,7 +18797,10 @@ function render() {
   if (seamLive) { v.style.opacity = '0'; clearTimeout(seamT); seamT = setTimeout(seamDone, 240); }
   if (tabIn) { const from = tabIn; tabIn = 0; v.animate([{ transform: `translate3d(${from * 34}%,0,0)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
   v.style.setProperty('--viewH', `${v.clientHeight}px`); // full-page photo intros fill exactly one screen
-  if (fresh) { holdSet(v, 0); v.scrollTop = keep; } else holdPlace(v, keep);
+  // 14 Dec 2026 (her ask: back from Breathe landed at the top of Home): going back holds her exact spot while the page fills in
+  // (Home draws its cards in pieces, so at first it is too short to scroll that far), until she touches it herself
+  if (fresh && ui.backTo > 0) { const y = ui.backTo; ui.backTo = 0; holdPlace(v, y); backHold(v, y); }
+  else if (fresh) { ui.backTo = 0; holdSet(v, 0); v.scrollTop = keep; } else holdPlace(v, keep);
   peekTabs(); setTimeout(peekTabs, 400);
   if (ui.arrive && r.name === 'today') ui.arrive = false; // 6 Dec 2026 (her ask): no 'We’re building your cycle' screen; Home's lotus entrance is the welcome
   decorateStudies(v);
