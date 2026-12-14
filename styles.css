@@ -24157,8 +24157,8 @@ html body .pwl-p[data-i="1"] .pw8-head { margin-top: -14px; padding-top: 0; }
 .pwc-rt { font: 600 8.5px var(--font); fill: rgba(35,51,90,.7); letter-spacing: .03em; }
 .pwc-dn { font: 500 8.5px var(--font); fill: rgba(35,51,90,.4); }
 /* locks: many blurred picks peeking, less text (14 Dec 2026, her ask: "too much text, more pics, more blurry") */
-.lk2-peek.lk2-many { position: relative; display: grid; grid-template-columns: repeat(4, 64px); justify-content: center; justify-items: center; gap: 2px; max-width: 290px; margin: 4px auto 0; padding: 6px 0; }
-.lk2-many span { width: 56px; height: 56px; margin: 4px; border-width: 3px; transform: none; }
+.lk2-peek.lk2-many { position: relative; display: grid; grid-template-columns: repeat(4, 56px); justify-content: center; justify-items: center; gap: 4px; width: fit-content; max-width: 100%; margin: 4px auto 0; padding: 4px 0; }
+.lk2-many span { width: 56px; height: 56px; margin: 0; border-width: 3px; transform: none; }
 .lk2-many img { filter: blur(1.6px) saturate(1.08); transform: scale(1.08); }
 .lk2-many em { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); margin: 0; padding: 8px 14px; font-size: 15px; box-shadow: 0 6px 16px rgba(192,61,108,.25); }
 .lk2-lock h3 { font-size: 20px; }

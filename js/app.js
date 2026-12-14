@@ -9931,7 +9931,6 @@ function viewTea() {
       <header class="t4-h"><small>Brew it right</small><h2>Four small things that make it work.</h2></header>
       ${brewGrid(info)}
     </section>` : teaLockRest(info)}
-    <p class="fine center">Herbal teas are gentle support, not medicine. Pregnant, on medication or unsure? Ask your doctor or midwife first.</p>
   </div>`;
 }
 // A clear drawn icon and its own accent colour for each need in the tea guide.
