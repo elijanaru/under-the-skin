@@ -13318,7 +13318,8 @@ const SZ_POSTER = { Winter: ['Winter, deeply nourished', 'Build blood, warm dige
 // Fruit (and wild berries) always show their cute glossy emoji picture, each fruit its own (23 Nov 2026, her ask)
 const SZ_BERRY = /berr|sloe|rosehip|buckthorn|pawpaw|omija|strawberr/i;
 const szPic = (f, used, kind) => { const free = s => !used || !used.has(s), take = s => (used && used.add(s), s);
-  if (kind === 'fruit' || (kind === 'wild' && SZ_BERRY.test(f))) { const e = foodEmo(f);
+  // 14 Dec 2026 (her ask): a fruit with a real cut-out photo shows the photo; the emoji is only the fallback
+  if (kind === 'fruit' || (kind === 'wild' && SZ_BERRY.test(f))) { const c0 = szCut(f); if (c0 && free(c0)) return { src: take(c0) }; const e = foodEmo(f);
     if (e !== '🥗' && free('emo:' + e)) { take('emo:' + e); return /^[de]:/.test(e) ? { src: `images/emoji/${e.slice(2)}.${e[0] === 'd' ? 'svg' : 'webp'}`, drawn: true } : { emo: e }; } }
   const fp = SZ.fungiPic(f); if (fp && free(`images/fungi/${fp[1]}.webp`)) return { src: take(`images/fungi/${fp[1]}.webp`), round: true, fp };
   const cut = szCut(f); if (cut && free(cut)) return { src: take(cut) };
@@ -13367,6 +13368,7 @@ function szRails(c, m) {
       return `<${soon ? 'div' : `button data-action="szJump" data-f="${esc(i.f)}"`} class="szrl-i ${soon ? 'soon' : ''}"><span class="szrl-p">${p && p.src ? `<img class="${p.round ? 'rd' : ''}" src="${p.src}" alt="" loading="lazy" decoding="async">` : `<em>${p ? p.emo : '🌿'}</em>`}</span><b>${esc(i.f)}</b><small>${SZ.monthRange(i.months)}</small></${soon ? 'div' : 'button'}>`; }).join('')}</div>
   </section>`;
 }
+// not shown on the In season page any more (her ask, 14 Dec 2026: 'Cook it tonight' removed there)
 function szDishes(c, m, warm) {
   const all = szMine(c, m); let ds = SZ.dishesFor(all, SZ.countryRegion(c)); if (warm) ds = ds.filter(d => d.warm);
   ds = ds.filter(d => dietProse(d.name) && !(d.used || []).some(i => !szFits(i)) && !(!d.warm && /oyster|raw egg/i.test(d.name + ' ' + d.how))).slice(0, 3); if (!ds.length) return '';
@@ -13384,7 +13386,6 @@ function viewSeason() {
   return `${topbar('In season', { back: true })}<div class="pad pv-sub sz3">
     ${szBasket(c, m, phase, warm)}
     ${szRails(c, m)}
-    ${szDishes(c, m, warm)}
     ${sectionTitle(`Everything in season · ${n}`)}
     <section class="sfc szc" data-phase="${phase || ''}">
       <header class="sfc-h"><small><i style="background:${phase ? PH_HEX[phase] : '#6c823e'}"></i>${country ? `${ctryTag(c)} · ` : ''}${MONTHS[m - 1]}</small><h3>${sn} foods</h3><p>${n} foods are fresh where you live right now.${phase ? ` Picks for your ${PHASES[phase].name.toLowerCase()} phase come first.` : ''}</p></header>
