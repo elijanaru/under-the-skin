@@ -605,7 +605,7 @@ function focusCard() {
 // "What's hardest right now?" (14 Dec 2026, her ask: more creative, a graph instead of buttons, show variations).
 // 1 = equalizer: a bar for each, tap to raise it (a little, quite a bit, a lot); 2 = bubbles that fill when tapped;
 // 3 = a web: tap a word to pull that point out, her shape grows. Levels live in strLv; struggles = the ones above zero.
-const STR_LOOK = (() => { try { const v = +new URLSearchParams(location.search).get('strlook'); if (v >= 1 && v <= 4) return v; } catch {} return 1; })(); // 1 = cards (her pick), 4 = the bars
+const STR_LOOK = STORE_RELEASE ? 1 : (() => { try { const v = +new URLSearchParams(location.search).get('strlook'); if (v >= 1 && v <= 4) return v; } catch {} return 1; })(); // 1 = cards (her pick), 4 = the bars
 const STR_SHORT = { cramps: 'Cramps', belly: 'Bloating', moods: 'Moods', tired: 'Tired', skin: 'Skin', sleep: 'Sleep', cravings: 'Cravings', stress: 'Stress', irregular: 'Irregular', phone: 'Phone' };
 const STR_LV = ['not at all', 'a little', 'quite a bit', 'a lot'];
 function strLv(o, k) { const m = o.strLv || {}; return m[k] != null ? Math.max(0, Math.min(3, m[k] | 0)) : (o.struggles || []).includes(k) ? 2 : 0; }
@@ -15457,13 +15457,15 @@ function viewGate() {
 // a pearl-blush veil rises, soft snow and a few pink petals drift down through it, one quiet line says the month is hers,
 // the next page is drawn under the veil and the veil melts away while the last flakes settle. About 2.6 s, no sound.
 function trialSnow(next) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.tsn')) return next();
+  if (document.querySelector('.tsn')) return; // already falling: its own timer moves on, once
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return next();
   const box = document.createElement('div'); box.className = 'tsn'; box.setAttribute('aria-hidden', 'true');
   const W = innerWidth, H = innerHeight, rnd = (a, b) => a + Math.random() * (b - a);
   const PETAL = c => `<svg viewBox="0 0 20 24"><path d="M10 1 C 19 6, 18 18, 10 23 C 2 18, 1 6, 10 1Z" fill="${c}"/></svg>`;
   const flakes = Array.from({ length: 46 }, () => '<i class="tsn-f"></i>').join(''), petals = ['#f6b8cc', '#fbd3df', '#efa3bd', '#f9c6d6', '#f3aec5', '#fde2ea'].map(c => `<b class="tsn-p">${PETAL(c)}</b>`).join('');
   box.innerHTML = `<div class="tsn-veil"></div>${flakes}${petals}<p class="tsn-t">${esc(T('Your free month begins'))} <span>✿</span></p>`;
-  document.body.appendChild(box); buzz('done');
+  document.body.appendChild(box); const veil = box.querySelector('.tsn-veil'), t = box.querySelector('.tsn-t');
+  try { buzz('done');
   box.querySelectorAll('.tsn-f').forEach(f => { const sz = rnd(3, 9), x = rnd(-.05, 1.05) * W, dur = rnd(2200, 3600);
     f.style.cssText = `left:${x.toFixed(0)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;opacity:${rnd(.55, .95).toFixed(2)};filter:blur(${(sz > 7 ? 1.2 : .3).toFixed(1)}px)`;
     f.animate([{ transform: 'translate(0,-20px)' }, { transform: `translate(${rnd(-50, 50).toFixed(0)}px, ${(H + 40).toFixed(0)}px)` }], { duration: dur, delay: rnd(0, 900), easing: 'linear', fill: 'both' }); });
@@ -15471,12 +15473,12 @@ function trialSnow(next) {
     p.style.left = `${x.toFixed(0)}px`;
     p.animate([{ transform: `translate(0,-30px) rotate(${r0}deg)`, opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${rnd(-80, 80).toFixed(0)}px, ${(H * .55).toFixed(0)}px) rotate(${(r0 + rnd(120, 260)).toFixed(0)}deg)`, opacity: 1, offset: .7 }, { transform: `translate(${rnd(-110, 110).toFixed(0)}px, ${(H + 30).toFixed(0)}px) rotate(${(r0 + 320).toFixed(0)}deg)`, opacity: 0 }],
       { duration: rnd(2600, 3200), delay: 150 + i * 160, easing: 'cubic-bezier(.35,.1,.55,1)', fill: 'both' }); });
-  const veil = box.querySelector('.tsn-veil'), t = box.querySelector('.tsn-t');
   veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 750, easing: 'ease-out', fill: 'forwards' });
   t.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 350, easing: 'ease-out', fill: 'forwards' });
-  setTimeout(() => { next(); // the next page is drawn under the veil
-    veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1100, delay: 250, easing: 'ease-in-out', fill: 'forwards' });
-    t.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 500, delay: 150, easing: 'ease-in', fill: 'forwards' }); }, 1250);
+  } catch { box.remove(); return next(); } // if the snow can't play, she simply moves on (never a frozen screen)
+  setTimeout(() => { next(); box.style.pointerEvents = 'none'; // the next page is drawn under the veil and takes taps at once
+    try { veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1100, delay: 250, easing: 'ease-in-out', fill: 'forwards' });
+      t.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 500, delay: 150, easing: 'ease-in', fill: 'forwards' }); } catch { box.remove(); } }, 1250);
   setTimeout(() => box.remove(), 4800);
 }
 function leafFall() {
@@ -15919,8 +15921,9 @@ const actions = {
     if (ui.onbStep === 1 && !ui.onb.age16) { toast('Pick your age to go on'); shake(document.querySelector('.onb-ag')); return; }
     if (ui.onbStep === 11 && ui.onbWhere) { ui.onb.country = ui.onb.country || myCountry(); ui.onbWhere = false; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // where she lives → the two favours
     if (ui.onbStep === 10) { // the free month starts through Apple's €0 trial item; if the store can't offer it yet, it starts anyway
-      const go = () => trialSnow(() => { ui.onbStep = 11; ui.onbWhere = true; ui.onbAnim = 'pfade'; render(); window.scrollTo(0, 0); });
-      if (!UTSS) return go(); if (ui.trialBusy) return; ui.trialBusy = true;
+      // busy until the next page is drawn, so a second tap during the snow can't open Apple's sheet again (14 Dec 2026 review)
+      const go = () => { ui.trialBusy = true; trialSnow(() => { ui.trialBusy = false; if (ui.onbStep !== 10) return; ui.onbStep = 11; ui.onbWhere = true; ui.onbAnim = 'pfade'; render(); window.scrollTo(0, 0); }); };
+      if (ui.trialBusy || document.querySelector('.tsn')) return; if (!UTSS) return go(); ui.trialBusy = true;
       UTSS.buy({ productId: TRIAL_ID }).then(r => { ui.trialBusy = false; appleTrialDay(r?.day); go(); }).catch(e => { ui.trialBusy = false;
         const c = e?.code || ''; if (c === 'cancelled') return toast('Tap Start free trial when you’re ready. It’s free, nothing is charged'); if (c === 'pending') return toast('Waiting for approval. Try again in a moment'); go(); });
       return; } // personal questions last (4 Dec 2026, her order)
@@ -16121,7 +16124,7 @@ const actions = {
   calInkPick: () => { ui.calTry = {}; wsOpen(calStyleSheet(), 'ink-ws'); },
   calCoverTry: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; ui.calTry = { ...(ui.calTry || {}), c: k }; buzz('tick'); calTryPaint(); },
   calInkTry: d => { if (!CAL_INKS.some(i => i[0] === d.k)) return; ui.calTry = { ...(ui.calTry || {}), i: d.k }; buzz('tick'); calTryPaint(); },
-  calTryUse: () => { const t = ui.calTry || {}; ui.calTry = {}; if (t.i) actions.calInk({ k: t.i }); if (t.c !== undefined && t.c !== (state.profile.calCover || '')) { const k = t.c; if (!k || k === 'own' || CAL_COVERS.some(c => c[0] === k)) { state.profile.calCover = k; save(); calCoverApply(); } } buzz('done'); calTryPaint(); },
+  calTryUse: () => { const t = ui.calTry || {}; ui.calTry = {}; if (t.i) actions.calInk({ k: t.i }); if (t.c !== undefined && t.c !== (state.profile.calCover || '')) { const k = t.c; if (!k || (k === 'own' && CAL_OWN) || CAL_COVERS.some(c => c[0] === k)) { state.profile.calCover = k; save(); calCoverApply(); } } buzz('done'); calTryPaint(); },
   calAdjust: () => { const src = calCover(); if (src) calEdit(src, false); },
   calCoverSet: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply(); calSheetSync(); },
   calInk: d => { const x = CAL_INKS.find(i => i[0] === d.k); if (!x) return; state.profile.calInk = x[0]; save(); buzz('tick');
@@ -17950,7 +17953,8 @@ if (UTSS) {
   // Apple is asked once more before anything opens: an old or ended plan never unlocks (security, 5 Dec 2026)
   // Apple can lag a moment right after a code or an approved purchase: ask again, then the full check (setup ends with one too)
   const tryUnlock = (d, p, n) => ownedPlan().then(o => { if (!state || state.paid) return;
-    if (o === undefined || o?.plan) unlocked(d.transactionId, o?.plan || p); else if (n < 3) setTimeout(() => tryUnlock(d, p, n + 1), 2500 * (n + 1)); else checkOwned(); });
+    // 14 Dec 2026 review: when Apple can't be asked, try again first; only after three tries does the verified native event count
+    if (o?.plan) unlocked(d.transactionId, o.plan); else if (n < 3) setTimeout(() => tryUnlock(d, p, n + 1), 2500 * (n + 1)); else if (o === undefined) unlocked(d.transactionId, p); else checkOwned(); });
   UTSS.addListener('unlocked', d => { const p = planOf(d?.productId); if (p && state && !state.paid) tryUnlock(d, p, 0); });
   // Apple's signed receipt is the only proof of payment in the App Store app (security, 24 Nov 2026): bought on another
   // device or reinstalled unlocks quietly, and a "paid" flag that Apple can't confirm (typed into the cloud copy, or a

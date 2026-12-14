@@ -24877,3 +24877,4 @@ html .o9 .phx-h { font-size: 28px; }
 html .o9 .phx-top { padding-top: 16px; }
 html .o9 .phx-glass { padding: 10px 12px 9px; border-radius: 22px; }
 html .o9 .phx-4 b { font-size: 15px; } html .o9 .phx-4 span:first-child b { font-size: 22px; }
+html .tsn { pointer-events: auto; } /* the snow veil takes taps while it falls, so nothing behind it is pressed twice */
