@@ -3535,6 +3535,21 @@ function calCoverApply() {
   hero.classList.add('has-cv'); cphUp(); calPlaceAll(); calTone();
 }
 // 8 Dec 2026 (her bug): her own photo was saved but never put on the screen (only the sheet and the date card were redrawn)
+// 14 Dec 2026 (her ask: "don't make the page refresh"): trying a picture or ink only changes what differs, in place, so
+// nothing reloads or flickers; the whole sheet is redrawn only when the saved cover itself changes (her own photo, Use this)
+function calTryPaint() {
+  const sh = document.querySelector('.ws .inks'); if (!sh) return;
+  const t = document.createElement('div'); t.innerHTML = calStyleSheet(); I18N.tr(t); const n = t.firstElementChild;
+  const oc = sh.querySelector('.cvp-card'), nc = n.querySelector('.cvp-card');
+  if (oc && nc) { oc.className = nc.className; oc.setAttribute('style', nc.getAttribute('style') || ''); const hv = oc.querySelector('.cph-veil'), nv = nc.querySelector('.cph-veil');
+    if (nv && !hv) oc.prepend(nv.cloneNode()); else if (!nv && hv) hv.remove(); }
+  const ow = sh.querySelector('.cvp-wk'), nw = n.querySelector('.cvp-wk'); if (ow && nw) ow.setAttribute('style', nw.getAttribute('style') || '');
+  const pair = sel => { const a = [...sh.querySelectorAll(sel)], b = [...n.querySelectorAll(sel)]; a.forEach((x, i) => { const y = b[i]; if (!y) return; x.classList.toggle('on', y.classList.contains('on')); if (y.hasAttribute('aria-pressed')) x.setAttribute('aria-pressed', y.getAttribute('aria-pressed')); }); };
+  pair('.cvs-o'); pair('.inks-o');
+  const oa = sh.querySelector('.cvs-adj'), na = n.querySelector('.cvs-adj'); if (oa && na) oa.hidden = na.hidden; else if (oa) oa.remove(); else if (na) sh.querySelector('.cvs-g')?.after(na);
+  const ob = sh.querySelector('.cvp-go'), nb = n.querySelector('.cvp-go');
+  if (ob && nb) { ob.disabled = nb.disabled; if (ob.getAttribute('aria-label') !== nb.getAttribute('aria-label')) { ob.setAttribute('aria-label', nb.getAttribute('aria-label')); ob.innerHTML = nb.innerHTML; ob.querySelectorAll('svg.pix-word').forEach(pixWord); } }
+}
 const calSheetSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); I18N.tr(t); const n = t.firstElementChild; sh.replaceWith(n); n.querySelectorAll('svg.pix-word').forEach(pixWord); } };
 const calCoverSync = () => { calSheetSync(); calRefresh(['.cal3', '.cal']); calCoverApply(); };
 // The words on her cover picture always read (8 Dec 2026, her ask): the picture is measured where each title sits
@@ -3579,7 +3594,7 @@ function calStyleSheet() {
     <div class="cvs-g"><label class="cvs-o cvs-up ${cur === 'own' ? 'on' : ''}">${cur === 'own' && CAL_OWN ? `<img src="${CAL_OWN}" alt="">` : `<i>${icon('plus', 20, 2.2)}</i>`}<span>Your photo</span><input type="file" accept="image/*" data-photo="cal" hidden></label>
       ${CAL_COVERS.map(([k, src, n]) => `<button class="cvs-o ${cur === k ? 'on' : ''}" data-action="calCoverTry" data-k="${k}" aria-pressed="${cur === k}"><img src="${src}" alt="" loading="lazy"><span>${n}</span></button>`).join('')}
       <button class="cvs-o cvs-none ${!cur ? 'on' : ''}" data-action="calCoverTry" data-k="" aria-pressed="${!cur}"><i>✕</i><span>No picture</span></button></div>
-    ${calCover() && !changed ? `<button class="cvs-adj" data-action="calAdjust">${icon('spark', 15)}<span>Move, zoom and depth effect</span></button>` : ''}
+    ${calCover() ? `<button class="cvs-adj" data-action="calAdjust" ${changed ? 'hidden' : ''}>${icon('spark', 15)}<span>Move, zoom and depth effect</span></button>` : ''}
     <small class="inks-k">Ink colour</small><div class="inks-g">${CAL_INKS.map(([k, c, n]) => `<button class="inks-o ${inkK === k ? 'on' : ''}" data-action="calInkTry" data-k="${k}" style="--c:${c}" aria-pressed="${inkK === k}"><i></i><span>${n}</span></button>`).join('')}</div>
     <button class="candy pxb cvp-go" data-action="calTryUse" ${changed ? '' : 'disabled'} aria-label="${esc(T(changed ? 'Use this' : 'This is on your calendar'))}">${pxLbl(changed ? 'Use this' : 'On your calendar')}</button></div>`;
 }
@@ -16065,9 +16080,9 @@ const actions = {
     st.splice(i, 1); if (st.length) state.stk[k] = st; else delete state.stk[k]; save(); buzz('tick'); stkSync(); },
   calStkF: d => { ui.calStk = d.e && STK_ALL.has(d.e) ? d.e : null; calRefresh(['.cph-f', '.cal']); },
   calInkPick: () => { ui.calTry = {}; wsOpen(calStyleSheet(), 'ink-ws'); },
-  calCoverTry: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; ui.calTry = { ...(ui.calTry || {}), c: k }; buzz('tick'); calSheetSync(); },
-  calInkTry: d => { if (!CAL_INKS.some(i => i[0] === d.k)) return; ui.calTry = { ...(ui.calTry || {}), i: d.k }; buzz('tick'); calSheetSync(); },
-  calTryUse: () => { const t = ui.calTry || {}; if (t.i) actions.calInk({ k: t.i }); if (t.c !== undefined) actions.calCoverSet({ k: t.c }); ui.calTry = {}; buzz('done'); calSheetSync(); },
+  calCoverTry: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; ui.calTry = { ...(ui.calTry || {}), c: k }; buzz('tick'); calTryPaint(); },
+  calInkTry: d => { if (!CAL_INKS.some(i => i[0] === d.k)) return; ui.calTry = { ...(ui.calTry || {}), i: d.k }; buzz('tick'); calTryPaint(); },
+  calTryUse: () => { const t = ui.calTry || {}; ui.calTry = {}; if (t.i) actions.calInk({ k: t.i }); if (t.c !== undefined && t.c !== (state.profile.calCover || '')) { const k = t.c; if (!k || k === 'own' || CAL_COVERS.some(c => c[0] === k)) { state.profile.calCover = k; save(); calCoverApply(); } } buzz('done'); calTryPaint(); },
   calAdjust: () => { const src = calCover(); if (src) calEdit(src, false); },
   calCoverSet: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply(); calSheetSync(); },
   calInk: d => { const x = CAL_INKS.find(i => i[0] === d.k); if (!x) return; state.profile.calInk = x[0]; save(); buzz('tick');
