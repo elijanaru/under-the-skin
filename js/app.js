@@ -3071,7 +3071,13 @@ function exploreGrid(info) {
   const dot = ['#f2552c', '#e01e5f', '#f0185a', '#ea7a14', '#b393f7', '#7f9f55']; // Glass aura orbs (23 Nov 2026, her pick)
   // each orb's painted rim colour, which also glows softly around it
   const glow = ['#ff8a3d', '#f2477a', '#f0185a', '#f6a12e', '#c9b0ff', '#c9b8f0'];
-  const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xbq" aria-hidden="true"><img src="${XBQ_PIC[to]()}" alt="" decoding="async"></span><span class="xb-t">${t}</span></button>`;
+  // 14 Dec 2026 (her asks): a frosted band along the bottom (a blurred copy of the picture, no live blur) with the name and a short line,
+  // and a little arrow; Breathe plays her meditation video (still picture with reduced motion)
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const XB_SUB = { super: 'For your phase', quiet: 'Around your period', tea: 'For every need', breathe: 'Meditate & breathe' };
+  const media = to => to === 'breathe' ? `<video src="images/stress-meditate.mp4" poster="images/stress-meditate.webp" muted loop playsinline ${still ? '' : 'autoplay'} preload="metadata"></video>` : `<img src="${XBQ_PIC[to]()}" alt="" decoding="async">`;
+  const fzPic = to => to === 'breathe' ? 'images/stress-meditate.webp' : XBQ_PIC[to]();
+  const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xbq" aria-hidden="true">${media(to)}</span><span class="xb-fz" aria-hidden="true"><img src="${fzPic(to)}" alt="" decoding="async"></span><span class="xb-t"><b>${t}</b><small>${XB_SUB[to]}</small></span><i class="xb-go" aria-hidden="true">${icon('chevR', 14)}</i></button>`;
   // 14 Dec 2026 (her ask): no locks on the Explore tiles; the members peek still opens on tap
   return `<div class="xp3">${tiles.filter(x => x[0] !== 'quiet' || qpOK()).map((x, i) => bub(x, i)).join('')}</div>`;
 }
