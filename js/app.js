@@ -53,6 +53,8 @@ const $overlay = document.getElementById('overlay');
 const $toast = document.getElementById('toast');
 
 let state = load();
+// how many times the app was opened (14 Dec 2026: the top banners wait until the third launch)
+const APP_OPENS = (() => { try { const n = (+localStorage.getItem('uts.opens') || 0) + 1; localStorage.setItem('uts.opens', String(n)); return n; } catch { return 99; } })();
 // App Store submission switch (11 Dec 2026, App Review): `STORE=1 npm run testflight` builds with this set to true, so the
 // reviewer's sandbox build has no test button, no GEMMA code and no test-build shortcuts. TestFlight builds keep it false.
 const STORE_RELEASE = false;
@@ -599,6 +601,33 @@ function focusCard() {
   const L = myStruggles(); if (!L.length) return '';
   const k = L[dayNum(new Date()) % L.length], [img, t, how, to0] = STRUGGLE_HELP[k], to = to0 === 'quiet' && !qpOK() ? 'breathe/stress' : to0;
   return `<button class="card fc1" data-action="nav" data-to="${to}"><img src="${img}" alt="" loading="lazy" decoding="async"><span><small>Your focus</small><b>${t}</b><em>${how}</em></span>${icon('chevR', 16)}</button>`;
+}
+// "What's hardest right now?" (14 Dec 2026, her ask: more creative, a graph instead of buttons, show variations).
+// 1 = equalizer: a bar for each, tap to raise it (a little, quite a bit, a lot); 2 = bubbles that fill when tapped;
+// 3 = a web: tap a word to pull that point out, her shape grows. Levels live in strLv; struggles = the ones above zero.
+const STR_LOOK = (() => { try { const v = +new URLSearchParams(location.search).get('strlook'); if (v >= 1 && v <= 3) return v; } catch {} return 1; })();
+const STR_SHORT = { cramps: 'Cramps', belly: 'Bloating', moods: 'Moods', tired: 'Tired', skin: 'Skin', sleep: 'Sleep', cravings: 'Cravings', stress: 'Stress', irregular: 'Irregular', phone: 'Phone' };
+const STR_LV = ['not at all', 'a little', 'quite a bit', 'a lot'];
+function strLv(o, k) { const m = o.strLv || {}; return m[k] != null ? m[k] : (o.struggles || []).includes(k) ? 2 : 0; }
+function struggleGraph(o) {
+  if (STR_LOOK === 2) {
+    const POS = [[22, 15, 104], [64, 12, 92], [42, 37, 118], [82, 35, 84], [15, 44, 86], [70, 59, 104], [27, 70, 98], [86, 76, 78], [50, 83, 82], [10, 88, 70]];
+    return `<div class="strx sx-bub" role="group">${STRUGGLES.map(([k, e], i) => { const on = strLv(o, k) > 0, [x, y, d] = POS[i];
+      return `<button class="sx-b ${on ? 'on' : ''}" data-action="onbStrLv" data-v="${k}" data-two="1" aria-pressed="${on}" style="left:${x}%;top:${y}%;--d:${d}px;--i:${i}"><span>${e}</span><small>${STR_SHORT[k]}</small></button>`; }).join('')}</div>`;
+  }
+  if (STR_LOOK === 3) {
+    const N = STRUGGLES.length, C0 = 150, R = 92, pt = (i, r) => { const a = -Math.PI / 2 + i * 2 * Math.PI / N; return [C0 + r * Math.cos(a), C0 + r * Math.sin(a)]; };
+    const ring = f => STRUGGLES.map((_, i) => pt(i, R * f).map(v => v.toFixed(1)).join(',')).join(' ');
+    const shape = STRUGGLES.map(([k], i) => pt(i, Math.max(4, R * strLv(o, k) / 3)).map(v => v.toFixed(1)).join(',')).join(' ');
+    return `<div class="strx sx-web"><svg viewBox="0 0 300 300" aria-hidden="true">${[1, 2, 3].map(f => `<polygon class="sx-ring" points="${ring(f / 3)}"/>`).join('')}
+      ${STRUGGLES.map((_, i) => { const [x, y] = pt(i, R); return `<line class="sx-ax" x1="${C0}" y1="${C0}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}"/>`; }).join('')}
+      <polygon class="sx-shape" points="${shape}"/>${STRUGGLES.map(([k], i) => { const v = strLv(o, k); if (!v) return ''; const [x, y] = pt(i, R * v / 3); return `<circle class="sx-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2"/>`; }).join('')}</svg>
+      ${STRUGGLES.map(([k, e], i) => { const [x, y] = pt(i, R + 34), v = strLv(o, k); return `<button class="sx-w ${v ? 'on' : ''}" data-action="onbStrLv" data-v="${k}" aria-label="${esc(T(STR_SHORT[k]))}: ${esc(T(STR_LV[v]))}" style="left:${(x / 3).toFixed(2)}%;top:${(y / 3).toFixed(2)}%"><span>${e}</span><small>${STR_SHORT[k]}</small>${v ? `<i>${'●'.repeat(v)}</i>` : ''}</button>`; }).join('')}</div>
+      <p class="sx-key">Tap a word, tap again for more</p>`;
+  }
+  return `<div class="strx sx-eq" role="group">${STRUGGLES.map(([k, e]) => { const v = strLv(o, k);
+    return `<button class="sx-c ${v ? 'on' : ''}" data-action="onbStrLv" data-v="${k}" aria-label="${esc(T(STR_SHORT[k]))}: ${esc(T(STR_LV[v]))}" style="--v:${v}"><span class="sx-bar">${[3, 2, 1].map(n => `<em class="${v >= n ? 'on' : ''}"></em>`).join('')}</span><span class="sx-e">${e}</span><small>${STR_SHORT[k]}</small></button>`; }).join('')}</div>
+    <p class="sx-key">Tap once for a little, again for more</p>`;
 }
 function struggleTiles(cur) { return `<div class="ftiles">${STRUGGLES.map(([k, e, t]) => `<button class="ft ${cur.includes(k) ? 'on' : ''}" data-action="onbStr" data-v="${k}"><span>${e}</span>${t}</button>`).join('')}</div>`; }
 function focusTiles(cur, act) { return `<div class="ftiles">${FOCUS.map(f => `<button class="ft ${cur.includes(f.k) ? 'on' : ''}" data-action="${act}" data-v="${f.k}"><span>${FOCUS_G[f.k]}</span>${f.t}</button>`).join('')}</div>`; }
@@ -2017,6 +2046,7 @@ function planCtx(keys) {
     meals: RECIPES.filter(r => fitsDiet(r, o.diet || 'all')).length, teas: Object.keys(TEA_PROFILES).length,
     horm: Array.from({ length: L }, (_, i) => { const h = C.hormonesRel(i + 1, L, P); return [h.estrogen, h.progesterone, h.testosterone, h.lh, h.fsh]; }),
     ...(() => { const n = new Date(); n.setDate(n.getDate() + (L - cd + 1)); return { inDays: L - cd + 1, nextDay: n.getDate(), nextMon: fmt(n, { month: 'short' }).toUpperCase() }; })(),
+    ...(() => { const ov = C.ovulationDay(L, P), k = ov - cd + (cd > ov ? L : 0), n = new Date(); n.setDate(n.getDate() + k); return { ovIn: k, ovDate: fmt(n, { month: 'short', day: 'numeric' }) }; })(),
     diet: o.diet && o.diet !== 'all' ? o.diet : '', dietName: o.diet && o.diet !== 'all' ? (DIETS.find(d => d.k === o.diet) || {}).t || '' : '',
     // 13 Dec 2026 (her ask): the plan page shows her fertile days and builds its tiles from what she ticked
     purpose: o.purpose === 'conceive' ? 'conceive' : 'know', offPill: hormonalBC(o.bc) && ['stop', 'think'].includes(o.bcPlan) ? o.bcPlan : '',
@@ -2813,7 +2843,6 @@ function viewOnboarding() {
         <input class="field big-in" data-input="onb.name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" placeholder="Your first name" value="${esc(o.name)}" autocomplete="given-name" maxlength="24">
         <p class="onb-greet ${o.name.trim() ? 'on' : ''}">Nice to meet you, <b>${esc(o.name.trim())}</b> ✦</p>
         <div class="onb-ages"><p class="onb-ak">How old are you?</p><div class="onb-ag" role="radiogroup" aria-label="${esc(T('How old are you?'))}">${AGE_BANDS.map(([k, l]) => `<button class="onb-a ${o.age === k ? 'on' : ''}" role="radio" aria-checked="${o.age === k}" data-action="onbAgeBand" data-v="${k}">${l}</button>`).join('')}</div>
-        <small class="onb-aw">Cycles change with age, so your tips follow yours.</small>
         <button class="link onb-young" data-action="onbYoung">I’m younger than 16</button></div>`,
     2: `<h2 class="onb-title">How do <span>you eat?</span></h2>
         <p class="muted">Your recipes, food guide and supplements follow this. Change it anytime in Profile.</p>
@@ -2852,7 +2881,7 @@ function viewOnboarding() {
         ${purposePicker(o.purpose || 'know', 'onbPurpose', true, o.preg === 'loss' && lossRecent(o))}`,
     8: ui.onbStr ? `<h2 class="onb-title">What’s <span>hardest right now?</span></h2>
         <p class="muted">Pick any. We’ll focus on these first.</p>
-        ${struggleTiles(o.struggles || [])}` : `<h2 class="onb-title">What are <span>your goals?</span></h2>
+        ${struggleGraph(o)}` : `<h2 class="onb-title">What are <span>your goals?</span></h2>
         <p class="muted">Pick as many as you like. We build your plan around them.</p>
         ${focusTiles(o.focus || [], 'onbFocus')}`,
     9: ui.onbMaking ? PL.makingHTML(planCtx(planKeys(o))) : (c => `<div class="o9 o9s">${PL.blueprintHTML(c)}${PL.glowUpsHTML(c)}${o9Proof()}</div>`)(planCtx(planKeys(o))), // simple and playful (her ask, 5 Dec 2026); onbPlanHTML is the older long page
@@ -2919,7 +2948,7 @@ function pregPicker(src, scope) {
   const lw = src.lossAt ? (lossRecent(src) ? 'recent' : 'old') : src.lossOld ? 'old' : '';
   const what = v === 'kids' ? (src.bf || when === '6' || when === '12' ? 'Your predictions stay gentle while your cycle settles, and you get recovery and pelvic floor tips.' : 'Pelvic floor care becomes part of your plan, to keep your core and bladder strong.')
     : v === 'loss' ? (lw === 'recent' ? 'For the next weeks the app turns gentle: no fertile-window pressure, care for your body and your feelings. You can switch it off any time.' : 'The app keeps this in mind gently. When you plan a pregnancy, you get extra care and support.') : '';
-  return `<div class="pg-list">${PREG.map(([k, e, t, sm]) => `<button class="pg-o ${v === k ? 'on' : ''}" data-action="pregSet" data-f="preg" data-v="${k}" data-scope="${scope}" aria-pressed="${v === k}"><span class="pg-e">${e === 'lock' ? GX_IC.lock : e}</span><span class="pg-t"><b>${t}</b>${sm ? `<small>${sm}</small>` : ''}${k === 'loss' ? `<em class="pg-priv">${GX_IC.lock}<span>This info stays private, love. It’s an important step that helps us understand your body.</span></em>` : ''}</span><i>${icon('check', 14, 2.6)}</i></button>`).join('')}</div>
+  return `<div class="pg-wrap"><div class="pg-list">${PREG.filter(x => x[0] !== 'skip').map(([k, e, t, sm]) => `<button class="pg-o ${v === k ? 'on' : ''}" data-action="pregSet" data-f="preg" data-v="${k}" data-scope="${scope}" aria-pressed="${v === k}"><span class="pg-e">${e === 'lock' ? GX_IC.lock : e}</span><span class="pg-t"><b>${t}</b>${sm ? `<small>${sm}</small>` : ''}${k === 'loss' ? `<em class="pg-priv">${GX_IC.lock}<span>This info stays private, love. It’s an important step that helps us understand your body.</span></em>` : ''}</span><i>${icon('check', 14, 2.6)}</i></button>`).join('')}</div>
     ${v === 'kids' ? `<div class="pg-box pg-kids">
       <div class="pg-bh"><span class="pg-bi" aria-hidden="true">👶</span><span><b>When was your last birth?</b><small>So we know how gentle your plan should be</small></span></div>
       <div class="pg-tiles">${PP_TILE.map(([k, n, u]) => `<button class="pg-tile ${when === k ? 'on' : ''}" data-action="pregSet" data-f="when" data-v="${k}" data-scope="${scope}" aria-pressed="${when === k}"><b class="dotnum">${n}</b><small>${u}</small></button>`).join('')}</div>
@@ -2932,7 +2961,7 @@ function pregPicker(src, scope) {
       <small class="pg-q">How many times?</small>
       <div class="pg-dots">${LOSS_N.filter(x => x[0] !== 'skip').map(([k], i) => `<button class="pg-dot ${src.lossN === k ? 'on' : ''}" data-action="pregSet" data-f="ln" data-v="${k}" data-scope="${scope}" aria-pressed="${src.lossN === k}" aria-label="${LOSS_N[i][1]}"><b class="dotnum">${k === '3' ? '3+' : k}</b></button>`).join('')}<button class="pg-dot skip ${src.lossN === 'skip' ? 'on' : ''}" data-action="pregSet" data-f="ln" data-v="skip" data-scope="${scope}" aria-pressed="${src.lossN === 'skip'}">Rather not say</button></div>
       </div>` : ''}
-    ${what ? `<p class="pg-what pg-what2">${icon('heart', 15)}<span><b>What this changes for you</b>${what}</span></p>` : ''}`;
+    ${what ? `<p class="pg-what pg-what2">${icon('heart', 15)}<span><b>What this changes for you</b>${what}</span></p>` : ''}</div>`;
 }
 // 9 Dec 2026 (her reel: the age picker that feels designed): the cycle length is also a little wheel of days under the big
 // number. Drag or flick it: it glides, slows down, snaps to a whole day, clicks and buzzes for every day it passes, and the
@@ -4278,7 +4307,7 @@ function leafGust(ph) {
 }
 function phonePop(r) {
   const k = r.name; if (r.id || !["today", "calendar", "plan", "insights"].includes(k) || !state?.onboarded || ui.tourDue || tour.on || locked()) return;
-  if (PAGE_HI[k] && !(state.pageHi || {})[k]) return; // her first visit shows the page hello instead
+  if (APP_OPENS < 3) return; // 14 Dec 2026 (her ask): no top banners on her first two launches, it overwhelms
   let seen = {}; try { seen = JSON.parse(localStorage.getItem('uts.ptip')) || {}; } catch {}
   const day = todayISO(); if (seen[k] === day) return;
   const msg = phoneMsg(k); if (!msg) return;
@@ -4433,6 +4462,7 @@ function phoneHi(k) {
   setTimeout(show, 700);
 }
 function pageHiMaybe(r) {
+  return; // 14 Dec 2026 (her ask: too many notes at the start): no page hello sheets; only 'Why check in?' on the check-in stays
   const k = r.name; if (r.id || !PAGE_HI[k] || !state?.onboarded || ui.tourDue || tour.on || locked()) return;
   const seen = state.pageHi = state.pageHi && typeof state.pageHi === 'object' ? state.pageHi : {}; if (seen[k]) return;
   seen[k] = 1; save();
@@ -15897,6 +15927,8 @@ const actions = {
     else if (d.f === 'bf') src.bf = !src.bf || undefined;
     else if (d.f === 'when') { delete src.ppAt; delete src.ppOld; if (d.v === 'old') src.ppOld = true; else src.ppAt = C.iso(C.addDays(new Date(), d.v === '6' ? -91 : -274)); }
     if (d.scope !== 'onb') save();
+    // 14 Dec 2026 (her ask: the buttons felt laggy): only the picker updates, in place, nothing else redraws
+    const wrap = document.querySelector('.pg-wrap'); if (wrap) { morphInto(wrap, pregPicker(src, d.scope).replace(/^<div class="pg-wrap">|<\/div>$/g, '')); buzz('tick'); return; }
     ui.onbStill = true; render();
   },
   setDiet: d => { state.profile.diet = d.v; save(); toast(`${DIETS.find(x => x.k === d.v).t}: your recipes and food guide changed`); render(); },
@@ -15927,6 +15959,9 @@ const actions = {
   },
   rmFlip: (d, el) => el.classList.toggle('open'),
   onbPurpose: d => { ui.onb.purpose = d.v; markOn('onbPurpose', d.v, true); },
+  onbStrLv: d => { if (!Object.hasOwn(STRUGGLE_HELP, d.v)) return; const o = ui.onb, m = o.strLv = o.strLv || {}; const v = strLv(o, d.v);
+    m[d.v] = d.two ? (v ? 0 : 2) : (v + 1) % 4; o.struggles = STRUGGLES.map(x => x[0]).filter(k => strLv(o, k) > 0); buzz('tick');
+    const box = document.querySelector('#view .strx'); if (box) { const t = document.createElement('div'); t.innerHTML = struggleGraph(o); I18N.tr(t); const n = t.querySelector('.strx'); morphKids(box, n); box.className = n.className; } },
   onbStr: d => { const f = ui.onb.struggles = ui.onb.struggles || []; const i = f.indexOf(d.v); if (!Object.hasOwn(STRUGGLE_HELP, d.v)) return; i < 0 ? f.push(d.v) : f.splice(i, 1); markOn('onbStr', d.v); },
   onbFocus: d => { const f = ui.onb.focus = ui.onb.focus || []; const i = f.indexOf(d.v); i < 0 ? f.push(d.v) : f.splice(i, 1); markOn('onbFocus', d.v); },
   setPurpose: d => { state.profile.purpose = d.v; if (d.v === 'after' && !state.profile.preg) state.profile.preg = 'kids'; save(); toast(d.v === 'conceive' ? 'Fertility guidance on' : d.v === 'after' ? 'After-birth guidance on' : 'Saved');
@@ -17332,18 +17367,37 @@ window.addEventListener('statusTap', () => {
   top(document.getElementById('view')); if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
 });
 
+// Onboarding swipes back (14 Dec 2026, her ask): a swipe to the right takes her one question back, like the back button.
+// There is no swipe forward. Pickers that move sideways (dials, the calendar, sliders, the hormone map) keep their own drag.
+(() => {
+  let sx = 0, sy = 0, on = false, body = null;
+  const skip = t => t.closest('input, textarea, select, .cdial, .cyc-pick, .onb-cal, .oc, .hm-plot, .pet-row, [data-noswipe], .strx .sx-w');
+  document.addEventListener('touchstart', e => {
+    const o = document.querySelector('#view .onb:not(.wl6)'), t = e.touches[0];
+    on = !!o && e.touches.length === 1 && ui.onbStep >= 1 && !ui.onbMaking && !document.querySelector('.ws') && !skip(e.target);
+    if (!on) return; sx = t.clientX; sy = t.clientY; body = o.querySelector('.onb-body');
+  }, { passive: true });
+  document.addEventListener('touchmove', e => {
+    if (!on) return; const t = e.touches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dy) > 24 && Math.abs(dy) > Math.abs(dx)) { on = false; if (body) body.style.transform = ''; return; }
+    if (body && dx > 0) { body.style.transition = 'none'; body.style.transform = `translateX(${Math.min(dx, 140) * .35}px)`; }
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (!on) return; on = false; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (body) { body.style.transition = 'transform .25s ease'; body.style.transform = ''; }
+    if (dx > 70 && Math.abs(dy) < 60) { buzz('tick'); actions.onbBack(); }
+  }, { passive: true });
+})();
+
 // ---------- Taeri shows her around (2 Dec 2026, her ask: a little tour that darkens the page and shows the most important parts) ----------
 // Right after setup, once the welcome has played: the page dims, a soft light lands on one important part at a time and
 // Taeri says one short line about it. A tap anywhere goes on, Skip ends it. It plays once (uts.tour); Profile → Data can
 // play it again. The light follows the part it shows, so it stays right while the page scrolls or is redrawn.
-const TOUR = [
-  { t: 'Hi, I’m Taeri', p: 'I live in your garden. Let me show you around. It takes 20 seconds.', go: 'Show me' },
-  { q: ['.hub .stage-phase', '.hub .stage-orb'], pad: 6, r: 44, t: 'Your lotus', p: 'It opens and closes with your cycle. The word above it is your phase.' },
-  { q: ['.hub .stage-stats'], pad: 8, r: 34, t: 'Your day at a glance', p: 'Your cycle day, your energy, your next period and your fertile days. Tap any of them to see more.' },
-  { q: ['.hub .stage-after .fh-period'], pad: 8, r: 99, t: 'When your period comes', p: 'Tap here. That day becomes day 1 and everything adjusts to you.' },
-  { q: ['.hub .hub-plan'], pad: 6, r: 34, max: .44, t: 'Made for today', p: 'Food, tea, light and rest, picked for this exact day. They change as you do.' },
-  { q: ['#app > .tabbar .tab-main'], pad: 7, r: 99, t: 'Tell me how you feel', p: 'Log your mood, body and flow here. The more you log, the better I know you.' },
-  { q: ['#app > .tabbar'], pad: 5, r: 99, t: 'The rest of your garden', p: 'Calendar, food and insights live here. You can also swipe sideways between them.', go: 'Start exploring' },
+const TOUR = [ // 14 Dec 2026 (her ask): very short, only what matters, and accurate
+  { t: 'Hi, I’m Taeri', p: 'A quick look around. Three taps.', go: 'Show me' },
+  { q: ['.hub .stage-stats'], pad: 8, r: 34, t: 'Your day', p: 'Your cycle day, hormone balance, next period and fertile days. Tap one to see more.' },
+  { q: ['.hub .stage-after .fh-period'], pad: 8, r: 99, t: 'When your period comes', p: 'Tap here on day 1. Your whole cycle adjusts to it.' },
+  { q: ['#app > .tabbar .tab-main'], pad: 7, r: 99, t: 'Log how you feel', p: 'Mood, body and flow. The more you log, the better it fits you.', go: 'Start exploring' },
 ];
 const tour = { on: false, wait: false, i: -1, el: null, raf: 0, cur: null, cy: null };
 function tourRect(s) {
@@ -17441,7 +17495,9 @@ function mountFigures() {
   document.querySelectorAll('svg.uts-hand').forEach(fitHand);
   document.querySelectorAll('svg.dot-word').forEach(dotWord);
   document.querySelectorAll('svg.pix-word').forEach(pixWord);
-  PL.runMaking(document.querySelector('#view .mk'), () => { if (ui.onbStep !== 9 || !ui.onbMaking) return; ui.onbMaking = false; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); });
+  // 14 Dec 2026 (her ask: it jumped to the plan): the card fades out, then the plan fades in, and nothing moves under her finger
+  PL.runMaking(document.querySelector('#view .mk'), () => { if (ui.onbStep !== 9 || !ui.onbMaking) return; const mk = document.querySelector('#view .mk'); mk?.classList.add('mk-out');
+    setTimeout(() => { if (ui.onbStep !== 9 || !ui.onbMaking) return; ui.onbMaking = false; ui.onbAnim = 'pfade'; render(); window.scrollTo(0, 0); }, mk ? 460 : 0); });
   if (rateDue()) { ui.rateShown = true; setTimeout(() => { if (route().name === 'today' && !document.querySelector('.gx-pop')) rateAsk(); }, 3500); }
   if (document.querySelector('#view .gx2-lotus') && !ui.gateParty) { ui.gateParty = true; leafFall(); buzz('done'); }
   PL.runAnalysis(document.querySelector('#view .gf')); PL.runBlueprint(document.querySelector('#view .bp2'), buzz); document.querySelectorAll('#view .hm').forEach(el => PL.runHormoneMap(el, buzz));
@@ -18605,9 +18661,15 @@ function welcomeFx() {
   // 4 Dec 2026, her ask: the lily never stops. iOS pauses it now and then (Low Power Mode, coming back to the app, a stall),
   // so it is nudged again on every pause, on return and on her first touch; the loop itself has no dark frames at the end.
   if (vid && !vid.dataset.keep) { vid.dataset.keep = '1';
-    const nudge = () => { if (vid.isConnected && vid.paused && document.visibilityState === 'visible') vid.play?.().catch(() => {}); };
+    const nudge = () => { if (vid.isConnected && vid.paused && document.visibilityState === 'visible' && !document.querySelector('#splash:not(.out)')) vid.play?.().catch(() => {}); };
     vid.addEventListener('pause', () => setTimeout(nudge, 120)); vid.addEventListener('stalled', nudge); vid.addEventListener('ended', () => { vid.currentTime = 0; nudge(); });
     document.addEventListener('visibilitychange', nudge); document.addEventListener('pointerdown', nudge, { once: true, capture: true }); }
+  // 14 Dec 2026 (her ask: the first impression must not lag; it bleeds in and the flower starts opening): the lily waits,
+  // paused on its closed bud, until the splash has gone, then starts from the beginning as the page fades in
+  if (vid && !vid.dataset.sync) { vid.dataset.sync = '1';
+    const go = () => { try { vid.currentTime = 0; } catch {} vid.play?.().catch(() => {}); document.querySelector('.wl6')?.classList.add('w6-in'); };
+    if (document.querySelector('#splash:not(.out)')) { vid.pause?.(); let n = 0; const t = setInterval(() => { if (!document.querySelector('#splash:not(.out)') || ++n > 80) { clearInterval(t); go(); } }, 60); }
+    else go(); }
   const fl = document.querySelector('.wl6 .w6-fl'); if (fl && vid && !fl.dataset.on) { fl.dataset.on = '1'; w6Flower(fl, vid); }
   const ring = document.querySelector('.wl5 .w5-ring'); if (!ring || ring.dataset.on) return; ring.dataset.on = '1';
   const cards = [...ring.querySelectorAll('.w5f')], N = cards.length, still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');

@@ -285,11 +285,21 @@ public class UTSHealthPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "hourly", returnType: CAPPluginReturnPromise),
     ]
     private let store = HKHealthStore()
+    // 14 Dec 2026 (her ask): one Apple Health sheet asks for everything the app reads, once, so she never gets a second ask later
+    static var allRead: Set<HKObjectType> {
+        var r = Set<HKObjectType>()
+        let q: [HKQuantityTypeIdentifier] = [.stepCount, .distanceWalkingRunning, .restingHeartRate, .heartRateVariabilitySDNN, .basalBodyTemperature]
+        for i in q { if let t = HKObjectType.quantityType(forIdentifier: i) { r.insert(t) } }
+        if #available(iOS 16.0, *), let t = HKObjectType.quantityType(forIdentifier: .appleSleepingWristTemperature) { r.insert(t) }
+        let c: [HKCategoryTypeIdentifier] = [.menstrualFlow, .ovulationTestResult, .sleepAnalysis]
+        for i in c { if let t = HKObjectType.categoryType(forIdentifier: i) { r.insert(t) } }
+        return r
+    }
     @objc func available(_ call: CAPPluginCall) { call.resolve(["ok": HKHealthStore.isHealthDataAvailable()]) }
     @objc func periods(_ call: CAPPluginCall) {
         guard HKHealthStore.isHealthDataAvailable(), let type = HKObjectType.categoryType(forIdentifier: .menstrualFlow) else { call.reject("unavailable"); return }
         let days = call.getInt("days") ?? 730
-        store.requestAuthorization(toShare: nil, read: [type]) { [weak self] _, error in
+        store.requestAuthorization(toShare: nil, read: UTSHealthPlugin.allRead.union([type])) { [weak self] _, error in
             if let error = error { call.reject(error.localizedDescription); return }
             let start = Calendar.current.date(byAdding: .day, value: -days, to: Date())
             let pred = HKQuery.predicateForSamples(withStart: start, end: Date(), options: [])
@@ -339,7 +349,7 @@ extension UTSHealthPlugin {
         for t in temps { if let ty = HKObjectType.quantityType(forIdentifier: t.1) { read.insert(ty) } }
         if let lh = HKObjectType.categoryType(forIdentifier: .ovulationTestResult) { read.insert(lh) }
         if let sleep = HKObjectType.categoryType(forIdentifier: .sleepAnalysis) { read.insert(sleep) }
-        store.requestAuthorization(toShare: nil, read: read) { [weak self] _, error in
+        store.requestAuthorization(toShare: nil, read: read.union(UTSHealthPlugin.allRead)) { [weak self] _, error in
             guard let self = self else { return }
             if let error = error { call.reject(error.localizedDescription); return }
             let cal = Calendar.current, end = Date(), startDay = cal.startOfDay(for: cal.date(byAdding: .day, value: -days, to: end)!)

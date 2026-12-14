@@ -267,16 +267,14 @@ export function blueprintHTML(c) {
     <div class="phx" style="--c:${ph.c}">
       <div class="phx-scene"><img class="phx-bg" src="images/pond-dusk.webp" alt="" decoding="async"><img class="phx-fl" src="images/lotus-${c.flat ? 'follicular' : c.ph}.webp" alt="" decoding="async">
         <canvas class="pond3d" data-guest="1" data-cd="${c.cd}" data-l="${L}" data-p="${c.P}" data-ov="${c.ov}"${c.flat ? ' data-stage="2"' : ''} role="img" aria-label="Your lotus for day ${c.cd}"></canvas></div>
-      <div class="phx-top"><span class="phx-eye">made just for ${nm || 'you'}</span>
-        <h2 class="phx-h">${nm ? `${nm}, your` : 'Your'} plan is <em>ready</em></h2>
-        <p class="phx-sub">This lotus is yours. It opens and closes with your cycle.</p></div>
+      <div class="phx-top"><h2 class="phx-h">${nm ? `${nm}, your` : 'Your'} plan is <em>ready</em></h2></div>
       <div class="phx-glass">
         ${c.flat ? `<p class="phx-one"><b>Day 1</b> of your plan</p><p class="phx-say">Your lotus grows with you, every day.</p>` : `
-        <div class="phx-row"><span class="phx-day"><small>Day</small><b>${c.cd}</b></span>
-          <span class="phx-mid"><span class="phx-ph">${ph.e} ${ph.n}</span><span class="phx-say">${esc(c.lean.charAt(0).toUpperCase() + c.lean.slice(1))}</span></span>
-          <span class="phx-nx"><small>Next period</small><b>${nextP}</b></span></div>
-        ${ribbon(c)}
-        ${fertChip(c)}`}
+        <div class="phx-4">
+          <span><small>Day</small><b>${c.cd}</b></span>
+          <span><small>Ovulation</small><b>${c.ovIn === 0 ? 'Today' : esc(c.ovDate || '')}</b></span>
+          <span><small>Next period</small><b>${nextP}</b></span>
+          <span><small>Fertile</small><b>${c.fert && c.fert.now ? (c.unsure ? 'Likely' : 'Yes') : 'Not today'}</b></span></div>`}
       </div>
     </div>
 
