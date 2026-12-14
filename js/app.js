@@ -3525,8 +3525,26 @@ function stkSheet() {
 }
 const stkSync = () => { const sh = document.querySelector('.ws .stks'); if (sh) { const t = document.createElement('div'); t.innerHTML = stkSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cph-f', '.cal']); };
 // the month's day boxes (8 Dec 2026: on its own, so changing month only redraws the boxes and the month name)
+// 14 Dec 2026 (her ask: "Coming up" on a person's page should "automatically be in the calendar"): the people she shares with
+// appear in her Calendar on their own: when their period starts, when their PMS days begin, their egg day (only when they
+// share it) and the best day together in the next two weeks. A small heart under the date, the lines in the day box.
+function peopleDates() {
+  const out = new Map(), today = C.startOfDay(new Date()), low = i => i.isPeriod || i.cd > i.L - 4;
+  const add = (d, x) => { const k = C.iso(d); if (!out.has(k)) out.set(k, []); out.get(k).push(x); };
+  for (const p of state.partners || []) {
+    if (!p || !p.s || !p.id) continue; const nm = String(p.n || '').slice(0, 40);
+    let best = null;
+    for (let i = 0; i < 100; i++) { const d = C.addDays(today, i), h = snapInfo(p, d); if (!h || h.away) continue;
+      if (h.cd === 1) add(d, { e: '🩸', t: `${nm}’s period starts`, id: p.id });
+      else if (h.cd === h.L - 3 && h.cd > h.P) add(d, { e: '🌙', t: `${nm}’s PMS days begin`, id: p.id });
+      if (p.f && !h.noOv && h.isOvulation) add(d, { e: '🥚', t: `${nm}’s egg day`, id: p.id });
+      if (i && i < 14 && M.info) { const y = C.dayInfo(d, M.stats); if (y && !low(y) && !low(h)) { const sc = C.energyAt(h.cd, h.L, h.P, h.noOv) + C.energyAt(Math.min(y.cd, y.L), y.L, y.P, y.noOv); if (!best || sc > best.sc) best = { d, sc }; } } }
+    if (best) add(best.d, { e: '💗', t: `Best day with ${nm}`, id: p.id });
+  }
+  return out;
+}
 function calCells(m) {
-  const { stats, today } = M, evs = new Set(events().map(e => e.date));
+  const { stats, today } = M, evs = new Set(events().map(e => e.date)), ppl = peopleDates();
   const first = new Date(m.getFullYear(), m.getMonth(), 1), offset = (first.getDay() + 6) % 7, days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
   let cells = '';
   for (let i = 0; i < offset; i++) cells += '<span class="cal-x" aria-hidden="true"></span>';
@@ -3551,7 +3569,7 @@ function calCells(m) {
     if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
     // her egg release day (8 Dec 2026, her ask): a little egg in the calendar ink inside the fertile days
     const egg = !!(di && di.isOvulation && !stats.noOv && di.cd <= di.L && !cls.includes('period') && !cls.includes('period-pred')); if (egg) cls.push('ov'); // 9 Dec 2026: the egg release day is filled with her ink (her ask: shown with colour)
-    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, ${egg ? 'egg release' : 'best day'}"` : egg ? ` aria-label="${n}, egg release"` : k === todayISO() ? ` aria-label="${n}, today"` : ''}>${k === todayISO() ? '<i class="tdy" aria-hidden="true"></i>' : ''}<span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${egg ? '<i class="egg" aria-hidden="true"></i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${evs.has(k) ? '<i class="evdot"></i>' : ''}</button>`;
+    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, ${egg ? 'egg release' : 'best day'}"` : egg ? ` aria-label="${n}, egg release"` : k === todayISO() ? ` aria-label="${n}, today"` : ''}>${k === todayISO() ? '<i class="tdy" aria-hidden="true"></i>' : ''}<span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${egg ? '<i class="egg" aria-hidden="true"></i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${evs.has(k) ? '<i class="evdot"></i>' : ''}${ppl.has(k) ? '<i class="ptdot" aria-hidden="true"></i>' : ''}</button>`;
   }
   for (let i = 0; i < (7 - (offset + days) % 7) % 7; i++) cells += '<span class="cal-x" aria-hidden="true"></span>'; // pink filler boxes, like a paper calendar
   return cells;
@@ -3566,7 +3584,7 @@ function calHead(m) {
 }
 function calLegend(m) {
   const t = M.today, thisMonth = m.getFullYear() === t.getFullYear() && m.getMonth() === t.getMonth(), ym = C.iso(m).slice(0, 7);
-  return `<div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-g"></i>Best days</span><span><i class="lg-f"></i>Fertile</span><span><i class="lg-egg"></i>Egg release</span>'}${dayChecked(state.logs[todayISO()]) || !thisMonth || !dqNext(M.info) ? '<span><i class="lg-l">♥</i>Checked in</span>' : '<button class="lg-ci" data-action="dqOpen"><i class="lg-l">♥</i>Check in today</button>'}${Object.keys(state.logs).some(k => k.startsWith(ym) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>`;
+  return `<div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-g"></i>Best days</span><span><i class="lg-f"></i>Fertile</span><span><i class="lg-egg"></i>Egg release</span>'}${dayChecked(state.logs[todayISO()]) || !thisMonth || !dqNext(M.info) ? '<span><i class="lg-l">♥</i>Checked in</span>' : '<button class="lg-ci" data-action="dqOpen"><i class="lg-l">♥</i>Check in today</button>'}${Object.keys(state.logs).some(k => k.startsWith(ym) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}${[...peopleDates().keys()].some(k => k.startsWith(ym)) ? '<span><i class="lg-pt"></i>Your people</span>' : ''}</div>`;
 }
 // Changing month redraws only the month name, the day boxes and the key (8 Dec 2026: the whole calendar was rebuilt, which lagged)
 function calMonthSwap() {
@@ -3835,6 +3853,7 @@ function calDayLine(sd, si, slog, selLine, isFuture) {
       <span class="dp-sw" aria-hidden="true"><em></em></span></button>`}<button class="dp-row cdl-go" data-action="logDay" data-date="${k}"><i class="dp-ic" aria-hidden="true">${icon(logged ? 'book' : 'plus', 17, 2.2)}</i>
       <span class="dp-rt"><b>${logged ? 'Change what you logged' : 'Add how you felt'}</b><small>Mood, symptoms, flow and more</small></span>${icon('chevR', 16, 2)}</button></div>`}
     ${ny}
+    ${(peopleDates().get(k) || []).map(x => `<button class="dp-row cdl-pt" data-action="nav" data-to="partners/${esc(x.id)}"><i class="dp-ic emo" aria-hidden="true">${x.e}</i><span class="dp-rt"><b>${esc(x.t)}</b></span>${icon('chevR', 16, 2)}</button>`).join('')}
     <div class="cdl-nt nt-wrap"><span>${icon('book', 13)} Notes</span><div class="nt-row"><textarea rows="${slog.cn ? 3 : 1}" maxlength="600" data-input="cal.cn" data-date="${k}" aria-label="Notes" placeholder="${I18N.T(isFuture ? 'A plan or reminder…' : 'Anything to remember…')}">${esc(slog.cn || '')}</textarea>${NOTE_SAVE}</div></div>
     ${chips.length ? `<div class="cdl-ch">${ahead ? `<small>${isToday ? 'Your pattern today' : 'Your pattern on this day'}</small>` : ''}<div>${show.map(([e, t, rk]) => rk ? `<button data-action="nav" data-to="relief/${encodeURIComponent(rk)}"><i class="emo" aria-hidden="true">${e}</i>${esc(t)}${icon('chevR', 11)}</button>` : `<span><i class="emo" aria-hidden="true">${e}</i>${esc(t)}</span>`).join('')}${more ? `<span class="m">+${more}</span>` : ''}</div></div>` : ''}</div>`;
 }
@@ -12614,30 +12633,14 @@ function herCheckin(p, fr) {
 // what the day is good for. Three quick picks under it: best day together, when she needs you most, a cosy day for two.
 function duoStrip(p, today, low) {
   if (!M.info) return '';
-  const pal = p.a === 'friend', nm = esc(p.n);
   const en = i => i ? Math.round(C.energyAt(Math.min(i.cd, i.L), i.L, i.P, i.noOv) * 100) : null;
   const days = Array.from({ length: 14 }, (_, i) => { const d = C.addDays(today, i), me = C.dayInfo(d, M.stats), her = snapInfo(p, d);
     const a = !!(me && low(me)), b = !!(her && low(her)), em = en(me), eh = en(her);
     return { i, d, me, her, a, b, em, eh, k: a && b ? 'd-cz' : a || b ? 'd-gn' : 'd-br', sc: (eh ?? 50) + (em ?? 50) }; });
   const best = days.slice(1).filter(x => x.k === 'd-br').reduce((a, b) => !a || b.sc > a.sc ? b : a, null);
-  const need = days.filter(x => x.b && !x.a).reduce((a, b) => !a || (b.eh ?? 99) < (a.eh ?? 99) ? b : a, null);
-  const cosy = days.find(x => x.k === 'd-cz');
   const day = d => fmt(d, { weekday: 'short', day: 'numeric' });
-  const good = x => x.a && x.b ? 'You’re both low. Warm food, a film, an early night. Save big talks for later.'
-    : x.b ? (pal ? `${nm} is in her low days. Check in, bring her something warm, keep plans easy.` : `${nm} is in her low days and you have more. You lead: cook, run the errands, keep plans light.`)
-    : x.a ? `You’re in your low days and ${nm} has more. Let her lead and say what you need.`
-    : x === best ? (pal ? 'Your best day together: a long walk, a class, the plan you keep putting off.' : 'Your best day together: a real date, something new, the talk you’ve been saving.')
-    : (pal ? 'You both have energy. Good for plans, a walk, a long catch-up.' : 'You both have energy. Good for plans, a date, getting things done together.');
-  const who = (lbl, i, e, c) => `<div class="du-pp"><b>${lbl}</b><small>${i ? `${PHASES[i.phase].name} · day ${i.cd}` : '–'}</small><span class="du-pb"><i style="width:${e ?? 0}%;background:${c}"></i></span><em class="dotnum">${e == null ? '–' : e + '%'}</em></div>`;
-  const tag = x => x === best ? `<span class="du-tg bs">${HEART('#e0457b')} Best day together</span>` : x === need ? `<span class="du-tg nd">🫶 ${pal ? 'Check in on her' : 'She needs you most'}</span>` : x === cosy ? `<span class="du-tg cz">🌙 Cosy day for two</span>` : '';
-  const pick = (x, e, t) => x ? `<button class="duo-pk" data-action="duoDay" data-i="${x.i}"><span aria-hidden="true">${e}</span><small>${t}</small><b>${day(x.d)}</b></button>` : '';
-  return `<div class="duo-st" aria-label="The next two weeks for you two">
-    <p class="duo-sk"><span><i class="k-me"></i>You</span><span><i class="k-her"></i>${nm}</span><span class="duo-tap">Tap a day</span></p>
-    <div class="duo-dd">${days.map(x => `<button class="dd-c ${x.k}${x === best ? ' best' : ''}${x.i ? '' : ' now on'}" data-action="duoDay" data-i="${x.i}" aria-label="${day(x.d)}">${x === best ? `<b class="dd-h">${HEART('#e0457b')}</b>` : ''}<i class="dd-b"><em style="height:${Math.max(8, x.em ?? 0)}%"></em><em class="h" style="height:${Math.max(8, x.eh ?? 0)}%"></em></i><small>${x.i ? fmt(x.d, { weekday: 'narrow' }) : '•'}</small></button>`).join('')}</div>
-    <p class="duo-sk ks"><span><i class="k-br"></i>Both bright</span><span><i class="k-gn"></i>One of you low</span><span><i class="k-cz"></i>Both low</span></p>
-    ${days.map(x => `<div class="duo-dt ${x.k}"${x.i ? ' hidden' : ''}><div class="du-h"><b>${x.i ? day(x.d) : 'Today'}</b>${tag(x)}</div>
-      ${who('You', x.me, x.em, '#7f97cf')}${who(nm, x.her, x.eh, '#e98fb0')}<p>${good(x)}</p></div>`).join('')}
-    <div class="duo-pks">${pick(best, HEART('#e0457b'), 'Best together')}${pick(need, '🫶', pal ? 'Check in' : 'She needs you')}${pick(cosy, '🌙', 'Cosy for two')}</div></div>`;
+  // 14 Dec 2026, later (her ask: "remove the whole thing, just best day together, that's all"): only the best day stays
+  return best ? `<p class="duo-bst">${HEART('#e0457b')}<span>Best day together: <b>${day(best.d)}</b></span></p>` : '';
 }
 function duoCard(p, pi) {
   const me = M.info; if (!me || !state.profile) return '';
@@ -12678,7 +12681,7 @@ function viewPartner(p) {
   return `${topbar(esc(p.n), { back: true })}
   <div class="pad">
     <section class="hub pt-stage">${stageHero(pi, en, { nav: false, id: 'pt', fert, mood: fert ? null : moodOf(p, pi, fr) })}</section>
-    ${p.ky ? duoCard(p, pi) : M.info ? `<section class="card glass duo-card">${duoStrip(p, today, i => i.isPeriod || i.cd > i.L - 4)}</section>` : ''}
+    ${p.ky ? duoCard(p, pi) : M.info ? `<div class="duo-solo">${duoStrip(p, today, i => i.isPeriod || i.cd > i.L - 4)}</div>` : ''}
     ${(() => {
       const late = pi.cd > pi.L - 4, moods = { menstrual: ['Tired', 'Inward', 'Tender', 'Reflective'], follicular: ['Curious', 'Optimistic', 'Light', 'Playful'], ovulatory: ['Confident', 'Social', 'Flirty', 'Radiant'], luteal: late ? ['Sensitive', 'Bloated', 'Irritable', 'Needs comfort'] : ['Calm', 'Focused', 'Nesting', 'Cosy'] }[pi.phase];
       const moon = Z.moonPhase(new Date()), waxing = moon.age < 14.77, building = pi.phase === 'follicular' || pi.phase === 'ovulatory';
@@ -12703,8 +12706,7 @@ function viewPartner(p) {
     ${sectionTitle('Her hormones')}
     ${herHormones(pi, 'pt')}
 
-    ${sectionTitle('Coming up')}
-    <section class="card glass ptd-ev">${events.map(e => `<div class="pe ${e.on ? 'on' : ''}"><span class="pe-d">${e.d}</span><span class="pe-t"><b>${e.t}</b>${e.sub ? `<small>${e.sub}</small>` : ''}</span></div>`).join('')}</section>
+    ${'' /* 14 Dec 2026 (her ask): 'Coming up' left this page; those dates show in her Calendar on their own (peopleDates) */}
 
     ${sectionTitle(p.a === 'friend' ? 'How to be a good friend' : 'How to show up today')}
     <section class="card glass">${list(sup.do.slice(0, 3), 'yes')}</section>
@@ -14815,7 +14817,7 @@ function duoBring(info) {
       <div class="duo-pan" data-p="dish" hidden><div class="pv2-rec"><b class="pv2-sub">Ingredients</b>${rec.ingredients.map(g => `<div class="pv2-ing">${(e => `<span class="pv2-ie">${e ? emoRaw(e) : ''}</span>`)(ingEmo(String(g).replace(/^[\d½¼¾\/.\s–-]+(g|kg|ml|l|tbsp|tsp|cups?|slices?|cloves?|cans?|large|small|medium|handful)?\s*/i, '')))}<span>${g}</span></div>`).join('')}
         <b class="pv2-sub">Method</b>${rec.steps.map((x, i) => `<div class="pv2-step"><i>${i + 1}</i><p>${Array.isArray(x) ? `<b>${x[0]}.</b> ${x[1]}` : x}</p></div>`).join('')}</div></div>
       <div class="duo-pan" data-p="tea" hidden>${(b => b ? `<div class="duo-brew"><div><b class="dotnum">${b[0]}°</b><small>Water</small></div><div><b class="dotnum">${b[1]}</b><small>${b[6] === 'Whisk' ? 'min whisking' : b[6] ? 'min, covered' : 'min steeping'}</small></div><div><b class="dotnum">${b[3]}</b><small>${b[4]} ${b[5].toLowerCase()}</small></div></div>` : '')(TEA_BREW[dw])}<p class="duo-how">${td[3]}</p></div>
-      <p class="hd-hint duo-hint">Tap the dish or the cup for how to make it</p></section>
+      </section>
     <section class="pv2-card pv2-bring"><div class="pv2-h"><b>Bring her</b><small>In season now · on the way home</small></div>
       <div class="pv2-snacks three">${snacks.map(([e, n, why]) => `<div class="pv2-sn">${pvEmo(e)}<b>${n}</b><small>${why}</small></div>`).join('')}</div></section>
 `;
@@ -16665,7 +16667,6 @@ const actions = {
     document.getElementById('app').parentElement.appendChild(o); idkMount(); sparkleAt(el); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('up'))); },
   idkTab: d => { if (!ui.idk || ui.idk.tab === d.t) return; ui.idk.tab = d.t === 'cuddle' ? 'cuddle' : 'date'; buzz('tick'); idkMount(); },
   idkClose: () => idkClose(),
-  duoDay: (d, el) => { const st = el.closest('.duo-st'), k = +d.i; if (!st) return; st.querySelectorAll('.dd-c').forEach(c => c.classList.toggle('on', +c.dataset.i === k)); st.querySelectorAll('.duo-dt').forEach((c, n) => { c.hidden = n !== k; }); },
   dtOpen: d => { VN(); idkClose(); ui.vtAtt = null; ui.dt = { step: 0, i: Math.max(0, Math.min(13, +d?.idea || 0)), ...(d?.pid ? { pid: d.pid } : {}) }; const el = wsOpen(dtSheet(), 'ws-ty dt-ws'); dtSwInit(); if (el) el._onClose = () => { if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } vtPad = null; }; },
   dtPick: (d, el) => { if (!ui.dt) return; ui.dt.i = +d.i || 0; const box = el?.closest('.dt'); if (!box) return dtShow(); // swap the ticket in place, the sheet never redraws
     box.querySelectorAll('.dt-pick').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); buzz('tick');
@@ -16695,7 +16696,7 @@ const actions = {
     const on = el.getAttribute('aria-expanded') !== 'true';
     card.querySelectorAll('.duo-c').forEach(c => { const me = c === el && on; c.setAttribute('aria-expanded', me); c.classList.toggle('on', me); });
     card.querySelectorAll('.duo-pan').forEach(p => { p.hidden = !(on && p.dataset.p === d.v); });
-    card.querySelector('.duo-hint').hidden = on;
+    const hint = card.querySelector('.duo-hint'); if (hint) hint.hidden = on;
   },
   mfTab: d => { ui.mfTab = d.v; ui.mfTile = null; softWith(); },
   mfTile: d => { ui.mfTile = ui.mfTile === +d.v ? null : +d.v; softWith(); },
