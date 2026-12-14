@@ -3640,7 +3640,6 @@ function viewCalendar() {
       ${calDayLine(sd, si, slog, selLine, isFuture)}`}
     </section>
     ${tempCard()}
-    ${calWeekCard()}
     ${'' /* 14 Dec 2026, her ask: the 'Plan around your cycle' planner is removed from the Calendar (calPlanner kept for v2) */}
   </div>
 `;
@@ -17350,7 +17349,7 @@ let unmountFigs = [];
 let welcome3d = null; // the running welcome scene (for the fly-through on Enter)
 let fig3d = null; // lazily loaded Three.js module (null = not tried, false = unavailable)
 function mountFigures() {
-  if (route().name === 'calendar') { cphUp(); calTone(); calReadWeek(); }
+  if (route().name === 'calendar') { cphUp(); calTone(); } // 'Your next two weeks' (her phone calendar) removed from Calendar, her ask 14 Dec 2026
   mwMount();
   unmountFigs.forEach(f => f()); unmountFigs = [];
   document.querySelectorAll('.bz').forEach(el => unmountFigs.push(mountBreath(el)));
