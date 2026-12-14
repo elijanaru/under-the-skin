@@ -24427,7 +24427,7 @@ html .ptp-see.ptw .ptw-tp { position: absolute; top: -7px; left: 50%; width: 42p
   background: repeating-linear-gradient(45deg, rgba(255,255,255,.55) 0 4px, transparent 4px 8px), #f7c6d6; }
 html .ptp-see.ptw .p2 .ptw-tp { background: repeating-linear-gradient(45deg, rgba(255,255,255,.55) 0 4px, transparent 4px 8px), #d9cdf5; }
 html .ptp-see.ptw .p3 .ptw-tp { background: repeating-linear-gradient(45deg, rgba(255,255,255,.55) 0 4px, transparent 4px 8px), #fbd9b4; }
-html .ptp-see.ptw .ptw-a { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 6px; }
+html .ptp-see.ptw .ptw-a { display: grid; place-items: center; width: 58px; height: 58px; margin-bottom: 6px; padding: 0; border-radius: 0; }
 html .ptp-see.ptw .ptw-a svg { width: 58px; height: 58px; padding: 0; border-radius: 0; background: none; overflow: visible; }
 html .ptp-see.ptw b { font: 600 12.5px/1.2 var(--font); color: #23335a; }
 html .ptp-see.ptw small { font: 400 10.5px/1.2 var(--font); color: #8a93a8; }
