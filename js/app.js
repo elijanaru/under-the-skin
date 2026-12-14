@@ -17996,7 +17996,7 @@ function pwCurve() {
 function pwCurveCute() {
   // 14 Dec 2026 (her asks): cute and rich, but no icons on the graph: pastel phase windows, soft guides, label pills, her day marked
   const i = M?.info || {}, L = i.L || 28, P = i.P || 5, cd = Math.max(1, Math.min(i.cd || 1, L)), noOv = !!i.noOv;
-  const W = 320, H = 196, X = d => 22 + (d - 1) / (L - 1) * (W - 40), Y = e => 136 - e * 98, B = 140;
+  const W = 320, H = 204, X = d => 22 + (d - 1) / (L - 1) * (W - 40), Y = e => 136 - e * 98, B = 140;
   const pts = Array.from({ length: L }, (_, k) => [X(k + 1), Y(C.energyAt(k + 1, L, P, noOv))]);
   const sm = pts.map(([x, y], k) => { if (!k) return `M${x.toFixed(1)} ${y.toFixed(1)}`; const p0 = pts[k - 2] || pts[k - 1], p1 = pts[k - 1], p3 = pts[k + 1] || [x, y];
     return `C${(p1[0] + (x - p0[0]) / 6).toFixed(1)} ${(p1[1] + (y - p0[1]) / 6).toFixed(1)} ${(x - (p3[0] - p1[0]) / 6).toFixed(1)} ${(y - (p3[1] - p1[1]) / 6).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join(' ');
@@ -18005,15 +18005,16 @@ function pwCurveCute() {
   const rg = C.phaseRanges(L, P).map(r => { const x0 = r.from === 1 ? 14 : X(r.from) - (X(2) - X(1)) / 2, x1 = r.to >= L ? W - 10 : X(r.to + 1) - (X(2) - X(1)) / 2; return { ...r, x0, x1 }; });
   const win = rg.map(r => `<rect class="pwc-win" x="${(r.x0 + 1).toFixed(1)}" y="20" width="${Math.max(3, r.x1 - r.x0 - 2).toFixed(1)}" height="${B - 20}" rx="12" fill="${RIB[r.key]}" opacity=".22"/>`).join('');
   const rib = rg.map(r => { const w = r.x1 - r.x0 - 3, c = r.x0 + (r.x1 - r.x0) / 2;
-    return `<rect x="${(r.x0 + 1.5).toFixed(1)}" y="${B + 22}" width="${Math.max(4, w).toFixed(1)}" height="14" rx="7" fill="${RIB[r.key]}"/>${w > 40 ? `<text class="pwc-rt" x="${c.toFixed(1)}" y="${B + 32}" text-anchor="middle">${esc(T(NAME[r.key]))}</text>` : ''}`; }).join('');
+    const nm = T(NAME[r.key]);
+    return `<rect x="${(r.x0 + 1.5).toFixed(1)}" y="${B + 30}" width="${Math.max(4, w).toFixed(1)}" height="14" rx="7" fill="${RIB[r.key]}"/>${nm.length * 5 + 6 <= w ? `<text class="pwc-rt" x="${c.toFixed(1)}" y="${B + 40}" text-anchor="middle">${esc(nm)}</text>` : ''}`; }).join('');
   const guide = [.25, .55, .85].map(e => `<line class="pwc-gd" x1="14" x2="${W - 10}" y1="${Y(e).toFixed(1)}" y2="${Y(e).toFixed(1)}"/>`).join('');
-  const days = [1, Math.round(L / 4) + 1, Math.round(L / 2), Math.round(3 * L / 4), L].map(d => `<text class="pwc-dn" x="${X(d).toFixed(1)}" y="${B + 52}" text-anchor="middle">${d}</text>`).join('');
+  const days = [1, Math.round(L / 4) + 1, Math.round(L / 2), Math.round(3 * L / 4), L].map(d => `<text class="pwc-dn" x="${X(d).toFixed(1)}" y="${B + 60}" text-anchor="middle">${d}</text>`).join('');
   const pill = (x, y, t, c, cls = '') => { const w = t.length * 5.9 + 24, px = Math.min(W - 6 - w, Math.max(6, x - w / 2));
     return `<g class="pwc-pl ${cls}"><rect x="${px.toFixed(1)}" y="${(y - 10).toFixed(1)}" width="${w.toFixed(1)}" height="20" rx="10"/><circle cx="${(px + 11).toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${c}"/><text x="${(px + 18).toFixed(1)}" y="${(y + 3.8).toFixed(1)}">${esc(t)}</text></g>`; };
   const lab = noOv ? [] : [[P / 2 + .5, 'Rest', '#e2457f', 1], [Math.round(L / 2) - 1, 'Push', '#f0b64a', -1], [L - 3, 'Slow down', '#a98be6', 1]];
   const st = lab.map(([d, w, c, dir], n) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1], ly = dir < 0 ? y - 24 : y + 26;
     return `<g class="pwc-st" style="--i:${n}"><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(ly + (dir < 0 ? 10 : -10)).toFixed(1)}"/><circle class="pwc-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" style="stroke:${c}"/>${pill(x, ly, T(w), c)}</g>`; }).join('');
-  const [hx, hy] = pts[cd - 1], you = `${T('You, day')} ${cd}`, yw = you.length * 5.9 + 16, yx = Math.min(W - 6 - yw, Math.max(6, hx - yw / 2));
+  const [hx, hy] = pts[cd - 1], you = `${T('You, day')} ${cd}`, yw = you.length * 6.2 + 22, yx = Math.min(W - 6 - yw, Math.max(6, hx - yw / 2));
   const spk = [[34, 12, 5, '#f1c56a'], [W - 30, 16, 5, '#e9a3c0'], [W / 2 + 40, 10, 4, '#b9a6ec']]
     .map(([x, y, r, c], n) => `<path class="pwc-sp" style="--i:${n}" fill="${c}" d="M${x} ${y - r}Q${x + r * .18} ${y - r * .18} ${x + r} ${y}Q${x + r * .18} ${y + r * .18} ${x} ${y + r}Q${x - r * .18} ${y + r * .18} ${x - r} ${y}Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z"/>`).join('');
   // 14 Dec 2026 (her ask: "more dramatic, with effects", two references: a glowing 3D curve over a night grid, a grainy colour bloom):
@@ -18021,7 +18022,7 @@ function pwCurveCute() {
   const pk = pts.reduce((a, b) => b[1] < a[1] ? b : a, pts[0]);
   const rnd = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
   const dust = Array.from({ length: 64 }, (_, n) => { const k = Math.min(L - 1, Math.floor(rnd(n) ** 1.3 * L)), [x, y] = pts[k], dy = rnd(n + 50) ** 2 * (B - y);
-    return `<circle class="pwc-pt2" style="--i:${n % 9}" cx="${(x + (rnd(n + 9) - .5) * 9).toFixed(1)}" cy="${(y + 3 + dy).toFixed(1)}" r="${(.5 + rnd(n + 3) * 1.3).toFixed(2)}" fill="${['#ffd88a', '#ff9cc0', '#fff', '#c9b4ff'][n % 4]}"/>`; }).join('');
+    return `<circle class="pwc-pt2" style="--i:${n % 9}" cx="${(x + (rnd(n + 9) - .5) * 9).toFixed(1)}" cy="${(y + 3 + dy).toFixed(1)}" r="${(.5 + rnd(n + 3) * 1.3).toFixed(2)}" fill="${['#f0b64a', '#ff8fb8', '#fff', '#b9a0ff'][n % 4]}"/>`; }).join('');
   const vgrid = Array.from({ length: 9 }, (_, n) => `<line class="pwc-vg" x1="${(14 + n * (W - 24) / 8).toFixed(1)}" x2="${(14 + n * (W - 24) / 8).toFixed(1)}" y1="18" y2="${B}"/>`).join('');
   return `<figure class="pw2-curve pwc pwc-dk"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
     <defs><linearGradient id="pwcG" x1="0" x2="1"><stop offset="0" stop-color="#ff8fb8"/><stop offset=".48" stop-color="#ffd27a"/><stop offset=".7" stop-color="#ff9cc0"/><stop offset="1" stop-color="#b9a0ff"/></linearGradient>
@@ -18033,11 +18034,11 @@ function pwCurveCute() {
     ${win}${vgrid}${guide}${spk}
     <path class="pwc-bl" d="${sm} L${X(L).toFixed(1)} ${B} L${X(1).toFixed(1)} ${B} Z" filter="url(#pwcB)"/>
     <path class="pwc-a" d="${sm} L${X(L).toFixed(1)} ${B} L${X(1).toFixed(1)} ${B} Z" filter="url(#pwcN)"/>${dust}
-    <line class="pwc-yl" x1="${hx.toFixed(1)}" x2="${hx.toFixed(1)}" y1="${hy.toFixed(1)}" y2="${B + 20}"/>
+    <line class="pwc-yl" x1="${hx.toFixed(1)}" x2="${hx.toFixed(1)}" y1="${hy.toFixed(1)}" y2="${B + 4}"/>
     <path class="pwc-shade" d="${sm}" filter="url(#pwcS)"/><path class="pwc-l" d="${sm}"/>
     <g class="pwc-orb"><circle cx="${pk[0].toFixed(1)}" cy="${pk[1].toFixed(1)}" r="22" fill="url(#pwcO)" opacity=".85"/><circle cx="${pk[0].toFixed(1)}" cy="${pk[1].toFixed(1)}" r="4.2" fill="#fff"/></g>${st}${rib}${days}
     <g class="pwc-you"><circle class="pwc-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="12"/><circle class="pwc-here" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5.5"/>
-      <rect class="pwc-pill" x="${yx.toFixed(1)}" y="${(B + 2).toFixed(1)}" width="${yw.toFixed(1)}" height="17" rx="8.5"/><text class="pwc-pt" x="${(yx + yw / 2).toFixed(1)}" y="${(B + 14).toFixed(1)}" text-anchor="middle">${esc(you)}</text></g></svg>
+      <rect class="pwc-pill" x="${yx.toFixed(1)}" y="${(B + 4).toFixed(1)}" width="${yw.toFixed(1)}" height="20" rx="10"/><text class="pwc-pt" x="${(yx + yw / 2).toFixed(1)}" y="${(B + 18).toFixed(1)}" text-anchor="middle">${esc(you)}</text></g></svg>
     <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
 }
 // a price for one day of Monthly, in her own currency

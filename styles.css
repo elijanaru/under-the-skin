@@ -24166,29 +24166,30 @@ html body .pwl-p[data-i="1"] .pw8-head { margin-top: -14px; padding-top: 0; }
 .fx-lkd .fx-ti img { filter: blur(6px) saturate(1.05); transform: scale(1.2); }
 .fx-lkd .fx-ti { overflow: hidden; }
 /* short iPhones (SE, 667pt): the paywall still fits one screen with prices, Restore and the legal links in view (release review 14 Dec 2026) */
-/* dramatic dusk graph (14 Dec 2026, her references: a glowing 3D curve, a grainy colour bloom) */
-.pw8-cv .pwc.pwc-dk { background: radial-gradient(90% 70% at 50% 0%, #3b2a66 0%, transparent 70%), radial-gradient(80% 60% at 100% 100%, #4a2348, transparent 70%), linear-gradient(180deg, #1c1a3c, #14132b);
-  border: 0; box-shadow: 0 22px 44px -18px rgba(28,20,70,.75), inset 0 0 0 1px rgba(255,255,255,.08); perspective: 700px; }
-.pwc-dk svg { transform: rotateX(13deg); transform-origin: 50% 100%; overflow: visible; }
-.pwc-dk .pwc-bl { fill: url(#pwcF); opacity: .75; }
-.pwc-dk .pwc-a { fill: url(#pwcF); opacity: .95; }
-.pwc-dk .pwc-shade { fill: none; stroke: #ffb8d2; stroke-width: 9; opacity: .7; transform: none; stroke-linecap: round; }
+/* energy graph (14 Dec 2026 her ask: lighter, in the page's colours, her day fully readable): a pearl-blush card fading to lilac,
+   the grainy pink-gold bloom kept, ink grid, a rose 'You, day' pill with clear room above the phase ribbon */
+.pw8-cv .pwc.pwc-dk { background: radial-gradient(90% 70% at 50% 0%, #fff 0%, transparent 70%), radial-gradient(80% 60% at 100% 100%, #e9e0f7, transparent 70%), linear-gradient(180deg, #fff8fb, #f9e7ef 55%, #efe6f7);
+  border: 0; box-shadow: 0 16px 34px -16px rgba(192,61,108,.35), inset 0 0 0 1px rgba(255,255,255,.9); }
+.pwc-dk svg { overflow: visible; }
+.pwc-dk .pwc-bl { fill: url(#pwcF); opacity: .45; }
+.pwc-dk .pwc-a { fill: url(#pwcF); opacity: .85; }
+.pwc-dk .pwc-shade { fill: none; stroke: #ffb8d2; stroke-width: 9; opacity: .55; transform: none; stroke-linecap: round; }
 .pwc-dk .pwc-l { stroke-width: 3.6; }
 .pwc-dk .pwc-win { display: none; }
-.pwc-dk .pwc-vg { stroke: rgba(255,255,255,.06); stroke-width: 1; }
-.pwc-dk .pwc-gd { stroke: rgba(255,255,255,.12); }
-.pwc-dk .pwc-dn { fill: rgba(255,255,255,.5); }
+.pwc-dk .pwc-vg { stroke: rgba(35,51,90,.05); stroke-width: 1; }
+.pwc-dk .pwc-gd { stroke: rgba(35,51,90,.1); }
+.pwc-dk .pwc-dn { fill: rgba(35,51,90,.5); }
 .pwc-dk .pwc-rt { fill: #23335a; }
-.pwc-dk .pwc-st line { stroke: rgba(255,255,255,.35); }
-.pwc-dk .pwc-yl { stroke: #ffd27a; opacity: .7; }
-.pwc-dk .pwc-ring { fill: rgba(255,210,122,.28); }
-.pwc-dk .pwc-here { fill: #ffd27a; stroke: #fff; }
-.pwc-dk .pwc-pill { fill: #ffd27a; } .pwc-dk .pwc-pt { fill: #2a1d4a; }
+.pwc-dk .pwc-st line { stroke: rgba(35,51,90,.22); }
+.pwc-dk .pwc-yl { stroke: #e2457f; opacity: .5; }
+.pwc-dk .pwc-ring { fill: rgba(226,69,127,.2); }
+.pwc-dk .pwc-here { fill: #e2457f; stroke: #fff; }
+.pwc-dk .pwc-pill { fill: #e2457f; filter: drop-shadow(0 3px 6px rgba(192,61,108,.25)); } .pwc-dk .pwc-pt { fill: #fff; font-size: 10.5px; }
 .pwc-pt2 { animation: pwcDust 3.2s ease-in-out infinite; animation-delay: calc(var(--i) * -.37s); }
 @keyframes pwcDust { 50% { opacity: .25; } }
 .pwc-orb { animation: pwcOrb 2.8s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
 @keyframes pwcOrb { 50% { transform: scale(1.18); opacity: .8; } }
-.pwc-dk + .pw8-cat { filter: drop-shadow(0 6px 14px rgba(0,0,0,.35)); }
+.pwc-dk + .pw8-cat { filter: drop-shadow(0 6px 14px rgba(192,61,108,.25)); }
 @media (prefers-reduced-motion: reduce) { .pwc-pt2, .pwc-orb { animation: none; } }
 @media (max-height: 700px) {
   .pw8-head .pw2-chip, .pw8-cv .pwc figcaption, .pw8-cat { display: none; }
