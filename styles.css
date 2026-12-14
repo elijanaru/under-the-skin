@@ -24588,3 +24588,74 @@ html .sz-food.szfz .sz-fit2 i { background: #fff; box-shadow: 0 0 6px rgba(255,2
 .szfz-go { position: absolute; right: 10px; top: 10px; z-index: 2; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.9); color: #23335a; box-shadow: 0 3px 8px rgba(35,51,90,.2); }
 
 html .sz-food.szfz .sz-b b { min-height: 0 !important; height: auto !important; margin: 0 !important; }
+/* Balance: the five pillar numbers as little pastel candy cards (14 Dec 2026 her ask: cuter, clearer) */
+html .bfl-pills { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; padding: 14px 12px; }
+html .bfl-pl { position: relative; gap: 4px; padding: 10px 2px 9px; border-radius: 20px; min-width: 0;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 38%, #fff) 0%, #fff 78%);
+  box-shadow: 0 8px 16px -12px color-mix(in srgb, var(--d) 70%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--c) 55%, #fff);
+  animation: bflPop .5s cubic-bezier(.2,.9,.3,1.3) both; animation-delay: calc(var(--i) * 60ms); transition: transform .25s cubic-bezier(.2,.9,.3,1.3); }
+html .bfl-pe { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; font-size: 16px; line-height: 1;
+  box-shadow: 0 3px 8px -4px color-mix(in srgb, var(--d) 60%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--c) 60%, #fff); }
+html .bfl-pe .emo, html .bfl-pe img { width: 18px; height: 18px; }
+html .bfl-pc { width: auto; height: auto; border-radius: 0; background: none !important; box-shadow: none !important; transform: none !important; margin-top: 2px; }
+html .bfl-pc b { font: 700 20px/1 'Doto', monospace; color: var(--d); }
+html .bfl-pc .bfl-qm { font: 600 18px/1 var(--font); color: rgba(35,51,90,.35); }
+html .bfl-pb { display: block; width: 70%; height: 4px; border-radius: 99px; background: color-mix(in srgb, var(--c) 35%, #fff); overflow: hidden; }
+html .bfl-pb i { display: block; height: 100%; width: calc(var(--v) * 1%); border-radius: inherit; background: var(--d); }
+html .bfl-pl em { font: 500 11px/1.1 var(--font); color: rgba(35,51,90,.78); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+html .bfl-pl.off { background: #fff; box-shadow: inset 0 0 0 1px rgba(35,51,90,.1); }
+html .bfl-pl.off .bfl-pe { opacity: .55; filter: grayscale(.4); }
+html .bfl-pl.on { transform: translateY(-3px); box-shadow: 0 12px 20px -12px color-mix(in srgb, var(--d) 80%, transparent), inset 0 0 0 1.5px var(--d); }
+@keyframes bflPop { from { opacity: 0; transform: translateY(8px) scale(.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { html .bfl-pl { animation: none; } }
+/* Food tab: drinks and the season's rituals are for members, a soft blurred peek before she buys (14 Dec 2026 her ask) */
+html .drc2-lkd .drc2 img { filter: blur(5px) saturate(1.05); }
+html .drc2-lkd .drc2-st, html .drc2-lkd .drc2-sp, html .drc2-lkd .drc2-go { display: none; }
+html .wr .wr-lkd .wr-ball img, html .wr-lkd .wr-ball img, html .wr-lkd .wr-ball .emo { filter: blur(6px) saturate(1.05) !important; }
+html .wr-lkd .wr-tip { display: inline-flex; align-items: center; gap: 6px; justify-content: center; width: 100%; }
+html .wr-lkd .wr-plk { width: 14px; height: 14px; }
+/* Balance: every emoji sits dead centre in its bubble and card (14 Dec 2026 her ask) */
+html .bfl-bi, html .bfl-pe { display: grid; place-items: center; }
+html .bfl-bub .emo, html .bfl-pe .emo { display: block; width: auto; height: auto; margin: 0; padding: 0; font-size: 19px; line-height: 1; text-align: center; transform: none; }
+html .bfl-pe .emo { font-size: 16px; }
+html .bfl-bub img.emo, html .bfl-pe img.emo { width: 20px; height: 20px; object-fit: contain; }
+html .bfl-pl { justify-items: center; text-align: center; }
+html .bfl-pc, html .bfl-pb, html .bfl-pl em { margin-left: auto; margin-right: auto; }
+/* Home: the glass bubble is never drawn where the 3D pond runs (14 Dec 2026 her ask: laggy); back only if 3D fails */
+.stage-scene:not(.no3d) .stage-orb.orb-fb { display: none !important; }
+/* In season basket: the foods get room to breathe (14 Dec 2026 her ask: too squished) */
+html .szb-g { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+html .szb-i { width: auto !important; min-width: 0; flex: initial; padding: 14px 6px 12px; gap: 6px; border-radius: 24px; }
+html .szb-i b { display: block; max-width: 100%; font-size: 12.5px; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
+html .szb-i small { display: block; max-width: 100%; text-align: center; line-height: 1.25; }
+html .szb-p { width: 72px; height: 72px; }
+html .szb-p img { max-width: 72px; max-height: 72px; }
+/* Nothing in a notification is ever cut off (14 Dec 2026 her ask): the banner's line wraps in full, Taeri sits fully in view */
+html .mphone.nbar.nslim .nb-tx > p { white-space: normal; overflow: visible; text-overflow: clip; display: block; -webkit-line-clamp: unset; }
+html .mphone .nb-tx > b { white-space: normal; overflow: visible; text-overflow: clip; }
+html .mphone.nbar .nb-ic { object-fit: contain; }
+html .ws.pn-ws .ws-in, html .ws.pn-ws .ws-sh { overflow-x: visible; }
+html .pn { padding-top: 30px; }
+html .pn-cat { top: -16px; }
+html .pn-note, html .pn-note b, html .pn-note small { overflow: visible; text-overflow: clip; -webkit-line-clamp: unset; white-space: normal; height: auto; max-height: none; }
+/* Step inside (14 Dec 2026 her ask): after the receipt, her lotus on mist, insects land on it, a gust of wind, then she is in */
+.stin { position: absolute; inset: 0; z-index: 480; overflow: hidden; pointer-events: none; transform-origin: 50% 46%;
+  background: radial-gradient(120% 80% at 50% 46%, #fff8fb 0%, #fbe4ec 38%, #efdcef 68%, #dfe3f4 100%); }
+.stin-glow { position: absolute; left: 50%; top: 46%; width: 340px; height: 340px; translate: -50% -50%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(255,214,228,.55) 40%, transparent 70%); }
+.stin-fl { position: absolute; left: 50%; top: 46%; width: 200px; height: 200px; margin: -100px 0 0 -100px; transform-origin: 50% 85%; }
+.stin-lotus { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 14px 26px rgba(200,90,130,.3)); }
+.stin-b { position: absolute; left: 50%; top: 46%; margin: -12px 0 0 -12px; line-height: 1; opacity: 0; will-change: transform;
+  filter: drop-shadow(0 3px 4px rgba(90,40,70,.2)); animation: stinFlap .18s ease-in-out infinite alternate; }
+@keyframes stinFlap { to { scale: .92 1; } }
+.stin-w { position: absolute; left: 0; width: 70%; height: 2px; border-radius: 2px; opacity: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.95) 40%, rgba(255,255,255,.95) 60%, transparent); }
+.stin-p { position: absolute; left: 0; width: 12px; height: 9px; border-radius: 80% 10% 80% 10%; opacity: 0;
+  background: linear-gradient(135deg, #ffd3e2, #f39abb); box-shadow: 0 2px 4px rgba(200,90,130,.25); }
+.stin-w { height: 2.5px; background: linear-gradient(90deg, transparent, rgba(196,150,190,.55) 35%, rgba(255,255,255,.95) 50%, rgba(196,150,190,.55) 65%, transparent); filter: blur(.3px); }
+.stin-p { width: 14px; height: 10px; }
+html .bfl-wk .bfl-h { text-align: center; }
+html .bfl-wk .bfl-chips { justify-content: center; }
+/* Food circles (14 Dec 2026 her ask: the chosen circle looked cut off): no fade on the left, a little more room so its ring is always whole */
+html body .fx-cats { padding: 12px 24px 10px 30px; scroll-padding-inline: 30px;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 30px), transparent 100%); }

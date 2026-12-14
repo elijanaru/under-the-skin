@@ -134,7 +134,9 @@ private struct PixelGlyph: Shape {
     func path(in r: CGRect) -> Path {
         var p = Path()
         for (y, row) in rows.enumerated() { for x in 0..<5 where row & (UInt8(1) << UInt8(4 - x)) != 0 {
-            p.addEllipse(in: CGRect(x: CGFloat(x) * (dot + gap), y: CGFloat(y) * (dot + gap), width: dot, height: dot)) } }
+            // 14 Dec 2026 (her ask: "like a pixel font, not dots"): solid square pixels that touch, so the digits read as one shape
+            let c = dot + gap
+            p.addRect(CGRect(x: CGFloat(x) * c, y: CGFloat(y) * c, width: c + 0.3, height: c + 0.3)) } }
         return p
     }
 }

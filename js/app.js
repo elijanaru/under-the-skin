@@ -1406,9 +1406,6 @@ function viewScore() {
         <button class="bfl-bub${p.v == null ? ' off' : ''}${on ? ' on' : ''}" data-action="blOpen" data-v="${p.id}" aria-label="${p.n}: ${p.v == null ? 'not logged yet' : `${p.v} of 100`}" aria-pressed="${on}" style="left:${(x * 100).toFixed(1)}%;top:${(y * 100).toFixed(1)}%;--c:${c};--d:${d};--i:${i}">
           <span class="bfl-bi">${ring(p.v, d)}${emoRaw(SC.PILLARS[i].e)}${p.v == null ? '<em>?</em>' : ''}</span></button>`; }).join('')}</div>`;
   const LVX = [['🌱', 'c'], ['🌸', 's'], ['🌷', 'f'], ['✨', 'st']];
-  const mk = sc.markers.map(([n, v, t]) => { const num = (String(t).match(/\d+/) || [])[0], st = v >= 90 ? 'g' : v >= 70 ? 'o' : 'l';
-    const lab = { 'Cycle length': 'Your cycle', Regularity: 'Regular', 'Period length': 'Your period', 'After egg release': 'After egg day' }[n] || n;
-    return `<div class="bfl-mk ${st}" aria-label="${n}: ${esc(t)}"><span class="bfl-mr">${num ? `<b class="dotnum">${num}</b><small>days</small>` : `<b class="bfl-ok">${v >= 90 ? '✓' : '~'}</b>`}</span><em>${lab}</em></div>`; }).join('');
   return `${topbar('Your balance', { back: true })}
   <div class="pad bfl">
     <section class="card bfl-hero">
@@ -1416,11 +1413,14 @@ function viewScore() {
       <div class="bfl-fl" role="img" aria-label="${pct} of 100, ${SC.scoreWord(pct)}. ${P.map(p => `${p.n} ${p.v == null ? 'not logged' : p.v}`).join(', ')}">${flower}</div>
       <p class="bfl-score"><b class="dotnum">${pct}</b><small>of 100</small></p>
       <span class="bfl-word">${emoRaw(LV[lv][0])} ${SC.scoreWord(pct)}</span>
-      <p class="bfl-sub">${sc.logged >= 3 ? `From ${plural(sc.logged, 'day')} you logged` : 'Log 3 days and it becomes yours'}</p>
     </section>
     <section class="card bfl-pills">${P.map((p, i) => { const [c, d] = pc(p.id);
-      return `<button class="bfl-pl${p.v == null ? ' off' : ''}${ui.blOpen === p.id ? ' on' : ''}" data-action="blOpen" data-v="${p.id}" style="--c:${c};--d:${d}" aria-expanded="${ui.blOpen === p.id}">
-        <span class="bfl-pc">${p.v == null ? '<small class="bfl-qm" aria-label="not logged yet">?</small>' : `<b class="dotnum">${p.v}</b>`}</span><em>${p.n === 'Cycle signs' ? 'Body' : p.n}</em></button>`; }).join('')}
+      // 14 Dec 2026 (her ask: "the number scores, more cute and better design"): little pastel candy cards, the emoji in a pearl,
+      // the number in dots and a tiny bar that fills to it
+      return `<button class="bfl-pl${p.v == null ? ' off' : ''}${ui.blOpen === p.id ? ' on' : ''}" data-action="blOpen" data-v="${p.id}" style="--c:${c};--d:${d};--v:${p.v || 0};--i:${i}" aria-expanded="${ui.blOpen === p.id}" aria-label="${p.n}: ${p.v == null ? 'not logged yet' : `${p.v} of 100`}">
+        <span class="bfl-pe" aria-hidden="true">${emoRaw(SC.PILLARS[i].e)}</span>
+        <span class="bfl-pc">${p.v == null ? '<small class="bfl-qm">?</small>' : `<b class="dotnum">${p.v}</b>`}</span>
+        <i class="bfl-pb" aria-hidden="true"><i></i></i><em>${p.n === 'Cycle signs' ? 'Body' : p.n}</em></button>`; }).join('')}
       ${ui.blOpen && sc.pillars[ui.blOpen] ? `<p class="bfl-tipln" style="--d:${pc(ui.blOpen)[1]}">${SC.NEXT_STEP[ui.blOpen]}</p>` : ''}</section>
     <section class="card bfl-lv" aria-label="Level ${lv + 1} of 4: ${LV[lv][1]}">
       <div class="bfl-path">${LVX.map(([e, sh], i) => `<span class="bfl-st ${sh}${i === lv ? ' on' : i < lv ? ' past' : ''}">${emoRaw(e)}${i === lv ? '<i>you</i>' : ''}</span>`).join('<b aria-hidden="true"></b>')}</div>
@@ -1428,7 +1428,7 @@ function viewScore() {
     <section class="card bfl-next" style="--c:${pc(weak ? weak.id : 'cycle')[0]}"><span class="bfl-blob">${emoRaw((SC.PILLARS.find(x => x.id === (weak ? weak.id : 'cycle')) || SC.PILLARS[4]).e)}</span>
       <span><small>try this next</small><b>${SC.NEXT_STEP[weak ? weak.id : 'cycle']}</b></span></section>
     ${sc.up.length || sc.down.length ? `<section class="card bfl-wk"><p class="bfl-h">this week</p><div class="bfl-chips">${sc.up.map(t => `<span class="up"><i aria-hidden="true">↑</i>${esc(t)}</span>`).join('')}${sc.down.map(t => `<span class="dn"><i aria-hidden="true">↓</i>${esc(t)}</span>`).join('')}</div></section>` : ''}
-    ${mk ? `<section class="card bfl-mks"><p class="bfl-h">your cycle</p><div class="bfl-mg">${mk}</div></section>` : ''}
+    ${/* 14 Dec 2026, her ask: the 'your cycle' markers card removed from this page */''}
     ${sc.links.length ? `<section class="card bfl-wk"><p class="bfl-h">learned about you</p><div class="bfl-chips">${sc.links.map(x => `<span class="lk"><i aria-hidden="true">✦</i>${esc(x.t)}</span>`).join('')}</div></section>` : ''}
     ${hkCard()}
     <button class="candy pxb osc-go" data-action="nav" data-to="log" aria-label="Log today">${pxLbl('Log today')}</button>
@@ -3644,7 +3644,7 @@ function viewCalendar() {
       ${calLegend(m)}
       ${calDayLine(sd, si, slog, selLine, isFuture)}`}
     </section>
-    ${tempCard()}
+    ${'' /* 14 Dec 2026, her ask: the Apple Watch card lives only in Settings, and only for someone with a watch */}
     ${'' /* 14 Dec 2026, her ask: the 'Plan around your cycle' planner is removed from the Calendar (calPlanner kept for v2) */}
   </div>
 `;
@@ -3731,7 +3731,7 @@ function tempCard() {
   const last = st.periods[st.periods.length - 1], hk = state.hk || {}; if (!last) return '';
   const n = Math.min(45, C.diffDays(C.startOfDay(new Date()), last.start) + 1), days = Array.from({ length: n }, (_, k) => C.iso(C.addDays(last.start, k)));
   const T = TOV.cycleTemps(hk, days), seen = st.ovSeen?.how === 'temp' ? st.ovSeen.cd : null, lh = st.ovSeen?.how === 'lh' ? st.ovSeen.cd : null;
-  if (!T) { if (!u) return '';
+  if (!T) { if (!u || tempCard.watchOnly) return ''; // Settings: only someone whose watch already sends temperatures
     return `<section class="card twc twc-off"><span class="twc-w" aria-hidden="true"><i></i></span><div><p class="twc-eb">your egg day, from your body</p>
       <h3>Wear your Apple Watch to sleep</h3><p>From the third warm night we can pinpoint your egg day, and your next period follows your real body. Apple Watch Series 8 or newer, with wrist temperature on in Health. A thermometer reading saved in Health works too.</p>
       <button class="twc-go" data-action="hkConnect">${state.hkOn ? 'Refresh Apple Health' : 'Connect Apple Health'} ${icon('chevR', 13)}</button></div></section>`; }
@@ -4785,11 +4785,10 @@ function foodExplore(phase, info) {
     // 10 Dec 2026 (her ask: "not enough in it"): the numbers, what just arrived and is about to go, tonight's dish, then the foods
     const c0 = myCountry(), Y = szYear(c0), nx = m === 12 ? 1 : m + 1, pv = m === 1 ? 12 : m - 1, mine = sz.filter(x => x.ph.includes(phase)).length;
     const fresh = Y.filter(i => i.months.includes(m) && i.months.length < 12 && !i.months.includes(pv)), going = Y.filter(i => i.months.includes(m) && i.months.length < 12 && !i.months.includes(nx));
-    const dish = (d => d.filter(x => !(warm && !x.warm) && !(!x.warm && /oyster|raw egg/i.test(x.name + ' ' + x.how)) && dietProse(x.name))[0])(SZ.dishesFor(sz, SZ.countryRegion(c0)));
     body = `<div class="fxs-n"><span><b class="doto">${sz.length}</b><small>fresh now</small></span><span><b class="doto">${mine}</b><small>for your phase</small></span><span><b class="doto">${fresh.length}</b><small>just arrived</small></span></div>
-      <div class="fx-g">${its.map(x => tile(szCut(x.f), x.f.charAt(0).toUpperCase() + x.f.slice(1), `data-action="seasonGo" data-f="${esc(x.f)}"`)).join('')}</div>
+      <div class="fx-g">${its.slice(0, its.length >= 9 ? 9 : Math.max(3, its.length - its.length % 3)).map(x => tile(szCut(x.f), x.f.charAt(0).toUpperCase() + x.f.slice(1), `data-action="seasonGo" data-f="${esc(x.f)}"`)).join('')}</div>
       ${going.length ? `<p class="fxs-l">${icon('clock', 13)} <b>Last chance:</b> ${going.slice(0, 4).map(i => esc(i.f)).join(', ')}</p>` : ''}
-      ${dish ? `<button class="fxs-d" data-action="nav" data-to="season"><span class="szd-tag ${dish.warm ? 'w' : 'r'}">${dish.warm ? 'Warm' : 'Fresh'}</span><span><small>Cook it tonight</small><b>${esc(dish.name)}</b></span>${icon('chevR', 15)}</button>` : ''}`;
+      ${'' /* 14 Dec 2026, her ask: the 'Cook it tonight' row is gone (too much on one page) */}`;
   } else if (k === 'guide') {
     body = dietGuidePanel(phase);
   } else if (k === 'rituals') {
@@ -4812,15 +4811,16 @@ function foodExplore(phase, info) {
     const C0 = EAT_GUIDE[phase].cats[k], L = warmChips(C0[1], k, warm && phase === (info && info.phase)).slice(0, 9);
     lead = C0[0].split('. ')[0].replace(/\.?$/, '.');
     const does = t => t ? `<small>${t}</small>` : '';
-    body = `<div class="fx-g fx-sfg${k === 'drinks' ? ' drc2-g' : ''}">${L.map(([, n], i) => { if (k === 'supps') { const x = suppOf(n), sym = x ? x.sym : /B12/.test(n) ? 'B12' : /omega/i.test(n) ? 'Ω3' : n.slice(0, 2);
+    const lkd = k === 'drinks' && !member(); // 14 Dec 2026, her ask: drinks are for members, a blurred peek before she buys
+    body = `<div class="fx-g fx-sfg${k === 'drinks' ? ' drc2-g' : ''}${lkd ? ' drc2-lkd' : ''}">${L.map(([, n], i) => { if (k === 'supps') { const x = suppOf(n), sym = x ? x.sym : /B12/.test(n) ? 'B12' : /omega/i.test(n) ? 'Ω3' : n.slice(0, 2);
       return `<button class="fx-t" data-action="nav" data-to="plan/supps"><span class="fx-ti sym"><span>${sym}</span></span><b>${n.replace(/\s+[\d.,–-]+\s*(g|mg|µg|mcg|IU)$/i, '').replace(/\s*\(.*\)$/, '')}</b>${does(x && SUPP_DOES[x.id])}</button>`; }
       // teas show the cut-out cup on the white tile, no photo background (16 Nov 2026, her call)
       // drinks as little café coasters: tinted in the drink's own colour, the cup floating, steam on the hot ones (21 Nov 2026)
       const hot = !/iced|water|juice|cold/i.test(n), dc = (DRINK_TINT.find(([re]) => re.test(n)) || [0, '#c9b48a'])[1];
-      return `<button class="drc2" data-action="nav" data-to="drink/${phase}-${i}" style="--dc:${dc};--i:${i}" aria-label="${esc(n)}"><span class="drc2-glow" aria-hidden="true"></span>
+      return `<button class="drc2" ${lkd ? 'data-action="peekBuy"' : `data-action="nav" data-to="drink/${phase}-${i}"`} style="--dc:${dc};--i:${i}" aria-label="${lkd ? 'Members only drink' : esc(n)}"><span class="drc2-glow" aria-hidden="true"></span>
         <span class="drc2-go" aria-hidden="true">${icon('chevR', 13, 2.4)}</span>
         <span class="drc2-cup" aria-hidden="true">${hot ? '<i class="drc2-st"></i><i class="drc2-st"></i><i class="drc2-st"></i>' : '<i class="drc2-sp"></i><i class="drc2-sp"></i>'}<img src="${teaCupImg(n)}" alt="" loading="lazy" decoding="async"></span><span class="drc2-co" aria-hidden="true"></span>
-        <b>${n}</b>${(t => t ? `<small>${t}</small>` : '')((DRINK_DOES.find(([re]) => re.test(n)) || [])[1])}</button>`; }).join('')}</div>`;
+        ${lkd ? '' : `<b>${n}</b>${(t => t ? `<small>${t}</small>` : '')((DRINK_DOES.find(([re]) => re.test(n)) || [])[1])}`}</button>`; }).join('')}</div>`;
   } else {
     // blood sugar: one simple curve graphic and three steps, the full page behind See all
     lead = { menstrual: 'Cravings are normal now. Three steps keep the curve gentle.', follicular: 'Your body handles carbs well now. Three steps keep the curve gentle.',
@@ -4923,6 +4923,10 @@ function viewPlan() {
           return lockRest(sf ? { img: sf.img, cut: true, n: sf.n, tag: sf.does, why: sf.why, amt: sf.dose ? String(sf.dose).split(/[.;]/)[0] : '' } : { img: 'images/fx/super-honey.webp', n: 'Raw honey', tag: '' },
             [...new Set([...L, ...Object.values(SUPERFOODS).flatMap(S => S.list || []).filter(f => SF_CUT[f[1]] && (!sf || f[1] !== sf.n) && !(f[5] && dt === 'vegan') && forAnimal(f[1]))].map(f => `images/sf/${SF_CUT[f[1]][0]}.webp`))].slice(0, 8), sfAllCount() - 8, `${sfAllCount()} superfoods waiting for you`, `Picked for your ${ph.name.toLowerCase()} days.`, 'Unlock all superfoods'); })()}`; // before she buys: the intro and today's pick are open
     } else if (sub === 'super') { location.replace('#/plan/foods'); return '';
+    } else if (sub === 'drinks' && !member()) {
+      // 14 Dec 2026, her ask: drinks are for members; before she buys, today's tea stays open and the rest peeks out blurred
+      const all = [...new Set(['menstrual', 'follicular', 'ovulatory', 'luteal'].flatMap(x => drinkList(x)))];
+      body = `${plTea()}${lockRest(null, [...new Set(all.map(teaCupImg))].slice(0, 8), all.length - 8, `${all.length} drinks for your cycle`, 'Teas, lattes and tonics for every phase, with how much and when.', 'Unlock all drinks')}`;
     } else if (sub === 'drinks' || sub === 'supps') {
       body = `${sub === 'drinks' ? `${plTea()}<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${drinksInner(phase)}</div>${cafCard()}` : `<section class="card eat-cat eb" data-phase="${phase}">${eatCatInner(phase, sub)}</section>`}
         ${sub === 'drinks' ? `<button class="card gro-cta" data-action="nav" data-to="tea"><span class="art-ic">${icon('cup', 20)}</span><span class="art-t">Tea guide<small>A tea for every need</small></span>${icon('chevR', 18)}</button>` : ''}`;
@@ -5146,7 +5150,7 @@ const drinkList = phase => warmChips(EAT_GUIDE[phase].cats.drinks[1], 'drinks', 
 // One drink on its own page (tapped from the Drinks tiles on Food): the turning cup, what it does, when and how much, the study.
 function viewDrink(id) {
   const m = String(id || '').match(/^(menstrual|follicular|ovulatory|luteal)-(\d+)$/), phase = m && m[1], n = m && drinkList(phase)[+m[2]];
-  if (!n) { location.replace('#/plan/drinks'); return ''; }
+  if (!n || !member()) { location.replace('#/plan/drinks'); return ''; } // members only (14 Dec 2026, her ask)
   const sp = DRINK_SPEC.find(([r]) => r.test(n)) || [], why = (EB_WHY.find(([r]) => r.test(n)) || [0, ''])[1], does = (DRINK_DOES.find(([re]) => re.test(n)) || [])[1];
   const info = M.info, nearBleed = info && (info.phase === 'menstrual' || dayWindow(info) === 'premenstrual');
   const serve = /iced/i.test(n) ? (nearBleed ? 'Warm these days, not iced' : 'Iced') : /water|juice/i.test(n) ? 'Room temperature' : /warm|tea|broth|cacao|coffee|latte|matcha/i.test(n) ? 'Hot or warm' : 'Room temperature';
@@ -9330,7 +9334,8 @@ function stageHero(info, energy, o = {}) {
   return `<div class="opal">
     <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${!info.away && (o.id === 'pt' || o.id === 'with' || nav && !o.id) ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}"${info.noPred ? ' data-stage="2"' : ''}${nav ? '' : ' data-guest="1"'} role="img" aria-label="${nav ? 'Your' : 'Her'} lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>${nav && !o.id ? lotusPoster(info) : ''}` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
       ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="hormones" aria-label="${esc(T(ph.name))}: see your hormones"><b class="px-ph">${pxLbl(ph.name)}</b></button>` : `<span class="stage-phase" role="img" aria-label="${esc(T(ph.name))}"><b class="px-ph">${pxLbl(ph.name)}</b></span>`}
-      <div class="stage-orb">${flowRing(info, o.id || 'today', true)}
+      ${/* 14 Dec 2026 (her ask: "why is this thing there, super laggy"): where the 3D pond runs, the old glass bubble is never shown;
+        it only comes back (no3d) on a phone that can't draw 3D at all */''}<div class="stage-orb${!info.away && (o.id === 'pt' || o.id === 'with' || nav && !o.id) ? ' orb-fb' : ''}">${flowRing(info, o.id || 'today', true)}
         <span class="bubble ${info.phase}" title="${FLOWER[info.phase].n}">${flowerImg(info.phase)}<i class="bubble-glass"></i></span></div>
       <span class="stage-base"></span>
       <div class="stage-stats">
@@ -9832,12 +9837,10 @@ function teaPage(info, w) {
       <span class="cup3d-w tpx-cup"><img src="${teaCupImg(td[1])}" alt="" decoding="async">${teaCupAttr(td[1]) ? `<canvas class="teacup3d"${teaCupAttr(td[1])} data-fit="${fit}" aria-label="${td[1]}, turning slowly"></canvas>` : ''}</span>
       ${does.map((t, i) => { const [x, y, ex, ey, cls] = TPX_POS[i]; return `<i class="tpx-dot" style="left:${ex}%;top:${ey}px;--i:${i}"></i><span class="tpx-p ${cls}" style="--x:${x}%;--y:${y}px;--i:${i}">${t}</span>`; }).join('')}
     </div>
-    <span class="ul3-days">${icon('cup', 13)} Day ${dayNo(info)} · ${PHASES[info.phase].name}${near ? ' · warm only' : ''}</span>
     <section class="o3-note ul3-note ul4-note tpx-note">
       <small class="ul4-eye">Why this tea today</small>
       <p class="o3-lead tpx-why">${why}</p>
       <p class="sgx-st"><b>Brew</b>${td[3].replace(/(\d+–\d+\s\S+)/g, '<span class="nw">$1</span>')}</p>
-      <p class="o3-sign">a warm cup, a softer day <i>♡</i></p>
     </section>
     <section class="card ul3-keep tpx-keep tpx-ben"><h3>What it does for you</h3>
       ${(TEA_REASONS[w] || []).map(([ic, t, x]) => `<div class="ul3-r"><span class="ul3-ic">${icon(ic, 18)}</span><span><b>${t}</b><small>${x}</small></span></div>`).join('')}
@@ -12931,11 +12934,11 @@ const RIT_EMO = { 'Jujube & ginger tea': '🫖', 'Healing broth': '🍲', 'Overn
 const WR_TINT = ['#f6c9d8', '#c9dcf2', '#ddd0f0', '#f5ddb8'];
 function seasonRituals(sn) {
   if (!['Autumn', 'Winter'].includes(sn)) return '';
-  const phase = M.info ? M.info.phase : null, list = ritList(), win = sn === 'Winter';
-  const ball = ({ r, i, m }, k) => `<button class="sfc-i wr-b" data-action="ritPick" data-i="${i}" aria-expanded="false" style="--t:${WR_TINT[k % 4]};--d:${(k * -1.3).toFixed(1)}s;--len:${[18, 34, 26, 12][k % 4]}px">
-      <i class="wr-str" aria-hidden="true"></i><span class="wr-ball" aria-hidden="true"><i class="wr-cap"></i><span class="emo">${RIT_EMO[r[0]] || '✨'}</span><img src="${teaPhoto(r[0], 200, 200)}" alt="" loading="lazy" decoding="async"></span><b>${r[0]}</b><small>${m[0]}</small></button>`;
+  const phase = M.info ? M.info.phase : null, list = ritList(), win = sn === 'Winter', lkd = !member(); // 14 Dec 2026, her ask: members only, blurred before
+  const ball = ({ r, i, m }, k) => `<button class="sfc-i wr-b" ${lkd ? 'data-action="peekBuy" aria-label="Members only ritual"' : `data-action="ritPick" data-i="${i}" aria-expanded="false"`} style="--t:${WR_TINT[k % 4]};--d:${(k * -1.3).toFixed(1)}s;--len:${[18, 34, 26, 12][k % 4]}px">
+      <i class="wr-str" aria-hidden="true"></i><span class="wr-ball" aria-hidden="true"><i class="wr-cap"></i><span class="emo">${RIT_EMO[r[0]] || '✨'}</span><img src="${teaPhoto(r[0], 200, 200)}" alt="" loading="lazy" decoding="async"></span>${lkd ? '' : `<b>${r[0]}</b><small>${m[0]}</small>`}</button>`;
   const rows = []; for (let k = 0; k < list.length; k += 2) rows.push(list.slice(k, k + 2));
-  return `<div class="sr-wrap"><section class="sfc sr2 wr ${win ? 'snow' : 'fall'}" data-phase="${phase || ''}">
+  return `<div class="sr-wrap"><section class="sfc sr2 wr ${win ? 'snow' : 'fall'}${lkd ? ' wr-lkd' : ''}" data-phase="${phase || ''}">
       <header class="wr-sky">
         <span class="wr-flakes" aria-hidden="true"></span><span class="wr-flakes f2" aria-hidden="true"></span>
         <small class="wr-k">${sn} · ${MONTHS[new Date().getMonth()]}</small><h3>${sn} rituals</h3>
@@ -12943,7 +12946,7 @@ function seasonRituals(sn) {
         <svg class="wr-hill" viewBox="0 0 360 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 40C60 22 120 30 180 36S300 18 360 30V60H0Z" fill="#fff"/><path d="M0 50C80 38 150 46 220 48S320 40 360 44V60H0Z" fill="#fbf4f6"/></svg>
         <svg class="wr-home" viewBox="0 0 64 52" aria-hidden="true"><path d="M8 26 32 6l24 20v24H8Z" fill="#fff" stroke="#c9b7c4" stroke-width="1.6" stroke-linejoin="round"/><path d="M4 28 32 4l28 24" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><rect x="26" y="30" width="12" height="12" rx="2" fill="#ffd98a"/><path d="M32 30v12M26 36h12" stroke="#e9b44c" stroke-width="1.2"/><path d="M44 12v-6h6v11" fill="#fff" stroke="#c9b7c4" stroke-width="1.6"/></svg>
       </header>
-      <p class="wr-tip">Tap a bauble for how to make it</p>
+      <p class="wr-tip">${lkd ? `${padlock('wr-plk')} For members: tap to unlock` : 'Tap a bauble for how to make it'}</p>
       ${rows.map((row, n) => `<div class="wr-row"><svg class="wr-garland" viewBox="0 0 300 30" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4Q150 ${n ? 34 : 30} 300 4" fill="none" stroke="#c7a9b8" stroke-width="1.6" stroke-dasharray="1 5" stroke-linecap="round"/></svg>
         <div class="sfc-grid wr-grid">${row.map((x, k) => ball(x, n * 2 + k)).join('')}</div></div>`).join('')}
       <div class="sfc-det wr-det" aria-live="polite" hidden></div>
@@ -13363,7 +13366,7 @@ function szYear(c) { return SZ.yearTable(c).map(i => ({ ...i, kind: /mushroom|ch
 function szBasket(c, m, phase, warm) {
   const all = szMine(c, m); if (!all.length) return '';
   const mine = phase ? all.filter(i => i.ph.includes(phase)) : [], used = new Set();
-  const pick = [...mine.filter(i => szCut(i.f)), ...mine.filter(i => !szCut(i.f)), ...all.filter(i => !mine.includes(i) && szCut(i.f))].slice(0, 6);
+  const pick = [...mine.filter(i => szCut(i.f)), ...mine.filter(i => !szCut(i.f)), ...all.filter(i => !mine.includes(i) && szCut(i.f))].slice(0, 6); if (pick.length > 3) pick.length -= pick.length % 3; // always full rows of 3 (14 Dec 2026, her ask)
   const PE = phase ? PHASE_EAT[phase] : null;
   return `<section class="szb" data-phase="${phase || ''}">
     <small class="szb-k">${flagOf(c)} ${esc(ctryName(c) || c)} · ${MONTHS[m - 1]}</small>
@@ -14156,6 +14159,7 @@ function viewProfile() {
       ${(state.partners || []).map(x => `<div class="list-btn">${ptAvatar(x, 'sm')}<span style="flex:1">${esc(x.n)}<small class="muted" style="display:block;font-size:12px">On your dashboard</small></span><button class="link muted-l" data-action="removePartner" data-id="${esc(x.id)}">Remove</button></div>`).join('')}</section>`;
   else if (tab === 'features') body = featuresTab();
   else if (tab === 'data') body = `${A.configured() || A.currentUser() ? accountCard() : ''}
+    ${(() => { tempCard.watchOnly = true; const t = tempCard(); tempCard.watchOnly = false; return t ? `${sectionTitle('Apple Watch')}${t}` : ''; })()}
     ${sectionTitle('Your data')}
     <section class="card glass">
       ${A.currentUser() ? '' : `<button class="list-btn" data-action="demo"><span class="pf-ic">${icon('spark', 16)}</span><span class="pf-lt">Load sample cycles<small>See the app with example data</small></span></button>`}
@@ -15995,7 +15999,7 @@ const actions = {
     el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); buzz?.('tick'); stkFly(el);
     const sheet = el.closest('.love-sheet'); clearTimeout(LT_T); LT_T = setTimeout(() => letterFlush(sheet), 900);
   },
-  receiptClose, receiptSave: () => { receiptSave(); }, cycleClose,
+  receiptClose, stepInside, receiptSave: () => { receiptSave(); }, cycleClose,
   loveClose: () => { if (LT_T) { clearTimeout(LT_T); letterFlush(document.querySelector('.love-sheet:not(.pv)')); } ui.loveFor = null; render(); },
   noop: () => {},
   hubTip: d => {
@@ -17396,7 +17400,7 @@ function mountFigures() {
   });
   // Home: her cycle lotus on a living 3D pond behind the hero, opening with her cycle day; the photo and bubble stay if 3D can't run
   document.querySelectorAll('canvas.pond3d').forEach(c => {
-    const bub = c.closest('.stage-scene'), fail = () => { bub?.classList.remove('pond-on'); c.remove(); };
+    const bub = c.closest('.stage-scene'), fail = () => { bub?.classList.remove('pond-on'); bub?.classList.add('no3d'); c.remove(); };
     // 4 Dec 2026, her ask: Home never falls back to the flat picture. Low battery or Low Power Mode only stop the motion
     // (lotus3d checks lowpower); the 2D picture is kept only for a phone that can't draw 3D at all.
     const guest = c.dataset.guest === '1'; // a partner's or friend's rhythm: her flower, no splash wait, no butterfly
@@ -17873,7 +17877,7 @@ function receiptShow() {
       <svg class="rcpt-bar" viewBox="0 0 ${x} 30" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>
       <p class="rcpt-thx">Thank you</p>
     </div></div></div>
-    <div class="rcpt-btns"><button class="rcpt-go" data-action="receiptClose">Step inside</button><button class="rcpt-save" data-action="receiptSave">Save as a picture</button></div>`;
+    <div class="rcpt-btns"><button class="rcpt-go" data-action="stepInside">Step inside</button><button class="rcpt-save" data-action="receiptSave">Save as a picture</button></div>`;
   host.appendChild(el);
   const paper = el.querySelector('.rcpt-paper'), done = () => { el.classList.add('done'); el.focus({ preventScroll: true }); };
   if (still || !paper.animate) { el.classList.add('torn'); buzz('done'); return done(); }
@@ -17885,6 +17889,41 @@ function receiptShow() {
     setTimeout(() => { if (!el.isConnected) return; el.classList.add('torn'); buzz('done'); petalFall(); // the tear: a short pull down, then it hangs a little crooked
       paper.animate([{ transform: 'none' }, { transform: 'translateY(9px) rotate(.6deg)', offset: .28 }, { transform: 'translateY(30px) rotate(-2.6deg)', offset: .7 }, { transform: 'translateY(24px) rotate(-1.6deg)' }], { duration: 520, easing: 'cubic-bezier(.3,.9,.4,1)' }).onfinish = done; }, 260);
   };
+}
+// Step inside (14 Dec 2026, her ask): after the receipt, a short scene carries her into the full app. Her lotus opens on
+// soft mist, little insects fly in and land on it, a gust of wind sweeps petals across, and the flower draws her in.
+// Reduce Motion and Low Power Mode just close the receipt.
+function stepInside() {
+  const host = document.querySelector('.phone') || document.body, rc = document.querySelector('.rcpt');
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
+  if (still || !document.body.animate || host.querySelector('.stin')) return receiptClose();
+  const BUGS = [['🦋', -170, -150, -34, -46, 26], ['🐝', 190, -60, 38, -26, 20], ['🐞', -150, 210, -12, 6, 17], ['🦋', 170, 190, 22, -58, 22], ['🐝', -200, 20, 50, 2, 18]];
+  const el = document.createElement('div'); el.className = 'stin'; el.setAttribute('aria-hidden', 'true');
+  el.innerHTML = `<i class="stin-glow"></i><div class="stin-fl"><img class="stin-lotus" src="images/pay/lotus-pink.webp" alt="" draggable="false"></div>
+    ${Array.from({ length: 7 }, (_, i) => `<i class="stin-w" style="top:${18 + i * 10}%;--i:${i}"></i>`).join('')}
+    ${Array.from({ length: 12 }, (_, i) => `<i class="stin-p" style="top:${22 + (i * 37) % 56}%;--i:${i}"></i>`).join('')}
+    ${BUGS.map(([e], i) => `<span class="stin-b emo" style="--i:${i}">${e}</span>`).join('')}`;
+  host.appendChild(el); buzz('tap');
+  const fade = el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 420, easing: 'ease-out', fill: 'forwards' });
+  fade.onfinish = () => { if (rc) rc.remove(); };
+  const fl = el.querySelector('.stin-fl');
+  fl.animate([{ transform: 'scale(.55)', opacity: 0 }, { transform: 'scale(1.04)', opacity: 1, offset: .55 }, { transform: 'scale(1)', opacity: 1 }], { duration: 900, delay: 150, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both' });
+  // the bugs come in on soft curves, flutter, and settle on the petals
+  el.querySelectorAll('.stin-b').forEach((b, i) => { const [, x0, y0, x1, y1, sz] = BUGS[i], mx = (x0 + x1) / 2 + (i % 2 ? 60 : -60), my = (y0 + y1) / 2 - 50;
+    b.style.fontSize = sz + 'px';
+    b.animate([{ transform: `translate(${x0}px,${y0}px) rotate(${x0 > 0 ? -20 : 20}deg)`, opacity: 0 }, { transform: `translate(${mx}px,${my}px) rotate(${i % 2 ? 12 : -12}deg)`, opacity: 1, offset: .5 },
+      { transform: `translate(${x1 + 6}px,${y1 - 8}px) rotate(-6deg)`, opacity: 1, offset: .8 }, { transform: `translate(${x1}px,${y1}px) rotate(0deg)`, opacity: 1 }],
+      { duration: 1500, delay: 500 + i * 140, easing: 'cubic-bezier(.35,.1,.25,1)', fill: 'both' }); });
+  // the gust: light streaks and petals sweep across, the flower leans with it
+  el.querySelectorAll('.stin-w').forEach((w, i) => w.animate([{ transform: 'translateX(-120%) scaleX(.6)', opacity: 0 }, { opacity: .85, offset: .35 }, { transform: 'translateX(140%) scaleX(1.2)', opacity: 0 }],
+    { duration: 1100, delay: 1500 + i * 70, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'both' }));
+  el.querySelectorAll('.stin-p').forEach((pt, i) => pt.animate([{ transform: `translate(-60px, 0) rotate(0deg)`, opacity: 0 }, { opacity: 1, offset: .2 },
+    { transform: `translate(${460 + (i % 4) * 40}px, ${(i % 3 - 1) * 70}px) rotate(${300 + i * 40}deg)`, opacity: 0 }], { duration: 1400, delay: 1450 + i * 60, easing: 'cubic-bezier(.3,0,.3,1)', fill: 'both' }));
+  fl.animate([{ rotate: '0deg' }, { rotate: '-5deg', offset: .4 }, { rotate: '2deg', offset: .75 }, { rotate: '0deg' }], { duration: 1300, delay: 1500, easing: 'ease-in-out' });
+  setTimeout(() => buzz('soft'), 1550);
+  // then the flower draws her in, and the app is there
+  const inn = el.animate([{ transform: 'scale(1)', opacity: 1 }, { transform: 'scale(2.8)', opacity: 0 }], { duration: 750, delay: 2900, easing: 'cubic-bezier(.6,0,.4,1)', fill: 'forwards' });
+  inn.onfinish = () => el.remove(); setTimeout(() => el.isConnected && el.remove(), 4200);
 }
 function receiptClose() { const el = document.querySelector('.rcpt'); if (!el) return; el.classList.add('out'); setTimeout(() => el.remove(), 320); }
 // the same receipt, drawn as a picture she can keep or share (nothing is sent anywhere: it goes to her own share sheet or downloads)

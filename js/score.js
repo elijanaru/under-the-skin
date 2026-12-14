@@ -33,8 +33,10 @@ const clamp = (v, a = 0, b = 100) => Math.max(a, Math.min(b, v));
 const avg = a => { const v = a.filter(x => x != null && !Number.isNaN(x)); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
 const median = a => { const v = a.filter(x => x != null).sort((p, q) => p - q); return v.length ? v[Math.floor(v.length / 2)] : null; };
 // bedtime in minutes after 6 pm (the check-in slider); older logs only said before or after midnight
-export const bedOf = l => l.bedT != null ? l.bedT : l.bed === 'early' ? 270 : l.bed === 'late' ? 420 : null;
-const bedScore = t => t == null ? null : t <= 270 ? 100 : t <= 300 ? 95 : t <= 330 ? 85 : t <= 360 ? 72 : t <= 420 ? 50 : t <= 480 ? 35 : 25;
+export const bedOf = l => l.bedT != null ? l.bedT : l.bed === 'early' ? 270 : l.bed === 'late' ? 420 : (l.disrupt || []).includes('Late night') ? 420 : null;
+// 14 Dec 2026 (her ask: "I'm always asleep after midnight, that can't be a good sleep score"): after midnight falls steeply
+const bedScore = t => t == null ? null : t <= 240 ? 100 : t <= 270 ? 97 : t <= 300 ? 90 : t <= 330 ? 78 : t < 360 ? 66 : t <= 390 ? 42 : t <= 420 ? 30 : t <= 480 ? 18 : 8;
+const LATE = 360; // midnight, in minutes after 6 pm
 const slot = di => di.isPeriod && di.cd <= 2 ? 'm1' : di.phase === 'luteal' && di.daysToPeriod <= 5 ? 'late' : di.phase;
 const nearPeriod = di => di.isPeriod || di.daysToPeriod <= 3;
 
@@ -62,14 +64,19 @@ export function hormoneScore(ctx) {
   for (const k of days) {
     const l = logs[k] || {}, h = hk[k] || {}, di = infoOf(k), br = breathLog[k] || 0;
     // Sleep: 7–9 hours, asleep before midnight, morning daylight sets the body clock
-    const hrs = l.sleep ?? h.sl;
-    const sl = [hrs == null ? null : hrs >= 7 && hrs <= 9 ? 100 : hrs < 7 ? clamp(100 - (7 - hrs) * 28, 10) : clamp(100 - (hrs - 9) * 15, 60),
-      bedScore(bedOf(l)), l.rested === 'yes' ? 100 : l.rested === 'no' ? 45 : null];
-    const hb = l.habits || [];
-    let sv = avg(sl); if (sv != null) sv = clamp(sv + (hb.includes('Morning daylight') ? 6 : 0) + (hb.includes('Phone away before bed') ? 5 : 0) + (hb.includes('No phone the first hour') ? 3 : 0));
-    // a bedtime that jumps around (over an hour of spread in the last week) unsettles the body clock, and with it the cycle
-    if (sv != null && bedOf(l) != null) { const wk = days.slice(Math.max(0, days.indexOf(k) - 6), days.indexOf(k) + 1).map(d => bedOf(logs[d] || {})).filter(x => x != null);
-      if (wk.length >= 4) { const m = avg(wk), sd = Math.sqrt(avg(wk.map(x => (x - m) ** 2))); if (sd > 60) sv = clamp(sv - Math.min(15, (sd - 60) / 6)); } }
+    const hrs = l.sleep ?? h.sl, bt = bedOf(l), hb = l.habits || [];
+    // a habit counts more than one night: the last 7 nights she logged decide how far a pattern pulls or lifts
+    const ix = days.indexOf(k), wk = days.slice(Math.max(0, ix - 6), ix + 1).map(d => bedOf(logs[d] || {})).filter(x => x != null);
+    const late = wk.filter(x => x >= LATE).length, early = wk.length - late;
+    let bs = bedScore(bt);
+    if (bs != null && wk.length >= 3 && late >= 3 && late / wk.length >= .5) bs = Math.min(bs, clamp(58 - 9 * (late - 2), 10)); // 3 late nights: 49 at most, 7: 13
+    // when she fell asleep weighs most, then how long, then whether she woke up rested
+    const sl = [[bs, .55], [hrs == null ? null : hrs >= 7 && hrs <= 9 ? 100 : hrs < 7 ? clamp(100 - (7 - hrs) * 28, 10) : clamp(100 - (hrs - 9) * 15, 60), .3],
+      [l.rested === 'yes' ? 100 : l.rested === 'no' ? 35 : null, .15]].filter(x => x[0] != null);
+    let sv = sl.length ? sl.reduce((t, x) => t + x[0] * x[1], 0) / sl.reduce((t, x) => t + x[1], 0) : null;
+    if (sv != null) sv = clamp(sv + (hb.includes('Morning daylight') ? 5 : 0) + (hb.includes('Phone away before bed') ? 4 : 0) + (hb.includes('No phone the first hour') ? 2 : 0) + (bt != null && early >= 5 ? 6 : 0));
+    // a bedtime that jumps around (over an hour of spread) unsettles the body clock, and with it the cycle
+    if (sv != null && bt != null && wk.length >= 4) { const m = avg(wk), sd = Math.sqrt(avg(wk.map(x => (x - m) ** 2))); if (sd > 60) sv = clamp(sv - Math.min(15, (sd - 60) / 6)); }
     if (sv != null) raw.sleep[k] = sv;
     // Nourish: water, protein first, eating for the phase; skipped meals, sugar and late dinners pull it down; raw and cold food around the period too
     const eat = l.eat || [], pos = eat.filter(x => (EAT.find(e => e[0] === x) || [])[2] > 0).length, neg = eat.length - pos;
@@ -116,7 +123,7 @@ export function hormoneScore(ctx) {
   for (const p of PILLARS) {
     // starts at her first answer, then falls faster than it rises
     let s = null, n = 0, n28 = 0, last7 = [];
-    days.forEach((k, i) => { const x = raw[p.id][k]; if (x == null) return; s = s == null ? x : s + (x < s ? .3 : .14) * (x - s); n++; if (i >= 32) n28++; if (i >= 53) last7.push(x); });
+    days.forEach((k, i) => { const x = raw[p.id][k]; if (x == null) return; s = s == null ? x : s + (x < s ? .4 : .22) * (x - s); n++; if (i >= 32) n28++; if (i >= 53) last7.push(x); });
     let v = n ? s : null;
     if (p.id === 'cycle' && markers != null) v = v == null ? markers : v * .6 + markers * .4;
     out[p.id] = { ...p, v: v == null ? null : Math.round(v), days: n28, week: avg(last7) };
@@ -137,8 +144,8 @@ function factors(ctx, week, infoOf) {
   const L = week.map(k => [k, ctx.logs[k] || {}, ctx.hk?.[k] || {}]);
   const cnt = f => L.filter(f).length, up = [], down = [];
   const add = (arr, n, t, min = 1) => { if (n >= min) arr.push({ n, t }); };
-  add(up, cnt(([, l]) => l.bed === 'early'), n => `Asleep before midnight ${n} ${n === 1 ? 'night' : 'nights'}`);
-  add(down, cnt(([, l]) => l.bed === 'late'), n => `${n} late ${n === 1 ? 'night' : 'nights'}`);
+  add(up, cnt(([, l]) => bedOf(l) != null && bedOf(l) < LATE), n => `Asleep before midnight ${n} ${n === 1 ? 'night' : 'nights'}`);
+  add(down, cnt(([, l]) => bedOf(l) != null && bedOf(l) >= LATE), n => `Asleep after midnight ${n} ${n === 1 ? 'night' : 'nights'}`);
   add(up, cnt(([, l, h]) => (l.sleep ?? h.sl) >= 7), n => `7+ hours of sleep on ${n} ${n === 1 ? 'day' : 'days'}`);
   add(down, cnt(([, l, h]) => (l.sleep ?? h.sl) != null && (l.sleep ?? h.sl) < 6.5), n => `Short sleep on ${n} ${n === 1 ? 'day' : 'days'}`);
   add(up, cnt(([, l]) => l.water >= 7 || (l.eat || []).includes('Plenty of water')), n => `Plenty of water on ${n} ${n === 1 ? 'day' : 'days'}`);
@@ -163,7 +170,7 @@ function factors(ctx, week, infoOf) {
 function links(ctx, infoOf) {
   const keys = Object.keys(ctx.logs).sort(), rows = [];
   const flags = [
-    ['late', 'After a late night', l => l.bed === 'late', l => l.bed === 'early'],
+    ['late', 'After a late night', l => bedOf(l) != null && bedOf(l) >= LATE, l => bedOf(l) != null && bedOf(l) < LATE],
     ['short', 'After short sleep', l => l.sleep != null && l.sleep < 6.5, l => l.sleep >= 7],
     ['alc', 'After alcohol', l => (l.disrupt || []).includes('Alcohol'), l => !!l.symptoms && !(l.disrupt || []).includes('Alcohol')],
     ['stress', 'After a very stressful day', l => l.stress >= 4, l => l.stress && l.stress <= 2],

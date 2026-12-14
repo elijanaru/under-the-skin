@@ -137,10 +137,10 @@ export const RECIPE_PHOTOS = {
   "by": "Tania Melnyczuk",
   "page": "https://unsplash.com/photos/xeTv9N2FjXA"
  },
- "organ-scramble": {
-  "src": "https://images.unsplash.com/photo-1779094543933-1531a4a286f8",
-  "by": "Tommaso Ubezio",
-  "page": "https://unsplash.com/photos/scrambled-eggs-and-bacon-on-a-white-plate-mu0Uxa42WUc"
+ "organ-scramble": { // her pick (14 Dec 2026, Pexels), cropped to the plate and kept in the app
+  "src": "images/rec/organ-scramble.webp",
+  "by": "Captured by Augustine",
+  "page": "https://www.pexels.com/photo/13238607/"
  },
  "gyro-bowl": {
   "src": "https://images.unsplash.com/photo-1655312116386-b0003a27974e",
@@ -158,7 +158,7 @@ export const RECIPE_PHOTOS = {
 };
 export function photoUrl(id, w = 600) {
   const p = RECIPE_PHOTOS[id];
-  return p ? (p.src.includes('pexels') ? `${p.src}?auto=compress&cs=tinysrgb&w=${w}` : `${p.src}?${p.rect ? `rect=${p.rect}&` : ''}w=${w}&q=70&auto=format&fit=crop`) : null;
+  return p ? (p.src.startsWith('images/') ? p.src : p.src.includes('pexels') ? `${p.src}?auto=compress&cs=tinysrgb&w=${w}` : `${p.src}?${p.rect ? `rect=${p.rect}&` : ''}w=${w}&q=70&auto=format&fit=crop`) : null;
 }
 
 // Seasonal dish photos, keyed by dish name.
