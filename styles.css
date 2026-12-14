@@ -24735,14 +24735,20 @@ html .bfl-watch .bfl-h { margin: 0; }
 .bfl-w.hi { background: #fff4f7; box-shadow: 0 0 0 1.5px #f3b6cb; } .bfl-w.hi .bfl-we { background: #fde1ea; } .bfl-w.hi .bfl-wd i.on { background: #e0679a; } .bfl-w.hi small { color: #c2416f; }
 .bfl-w.unk { opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .bfl-w { animation: none; } }
-/* Tea card, professional (14 Dec 2026 her ask): the cup alone, no ring or dots; benefits as a quiet two-column list */
-html .tgw.tgw-wh .tgw-ring { display: none; }
-html body .tgw.tgw-wh .tgw-stage { min-height: 0; height: 196px; margin: 4px 0 8px; }
-html .tgw.tgw-wh .tgw-cup { width: 172px !important; height: 172px !important; }
-.tgw-does { list-style: none; margin: 4px 0 16px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; text-align: left; }
-.tgw-does li { display: flex; align-items: center; gap: 9px; padding: 10px 0; border-top: 1px solid rgba(35,51,90,.08); font: 500 13px/1.25 var(--font); color: #23335a; }
-.tgw-does li:nth-child(-n+2) { border-top: 0; }
-.tgw-does i { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: rgba(108,130,62,.12); color: #5a7032; }
+/* Tea card callouts (14 Dec 2026 her ask: keep the lines and dots, not vibe coded): a product-diagram look */
+html body .tgw.tgw-wh .tgw-ring { display: none; }
+html body .tgw.tgw-wh .tgw-stage.tgd { height: 218px; margin: 6px -6px 14px; }
+html body .tgw.tgw-wh .tgd .tgw-cup { width: 128px !important; height: 128px !important; }
+.tgd-svg { position: absolute; left: 50%; top: 50%; width: 200px; height: 200px; translate: -50% -50%; overflow: visible; z-index: 3; pointer-events: none; }
+.tgd-ln path { fill: none; stroke: rgba(35,51,90,.42); stroke-width: .9; stroke-linejoin: round; vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1; stroke-dashoffset: 1; animation: tgdDraw .7s calc(.3s + var(--i) * 90ms) cubic-bezier(.4,0,.2,1) forwards; }
+.tgd-dt circle { fill: #23335a; stroke: #fff; stroke-width: 1.6; opacity: 0; animation: tgdIn .3s calc(.25s + var(--i) * 90ms) ease forwards; }
+.tgd-l { position: absolute; z-index: 4; translate: 0 -50%; max-width: calc(50% - 82px); font: 500 12px/1.25 var(--font); letter-spacing: 0; color: #23335a;
+  opacity: 0; animation: tgdIn .4s calc(.6s + var(--i) * 90ms) ease forwards; }
+.tgd-l.l { text-align: right; } .tgd-l.r { text-align: left; }
+@keyframes tgdDraw { to { stroke-dashoffset: 0; } }
+@keyframes tgdIn { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .tgd-ln path { animation: none; stroke-dashoffset: 0; } .tgd-dt circle, .tgd-l { animation: none; opacity: 1; } }
 /* Calendar 'Make it yours' live preview (14 Dec 2026 her ask): try a picture or ink, see it, then 'Use this' */
 .cvp { display: grid; gap: 10px; margin: 4px 0 14px; }
 .cvp .cvp-card { min-height: 0; padding: 16px 16px 14px; border-radius: 24px; transition: background .3s ease, color .3s ease; }

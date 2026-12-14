@@ -9899,6 +9899,19 @@ function teaPage(info, w) {
     </section>
   </div>`;
 }
+// The tea card's callouts (14 Dec 2026, her ask: keep the lines and dots, but make it look professional): like a product
+// diagram, a small ink dot on the cup, a hairline elbow out to a plain label, three on each side, drawn in once.
+function teaDiagram(w) {
+  const L = (TEA_WHEEL[w] || []).slice(0, 6), ROWS = [-66, 0, 66], ANG = [52, 90, 128];
+  let lines = '', dots = '', labels = '';
+  L.forEach((t, i) => {
+    const sd = i % 2 ? -1 : 1, r = Math.floor(i / 2), a = ANG[r] * Math.PI / 180, dx = Math.round(46 * Math.sin(a)) * sd, dy = Math.round(-46 * Math.cos(a)), y = ROWS[r];
+    lines += `<path pathLength="1" style="--i:${i}" d="M${dx} ${dy} L${62 * sd} ${y} L${70 * sd} ${y}"/>`;
+    dots += `<circle cx="${dx}" cy="${dy}" r="3.2" style="--i:${i}"/>`;
+    labels += `<span class="tgd-l ${sd > 0 ? 'r' : 'l'}" style="${sd > 0 ? 'left' : 'right'}:calc(50% + 76px);top:calc(50% + ${y}px);--i:${i}">${t.replace(/(\S)-(\S)/g, '$1\u2011$2')}</span>`;
+  });
+  return `<svg class="tgd-svg" viewBox="-100 -100 200 200" aria-hidden="true"><g class="tgd-ln">${lines}</g><g class="tgd-dt">${dots}</g></svg>${labels}`;
+}
 function teaWheel(info, w, td, steep, near, inPage) {
   const R = inPage ? 96 : 86, A = [0, 60, 120, 180, 240, 300];
   const labels = (TEA_WHEEL[w] || []).map((t, i) => {
@@ -9916,9 +9929,8 @@ function teaWheel(info, w, td, steep, near, inPage) {
   return `<section class="tgw${inPage ? ' in-page' : ' tgw-wh'}">${deco}
       <small class="tgw-k">${info ? `Day ${dayNo(info)} · ${PHASES[info.phase].name}` : 'Your tea today'}</small>
       <h1 class="tgw-t">${inPage ? td[1].replace(/ & /, ' <em>&amp;</em> ') : `<span class="tgw-tn">${td[1]}${swirl}</span>`}</h1>${inPage ? '' : `<p class="tgw-sub">${td[2]}</p>`}
-      <div class="tgw-stage"><span class="tgw-ring" aria-hidden="true"></span>${steam}${inPage ? labels : ''}
+      <div class="tgw-stage${inPage ? '' : ' tgd'}"><span class="tgw-ring" aria-hidden="true"></span>${steam}${inPage ? labels : teaDiagram(w)}
         <span class="cup3d-w tgw-cup"><img src="${teaCupImg(td[1])}" alt="" decoding="async">${teaCupAttr(td[1]) ? `<canvas class="teacup3d"${teaCupAttr(td[1])} data-fit="${/matcha/i.test(td[1]) ? 0.92 : /green tea/i.test(td[1]) ? 1.1 : 1.3}" aria-label="${td[1]}, turning slowly"></canvas>` : ''}</span></div>
-      ${inPage ? '' : `<ul class="tgw-does" aria-label="What it does">${(TEA_WHEEL[w] || []).map(t => `<li><i aria-hidden="true">${icon('check', 12, 2.4)}</i><span>${t}</span></li>`).join('')}</ul>`}
       ${inPage ? `<dl class="t4-spec tbr-l tgw-sp">${(TEA_REASONS[w] || []).map(([ic, t, x]) => `<div><dt><span>${icon(ic, 17)}</span></dt><dd><b>${t}</b><small>${x}</small></dd></div>`).join('')}<div><dt><span>${icon('cup', 17)}</span></dt><dd><b>Brew</b><small>${td[3]}</small></dd></div></dl>` : teaBubbles(w, info)}
       ${inPage ? `<button class="tgw-cta" data-action="nav" data-to="tea/day-${w}">How to brew it ${icon('chevR', 15)}</button>` : `<button class="candy pxb tgw-px" data-action="nav" data-to="tea/day-${w}" aria-label="${esc(T('How to brew it'))}">${pxLbl('How to brew it')}</button>`}
     </section>`;
