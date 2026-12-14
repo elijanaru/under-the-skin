@@ -3036,12 +3036,12 @@ function viewToday() {
 
     ${seasonBento(info)}
     ${sectionTitle('Eat today', ['Nourish', 'plan'])}
-    <div class="hscroll eat-row">
+    ${rcFrost(`<div class="hscroll eat-row">
       <button class="rcard ${photoUrl(recipe.id) ? 'has-photo' : ''}" data-action="nav" data-to="recipe/${recipe.id}">${recipeArt(recipe, 'wave', 1)}<div class="rc-top"><span class="rc-k">Recipe${recipe.warm ? ' · Warm' : recipe.raw ? ' · Raw' : ''}</span><span class="rc-go">${icon('chevR', 16)}</span></div><div class="rc-t">${recipe.name}</div><div class="rc-m">${recipe.time} min · ${recipe.meal}</div></button>
       ${(() => { const ls = lemonState(); return `<button class="rcard ${carePhoto('lemon-water') ? 'has-photo' : ''}" data-action="nav" data-to="remedy/lemon-water">${careArt('lemon-water', 'orb', 4)}<div class="rc-top"><span class="rc-k">Morning ritual</span><span class="rc-go">${ls && !ls.over && ls.doneToday ? icon('check', 16) : icon('chevR', 16)}</span></div><div class="rc-t">Lemon water</div><div class="rc-m">${ls && !ls.over ? `Day ${ls.day} of 28` : 'Start your 28 days'}</div></button>`; })()}
       ${(() => { const S = SUPERFOODS[info.phase], L0 = S.list.filter(f => !(f[5] && myDiet() === 'vegan') && forAnimal(f[1])), f = L0[dayNum(today) % L0.length], pic = f[4] ? (f[4][0] === 'tea' ? teaPhoto(f[4][1], 500, 650) : foodPhoto(f[4][1], 500)) : null;
         return `<button class="rcard sf-card ${pic ? 'has-photo' : ''}" data-action="superGo">${pic ? `<img class="rc-photo" src="${pic}" alt="" loading="lazy"><span class="rc-shade"></span>` : `${glowArt('orb', 7)}<span class="sf-e" aria-hidden="true">${f[0]}</span>`}<div class="rc-top"><span class="rc-k">Superfood</span><span class="rc-go">${icon('chevR', 16)}</span></div><div class="rc-t">${f[1]}</div><div class="rc-m">${f[3].split(/[,.:]/)[0]}</div></button>`; })()}
-    </div>
+    </div>`)}
 
     ${/* 5 Dec 2026, her ask: the hormone balance ring lives only on the Balance page, not on Today */''}
     ${partnersCard(info)}
@@ -3058,6 +3058,11 @@ function viewToday() {
 }
 // Explore: every button a full photo with a frosted label.
 // 14 Dec 2026 (her ask, a dreamy pink app reference): rounded square photo tiles with a frosted name, no folders
+// 14 Dec 2026 (her ask): the Eat today cards wear the Explore look: the photo fills the card, a soft frost (a blurred copy of the photo,
+// no live blur) melts in at the bottom under a white title, the kind of card as a small glass chip on top
+const rcFrost = h => h.replace(/<button class="rcard ([^"]*has-photo[^"]*)"([^>]*)>([\s\S]*?)<\/button>/g, (m, cls, at, inner) => {
+  const src = (inner.match(/<img class="rc-photo[^"]*" src="([^"]+)"/) || [])[1]; if (!src) return m;
+  return `<button class="rcard rcfz ${cls}"${at}>${inner.replace(/(<span class="rc-shade"><\/span>)/, `$1<span class="xb-fz rc-fz" aria-hidden="true"><img src="${src}" alt="" loading="lazy" decoding="async"></span>`)}</button>`; });
 // 14 Dec 2026 (her picks, Pexels): Superfoods = a candlelit feast with pomegranates and a brass pot, Tea guide = a kettle on the fire in the fog
 const XBQ_PIC = { super: () => 'images/xb/super-feast.webp', quiet: () => 'images/sun-night.webp', tea: () => 'images/xb/tea-kettle.webp', breathe: () => 'images/xb/breathe-forest.webp' }; // 14 Dec (her ask: a different picture): small wide crop of the misty pink forest
 function exploreGrid(info) {
