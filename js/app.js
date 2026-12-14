@@ -4912,7 +4912,7 @@ function viewPlan() {
       body = member() ? `${superIntro()}${recent.length ? `<div class="ff-top">${feelFoods(recent, warmWindow(info))}</div>` : ''}<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${superInner(phase)}</div><div class="eat-cat eb eb-free sf-top apo-top">${apoInner()}</div>${dietGuideCard(phase)}`
         : `${superIntro()}${(() => { const sf = planSuper(phase, myDiet()), dt = myDiet(), L = (SUPERFOODS[phase] || SUPERFOODS.follicular).list.filter(f => SF_CUT[f[1]] && (!sf || f[1] !== sf.n) && !(f[5] && dt === 'vegan') && (dt !== 'animal' || lineFits(f[1], 'animal')) && forAnimal(f[1])), G = ((SUPERFOODS[phase] || {}).gems || []).filter(g => forAnimal(g[1]));
           return lockRest(sf ? { img: sf.img, cut: true, n: sf.n, tag: sf.does, why: sf.why, amt: sf.dose ? String(sf.dose).split(/[.;]/)[0] : '' } : { img: 'images/fx/super-honey.webp', n: 'Raw honey', tag: '' },
-            L.slice(0, 7).map(f => `images/sf/${SF_CUT[f[1]][0]}.webp`), L.length + G.length - Math.min(7, L.length), `${L.length + G.length} superfoods waiting for you`, `Picked for your ${ph.name.toLowerCase()} days.`, 'Unlock all superfoods'); })()}`; // before she buys: the intro and today's pick are open
+            [...new Set([...L, ...Object.values(SUPERFOODS).flatMap(S => S.list || []).filter(f => SF_CUT[f[1]] && (!sf || f[1] !== sf.n) && !(f[5] && dt === 'vegan') && forAnimal(f[1]))].map(f => `images/sf/${SF_CUT[f[1]][0]}.webp`))].slice(0, 8), sfAllCount() - 8, `${sfAllCount()} superfoods waiting for you`, `Picked for your ${ph.name.toLowerCase()} days.`, 'Unlock all superfoods'); })()}`; // before she buys: the intro and today's pick are open
     } else if (sub === 'super') { location.replace('#/plan/foods'); return '';
     } else if (sub === 'drinks' || sub === 'supps') {
       body = `${sub === 'drinks' ? `${plTea()}<div class="eat-cat eb eb-free sf-top" data-phase="${phase}">${drinksInner(phase)}</div>${cafCard()}` : `<section class="card eat-cat eb" data-phase="${phase}">${eatCatInner(phase, sub)}</section>`}
@@ -9894,18 +9894,27 @@ function brewGrid(info) {
 function teaLockRest(info) {
   const ph = (info && info.phase) || 'follicular', T = PHASE_TEAS[ph] || PHASE_TEAS.follicular, S = (PHASE_TEA_SPEC[ph] || [])[0] || [], all = TEA_GUIDE.reduce((a, g) => a + g.teas.length, 0);
   return lockRest(null, // her ask 14 Dec 2026: no free card on top here, today's tea is already open just above
-    [1, 2, 3].map(i => `images/tea4/${ph}-${i}.webp`).concat(['menstrual', 'follicular', 'ovulatory', 'luteal'].filter(x => x !== ph).flatMap(x => [0, 1].map(i => `images/tea4/${x}-${i}.webp`))), all + T.length - 8, `${all + T.length - 1} teas waiting for you`, 'Cramps, sleep, skin, moods and more.', 'Unlock all teas');
+    [1, 2, 3].map(i => `images/tea4/${ph}-${i}.webp`).concat(['menstrual', 'follicular', 'ovulatory', 'luteal'].filter(x => x !== ph).flatMap(x => [0, 1].map(i => `images/tea4/${x}-${i}.webp`))), all + T.length - 9, `${all + T.length - 1} teas waiting for you`, 'Cramps, sleep, skin, moods and more.', 'Unlock all teas');
 }
 // The members lock (14 Dec 2026, her asks: same for Superfoods; "more whimsical, cute; preview one thing for their cycle, for
 // more they pay"): one real pick for her phase is open, then a pastel sticker card with Taeri holding the lock, the next picks
 // peeking out blurred, and the pixel button to the plans.
+// everything the members' food page opens (14 Dec 2026, her ask: the lock shows the real "+80", not "+4"): every phase's
+// superfoods and gems, every season's superfoods and herbs, and the foods for each symptom, each counted once
+function sfAllCount() {
+  const u = new Set(), add = n => n && u.add(String(n).toLowerCase().trim());
+  Object.values(SUPERFOODS).forEach(S => [...(S.list || []), ...(S.gems || [])].forEach(f => add(f[1])));
+  Object.keys(SEASON_SUPER).forEach(sn => { SEASON_SUPER[sn].forEach(x => add(x[1])); try { apoHerbs(sn).forEach(x => add(x[0])); } catch {} });
+  Object.values(SYMPTOM_FOODS).forEach(v => (v.foods || []).forEach(add));
+  return u.size;
+}
 function lockRest(free, thumbs, more, title, text, cta) {
   return `<section class="lk2">
     ${free ? `<div class="lk2-free"><span class="lk2-tape" aria-hidden="true"></span>
       <div class="lk2-row"><span class="lk2-ph${free.cut ? ' cut' : ''}"><img src="${free.img}" alt="" loading="lazy" decoding="async"></span>
         <div class="lk2-tx"><small>${esc(free.tag || '')}</small><b>${esc(free.n)}</b>${free.why ? `<p>${esc(free.why)}</p>` : ''}${free.amt ? `<span class="lk2-am">${esc(free.amt)}</span>` : ''}</div></div></div>` : ''}
     <div class="lk2-lock"><i class="lk2-sp a" aria-hidden="true">✦</i><i class="lk2-sp b" aria-hidden="true">♡</i><i class="lk2-sp c" aria-hidden="true">✦</i>
-      <div class="lk2-peek lk2-many" aria-hidden="true">${thumbs.slice(0, 9).map((u, i) => `<span style="--i:${i}"><img src="${u}" alt="" loading="lazy" decoding="async"></span>`).join('')}${more > 0 ? `<em>+${more}</em>` : ''}</div>
+      <div class="lk2-peek lk2-many" aria-hidden="true">${thumbs.slice(0, 8).map((u, i) => `<span style="--i:${i}"><img src="${u}" alt="" loading="lazy" decoding="async"></span>`).join('')}${more > 0 ? `<em>+${more}</em>` : ''}</div>
       <span class="lk2-cat" aria-hidden="true"><img src="images/taeri/taeri-hug.webp" alt="" decoding="async">${padlock('lk2-plk')}</span>
       <h3>${esc(title)}</h3><p>${esc(text)}</p>
       <button class="candy pxb lk2-cta" data-action="peekBuy" aria-label="${esc(T(cta))}">${pxLbl(cta)}</button></div>
