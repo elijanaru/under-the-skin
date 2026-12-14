@@ -3057,6 +3057,8 @@ function viewToday() {
   </div>`;
 }
 // Explore: every button a full photo with a frosted label.
+// 14 Dec 2026 (her ask, a dreamy pink app reference): rounded square photo tiles with a frosted name, no folders
+const XBQ_PIC = { super: () => teaPhoto('Goji berries', 420, 420), quiet: () => 'images/sun-night.webp', tea: () => teaPhoto('Rose', 420, 420), breathe: () => 'images/welcome-pond.jpg' };
 function exploreGrid(info) {
   // her own painted orbs (from Canva) with a little airbrushed motif: bee, ring of 28 days, a soft yin-yang on her heart orb, soft lungs on her starburst orb, a steaming cup
   // 'Balance hormones' folder removed for now (her ask, 10 Dec 2026); 'Cycle guide' folder removed and Quiet phone (app blocking
@@ -3068,7 +3070,7 @@ function exploreGrid(info) {
   const dot = ['#f2552c', '#e01e5f', '#f0185a', '#ea7a14', '#b393f7', '#7f9f55']; // Glass aura orbs (23 Nov 2026, her pick)
   // each orb's painted rim colour, which also glows softly around it
   const glow = ['#ff8a3d', '#f2477a', '#f0185a', '#f6a12e', '#c9b0ff', '#c9b8f0'];
-  const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xfd" aria-hidden="true"><img src="images/xb/fold-${to}.webp" alt="" loading="lazy" decoding="async"></span><span class="xb-t">${t}</span></button>`;
+  const bub = ([to, ic, t, sub, img, vid], i) => `<button class="xb" data-action="${to === 'super' ? 'superGo' : to === 'quiet' ? 'quietGo' : 'nav'}" data-to="${to}" style="--i:${i};--dot:${dot[i]};--glow:${glow[i]}" aria-label="${t}: ${sub}"><span class="xb-o xbq" aria-hidden="true"><img src="${XBQ_PIC[to]()}" alt="" loading="lazy" decoding="async"></span><span class="xb-t">${t}</span></button>`;
   // members-only folders wear a little lock in the free month; the first visit after buying, the locks pop open (once)
   const freed = member() && !lsGet('uts.freed'); if (freed) setTimeout(() => { try { localStorage.setItem('uts.freed', '1'); } catch {} }, 2500);
   const lockOf = to => PEEK[to] ? (member() ? (freed ? `<span class="xb-lk xb-open" aria-hidden="true"><i class="xb-rib"></i>${padlock('open')}</span>` : '') : `<span class="xb-lk" aria-hidden="true"><i class="xb-rib"></i>${padlock()}</span>`) : '';
@@ -12118,14 +12120,14 @@ function dtTicketHtml(info, name, idea, from) {
 }
 function dtSheet() {
   const tg = dtTarget(), snap = tg?.snap; if (!snap) return '';
-  const info = snapInfo(snap, C.startOfDay(new Date())), name = snap.n || 'her', st = ui.dt?.step || 0, ideas = dateIdeas(info, 3), i = Math.min(ui.dt?.i || 0, ideas.length - 1), a = ui.vtAtt || {};
+  const info = snapInfo(snap, C.startOfDay(new Date())), name = snap.n || 'her', st = ui.dt?.step || 0, ideas = dateIdeas(info, 14), i = Math.min(ui.dt?.i || 0, ideas.length - 1), a = ui.vtAtt || {};
   const dots = st < 3 ? `<div class="dt-dots" role="img" aria-label="Step ${st + 1} of 3">${[0, 1, 2].map(k => `<i class="${k === st ? 'on' : k < st ? 'done' : ''}"></i>`).join('')}</div>` : '';
   const back = st ? `<button class="dt-back" data-action="dtStep" data-s="${st - 1}">${icon('chevL', 15, 2.2)}<span>Back</span></button>` : '<span></span>';
   const nav = (label, act) => `<div class="dt-nav">${back}<button class="candy pxb dt-next" data-action="${act}" aria-label="${esc(label)}">${pxLbl(label)}</button></div>`;
   if (st === 1 || st === 2) ui.dt.back = back;
-  if (st === 0) return `<div class="dt">${dots}<h2 class="dt-hd">Pick your date</h2><p class="dt-sub">Chosen for where ${esc(name)} is in her cycle today.</p>
-    <div class="dt-picks" role="radiogroup">${ideas.map((d, k) => `<button class="dt-pick ${k === i ? 'on' : ''}" data-action="dtPick" data-i="${k}" role="radio" aria-checked="${k === i}"><span class="emo" aria-hidden="true">${d[0]}</span><b>${esc(d[1])}</b></button>`).join('')}</div>
-    <div class="dt-tk">${dtTicketHtml(info, name, ideas[i])}</div>${nav('Next', 'dtNext')}</div>`;
+  if (st === 0) { const pics = ideaPics(ideas); return `<div class="dt dt0">${dots}<h2 class="dt-hd"><i aria-hidden="true">✦</i> Pick your date <i aria-hidden="true">✦</i></h2><p class="dt-sub">Swipe, then tap the one you love. Picked for where ${esc(name)} is in her cycle today.</p>
+    <div class="dt-picks dt-sw" role="radiogroup">${ideas.map((d, k) => `<button class="dt-pick ${k === i ? 'on' : ''}" data-action="dtPick" data-i="${k}" role="radio" aria-checked="${k === i}"><span class="dt-pp"><img src="${pics[k]}" alt="" loading="lazy" decoding="async"></span><span class="dt-pe">${emoRaw(d[0])}</span><b>${esc(d[1])}</b><i class="dt-ck" aria-hidden="true">${icon('check', 12, 3)}</i></button>`).join('')}</div>
+    <div class="dt-tk">${dtTicketHtml(info, name, ideas[i])}</div>${nav('Next', 'dtNext')}</div>`; }
   if (st === 1) return `<div class="dt">${dots}<h2 class="dt-hd">Say something?</h2><p class="dt-sub">Up to 7 seconds in your own voice. She hears it when the ticket lands.</p>
     <div class="vt-att dt-att" data-m="v">${vtAttHtml(name, 'v')}</div>${dtNavHtml(!!a.v)}</div>`;
   if (st === 2) return `<div class="dt">${dots}<h2 class="dt-hd">Draw something?</h2><p class="dt-sub">A heart, a map, a little you. It appears on her ticket line by line.</p>
@@ -12152,7 +12154,7 @@ function dtNavSync() {
 }
 function dtShow() {
   const inn = document.querySelector('.ws.dt-ws .ws-in'); if (!inn) return;
-  inn.innerHTML = dtSheet(); inn.scrollTop = 0; inn.querySelectorAll('svg.pix-word').forEach(pixWord);
+  inn.innerHTML = dtSheet(); inn.scrollTop = 0; inn.querySelectorAll('svg.pix-word').forEach(pixWord); dtSwInit();
   const nv = inn.querySelector('.dt-nav'); if (nv) nv.dataset.has = String(!!nv.querySelector('.dt-next'));
   if (ui.dt?.step === 2) vtPadInit();
 }
@@ -12605,16 +12607,20 @@ function herCheckin(p, fr) {
 // 10 Dec 2026 (her ask, a big selling point): two women who both track. Right at the top of her page: both of you today side by
 // side (photo, phase, day, energy), one line on what that means for the two of you, and the next days you both need it gentle.
 // The next four weeks for both of you, one row each: phase colour per day, a drop on period days, and the days you are both low marked.
+// 14 Dec 2026 (her ask: "still unclear, oversimplify it"): one row of 14 days for the two of you, one colour per day:
+// bright (both have energy), gentle (one of you is low) or cosy (both low), a heart on the best day together, one line under it.
 function duoStrip(p, today, low) {
-  const N = 28, me = [], her = [];
-  for (let i = 0; i < N; i++) { const d = C.addDays(today, i); me.push(C.dayInfo(d, M.stats)); her.push(snapInfo(p, d)); }
-  const cell = (x, i, o) => x ? `<i class="${x.isPeriod ? 'p' : ''}${low(x) && o && low(o) ? ' lo' : ''}" style="--c:${PH_HEX[x.phase]}"></i>` : '<i></i>';
-  const shared = me.filter((x, i) => x && her[i] && low(x) && low(her[i])).length;
-  return `<div class="duo-st" aria-label="Your next four weeks side by side">
-    <div class="duo-sr"><small>You</small><span>${me.map((x, i) => cell(x, i, her[i])).join('')}</span></div>
-    <div class="duo-sr"><small>${esc(p.n)}</small><span>${her.map((x, i) => cell(x, i, me[i])).join('')}</span></div>
-    <div class="duo-sx"><small></small><span><em>today</em><em>${esc(fmt(C.addDays(today, 14), { month: 'short', day: 'numeric' }))}</em><em>${esc(fmt(C.addDays(today, 27), { month: 'short', day: 'numeric' }))}</em></span></div>
-    <p class="duo-sk"><span><i class="k-p"></i>Period</span><span><i class="k-lo"></i>Both low</span>${shared ? `<span>${plural(shared, 'day')} together in the next 4 weeks</span>` : '<span>No shared low days in the next 4 weeks</span>'}</p></div>`;
+  if (!M.info) return '';
+  const days = Array.from({ length: 14 }, (_, i) => { const d = C.addDays(today, i), me = C.dayInfo(d, M.stats), her = snapInfo(p, d);
+    const a = me && low(me), b = her && low(her), sc = (her ? C.energyAt(her.cd, her.L, her.P, her.noOv) : .5) + (me ? C.energyAt(Math.min(me.cd, me.L), me.L, me.P, me.noOv) : .5);
+    return { d, k: a && b ? 'd-cz' : a || b ? 'd-gn' : 'd-br', sc }; });
+  const best = days.slice(1).filter(x => x.k === 'd-br').reduce((a, b) => !a || b.sc > a.sc ? b : a, null), cosy = days.find(x => x.k === 'd-cz');
+  const day = d => fmt(d, { weekday: 'short', day: 'numeric' });
+  return `<div class="duo-st" aria-label="The next two weeks for you two">
+    <div class="duo-dd">${days.map((x, i) => `<span class="${x.k}${x === best ? ' best' : ''}${i ? '' : ' now'}"><i>${x === best ? HEART('#e0457b') : ''}</i><small>${i ? fmt(x.d, { weekday: 'narrow' }) : '•'}</small></span>`).join('')}</div>
+    <p class="duo-sk"><span><i class="k-br"></i>Both bright</span><span><i class="k-gn"></i>One of you low</span><span><i class="k-cz"></i>Both low</span></p>
+    ${best ? `<p class="duo-bst">${HEART('#e0457b')}<span>Best day together: <b>${day(best.d)}</b></span></p>` : ''}
+    ${cosy ? `<p class="duo-bst cz">🌙<span>Cosy day for two: <b>${day(cosy.d)}</b></span></p>` : ''}</div>`;
 }
 function duoCard(p, pi) {
   const me = M.info; if (!me || !state.profile) return '';
@@ -12625,12 +12631,9 @@ function duoCard(p, pi) {
     : low(me) ? `You’re in your low days and ${esc(p.n)} has more energy. Let her carry a little more today, and say so.`
     : eh >= 70 && em >= 70 ? `You’re both bright right now. Plan something together while the energy is there.`
     : `Different tides, both fine. Whoever has more energy leads today.`;
-  let both = null; for (let i = 1; i < 21 && !both; i++) { const d = C.addDays(today, i), hi = snapInfo(p, d), yi = C.dayInfo(d, M.stats); if (yi && low(hi) && low(yi)) both = d; }
   const side = (pic, nm, i, en) => `<span class="duo-p"><span class="pt-av md"><img src="${esc(pic)}" alt=""><i style="background:${PHASE_COLOR.dark[i.phase]}"></i></span><b>${nm}</b><small>${PHASES[i.phase].name} · day ${i.cd}</small><span class="duo-en"><i style="width:${en}%;background:${PH_HEX[i.phase]}"></i></span><small class="dotnum">${en}%</small></span>`;
-  return `<section class="card glass duo-card"><div class="duo-h"><span class="eyebrow">${pal ? 'You and her today' : 'You two today'}</span><span class="duo-k">${icon('heart', 12)} both tracking</span></div>
-    <div class="duo-row">${side(typeof state.profile.photo === 'string' && /^(data:image\/(jpeg|png|webp);|images\/)/.test(state.profile.photo) ? state.profile.photo : 'images/kitty-w.webp', 'You', me, em)}<span class="duo-amp" aria-hidden="true">&amp;</span>${side(p.t || ptPet(p), esc(p.n), pi, eh)}</div>
+  return `<section class="card glass duo-card">    <div class="duo-row">${side(typeof state.profile.photo === 'string' && /^(data:image\/(jpeg|png|webp);|images\/)/.test(state.profile.photo) ? state.profile.photo : 'images/kitty-w.webp', 'You', me, em)}<span class="duo-amp" aria-hidden="true">&amp;</span>${side(p.t || ptPet(p), esc(p.n), pi, eh)}</div>
     <p class="duo-l">${line}</p>
-    ${both ? `<p class="duo-n">${icon('calendar', 13)} <span>You’re both in your low days around <b>${fmt(both, { weekday: 'short', month: 'short', day: 'numeric' })}</b>. Keep that evening easy for two.</span></p>` : ''}
     ${duoStrip(p, today, low)}
     <p class="duo-f">Cycles rarely truly sync, so you each get your own rhythm here.</p></section>`;
 }
@@ -12658,7 +12661,7 @@ function viewPartner(p) {
   return `${topbar(esc(p.n), { back: true })}
   <div class="pad">
     <section class="hub pt-stage">${stageHero(pi, en, { nav: false, id: 'pt', fert, mood: fert ? null : moodOf(p, pi, fr) })}</section>
-    ${p.ky ? duoCard(p, pi) : ''}
+    ${p.ky ? duoCard(p, pi) : M.info ? `<section class="card glass duo-card">${duoStrip(p, today, i => i.isPeriod || i.cd > i.L - 4)}</section>` : ''}
     ${(() => {
       const late = pi.cd > pi.L - 4, moods = { menstrual: ['Tired', 'Inward', 'Tender', 'Reflective'], follicular: ['Curious', 'Optimistic', 'Light', 'Playful'], ovulatory: ['Confident', 'Social', 'Flirty', 'Radiant'], luteal: late ? ['Sensitive', 'Bloated', 'Irritable', 'Needs comfort'] : ['Calm', 'Focused', 'Nesting', 'Cosy'] }[pi.phase];
       const moon = Z.moonPhase(new Date()), waxing = moon.age < 14.77, building = pi.phase === 'follicular' || pi.phase === 'ovulatory';
@@ -12677,23 +12680,14 @@ function viewPartner(p) {
     ${fr ? friendDash(p, pi, esc(p.n), sup) : moodDesire(pi, p)}
     ${partnerCare(pi, esc(p.n))}
     ${fr ? '' : duoBring(pi)}
-    ${fr ? '' : cuddleCard(pi, esc(p.n))}
+    ${fr ? '' : ideasCard(pi, esc(p.n), { pid: p.id, ask: !!(p.ky && p.pb) && !dateSentToday(p.id) })}
     ${fr || !p.ky || !p.pb ? '' : dtAskHtml(esc(p.n), p.id)}
-    ${fr ? '' : (st => dateCards(dateIdeas(pi, st ? 3 : 4).slice(st ? 0 : 1), st || !p.ky ? 'Date ideas' : 'More date ideas', st || !p.ky ? 'Tonight' : 'Or try'))(dateSentToday(p.id) || !p.ky || !p.pb)}
 
     ${sectionTitle('Her hormones')}
     ${herHormones(pi, 'pt')}
 
     ${sectionTitle('Coming up')}
     <section class="card glass ptd-ev">${events.map(e => `<div class="pe ${e.on ? 'on' : ''}"><span class="pe-d">${e.d}</span><span class="pe-t"><b>${e.t}</b>${e.sub ? `<small>${e.sub}</small>` : ''}</span></div>`).join('')}</section>
-
-    ${sectionTitle('You two · next 14 days')}
-    <section class="card glass sync-x">
-      ${strip('Her', x => x.hi)}${strip('You', x => x.yi)}
-      <div class="sx-days">${days.map((x, i) => `<span>${i === 0 ? '•' : fmt(x.d, { weekday: 'narrow' })}</span>`).join('')}</div>
-      <p class="body sm">${icon('heart', 12)} ${syncNote(M.info ? M.info.phase : pi.phase, pi.phase)}</p>
-      <div class="h-leg">${PHASE_ORDER.map(k => `<span><b style="background:${PHASE_COLOR.dark[k]}"></b>${PHASES[k].name}</span>`).join('')}<span><b class="sx-best"></b>Best day</span></div>
-    </section>
 
     ${sectionTitle(p.a === 'friend' ? 'How to be a good friend' : 'How to show up today')}
     <section class="card glass">${list(sup.do.slice(0, 3), 'yes')}</section>
@@ -14404,7 +14398,10 @@ function partnerCare(info, name) {
   const nd = NUTRITION[info.phase].needs.filter(x => x.ev !== 'tcm');
   for (let r = 0; r < 4 && foods.length < 6; r++) nd.forEach(x => { const f = x.foods.filter(y => !seen.has(y) && foodPhoto(y))[0]; if (f && foods.length < 6 && x.foods.indexOf(f) <= r) { seen.add(f); foods.push([f, x.n]); } }); // one per nutrient first
   return `${sectionTitle('Her stress today')}
-    <section class="card pt-stress lv${lvl}"><div class="pts-top"><b>${['', 'Low', 'Medium', 'High'][lvl]}</b><span class="pts-bar">${[1, 2, 3].map(i => `<i class="${i <= lvl ? 'on' : ''}"></i>`).join('')}</span></div><p>${PT_STRESS[w]}</p></section>
+    <section class="card pt-stress lv${lvl}"><div class="pts-top"><span class="pts-wx" aria-hidden="true">${emoRaw(['', '☀️', '⛅', '🌧️'][lvl])}</span><b>${['', 'Low', 'Medium', 'High'][lvl]}</b></div>
+      <div class="pts-tube" style="--v:${[0, 16, 50, 84][lvl]}%" role="img" aria-label="${['', 'Low', 'Medium', 'High'][lvl]}"><i class="pts-gl" aria-hidden="true"></i><span class="pts-knob" aria-hidden="true"></span>
+        <em class="pts-sp" aria-hidden="true">✦</em><em class="pts-sp b" aria-hidden="true">✦</em></div>
+      <div class="pts-k" aria-hidden="true"><span>Calm</span><span>Some</span><span>High</span></div><p>${PT_STRESS[w]}</p></section>
     ${sectionTitle(`Best to eat for ${name}`)}
     <div class="hscroll pt-eat">${foods.map(([f, why]) => `<button class="pte" data-action="pteOpen" data-f="${esc(f)}" data-n="${esc(why)}" data-ph="${info.phase}" data-w="${warm ? 1 : ''}" data-who="${name}"><img src="${foodPhoto(f, 300)}" alt="" loading="lazy"><b>${esc(f)}</b><small>For ${why.toLowerCase()}</small></button>`).join('')}</div>
     ${warm ? `<p class="fine pt-warm">${icon('thermo', 13)} Serve it warm and cooked these days. No iced drinks or cold raw food.</p>` : ''}`;
@@ -14608,6 +14605,58 @@ function dateCards(list, title = 'Date ideas', first = 'Tonight') {
   return list.length ? `${sectionTitle(title)}
     <div class="dti">${list.map(([e, t, d], i) => `<div class="dti-c ${i ? '' : 'big'}" style="--bg:${DTI_TINT[i % 3]};--r:${[-1.2, 1.5, -1][i % 3]}deg">${i ? '' : '<span class="fd-tape" aria-hidden="true"></span>'}<span class="dti-e" aria-hidden="true">${e}</span><span class="dti-t"><small>${i ? 'Or try' : first}</small><b>${t}</b><p>${d}</p></span></div>`).join('')}</div>` : '';
 }
+// 14 Dec 2026 (her ask): date and cuddle ideas as one sparkly 3D card on the page; a tap opens a full screen deck of photo
+// cards she swipes through (3D as they slide), Date ideas and Cuddles, and "Ask her on this date" opens the ticket with it.
+const PXL = id => `https://images.pexels.com/photos/${id}/pexels-photo-${id}.jpeg?auto=compress&cs=tinysrgb&w=640`;
+const IDEA_PIC = [[/fort|film|cocoa|blanket|candle|puzzle|book|read|spa|bath|soak|massage|sofa|cosy|nap|jar|letter/i, 'images/autumn-candle.webp'], [/star|night sky|moon|sky/i, PXL(17954395)],
+  [/paddle|canoe|swim|lake|sea|beach|river|boat|water/i, 'images/ground/w-shore.webp'], [/pottery|mug|paint|draw|class|workshop|craft|colour|photo|museum|gallery|art\b/i, PXL(4442078)],
+  [/danc|karaoke|salsa|music|concert|party|song|playlist|disco/i, PXL(13027642)], [/cook|kitchen|dinner|bake|bakery|café|cafe|food|soup|market|breakfast|brunch|taste|picnic/i, 'https://images.unsplash.com/photo-1633972692167-276994bcbbd0?w=640&h=820&fit=crop&auto=format&q=72'],
+  [/sunset|golden|view|sunrise/i, 'images/partner-sunset.jpg'], [/walk|hike|park|garden|forest|nature|plant|bike|trip|day out|wander|hunt/i, PXL(17731161)],
+  [/hug|hand|kiss|skin|cuddle|spoon|hold|touch|chest|lie|belly|back/i, 'images/partner-hands.jpg'], [/shop|gift|perfume|scent/i, PXL(713042)]];
+const CUD_PICS = ['images/partner-hands.jpg', PXL(17979088), 'images/autumn-candle.webp', PXL(27168241), 'images/partner-sunset.jpg'];
+const IDEA_ALT = [PXL(17979088), 'images/friends-sunset.webp', PXL(27168241), 'images/forest-path.jpg'];
+function ideaPics(list) { let prev = ''; return list.map(([, t, d], k) => { let u = (IDEA_PIC.find(([r]) => r.test(`${t} ${d}`)) || [0, IDEA_ALT[k % 4]])[1]; if (u === prev) u = IDEA_ALT.find(x => x !== prev && x !== u) || u; prev = u; return u; }); }
+function ideasCard(info, name, o = {}) {
+  const ph = info.phase, dates = DATE_IDEAS[ph] || [], cud = TOUCH_HIM[ph] || [], pics = ideaPics(dateIdeas(info, 3));
+  return `${sectionTitle('Ideas for you two')}
+    <button class="idc" data-action="idkOpen" data-ph="${ph}" data-n="${name}" ${o.pid ? `data-pid="${esc(o.pid)}" ` : ''}data-ask="${o.ask ? 1 : ''}" aria-label="Open ${dates.length + cud.length} ideas for you two">
+      <span class="idc-st" aria-hidden="true">${pics.map((u, k) => `<span class="idc-c" style="--k:${k}"><img src="${u}" alt="" loading="lazy" decoding="async"></span>`).join('')}</span>
+      <span class="idc-b"><small>For her ${PHASES[ph].name.toLowerCase()} phase</small><b>${dates.length} dates & ${cud.length} cuddles</b><em>Swipe through them ${icon('chevR', 12)}</em></span>
+      ${[0, 1, 2, 3].map(k => `<i class="idc-sp" style="--k:${k}" aria-hidden="true">✦</i>`).join('')}</button>`;
+}
+function idkHtml() {
+  const s = ui.idk, info = { phase: s.ph }, cud = s.tab === 'cuddle', list = cud ? TOUCH_HIM[s.ph] || [] : dateIdeas(info, 14), pics = cud ? list.map((_, k) => CUD_PICS[k % CUD_PICS.length]) : ideaPics(list);
+  const cards = list.map((d, k) => `<article class="idk-c" style="--k:${k}"><span class="idk-ph"><img src="${pics[k]}" alt="" ${k > 2 ? 'loading="lazy" ' : ''}decoding="async"></span>
+      <span class="idk-e">${emoRaw(d[0])}</span><div class="idk-t"><small>${cud ? 'Cuddle idea' : k ? 'Date idea' : 'Tonight’s pick'}</small><b>${esc(d[1])}</b><p>${esc(d[2])}</p>
+      ${!cud && s.ask ? `<button class="idk-ask" data-action="dtOpen" data-idea="${k}" ${s.pid ? `data-pid="${esc(s.pid)}" ` : ''}>${icon('heart', 13)} Ask ${esc(s.n)} on this date</button>` : ''}</div></article>`).join('');
+  return `<div class="idk-bg" aria-hidden="true"><img src="${pics[0] || ''}" alt=""></div>
+    <div class="idk-top"><button class="idk-x" data-action="idkClose" aria-label="Close">${icon('close', 17, 2.2)}</button>
+      <div class="idk-seg" role="tablist"><button role="tab" aria-selected="${!cud}" class="${cud ? '' : 'on'}" data-action="idkTab" data-t="date">Date ideas</button><button role="tab" aria-selected="${cud}" class="${cud ? 'on' : ''}" data-action="idkTab" data-t="cuddle">Cuddles</button></div><span></span></div>
+    <h2 class="idk-h">${cud ? 'Cuddle ideas' : 'Date ideas'} <small>for her ${PHASES[s.ph].name.toLowerCase()} phase</small></h2>
+    <div class="idk-tr">${cards}</div>
+    <div class="idk-dots" aria-hidden="true">${list.map((_, k) => `<i class="${k ? '' : 'on'}"></i>`).join('')}</div>
+    ${[0, 1, 2, 3, 4, 5].map(k => `<i class="idk-sp" style="--k:${k}" aria-hidden="true">✦</i>`).join('')}`;
+}
+// slide-in 3D: each card turns a little as it leaves the middle (her ask: "3D cards")
+function tilt3d(tr, sel, onMid) {
+  let raf = 0; const f = () => { raf = 0; const r = tr.getBoundingClientRect(), c = r.left + r.width / 2; let mid = 0, best = 9;
+    tr.querySelectorAll(sel).forEach((el, k) => { const b = el.getBoundingClientRect(), o = Math.max(-1.6, Math.min(1.6, (b.left + b.width / 2 - c) / (b.width || 1)));
+      el.style.setProperty('--o', o.toFixed(3)); el.style.setProperty('--a', Math.abs(o).toFixed(3)); if (Math.abs(o) < best) { best = Math.abs(o); mid = k; } });
+    onMid && onMid(mid); };
+  tr.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(f); }, { passive: true }); f();
+}
+function sparkleAt(el) {
+  if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return; const r = el.getBoundingClientRect(), box = document.createElement('div'); box.className = 'spk-burst'; box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = `left:${r.left + r.width / 2}px;top:${r.top + r.height / 2}px`; box.innerHTML = Array.from({ length: 10 }, (_, k) => `<i style="--a:${k * 36}deg;--d:${40 + (k % 3) * 18}px">✦</i>`).join('');
+  document.body.appendChild(box); setTimeout(() => box.remove(), 900);
+}
+function idkMount() {
+  const el = document.querySelector('.idk'); if (!el) return; el.innerHTML = idkHtml(); I18N.tr(el);
+  const tr = el.querySelector('.idk-tr'), dots = el.querySelectorAll('.idk-dots i'), bg = el.querySelector('.idk-bg img'); let last = -1;
+  tilt3d(tr, '.idk-c', k => { if (k === last) return; last = k; dots.forEach((d, j) => d.classList.toggle('on', j === k)); const im = tr.querySelectorAll('.idk-c img')[k]; if (bg && im && bg.src !== im.src) bg.src = im.src; });
+}
+function idkClose() { const el = document.querySelector('.idk'); if (!el) return; el.classList.remove('up'); setTimeout(() => el.remove(), 320); }
+function dtSwInit() { requestAnimationFrame(() => { const tr = document.querySelector('.ws.dt-ws .dt-sw'); if (!tr) return; tilt3d(tr, '.dt-pick'); const on = tr.querySelector('.dt-pick.on'); if (on && on !== tr.firstElementChild) tr.scrollLeft = on.offsetLeft - (tr.clientWidth - on.offsetWidth) / 2; }); }
 const dateSentKey = pid => pid ? `uts.dateSent.${pid}` : 'uts.dateSent', dateSentToday = pid => { try { return localStorage.getItem(dateSentKey(pid)) === todayISO(); } catch { return false; } };
 // Who a date ticket goes to (6 Dec 2026, her ask: not only men): the woman whose link page he or she is on, or her
 // partner in the app (a girlfriend who tracks too). Same ticket, voice note and drawing either way.
@@ -14623,7 +14672,7 @@ function dtAskTicket(pid) {
     const info = snapInfo(p, C.startOfDay(new Date())), me = pid ? state.profile.name || 'Me' : himP().n || state?.profile?.name || 'Me';
     return `<div class="dt-ask-vt" data-action="dtOpen" ${pid ? `data-pid="${esc(pid)}" ` : ''}aria-hidden="true">${dtTicketHtml(info, p.n || 'her', dateIdeas(info, 1)[0], me)}</div>`; } catch { return ''; }
 }
-const dtAskHtml = (name, pid) => dateSentToday(pid) ? '' : `<section class="dt-ask"><div class="dt-ask-t"><b>Ask ${name} on a date</b><small>A ticket, a voice note and a little drawing. Skip any step.</small></div>${dtAskTicket(pid)}
+const dtAskHtml = (name, pid) => dateSentToday(pid) ? '' : `<section class="dt-ask"><div class="dt-ask-t"><b>Ask ${name} on a date</b></div>${dtAskTicket(pid)}
       <button class="candy pxb dt-ask-go" data-action="dtOpen" ${pid ? `data-pid="${esc(pid)}" ` : ''}aria-label="Ask ${name} on a date">${pxLbl('Ask her on a date')}</button></section>`;
 const VT_TITLE = t => [[/sofa|film|blanket/i, 'Sofa Night'], [/new|class|trip/i, 'Something New'], [/danc|event|out\b/i, 'A Night Out'], [/home|cook|comfort|early/i, 'Comfort Night']].find(([r]) => r.test(t))?.[1] || 'Us Two';
 const VT_PETAL = 'M0 0C-11-13-10-33 0-46C10-33 11-13 0 0Z';
@@ -14741,7 +14790,6 @@ function duoBring(info) {
   const td = TEA_DAY[dw], [steep, tWhen] = TEA_STEEP[dw] || ['', ''];
   const cup3d = (img, attr, label) => `<span class="cup3d-w"><img class="dpt-cup" src="${img}" alt="" loading="lazy">${attr ? `<canvas class="teacup3d"${attr} aria-label="${esc(label)}, turning slowly"></canvas>` : ''}</span>`;
   return `${sectionTitle('Today for you two')}
-    <p class="pv2-lead">What to cook, make and bring her. Made for her ${PHASES[ph].name.toLowerCase()} phase${warm ? ', all warm' : ''}.</p>
     <section class="pv2-card pv2-duo">
       <div class="duo-c" role="button" tabindex="0" data-action="pvDuo" data-v="dish" aria-expanded="false"><span class="pv2-3d duo-v">${D ? cup3d(D.img, ` data-model="${D.model}" data-elev="${D.elev || 0.9}" data-fit="${+(Math.min(D.tileFit || D.fit, 1.45) * 0.9).toFixed(2)}"${D.steam === 0 ? ' data-steam="0"' : ''}`, rec.name) : `<img class="pv2-mph" src="${photoUrl(rec.id, 500)}" alt="" loading="lazy">`}</span>
         <small>Cook together</small><b>${rec.name}</b><p>${recWhy(rec)}</p><em>${icon('clock', 12)} ${rec.time >= 60 ? `${Math.floor(rec.time / 60)} h${rec.time % 60 ? ` ${rec.time % 60}` : ''}` : `${rec.time} min`}</em></div>
@@ -14760,9 +14808,8 @@ function pvToday(info, name, sup, snap) {
   const day = dayNum(C.startOfDay(new Date())), her = C.energyAt(info.cd, info.L, info.P, info.noOv);
   const when = warm ? 'Tonight, at home' : her > .7 ? `From ${hLabel(w + 7)}, your strongest hours` : `From ${hLabel(w + 11)}, when you’re calmer`;
   return `${duoBring(info)}
-    ${cuddleCard(info, name)}
     ${dtAskHtml(name)}
-    ${(st => dateCards(dateIdeas(info, st ? 3 : 4).slice(st ? 0 : 1), 'More date ideas', st ? 'Tonight' : 'Or try'))(dateSentToday())}
+    ${ideasCard(info, name, { ask: !dateSentToday() })}
     ${snap && (snap.a || 'partner') === 'partner' ? `<button class="lb2 lbw dt-send" data-action="pvLove" aria-label="Send ${name} love">
       <span class="lb2-hearts" aria-hidden="true">${[0, 1, 2, 3].map(i => `<i style="--d:${i * .9}s;--x:${[18, 38, 62, 80][i]}%">${HEART(i % 2 ? '#f4c6d6' : '#e6809c')}</i>`).join('')}</span>
       <span class="lsw-env lbw-env">${loveBtnArt()}</span>
@@ -15002,10 +15049,10 @@ function pvRead(snap, info, name) {
     const p = Math.max(1, Math.round(h[k] * 4) + 1);
     return `<div class="rd6-s" style="--sc:${c}"><span class="rd6-se" aria-hidden="true">${e}</span><span class="rd6-sn"><b>${n}</b><small>${what}</small></span><span class="rd6-p" role="img" aria-label="${p} of 5">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= p ? 'on' : ''}"></i>`).join('')}</span><em>${RD_WORD[p - 1]}</em></div>`;
   }).join('');
-  return `<div class="pv2-title"><small>Learn her cycle · day ${cd} of ${L}</small><h1>Today’s <b>read</b></h1><p>One short read a day, synced to ${name}’s cycle. A new one opens tomorrow.</p></div>
+  return `<div class="pv2-title"><small>Day ${cd} of ${L}</small><h1>Today’s <b>read</b></h1></div>
   ${snap.l ? pvLoss(name) : ''}
   <section class="pv2-card rd6" style="--rc:${PH_HEX[now.phase]}">
-    <div class="rd6-h"><small><i></i>${ph.name} phase</small><span>Day <b class="dotnum">${cd}</b> of ${L}</span></div>
+    <div class="rd6-h"><small><i></i>${ph.name} phase</small></div>
     <h2>${esc(r[0])}</h2>
     <div class="rd6-track" aria-hidden="true">${track}<b style="left:${((cd - .5) / L * 100).toFixed(1)}%"></b></div>
     <div class="rd6-stats"><small class="rd6-lab">Her levels today</small>${stats}</div>
@@ -16563,7 +16610,7 @@ const actions = {
   pvDay: d => { ui.pvDay = +d.v; softWith(); },
   pvDateSend: async (d, el) => { // the ticket lifts, folds into flight and flies off to her phone
     const tg = dtTarget(), snap = tg?.snap; if (!snap || el.classList.contains('flying')) return;
-    const info = snapInfo(snap, C.startOfDay(new Date())), ideas = dateIdeas(info, 3), [emo, title, plan] = ideas[Math.min(ui.dt?.i || 0, ideas.length - 1)];
+    const info = snapInfo(snap, C.startOfDay(new Date())), ideas = dateIdeas(info, 14), [emo, title, plan] = ideas[Math.min(ui.dt?.i || 0, ideas.length - 1)];
     if (!tg.ky || !tg.pb) { toast(`This link is an older one. Ask ${snap.n || 'her'} for her new link, then this can reach her`); return; }
     const me = tg.me, x = `${emo} ${plan}`;
     const att = ui.vtAtt && (ui.vtAtt.v || ui.vtAtt.d) ? JSON.stringify({ v: ui.vtAtt.v, d: ui.vtAtt.d }) : '';
@@ -16596,10 +16643,16 @@ const actions = {
   vtVoiceDel: () => { if (ui.vtAtt) delete ui.vtAtt.v; vtAttSync(); },
   vtDrawDel: () => { if (ui.vtAtt) delete ui.vtAtt.d; vtAttSync(); },
   vtDraw: () => { wsOpen(vtDrawSheet(), 'ws-ty'); vtPadInit(); },
-  dtOpen: d => { VN(); ui.vtAtt = null; ui.dt = { step: 0, i: 0, ...(d?.pid ? { pid: d.pid } : {}) }; const el = wsOpen(dtSheet(), 'ws-ty dt-ws'); if (el) el._onClose = () => { if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } vtPad = null; }; },
+  idkOpen: (d, el) => { idkClose(); ui.idk = { ph: d.ph || 'follicular', n: d.n || 'her', pid: d.pid || '', ask: !!d.ask, tab: 'date' };
+    const o = document.createElement('div'); o.className = 'idk'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true'); o.setAttribute('aria-label', 'Ideas for you two');
+    document.getElementById('app').parentElement.appendChild(o); idkMount(); sparkleAt(el); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('up'))); },
+  idkTab: d => { if (!ui.idk || ui.idk.tab === d.t) return; ui.idk.tab = d.t === 'cuddle' ? 'cuddle' : 'date'; buzz('tick'); idkMount(); },
+  idkClose: () => idkClose(),
+  dtOpen: d => { VN(); idkClose(); ui.vtAtt = null; ui.dt = { step: 0, i: Math.max(0, Math.min(13, +d?.idea || 0)), ...(d?.pid ? { pid: d.pid } : {}) }; const el = wsOpen(dtSheet(), 'ws-ty dt-ws'); dtSwInit(); if (el) el._onClose = () => { if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } vtPad = null; }; },
   dtPick: (d, el) => { if (!ui.dt) return; ui.dt.i = +d.i || 0; const box = el?.closest('.dt'); if (!box) return dtShow(); // swap the ticket in place, the sheet never redraws
     box.querySelectorAll('.dt-pick').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); buzz('tick');
-    const snap = dtTarget()?.snap, tk = box.querySelector('.dt-tk'); if (!snap || !tk) return; const info = snapInfo(snap, C.startOfDay(new Date())), ideas = dateIdeas(info, 3);
+    el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); sparkleAt(el);
+    const snap = dtTarget()?.snap, tk = box.querySelector('.dt-tk'); if (!snap || !tk) return; const info = snapInfo(snap, C.startOfDay(new Date())), ideas = dateIdeas(info, 14);
     tk.innerHTML = dtTicketHtml(info, snap.n || 'her', ideas[Math.min(ui.dt.i, ideas.length - 1)]); I18N.tr(tk); },
   dtNext: async (d, el) => { if (!ui.dt) return; if (vtRecNow) await actions.vtRec(d, el); await vtPadSave(); ui.dt.step = Math.min(3, (ui.dt.step || 0) + 1); dtShow(); },
   dtStep: async d => { if (!ui.dt) return; if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } await vtPadSave(); ui.dt.step = Math.max(0, Math.min(3, +d.s || 0)); dtShow(); },
@@ -17841,14 +17894,14 @@ function pwCurve() {
 function pwCurveCute() {
   // 14 Dec 2026 (her asks): cute and rich, but no icons on the graph: pastel phase windows, soft guides, label pills, her day marked
   const i = M?.info || {}, L = i.L || 28, P = i.P || 5, cd = Math.max(1, Math.min(i.cd || 1, L)), noOv = !!i.noOv;
-  const W = 320, H = 196, X = d => 22 + (d - 1) / (L - 1) * (W - 40), Y = e => 132 - e * 80, B = 140;
+  const W = 320, H = 196, X = d => 22 + (d - 1) / (L - 1) * (W - 40), Y = e => 136 - e * 98, B = 140;
   const pts = Array.from({ length: L }, (_, k) => [X(k + 1), Y(C.energyAt(k + 1, L, P, noOv))]);
   const sm = pts.map(([x, y], k) => { if (!k) return `M${x.toFixed(1)} ${y.toFixed(1)}`; const p0 = pts[k - 2] || pts[k - 1], p1 = pts[k - 1], p3 = pts[k + 1] || [x, y];
     return `C${(p1[0] + (x - p0[0]) / 6).toFixed(1)} ${(p1[1] + (y - p0[1]) / 6).toFixed(1)} ${(x - (p3[0] - p1[0]) / 6).toFixed(1)} ${(y - (p3[1] - p1[1]) / 6).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join(' ');
   const RIB = { menstrual: '#f6b8c8', follicular: '#c9e3b4', ovulatory: '#fcd98a', luteal: '#d9c8f5' };
   const NAME = { menstrual: 'Period', follicular: 'Rising', ovulatory: 'Peak', luteal: 'Calm' };
   const rg = C.phaseRanges(L, P).map(r => { const x0 = r.from === 1 ? 14 : X(r.from) - (X(2) - X(1)) / 2, x1 = r.to >= L ? W - 10 : X(r.to + 1) - (X(2) - X(1)) / 2; return { ...r, x0, x1 }; });
-  const win = rg.map(r => `<rect x="${(r.x0 + 1).toFixed(1)}" y="20" width="${Math.max(3, r.x1 - r.x0 - 2).toFixed(1)}" height="${B - 20}" rx="12" fill="${RIB[r.key]}" opacity=".22"/>`).join('');
+  const win = rg.map(r => `<rect class="pwc-win" x="${(r.x0 + 1).toFixed(1)}" y="20" width="${Math.max(3, r.x1 - r.x0 - 2).toFixed(1)}" height="${B - 20}" rx="12" fill="${RIB[r.key]}" opacity=".22"/>`).join('');
   const rib = rg.map(r => { const w = r.x1 - r.x0 - 3, c = r.x0 + (r.x1 - r.x0) / 2;
     return `<rect x="${(r.x0 + 1.5).toFixed(1)}" y="${B + 22}" width="${Math.max(4, w).toFixed(1)}" height="14" rx="7" fill="${RIB[r.key]}"/>${w > 40 ? `<text class="pwc-rt" x="${c.toFixed(1)}" y="${B + 32}" text-anchor="middle">${esc(T(NAME[r.key]))}</text>` : ''}`; }).join('');
   const guide = [.25, .55, .85].map(e => `<line class="pwc-gd" x1="14" x2="${W - 10}" y1="${Y(e).toFixed(1)}" y2="${Y(e).toFixed(1)}"/>`).join('');
@@ -17861,12 +17914,26 @@ function pwCurveCute() {
   const [hx, hy] = pts[cd - 1], you = `${T('You, day')} ${cd}`, yw = you.length * 5.9 + 16, yx = Math.min(W - 6 - yw, Math.max(6, hx - yw / 2));
   const spk = [[34, 12, 5, '#f1c56a'], [W - 30, 16, 5, '#e9a3c0'], [W / 2 + 40, 10, 4, '#b9a6ec']]
     .map(([x, y, r, c], n) => `<path class="pwc-sp" style="--i:${n}" fill="${c}" d="M${x} ${y - r}Q${x + r * .18} ${y - r * .18} ${x + r} ${y}Q${x + r * .18} ${y + r * .18} ${x} ${y + r}Q${x - r * .18} ${y + r * .18} ${x - r} ${y}Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z"/>`).join('');
-  return `<figure class="pw2-curve pwc"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
-    <defs><linearGradient id="pwcG" x1="0" x2="1"><stop offset="0" stop-color="#f08fb0"/><stop offset=".5" stop-color="#e86a9a"/><stop offset="1" stop-color="#a98be6"/></linearGradient>
-      <linearGradient id="pwcF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f6a9c4" stop-opacity=".5"/><stop offset="1" stop-color="#f6a9c4" stop-opacity="0"/></linearGradient></defs>
-    ${win}${guide}${spk}
+  // 14 Dec 2026 (her ask: "more dramatic, with effects", two references: a glowing 3D curve over a night grid, a grainy colour bloom):
+  // a dusk card, the area under the curve as a grainy pink-gold bloom, star dust under the rise, the line glowing, the peak a light
+  const pk = pts.reduce((a, b) => b[1] < a[1] ? b : a, pts[0]);
+  const rnd = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
+  const dust = Array.from({ length: 64 }, (_, n) => { const k = Math.min(L - 1, Math.floor(rnd(n) ** 1.3 * L)), [x, y] = pts[k], dy = rnd(n + 50) ** 2 * (B - y);
+    return `<circle class="pwc-pt2" style="--i:${n % 9}" cx="${(x + (rnd(n + 9) - .5) * 9).toFixed(1)}" cy="${(y + 3 + dy).toFixed(1)}" r="${(.5 + rnd(n + 3) * 1.3).toFixed(2)}" fill="${['#ffd88a', '#ff9cc0', '#fff', '#c9b4ff'][n % 4]}"/>`; }).join('');
+  const vgrid = Array.from({ length: 9 }, (_, n) => `<line class="pwc-vg" x1="${(14 + n * (W - 24) / 8).toFixed(1)}" x2="${(14 + n * (W - 24) / 8).toFixed(1)}" y1="18" y2="${B}"/>`).join('');
+  return `<figure class="pw2-curve pwc pwc-dk"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
+    <defs><linearGradient id="pwcG" x1="0" x2="1"><stop offset="0" stop-color="#ff8fb8"/><stop offset=".48" stop-color="#ffd27a"/><stop offset=".7" stop-color="#ff9cc0"/><stop offset="1" stop-color="#b9a0ff"/></linearGradient>
+      <linearGradient id="pwcF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff8fb8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffb36b" stop-opacity=".55"/><stop offset="1" stop-color="#7d5cff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="pwcO"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffe7b0"/><stop offset="1" stop-color="#ff9cc0" stop-opacity="0"/></radialGradient>
+      <filter id="pwcN" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.6 1.75" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>
+      <filter id="pwcB" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
+      <filter id="pwcS" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
+    ${win}${vgrid}${guide}${spk}
+    <path class="pwc-bl" d="${sm} L${X(L).toFixed(1)} ${B} L${X(1).toFixed(1)} ${B} Z" filter="url(#pwcB)"/>
+    <path class="pwc-a" d="${sm} L${X(L).toFixed(1)} ${B} L${X(1).toFixed(1)} ${B} Z" filter="url(#pwcN)"/>${dust}
     <line class="pwc-yl" x1="${hx.toFixed(1)}" x2="${hx.toFixed(1)}" y1="${hy.toFixed(1)}" y2="${B + 20}"/>
-    <path class="pwc-a" d="${sm} L${X(L).toFixed(1)} ${B} L${X(1).toFixed(1)} ${B} Z"/><path class="pwc-shade" d="${sm}"/><path class="pwc-l" d="${sm}"/>${st}${rib}${days}
+    <path class="pwc-shade" d="${sm}" filter="url(#pwcS)"/><path class="pwc-l" d="${sm}"/>
+    <g class="pwc-orb"><circle cx="${pk[0].toFixed(1)}" cy="${pk[1].toFixed(1)}" r="22" fill="url(#pwcO)" opacity=".85"/><circle cx="${pk[0].toFixed(1)}" cy="${pk[1].toFixed(1)}" r="4.2" fill="#fff"/></g>${st}${rib}${days}
     <g class="pwc-you"><circle class="pwc-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="12"/><circle class="pwc-here" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5.5"/>
       <rect class="pwc-pill" x="${yx.toFixed(1)}" y="${(B + 2).toFixed(1)}" width="${yw.toFixed(1)}" height="17" rx="8.5"/><text class="pwc-pt" x="${(yx + yw / 2).toFixed(1)}" y="${(B + 14).toFixed(1)}" text-anchor="middle">${esc(you)}</text></g></svg>
     <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
@@ -17892,8 +17959,7 @@ function pwPage(k, lock) {
       <span class="pw2-gp"><img src="${img}" alt="" loading="lazy" decoding="async"></span><span class="pw2-gt"><b>${t}</b><small>${s}</small></span></div>`; }).join('')}</div>
     <p class="pw2-when"><i aria-hidden="true">🌱</i><span>It starts today and <b>learns you</b> with every check-in</span></p>`;
   }
-  if (k === 1) return `<section class="pw2-head pw8-head"><span class="pw2-chip">${icon('chart', 13)} Your month, mapped</span>
-      <h2 class="pw2-h">Stop guessing.<br><em>Plan with your body${PW_SWIRL}</em></h2></section>
+  if (k === 1) return `<section class="pw2-head pw8-head"><h2 class="pw2-h">Stop guessing.<br><em>Plan with your body${PW_SWIRL}</em></h2></section>
     <div class="pw8-cv">${pwCurveCute()}<img class="pw8-cat" src="images/taeri/taeri-open.webp" alt="" aria-hidden="true" decoding="async">
       </div>
     <section class="pw8-ba"><div class="pw8-ba-h"><span>Guessing</span><span>Knowing</span></div>

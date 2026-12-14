@@ -6,7 +6,7 @@ export const COUNTRIES = [
   ['DE', 'Germany', 'central'], ['AT', 'Austria', 'central'], ['CH', 'Switzerland', 'central'], ['NL', 'Netherlands', 'central'],
   ['BE', 'Belgium', 'central'], ['DK', 'Denmark', 'north'], ['PL', 'Poland', 'central'], ['CZ', 'Czechia', 'central'],
   ['SE', 'Sweden', 'north'], ['NO', 'Norway', 'north'], ['GB', 'United Kingdom', 'north'], ['IE', 'Ireland', 'north'],
-  ['FI', 'Finland', 'north'], ['FR', 'France', 'central'], ['ES', 'Spain', 'med'], ['IT', 'Italy', 'med'], ['PT', 'Portugal', 'med'], ['GR', 'Greece', 'med'],
+  ['FI', 'Finland', 'north'], ['FR', 'France', 'france'], ['ES', 'Spain', 'spain'], ['IT', 'Italy', 'med'], ['PT', 'Portugal', 'med'], ['GR', 'Greece', 'med'],
   ['HR', 'Croatia', 'med'], ['TR', 'Türkiye', 'med'], ['US', 'United States', 'us'], ['CA', 'Canada', 'canada'],
   ['KR', 'South Korea', 'korea'], ['AU', 'Australia', 'aus'], ['NZ', 'New Zealand', 'aus'], ['ZA', 'South Africa', 'aus'],
   // rest of Europe
@@ -197,6 +197,96 @@ const EASTASIA = [
   ['Kiwifruit', 'fruit', r(10, 12)], ['Figs', 'fruit', r(8, 10)], ['Melons', 'fruit', r(6, 8)], ['Blueberries', 'fruit', r(6, 8)], ['Lychee', 'fruit', r(5, 7)],
   ['Bayberries (yangmei)', 'fruit', [6]], ['Plums', 'fruit', [6, 7]], ['Pomelo', 'fruit', r(9, 11)], ['Jujubes', 'fruit', [9, 10]], ['Kumquats', 'fruit', r(12, 3)],
 ];
+
+// 14 Dec 2026 (her ask: "a lot of foods for Germany, Korea, France, Spain, USA"): fuller lists for the main countries,
+// winter included. Added after NORTH and CANADA are derived, so those two stay as they were.
+const setM = (L, f, m) => { const e = L.find(x => x[0] === f); if (e) e[2] = m; };
+// Germany and central Europe: winter roots and leaves still dug or cut outdoors, wild greens, game, lake and sea fish, alpine cheese
+setM(CENTRAL, 'Carp', r(9, 3)); setM(CENTRAL, 'Rosehips', r(9, 1)); // pond carp is sold live through the "months with an R"; rosehips soften on the bush after frost
+CENTRAL.push(
+  ['Parsley root', 'veg', r(9, 3)], ['Swede', 'veg', r(10, 2)], ['Chicory (Belgian endive)', 'veg', r(10, 4)], ['Sugarloaf & radicchio', 'veg', r(9, 12)],
+  ['Endive & frisée', 'veg', r(8, 11)], ['Pointed cabbage', 'veg', r(5, 11)], ['Chard', 'veg', r(6, 11)], ['Rocket', 'veg', r(5, 10)],
+  ['Potatoes', 'veg', r(8, 10)], ['Fresh garlic', 'veg', r(6, 7)], ['Onions', 'veg', r(7, 9)], ['Romanesco', 'veg', r(8, 11)],
+  ['Celery', 'veg', r(7, 10)], ['Broad beans', 'veg', r(6, 7)], ['Purslane', 'veg', r(6, 9)], ['Turnips', 'veg', [5, 6, 10, 11, 12]],
+  ['Raw sauerkraut', 'other', r(10, 3)], ['Raw honey', 'other', r(5, 8)],
+  ['Winter cress', 'wild', r(11, 3)], ['Chickweed', 'wild', r(9, 5)], ['Bittercress', 'wild', r(2, 4)], ['Ground elder', 'wild', r(3, 6)],
+  ['Wild sorrel', 'wild', r(4, 6)], ['Birch sap', 'wild', r(3, 4)], ['Spruce tips', 'wild', [5]], ['Linden blossom', 'wild', [6, 7]],
+  ['Cornelian cherries', 'wild', [8, 9]], ['Medlars', 'fruit', [10, 11]],
+  ['Alpine raw-milk cheese', 'animal', r(10, 4)], ['Fresh goat cheese', 'animal', r(3, 9)], ['Wild rabbit & hare', 'animal', r(10, 1)],
+  ['Pheasant & wild duck', 'animal', r(10, 1)], ['Pike & zander', 'animal', r(6, 1)], ['Lake whitefish', 'animal', r(1, 9)], ['Cod', 'animal', r(11, 3)],
+  ['Sprats', 'animal', r(10, 3)], ['Baltic spring herring', 'animal', r(2, 4)], ['Smelt', 'animal', r(2, 4)], ['Plaice', 'animal', r(5, 9)],
+  ['North Sea brown shrimp', 'animal', r(4, 11)]);
+
+// France: the central list a few weeks earlier in spring (milder west and south), the Baltic fish left out,
+// plus the Atlantic and Mediterranean coasts, Provence and Corsica fruit and French winter specialties.
+const FR_SKIP = ['Matjes herring', 'Sprats', 'Baltic spring herring', 'Smelt'];
+const FR_TIME = { Mussels: r(7, 2), Tomatoes: r(6, 10), Peppers: r(7, 9), Apricots: r(6, 8), 'Gooseberries & currants': r(6, 8), Raspberries: r(6, 9), 'Linden blossom': [6, 7] };
+const EARLY = m => { if (m.length >= 12 || (m.includes(12) && m.includes(1))) return m; const lo = Math.min(...m); return lo >= 4 && lo <= 6 ? [lo - 1, ...m] : m; };
+const FRANCE = CENTRAL.filter(([f]) => !FR_SKIP.includes(f)).map(([f, k, m]) => [f, k, FR_TIME[f] || EARLY(m)]);
+FRANCE.push(
+  ['Artichokes', 'veg', r(4, 10)], ['Aubergine', 'veg', r(7, 9)], ['Cardoons', 'veg', r(11, 1)], ['Crosnes', 'veg', r(11, 3)],
+  ['Coco de Paimpol beans', 'veg', r(7, 10)], ['Samphire', 'veg', r(6, 8)], ['Wild asparagus', 'wild', r(3, 5)],
+  ['Melon', 'fruit', r(6, 9)], ['Peaches & nectarines', 'fruit', r(6, 9)], ['Figs', 'fruit', r(8, 10)], ['Persimmon', 'fruit', r(10, 12)],
+  ['Kiwifruit', 'fruit', [10, 11]], ['Corsican clementines', 'fruit', r(11, 1)], ['Menton lemons', 'fruit', r(12, 3)],
+  ['Olives', 'other', r(10, 12)], ['Almonds', 'other', [8, 9]],
+  ['Scallops', 'animal', r(10, 5)], ['Sea urchins', 'animal', r(11, 3)], ['Spider crab', 'animal', r(4, 7)], ['Crab & langoustine', 'animal', r(4, 9)],
+  ['Sardines', 'animal', r(5, 10)], ['Mackerel', 'animal', r(4, 9)], ['Sea bass', 'animal', r(4, 12)], ['Salt-marsh lamb', 'animal', r(7, 1)],
+  ["Mont d'Or cheese", 'animal', r(9, 4)]);
+
+// Spain: the Mediterranean list plus Galician and Cantabrian seafood, Catalan calçots, Andalusian wild greens,
+// northern orchards, Valencian tiger nuts, La Mancha saffron and Canary Island bananas.
+const SPAIN = [...MED,
+  ['Calçots', 'veg', r(11, 4)], ['Green garlic', 'veg', r(1, 4)], ['Padrón peppers', 'veg', r(6, 10)], ['Piquillo peppers', 'veg', r(9, 11)],
+  ['Lettuce', 'veg', r(10, 5)], ['Endive & frisée', 'veg', r(10, 3)], ['Purslane', 'veg', r(6, 9)], ['Baby potatoes', 'veg', r(4, 6)],
+  ['Potatoes', 'veg', r(7, 10)], ['Sweet potatoes', 'veg', r(9, 12)], ['Wild asparagus', 'wild', r(2, 5)], ['Golden thistle (tagarninas)', 'wild', r(1, 4)],
+  ['Flat peaches', 'fruit', r(6, 8)], ['Brevas (early figs)', 'fruit', [6, 7]], ['Apples', 'fruit', r(8, 11)], ['Pears', 'fruit', r(8, 10)],
+  ['Mango', 'fruit', r(8, 11)], ['Bananas', 'fruit', all], ['Hazelnuts', 'other', [8, 9]], ['Walnuts', 'other', [9, 10]],
+  ['Tiger nuts (chufa)', 'other', r(11, 1)], ['Saffron', 'herb', [10, 11]], ['Raw honey', 'other', r(4, 9)],
+  ['Albacore tuna', 'animal', r(6, 10)], ['Mackerel', 'animal', r(2, 5)], ['Clams', 'animal', r(10, 4)], ['Percebes (barnacles)', 'animal', r(10, 4)],
+  ['Spider crab', 'animal', r(12, 5)], ['Sea urchins', 'animal', r(11, 3)], ['Squid', 'animal', r(10, 3)], ['Prawns', 'animal', r(4, 10)],
+  ['Iberian pork (montanera)', 'animal', r(12, 3)], ['Wild rabbit & partridge', 'animal', r(10, 1)]];
+
+// United States: Florida and California winter citrus and berries, Gulf, Atlantic, Pacific and Alaska seafood,
+// Southern summer crops, spring wild greens and autumn game.
+setM(US, 'Avocado', r(2, 9)); // California Hass is picked from February
+US.push(
+  ['Satsumas', 'fruit', r(11, 1)], ['Florida strawberries', 'fruit', r(12, 3)], ['Pomelo', 'fruit', r(12, 3)], ['Cherimoya', 'fruit', r(12, 4)],
+  ['Mango', 'fruit', r(6, 8)], ['Lychee', 'fruit', [6, 7]], ['Muscadines', 'fruit', r(8, 10)], ['Asian pears', 'fruit', r(8, 10)],
+  ['Quince', 'fruit', r(9, 11)], ['Elderberries', 'fruit', [8, 9]],
+  ['Sunchokes', 'veg', r(10, 3)], ['Fennel', 'veg', r(10, 4)], ['Green garlic', 'veg', r(3, 5)], ['Vidalia onions', 'veg', r(4, 6)],
+  ['Fava beans', 'veg', r(4, 6)], ['Garlic scapes', 'veg', r(5, 6)], ['Lettuce', 'veg', r(4, 10)], ['Arugula', 'veg', r(4, 10)],
+  ['Chard', 'veg', r(5, 11)], ['Green beans', 'veg', r(6, 9)], ['Eggplant', 'veg', r(7, 9)], ['Okra', 'veg', r(6, 9)],
+  ['Field peas (black-eyed)', 'veg', r(7, 9)], ['Tomatillos', 'veg', r(7, 9)], ['Hatch green chiles', 'veg', r(8, 9)],
+  ['Nettle', 'wild', r(3, 5)], ['Dandelion greens', 'wild', r(3, 5)], ['Wild rice', 'other', r(9, 10)],
+  ['Stone crab', 'animal', r(10, 5)], ['Bay scallops', 'animal', r(11, 3)], ['Florida spiny lobster', 'animal', r(8, 3)], ['Snow crab', 'animal', r(1, 4)],
+  ['Crawfish', 'animal', r(1, 6)], ['Shad', 'animal', r(3, 5)], ['Sablefish (black cod)', 'animal', r(3, 11)], ['Striped bass', 'animal', [4, 5, 6, 9, 10, 11]],
+  ['Soft-shell crabs', 'animal', r(5, 7)], ['Spot prawns', 'animal', r(5, 7)], ['Blue crabs', 'animal', r(5, 10)], ['Clams', 'animal', r(5, 10)],
+  ['Maine lobster', 'animal', r(6, 11)], ['Bluefish', 'animal', r(6, 10)], ['Albacore tuna', 'animal', r(7, 10)], ['Gulf shrimp', 'animal', r(8, 12)],
+  ['Alaska king crab', 'animal', r(10, 12)], ['Spring lamb', 'animal', r(4, 6)], ['Fresh goat cheese', 'animal', r(3, 9)],
+  ['Grass-finished beef', 'animal', r(9, 11)], ['Pheasant & wild duck', 'animal', r(10, 1)], ['Wild rabbit & hare', 'animal', r(10, 2)]);
+
+// South Korea: winter sea (gwamegi, cockles, daege, monkfish, maesaengi), Jeju and Haenam winter fields,
+// spring mountain namul, summer boyang fish and namul, autumn fish runs, roots and nuts.
+setM(KOREA, 'Korean radish (mu)', r(10, 3)); setM(KOREA, 'Napa cabbage', [5, 6, 10, 11, 12]); // Jeju winter radish, southern kimjang into December
+setM(KOREA, 'Hallabong', r(12, 3)); setM(KOREA, 'Cheonhyehyang & Redhyang', r(12, 3)); // Jeju harvest starts in December
+KOREA.push(
+  ['Bomdong (winter cabbage)', 'veg', r(12, 3)], ['Korean leeks (daepa)', 'veg', r(10, 3)], ['Korean yam (ma)', 'veg', r(10, 3)],
+  ['Bellflower root (doraji)', 'veg', [3, 4, 10, 11]], ['Deodeok root', 'veg', [3, 4, 10, 11]], ['Chamnamul', 'veg', r(3, 5)],
+  ['Crown daisy (ssukgat)', 'veg', [3, 4, 5, 10, 11]], ['Chwinamul (aster greens)', 'veg', r(4, 5)], ['Asparagus', 'veg', r(4, 6)],
+  ['Lettuce (sangchu)', 'veg', r(4, 10)], ['Garlic scapes (maneuljong)', 'veg', r(5, 6)], ['Onions (yangpa)', 'veg', r(5, 6)],
+  ['New garlic (haetmaneul)', 'veg', r(5, 6)], ['Amaranth greens (bireum)', 'veg', r(6, 8)], ['Sweet potato stems (goguma julgi)', 'veg', r(7, 9)],
+  ['Bitter melon (yeoju)', 'veg', r(7, 9)], ['Taro (toran)', 'veg', r(9, 10)], ['Garlic chives (buchu)', 'herb', r(3, 9)],
+  ['Dureup (angelica tree shoots)', 'wild', r(4, 5)], ['Myeongi (wild garlic leaves)', 'wild', r(4, 5)], ['Gondeure (thistle greens)', 'wild', r(5, 6)],
+  ['Dandelion greens', 'wild', r(3, 5)], ['Dried persimmons (gotgam)', 'fruit', r(12, 2)],
+  ['Green laver (maesaengi)', 'other', r(12, 2)], ['Pine nuts (jat)', 'other', [9, 10]], ['Walnuts', 'other', [9, 10]], ['Ginkgo nuts', 'other', [10, 11]],
+  ['Perilla seeds (deulkkae)', 'other', [10, 11]], ['Red beans (pat)', 'other', [10, 11]],
+  ['Gwamegi (sea-air dried saury)', 'animal', r(11, 2)], ['Yellowtail (bangeo)', 'animal', r(11, 2)], ['Cockles (kkomak)', 'animal', r(11, 3)],
+  ['Sea cucumber (haesam)', 'animal', r(11, 3)], ['Monkfish (agwi)', 'animal', r(12, 2)], ['Snow crab (daege)', 'animal', r(12, 4)],
+  ['Scallops', 'animal', r(12, 3)], ['Mussels', 'animal', r(12, 3)], ['Spanish mackerel (samchi)', 'animal', r(10, 2)],
+  ['Anchovies', 'animal', r(3, 6)], ['Yellow croaker (jogi)', 'animal', r(3, 5)], ['Red sea bream (chamdom)', 'animal', r(3, 5)],
+  ['Sea squirt (meongge)', 'animal', r(4, 7)], ['Brown croaker (minmeo)', 'animal', r(6, 8)], ['Squid (ojingeo)', 'animal', r(6, 10)],
+  ['Pacific saury (kkongchi)', 'animal', r(9, 11)], ['Gizzard shad (jeoneo)', 'animal', r(9, 10)], ['Long-arm octopus (nakji)', 'animal', r(9, 11)],
+  ['Big prawns (daeha)', 'animal', r(9, 11)]);
 // Mushrooms: farmed ones all year, wild ones in their own short season. Always cooked; wild ones from a market or a trained forager.
 const FARMED = [['Oyster mushrooms', 'fungi', all], ['Shiitake', 'fungi', all], ['Button mushrooms', 'fungi', all], ['King oyster mushrooms', 'fungi', all], ['Lion’s mane', 'fungi', all]];
 const FUNGI = {
@@ -211,6 +301,10 @@ const FUNGI = {
   india: [...FARMED, ['Straw mushrooms', 'fungi', r(6, 9)], ['Morels', 'fungi', r(3, 5)]],
   eastasia: [['Shiitake', 'fungi', all], ['Enoki', 'fungi', all], ['Oyster mushrooms', 'fungi', all], ['King oyster mushrooms', 'fungi', all], ['Maitake (hen of the woods)', 'fungi', all], ['Lion’s mane', 'fungi', all], ['Matsutake', 'fungi', [9, 10]]],
 };
+FUNGI.central.push(['Wood ear mushrooms', 'fungi', r(10, 4)]); // jelly ear fruits on elder through the cold months
+FUNGI.france = [...FUNGI.central, ['Black truffles', 'fungi', r(12, 2)]];
+FUNGI.spain = [...FUNGI.med, ['Black truffles', 'fungi', r(12, 2)]]; // Teruel and Soria truffle grounds
+FUNGI.us.push(['Yellowfoot chanterelles', 'fungi', r(11, 2)]); // Pacific Northwest winter chanterelle
 // A real photo per mushroom (Wikimedia Commons): [file in images/fungi, author, licence, source page]
 const WM = 'https://commons.wikimedia.org/wiki/File:';
 export const FUNGI_PIC = [
@@ -234,8 +328,8 @@ export const FUNGI_PIC = [
   [/slippery jack/i, 'slippery-jack', 'Walt Sturgeon', 'CC BY-SA 3.0', WM + 'Suillus_luteus_475376.jpg'],
 ];
 export const fungiPic = f => FUNGI_PIC.find(([re]) => re.test(f)) || null;
-const DATA = Object.fromEntries(Object.entries({ central: CENTRAL, north: NORTH, med: MED, us: US, canada: CANADA, korea: KOREA, aus: AUS, tropical: TROPICAL, india: INDIA, eastasia: EASTASIA }).map(([k, v]) => [k, [...v, ...FUNGI[k]]]));
-const FUNGUS = /mushroom|chanterelle|shiitake|morel|porcini|songi|enoki|maitake|matsutake|slippery jack|lion’s mane|black trumpet|blewit|milk cap|saesongi/i;
+const DATA = Object.fromEntries(Object.entries({ central: CENTRAL, france: FRANCE, north: NORTH, med: MED, spain: SPAIN, us: US, canada: CANADA, korea: KOREA, aus: AUS, tropical: TROPICAL, india: INDIA, eastasia: EASTASIA }).map(([k, v]) => [k, [...v, ...FUNGI[k]]]));
+const FUNGUS = /mushroom|truffle|chanterelle|shiitake|morel|porcini|songi|enoki|maitake|matsutake|slippery jack|lion’s mane|black trumpet|blewit|milk cap|saesongi/i;
 
 // TCM season for the month (southern regions are shifted by 6 months).
 const SEASON_N = { 12: 'Winter', 1: 'Winter', 2: 'Winter', 3: 'Spring', 4: 'Spring', 5: 'Spring', 6: 'Summer', 7: 'Summer', 8: 'Late summer', 9: 'Autumn', 10: 'Autumn', 11: 'Autumn' };
@@ -257,7 +351,10 @@ export const SEASON_TCM = {
     tea: 'Ginger with raw honey, cinnamon, rooibos or chai', ritual: { t: 'Letting go', steps: ['Take 10 deep breaths in fresh air every morning.', 'Declutter one drawer, closet or inbox.', 'Gently stew a pear with ginger and eat it warm.'] } },
 };
 
-export function countryRegion(code) { return (COUNTRIES.find(c => c[0] === code) || ['DE', 'Germany', 'central'])[2]; }
+// France and Spain have their own food lists; everywhere else in the app (dishes, world kitchen) they still count as central and med
+const PARENT = { france: 'central', spain: 'med' };
+const listRegion = code => (COUNTRIES.find(c => c[0] === code) || ['DE', 'Germany', 'central'])[2];
+export function countryRegion(code) { const x = listRegion(code); return PARENT[x] || x; }
 export function guessCountry() {
   const l = (navigator.language || 'de-DE').split('-');
   const code = (l[1] || '').toUpperCase();
@@ -265,8 +362,9 @@ export function guessCountry() {
   return { de: 'DE', en: 'GB', fr: 'FR', es: 'ES', it: 'IT', nl: 'NL', pt: 'PT', el: 'GR', pl: 'PL', sv: 'SE', da: 'DK', nb: 'NO', tr: 'TR', cs: 'CZ', ko: 'KR', hi: 'IN', ja: 'JP', zh: 'CN', th: 'TH', vi: 'VN', id: 'ID', ms: 'MY', ar: 'AE', he: 'IL', ru: 'RU', uk: 'UA', hu: 'HU', ro: 'RO', bg: 'BG', sk: 'SK', sl: 'SI', hr: 'HR', sr: 'RS', et: 'EE', lv: 'LV', lt: 'LT', is: 'IS', fi: 'FI' }[l[0]] || 'DE';
 }
 export function seasonal(code, month) {
-  const region = countryRegion(code);
-  return DATA[region].filter(([, , m]) => m.includes(month)).map(([f, kind]) => ({ f, kind: FUNGUS.test(f) ? 'fungi' : kind, ...foodInfo(f, kind) }));
+  const region = listRegion(code);
+  const seen = new Set(); // a food listed twice in one region (Morels in the US) shows once
+  return DATA[region].filter(([f, , m]) => m.includes(month) && !seen.has(f) && seen.add(f)).map(([f, kind]) => ({ f, kind: FUNGUS.test(f) ? 'fungi' : kind, ...foodInfo(f, kind) }));
 }
 export function seasonName(code, month) {
   const m = countryRegion(code) === 'aus' ? ((month + 5) % 12) + 1 : month;
@@ -380,6 +478,81 @@ export const FOOD_INFO = {
   'bayberries (yangmei)': I('warm', ['Vitamin C', 'Anthocyanins'], 'fo'), 'pomelo': I('cool', ['Vitamin C', 'Fibre'], 'fo'), 'jujubes': I('warm', ['Vitamin C', 'Iron'], 'ml'),
     'bananas': I('cool', ['Potassium', 'Vitamin B6'], 'ml'), 'snapper': I('neutral', ['Protein', 'Selenium'], 'f'), 'prawns': I('warm', ['Zinc', 'Iodine'], 'o'),
 };
+// 14 Dec 2026: the foods added for Germany, France, Spain, the US and Korea
+Object.assign(FOOD_INFO, {
+  // central Europe
+  'parsley root': I('warm', ['Vitamin C', 'Potassium', 'Folate'], 'ml'), 'swede': I('neutral', ['Vitamin C', 'Potassium', 'Fibre'], 'l'),
+  'chicory (belgian endive)': I('cool', ['Inulin', 'Folate'], 'fl'), 'sugarloaf & radicchio': I('cool', ['Vitamin K', 'Antioxidants'], 'fl'),
+  'endive & frisée': I('cool', ['Folate', 'Vitamin K'], 'fo'), 'pointed cabbage': I('neutral', ['Vitamin C', 'Vitamin K', 'Fibre'], 'fo'),
+  'rocket': I('cool', ['Vitamin K', 'Calcium', 'Nitrates'], 'fo'),
+  'fresh garlic': I('warm', ['Allicin', 'Manganese'], 'mf'), 'onions': I('warm', ['Quercetin', 'Prebiotic fibre'], 'fl'),
+  'romanesco': I('neutral', ['Sulforaphane', 'Vitamin C'], 'fo'), 'celery': I('cool', ['Potassium', 'Vitamin K'], 'ol'),
+  'purslane': I('cool', ['Omega-3', 'Magnesium', 'Vitamin C'], 'ol'), 'turnips': I('neutral', ['Vitamin C', 'Fibre'], 'l'),
+  'raw sauerkraut': I('neutral', ['Probiotics', 'Vitamin C'], 'fol'), 'winter cress': I('warm', ['Vitamin C', 'Glucosinolates'], 'f'),
+  'chickweed': I('cool', ['Vitamin C', 'Iron', 'Magnesium'], 'f'), 'bittercress': I('warm', ['Vitamin C', 'Calcium'], 'f'),
+  'ground elder': I('cool', ['Vitamin C', 'Potassium', 'Iron'], 'f'), 'wild sorrel': I('cool', ['Vitamin C', 'Iron'], 'fo'),
+  'birch sap': I('cool', ['Manganese', 'Potassium'], 'f'), 'spruce tips': I('warm', ['Vitamin C'], 'f'), 'linden blossom': I('cool', ['Flavonoids'], 'l'),
+  'cornelian cherries': I('warm', ['Vitamin C', 'Anthocyanins'], 'ml'), 'medlars': I('neutral', ['Fibre', 'Potassium'], 'l'),
+  'alpine raw-milk cheese': I('neutral', ['Calcium', 'K2', 'Protein'], 'lf'), 'fresh goat cheese': I('neutral', ['Calcium', 'Protein'], 'fo'),
+  'wild rabbit & hare': I('neutral', ['Protein', 'Iron', 'B12'], 'ml'), 'pheasant & wild duck': I('warm', ['Heme iron', 'Protein', 'B12'], 'ml'),
+  'pike & zander': I('neutral', ['Protein', 'Selenium', 'Vitamin D'], 'fl'), 'lake whitefish': I('neutral', ['Omega-3', 'Protein', 'Vitamin D'], 'fo'),
+  'sprats': I('warm', ['Omega-3', 'Calcium', 'Vitamin D'], 'ml'), 'baltic spring herring': I('neutral', ['Omega-3', 'Vitamin D', 'B12'], 'fo'),
+  'smelt': I('neutral', ['Calcium', 'Omega-3'], 'f'), 'plaice': I('neutral', ['Protein', 'Iodine', 'Selenium'], 'fo'),
+  'north sea brown shrimp': I('warm', ['Zinc', 'Iodine', 'Selenium'], 'fo'), 'wood ear mushrooms': I('neutral', ['Iron', 'Fibre'], 'm'),
+  // France
+  'crosnes': I('neutral', ['Inulin', 'Potassium'], 'l'), 'coco de paimpol beans': I('neutral', ['Protein', 'Folate', 'Fibre'], 'fl'),
+  'wild asparagus': I('cool', ['Folate', 'Vitamin K'], 'fo'), 'corsican clementines': I('cool', ['Vitamin C', 'Folate'], 'f'),
+  'menton lemons': I('cool', ['Vitamin C', 'Flavonoids'], 'f'), 'scallops': I('neutral', ['Zinc', 'B12', 'Selenium'], 'fo'),
+  'sea urchins': I('cool', ['Zinc', 'Iodine', 'Omega-3'], 'fo'), 'spider crab': I('cool', ['Zinc', 'B12', 'Selenium'], 'fo'),
+  'sea bass': I('neutral', ['Omega-3', 'Protein', 'Selenium'], 'fl'), 'salt-marsh lamb': I('warm', ['Heme iron', 'Zinc', 'B12'], 'ml'),
+  "mont d'or cheese": I('warm', ['Calcium', 'Protein'], 'l'), 'black truffles': I('neutral', ['Fibre', 'Antioxidants'], 'l'),
+  // Spain
+  'calçots': I('warm', ['Quercetin', 'Prebiotic fibre'], 'fl'), 'green garlic': I('warm', ['Allicin', 'Vitamin C'], 'mf'),
+  'padrón peppers': I('warm', ['Vitamin C', 'Vitamin B6'], 'o'), 'piquillo peppers': I('neutral', ['Vitamin C', 'Beta-carotene'], 'fo'),
+  'golden thistle (tagarninas)': I('cool', ['Fibre', 'Iron'], 'f'), 'flat peaches': I('warm', ['Vitamin C', 'Beta-carotene'], 'o'),
+  'brevas (early figs)': I('neutral', ['Calcium', 'Fibre', 'Potassium'], 'l'), 'tiger nuts (chufa)': I('neutral', ['Resistant starch', 'Magnesium', 'Vitamin E'], 'l'),
+  'saffron': I('neutral', ['Crocin', 'Antioxidants'], 'l'), 'albacore tuna': I('neutral', ['Omega-3', 'Selenium', 'Protein'], 'fo'),
+  'percebes (barnacles)': I('cool', ['Zinc', 'Iodine', 'Protein'], 'fo'), 'squid': I('neutral', ['B12', 'Copper', 'Protein'], 'mf'),
+  'iberian pork (montanera)': I('neutral', ['Healthy fats', 'Vitamin B1', 'Zinc'], 'ml'), 'wild rabbit & partridge': I('neutral', ['Protein', 'Iron', 'B12'], 'ml'),
+  // United States
+  'satsumas': I('cool', ['Vitamin C', 'Folate'], 'f'), 'florida strawberries': I('cool', ['Vitamin C', 'Folate'], 'fo'),
+  'muscadines': I('neutral', ['Resveratrol', 'Fibre'], 'fo'), 'asian pears': I('cool', ['Fibre', 'Water', 'Potassium'], 'l'),
+  'sunchokes': I('neutral', ['Inulin', 'Iron'], 'm'), 'vidalia onions': I('warm', ['Quercetin', 'Prebiotic fibre'], 'f'),
+  'fava beans': I('neutral', ['Protein', 'Folate', 'Iron'], 'f'), 'garlic scapes': I('warm', ['Allicin', 'Vitamin C'], 'f'),
+  'arugula': I('cool', ['Vitamin K', 'Calcium', 'Nitrates'], 'fo'), 'okra': I('cool', ['Fibre', 'Folate', 'Magnesium'], 'o'),
+  'field peas (black-eyed)': I('neutral', ['Protein', 'Folate', 'Iron'], 'fl'), 'tomatillos': I('cool', ['Vitamin C', 'Fibre'], 'o'),
+  'hatch green chiles': I('warm', ['Vitamin C', 'Capsaicin'], 'mo'), 'yellowfoot chanterelles': I('neutral', ['Vitamin D', 'Iron'], 'mf'),
+  'stone crab': I('cool', ['Zinc', 'B12', 'Protein'], 'fo'), 'bay scallops': I('neutral', ['Zinc', 'B12', 'Selenium'], 'fo'),
+  'florida spiny lobster': I('warm', ['Zinc', 'Selenium', 'Copper'], 'fo'), 'snow crab': I('cool', ['Zinc', 'B12', 'Selenium'], 'fo'),
+  'crawfish': I('warm', ['Protein', 'B12', 'Zinc'], 'fl'), 'shad': I('warm', ['Omega-3', 'Vitamin D', 'B12'], 'mf'),
+  'sablefish (black cod)': I('warm', ['Omega-3', 'Vitamin D'], 'ml'), 'striped bass': I('neutral', ['Omega-3', 'Selenium', 'Protein'], 'fo'),
+  'soft-shell crabs': I('cool', ['Calcium', 'Zinc', 'B12'], 'fo'), 'spot prawns': I('warm', ['Zinc', 'Iodine', 'Selenium'], 'fo'),
+  'blue crabs': I('cool', ['Zinc', 'B12', 'Selenium'], 'fo'), 'maine lobster': I('warm', ['Zinc', 'Selenium', 'Copper'], 'fo'),
+  'bluefish': I('warm', ['Omega-3', 'Vitamin D', 'B12'], 'ml'), 'gulf shrimp': I('warm', ['Iodine', 'Selenium', 'Protein'], 'fo'),
+  'alaska king crab': I('cool', ['Zinc', 'B12', 'Selenium'], 'fo'), 'grass-finished beef': I('warm', ['Heme iron', 'Zinc', 'B12'], 'ml'),
+  // South Korea
+  'bomdong (winter cabbage)': I('neutral', ['Vitamin C', 'Calcium', 'Folate'], 'fo'), 'korean leeks (daepa)': I('warm', ['Vitamin K', 'Allicin'], 'm'),
+  'korean yam (ma)': I('neutral', ['Potassium', 'Complex carbs', 'Fibre'], 'ml'), 'bellflower root (doraji)': I('neutral', ['Inulin', 'Fibre'], 'l'),
+  'deodeok root': I('neutral', ['Fibre', 'Calcium'], 'l'), 'chamnamul': I('cool', ['Beta-carotene', 'Calcium', 'Vitamin C'], 'f'),
+  'crown daisy (ssukgat)': I('cool', ['Beta-carotene', 'Calcium', 'Iron'], 'fl'), 'chwinamul (aster greens)': I('cool', ['Beta-carotene', 'Potassium', 'Calcium'], 'f'),
+  'lettuce (sangchu)': I('cool', ['Folate', 'Vitamin K'], 'o'), 'garlic scapes (maneuljong)': I('warm', ['Allicin', 'Vitamin C'], 'f'),
+  'onions (yangpa)': I('warm', ['Quercetin', 'Prebiotic fibre'], 'fl'), 'new garlic (haetmaneul)': I('warm', ['Allicin', 'Manganese'], 'mf'),
+  'amaranth greens (bireum)': I('cool', ['Calcium', 'Iron', 'Vitamin C'], 'mo'), 'sweet potato stems (goguma julgi)': I('neutral', ['Fibre', 'Calcium'], 'o'),
+  'bitter melon (yeoju)': I('cool', ['Vitamin C', 'Folate'], 'o'), 'taro (toran)': I('neutral', ['Potassium', 'Fibre'], 'l'),
+  'garlic chives (buchu)': I('warm', ['Vitamin K', 'Beta-carotene'], 'm'), 'dureup (angelica tree shoots)': I('warm', ['Saponins', 'Vitamin C'], 'f'),
+  'myeongi (wild garlic leaves)': I('warm', ['Allicin', 'Vitamin C'], 'f'), 'gondeure (thistle greens)': I('neutral', ['Fibre', 'Calcium', 'Beta-carotene'], 'l'),
+  'dried persimmons (gotgam)': I('cool', ['Fibre', 'Beta-carotene', 'Potassium'], 'l'), 'green laver (maesaengi)': I('cool', ['Iron', 'Iodine', 'Calcium'], 'ml'),
+  'pine nuts (jat)': I('warm', ['Zinc', 'Magnesium', 'Vitamin E'], 'l'), 'ginkgo nuts': I('neutral', ['Complex carbs', 'Vitamin B6'], 'l'),
+  'perilla seeds (deulkkae)': I('warm', ['Omega-3', 'Calcium'], 'ml'), 'red beans (pat)': I('neutral', ['Potassium', 'Folate', 'Fibre'], 'l'),
+  'gwamegi (sea-air dried saury)': I('warm', ['Omega-3', 'Vitamin D', 'Protein'], 'ml'), 'yellowtail (bangeo)': I('warm', ['Omega-3', 'Vitamin D', 'Protein'], 'fo'),
+  'cockles (kkomak)': I('warm', ['Iron', 'B12', 'Zinc'], 'm'), 'sea cucumber (haesam)': I('warm', ['Collagen', 'Protein', 'Iron'], 'm'),
+  'monkfish (agwi)': I('neutral', ['Protein', 'Collagen', 'Selenium'], 'ml'), 'snow crab (daege)': I('cool', ['Zinc', 'B12', 'Selenium'], 'fo'),
+  'spanish mackerel (samchi)': I('warm', ['Omega-3', 'Vitamin D'], 'ml'), 'yellow croaker (jogi)': I('neutral', ['Protein', 'B12'], 'ml'),
+  'red sea bream (chamdom)': I('neutral', ['Protein', 'Omega-3', 'Selenium'], 'fo'), 'sea squirt (meongge)': I('cool', ['Iron', 'Zinc'], 'fo'),
+  'brown croaker (minmeo)': I('neutral', ['Protein', 'Collagen'], 'ml'), 'squid (ojingeo)': I('neutral', ['Taurine', 'B12', 'Copper'], 'mf'),
+  'pacific saury (kkongchi)': I('warm', ['Omega-3', 'Vitamin D', 'B12'], 'ml'), 'gizzard shad (jeoneo)': I('warm', ['Omega-3', 'Calcium'], 'l'),
+  'long-arm octopus (nakji)': I('neutral', ['Taurine', 'Iron', 'B12'], 'm'), 'big prawns (daeha)': I('warm', ['Zinc', 'Iodine', 'Protein'], 'fo'),
+});
 export function foodInfo(name, kind) {
   return FOOD_INFO[name.toLowerCase()] || { nature: kind === 'fruit' ? 'cool' : kind === 'herb' ? 'warm' : 'neutral', nut: [], ph: [] };
 }
@@ -520,7 +693,7 @@ export function dishesFor(items, region) {
 
 // Whole-year view: every food of the region with its in-season months.
 export function yearTable(code) {
-  return DATA[countryRegion(code)].map(([f, kind, m]) => ({ f, kind, months: m, ...foodInfo(f, kind) }));
+  return DATA[listRegion(code)].map(([f, kind, m]) => ({ f, kind, months: m, ...foodInfo(f, kind) }));
 }
 
 const MN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
