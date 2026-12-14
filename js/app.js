@@ -12609,18 +12609,35 @@ function herCheckin(p, fr) {
 // The next four weeks for both of you, one row each: phase colour per day, a drop on period days, and the days you are both low marked.
 // 14 Dec 2026 (her ask: "still unclear, oversimplify it"): one row of 14 days for the two of you, one colour per day:
 // bright (both have energy), gentle (one of you is low) or cosy (both low), a heart on the best day together, one line under it.
+// 14 Dec 2026 (her ask, after the very simple strip: "too oversimplified, make it more beneficial"): each day shows both
+// energies as two little bars (you blue, her pink) on the day's colour; a tap opens that day: both phases, both energies and
+// what the day is good for. Three quick picks under it: best day together, when she needs you most, a cosy day for two.
 function duoStrip(p, today, low) {
   if (!M.info) return '';
+  const pal = p.a === 'friend', nm = esc(p.n);
+  const en = i => i ? Math.round(C.energyAt(Math.min(i.cd, i.L), i.L, i.P, i.noOv) * 100) : null;
   const days = Array.from({ length: 14 }, (_, i) => { const d = C.addDays(today, i), me = C.dayInfo(d, M.stats), her = snapInfo(p, d);
-    const a = me && low(me), b = her && low(her), sc = (her ? C.energyAt(her.cd, her.L, her.P, her.noOv) : .5) + (me ? C.energyAt(Math.min(me.cd, me.L), me.L, me.P, me.noOv) : .5);
-    return { d, k: a && b ? 'd-cz' : a || b ? 'd-gn' : 'd-br', sc }; });
-  const best = days.slice(1).filter(x => x.k === 'd-br').reduce((a, b) => !a || b.sc > a.sc ? b : a, null), cosy = days.find(x => x.k === 'd-cz');
+    const a = !!(me && low(me)), b = !!(her && low(her)), em = en(me), eh = en(her);
+    return { i, d, me, her, a, b, em, eh, k: a && b ? 'd-cz' : a || b ? 'd-gn' : 'd-br', sc: (eh ?? 50) + (em ?? 50) }; });
+  const best = days.slice(1).filter(x => x.k === 'd-br').reduce((a, b) => !a || b.sc > a.sc ? b : a, null);
+  const need = days.filter(x => x.b && !x.a).reduce((a, b) => !a || (b.eh ?? 99) < (a.eh ?? 99) ? b : a, null);
+  const cosy = days.find(x => x.k === 'd-cz');
   const day = d => fmt(d, { weekday: 'short', day: 'numeric' });
+  const good = x => x.a && x.b ? 'You’re both low. Warm food, a film, an early night. Save big talks for later.'
+    : x.b ? (pal ? `${nm} is in her low days. Check in, bring her something warm, keep plans easy.` : `${nm} is in her low days and you have more. You lead: cook, run the errands, keep plans light.`)
+    : x.a ? `You’re in your low days and ${nm} has more. Let her lead and say what you need.`
+    : x === best ? (pal ? 'Your best day together: a long walk, a class, the plan you keep putting off.' : 'Your best day together: a real date, something new, the talk you’ve been saving.')
+    : (pal ? 'You both have energy. Good for plans, a walk, a long catch-up.' : 'You both have energy. Good for plans, a date, getting things done together.');
+  const who = (lbl, i, e, c) => `<div class="du-pp"><b>${lbl}</b><small>${i ? `${PHASES[i.phase].name} · day ${i.cd}` : '–'}</small><span class="du-pb"><i style="width:${e ?? 0}%;background:${c}"></i></span><em class="dotnum">${e == null ? '–' : e + '%'}</em></div>`;
+  const tag = x => x === best ? `<span class="du-tg bs">${HEART('#e0457b')} Best day together</span>` : x === need ? `<span class="du-tg nd">🫶 ${pal ? 'Check in on her' : 'She needs you most'}</span>` : x === cosy ? `<span class="du-tg cz">🌙 Cosy day for two</span>` : '';
+  const pick = (x, e, t) => x ? `<button class="duo-pk" data-action="duoDay" data-i="${x.i}"><span aria-hidden="true">${e}</span><small>${t}</small><b>${day(x.d)}</b></button>` : '';
   return `<div class="duo-st" aria-label="The next two weeks for you two">
-    <div class="duo-dd">${days.map((x, i) => `<span class="${x.k}${x === best ? ' best' : ''}${i ? '' : ' now'}"><i>${x === best ? HEART('#e0457b') : ''}</i><small>${i ? fmt(x.d, { weekday: 'narrow' }) : '•'}</small></span>`).join('')}</div>
-    <p class="duo-sk"><span><i class="k-br"></i>Both bright</span><span><i class="k-gn"></i>One of you low</span><span><i class="k-cz"></i>Both low</span></p>
-    ${best ? `<p class="duo-bst">${HEART('#e0457b')}<span>Best day together: <b>${day(best.d)}</b></span></p>` : ''}
-    ${cosy ? `<p class="duo-bst cz">🌙<span>Cosy day for two: <b>${day(cosy.d)}</b></span></p>` : ''}</div>`;
+    <p class="duo-sk"><span><i class="k-me"></i>You</span><span><i class="k-her"></i>${nm}</span><span class="duo-tap">Tap a day</span></p>
+    <div class="duo-dd">${days.map(x => `<button class="dd-c ${x.k}${x === best ? ' best' : ''}${x.i ? '' : ' now on'}" data-action="duoDay" data-i="${x.i}" aria-label="${day(x.d)}">${x === best ? `<b class="dd-h">${HEART('#e0457b')}</b>` : ''}<i class="dd-b"><em style="height:${Math.max(8, x.em ?? 0)}%"></em><em class="h" style="height:${Math.max(8, x.eh ?? 0)}%"></em></i><small>${x.i ? fmt(x.d, { weekday: 'narrow' }) : '•'}</small></button>`).join('')}</div>
+    <p class="duo-sk ks"><span><i class="k-br"></i>Both bright</span><span><i class="k-gn"></i>One of you low</span><span><i class="k-cz"></i>Both low</span></p>
+    ${days.map(x => `<div class="duo-dt ${x.k}"${x.i ? ' hidden' : ''}><div class="du-h"><b>${x.i ? day(x.d) : 'Today'}</b>${tag(x)}</div>
+      ${who('You', x.me, x.em, '#7f97cf')}${who(nm, x.her, x.eh, '#e98fb0')}<p>${good(x)}</p></div>`).join('')}
+    <div class="duo-pks">${pick(best, HEART('#e0457b'), 'Best together')}${pick(need, '🫶', pal ? 'Check in' : 'She needs you')}${pick(cosy, '🌙', 'Cosy for two')}</div></div>`;
 }
 function duoCard(p, pi) {
   const me = M.info; if (!me || !state.profile) return '';
@@ -12635,7 +12652,7 @@ function duoCard(p, pi) {
   return `<section class="card glass duo-card">    <div class="duo-row">${side(typeof state.profile.photo === 'string' && /^(data:image\/(jpeg|png|webp);|images\/)/.test(state.profile.photo) ? state.profile.photo : 'images/kitty-w.webp', 'You', me, em)}<span class="duo-amp" aria-hidden="true">&amp;</span>${side(p.t || ptPet(p), esc(p.n), pi, eh)}</div>
     <p class="duo-l">${line}</p>
     ${duoStrip(p, today, low)}
-    <p class="duo-f">Cycles rarely truly sync, so you each get your own rhythm here.</p></section>`;
+    </section>`;
 }
 function viewPartner(p) {
   const today = C.startOfDay(new Date()), pi = snapInfo(p, today), ph = PHASES[pi.phase], tcm = TCM[pi.phase], fr = isFr(p), fert = !!p.f;
@@ -16648,6 +16665,7 @@ const actions = {
     document.getElementById('app').parentElement.appendChild(o); idkMount(); sparkleAt(el); requestAnimationFrame(() => requestAnimationFrame(() => o.classList.add('up'))); },
   idkTab: d => { if (!ui.idk || ui.idk.tab === d.t) return; ui.idk.tab = d.t === 'cuddle' ? 'cuddle' : 'date'; buzz('tick'); idkMount(); },
   idkClose: () => idkClose(),
+  duoDay: (d, el) => { const st = el.closest('.duo-st'), k = +d.i; if (!st) return; st.querySelectorAll('.dd-c').forEach(c => c.classList.toggle('on', +c.dataset.i === k)); st.querySelectorAll('.duo-dt').forEach((c, n) => { c.hidden = n !== k; }); },
   dtOpen: d => { VN(); idkClose(); ui.vtAtt = null; ui.dt = { step: 0, i: Math.max(0, Math.min(13, +d?.idea || 0)), ...(d?.pid ? { pid: d.pid } : {}) }; const el = wsOpen(dtSheet(), 'ws-ty dt-ws'); dtSwInit(); if (el) el._onClose = () => { if (vtRecNow) { const r = vtRecNow; vtRecNow = null; r.stop(); } vtPad = null; }; },
   dtPick: (d, el) => { if (!ui.dt) return; ui.dt.i = +d.i || 0; const box = el?.closest('.dt'); if (!box) return dtShow(); // swap the ticket in place, the sheet never redraws
     box.querySelectorAll('.dt-pick').forEach(b => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); buzz('tick');
