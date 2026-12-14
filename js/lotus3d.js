@@ -9,7 +9,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const STAGES = ['stage1-slim-bud', 'stage2-green-bud', 'stage3-pink-bud', 'stage4-swelling-bud', 'stage5-full-bloom'];
 const SIZE = [0.84, 0.9, 0.94, 1, 1.04];
@@ -227,8 +226,8 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
 
   const scene = new THREE.Scene();
   const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.45;
+  // 14 Dec 2026: no stand-in studio light any more: the flower only shows once the pond photo lights it, so that first
+  // light pass (and its shaders) was work at launch for a picture nobody saw
   const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 40);
 
   // the photo's dusk light: the bright pink-lavender sky behind the flower shines through the petals (backlight),
@@ -301,8 +300,10 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   // Home's water runs on below the hero (--pond-ext, 4 Dec 2026, her ask: down to the meditating woman); the lotus,
   // camera and photo stay framed to the hero box (h0), the extra rows are simply more of the same view below it
   let h0 = 1, ex = 1;
+  let cW = 1, cH = 1; // the canvas's size, measured only when it changes (reading it every frame made the phone redo the page layout)
   function resize() {
     const r = canvas.getBoundingClientRect(), w = Math.max(1, r.width), h = Math.max(1, r.height), ext = parseFloat(getComputedStyle(canvas).getPropertyValue('--pond-ext')) || 0;
+    cW = canvas.clientWidth || w; cH = canvas.clientHeight || h;
     h0 = Math.max(1, h - ext); ex = h / h0;
     renderer.setSize(w, h, false); camera.aspect = w / h0; lined = false;
     camera.fov = 2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(43) / 2) / camera.aspect) * 180 / Math.PI; // always about the same width of pond, on any phone
@@ -368,7 +369,8 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     canvas.style.backgroundPosition = `${bx}px ${by}px, ${bx}px ${by + bh - 1}px`;
     lined = true;
   }
-  const scroller = canvas.closest('.view'); let zp = 0;
+  const scroller = canvas.closest('.view'); let zp = 0, sT = scroller ? scroller.scrollTop : 0;
+  const onScroll = () => { sT = scroller.scrollTop; }; scroller?.addEventListener('scroll', onScroll, { passive: true });
   // its visit, a few seconds after the flower has settled (never behind the splash). Where it lands is found on the real
   // petals: a ray from above onto today's flower, so it sits on a petal (or in the flower's heart), tilted with it.
   const ray = new THREE.Raycaster(), Y = V3(0, 1, 0), ease = x => x * x * (3 - 2 * x), easeOut = x => 1 - (1 - x) ** 3;
@@ -491,12 +493,16 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     for (const [d, run] of vSeg) { if (e < d) { run(e / d, e0); return; } e -= d; }
     vis.visible = false; if (!dust.some(s => s.userData.t >= 0)) vis = null;
   }
-  const T0 = poster ? poster.t0 || 0 : 0; let shot = false, drawn = false;
+  const T0 = poster ? poster.t0 || 0 : 0; let shot = false, drawn = false, heldAt = 0;
   const fadeIn = (g, k) => g.traverse(o => { if (o.isMesh) { o.material.opacity = k * (o.renderOrder === 2 ? 1 : .26); o.material.transparent = k < .999 || o.renderOrder !== 2; } });
   function frame() {
     if (!alive) return;
     raf = requestAnimationFrame(frame);
     if (!visible || document.hidden) return;
+    // 14 Dec 2026: once the flower is drawn, the pond rests behind the opening (the phone is free for the intro's animation)
+    // and carries on from the very same moment as the opening fades, so nothing jumps
+    if (!lifted && drawn) { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { if (!heldAt) heldAt = performance.now(); return; } }
+    if (heldAt) { const d = performance.now() - heldAt; heldAt = 0; born += d; if (tapAt) tapAt += d; }
     const t = reduce ? 0 : born ? T0 + (performance.now() - born) / 1000 : T0; // by the flower's own clock, so a saved picture and the live scene match
     if (born && (fade < 1 || oldG)) { // by the clock, so a busy phone never leaves it half faded
       const s = (performance.now() - born) / 1000;
@@ -521,7 +527,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     flower.rotation.y = Math.sin(t * .2) * .14 + ax * .15; // turning slowly keeps flower and reflection in step (a tap no longer adds a turn)
     // scroll-linked zoom (her ask 4 Dec 2026): as she swipes up, only the water behind the lotus drifts a tiny bit closer;
     // the lotus and camera stay put. Eased every frame, so it follows her finger smoothly and settles softly.
-    const st = scroller ? scroller.scrollTop : 0, goal = reduce ? 0 : Math.min(1, Math.max(0, st / Math.max(1, canvas.clientHeight * .8)));
+    const goal = reduce ? 0 : Math.min(1, Math.max(0, sT / Math.max(1, cH * .8)));
     zp += (goal - zp) * .14; if (Math.abs(goal - zp) < .0004) zp = goal;
     const zq = zp * zp * (3 - 2 * zp);                                         // gentle start and finish
     camera.position.set(ax * .42, 1.25 - ay * .2, 2.1); camera.lookAt(0, .05, 0); // depth: the camera swings round the lotus as she turns her phone
@@ -529,7 +535,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     camera.updateMatrixWorld(); base.set(0, 0, 0).project(camera);              // where the stem meets the water, on screen
     const U = pond.material.uniforms; U.t.value = t; U.Z.value = 1.12 * (1 + .07 * zq); U.sc.value.set(base.x * .5 + .5, base.y * .5 + .5); U.tilt.value.set(ax, -ay);
     if (hub && (Math.abs(ax - lx) > .004 || Math.abs(ay - ly) > .004)) { lx = ax; ly = ay; hub.style.setProperty('--tx', ax.toFixed(3)); hub.style.setProperty('--ty', ay.toFixed(3)); }
-    U.A.value = canvas.clientWidth / h0; U.ex.value = ex;
+    U.A.value = cW / h0; U.ex.value = ex;
     if (!lined) lineUp(U);
     if (!pondOK) return;
     gold.position.set(0, headY + bob, 0); gold.intensity = (.25 + .7 * open) * fade * (1 + Math.sin(t * 1.3) * .08) * tapGlow;
@@ -544,12 +550,12 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     // the first finished frame becomes the picture shown instantly on her next visit (copied now, encoded later)
     if (born && fade >= 1 && !shot && onPoster && !oldG) { shot = true;
       try { const c2 = document.createElement('canvas'); c2.width = canvas.width; c2.height = canvas.height; c2.getContext('2d').drawImage(canvas, 0, 0);
-        const tt = t; setTimeout(() => c2.toBlob(b => { if (b) onPoster(b, tt); }, 'image/jpeg', .9), 1200); } catch {} }
+        const tt = t; Promise.resolve(start).then(() => setTimeout(() => c2.toBlob(b => { if (b) onPoster(b, tt); }, 'image/jpeg', .9), 3000)); } catch {} } // saved once Home has settled, never during the opening
   }
   frame();
 
   return function destroy() {
-    document.removeEventListener('pointerdown', onTapFlower); natSet(false); alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', natVis);
+    document.removeEventListener('pointerdown', onTapFlower); scroller?.removeEventListener('scroll', onScroll); natSet(false); alive = false; cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); document.removeEventListener('visibilitychange', natVis);
     document.removeEventListener('pointerdown', askTilt); window.removeEventListener('pointermove', onPointer); window.removeEventListener('deviceorientation', onTilt);
     const free = () => { scene.traverse(o => { o.geometry?.dispose?.(); if (o.material) [].concat(o.material).forEach(m => { if (m.map && m.map.isCanvasTexture) m.map.dispose(); m.dispose(); }); });
       pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); };

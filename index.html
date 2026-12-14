@@ -20,6 +20,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="preload" as="font" type="font/woff2" href="fonts/ballet-latin.woff2" crossorigin>
   <!-- fonts never block the first paint: the opening animation covers the swap -->
+  <link rel="preload" as="image" href="images/splash/intro-start.webp">
   <link rel="preload" as="image" href="images/bg/mist-blue.webp">
   <!-- fonts live inside the app (28 Nov 2026): nothing is loaded from Google, so no IP address goes to Google -->
   <link rel="stylesheet" href="fonts/google.css">
@@ -53,7 +54,7 @@
     #splash.out { opacity: 0; visibility: hidden; }
     /* 7 Dec 2026, her ask: her "Intro Underskin" video (blush pink, lace frame, the underskin wordmark) is the loading screen
        and the drawn lotus opens on top of it, standing on the wordmark. The old arch, water and written name step aside. */
-    #splash.vid { background: #7d6269; }
+    #splash.vid { background: #7d6269 url(images/splash/intro-start.webp) center / cover no-repeat; } /* the video's first frame, held while the app gets ready */
     #splash.vid::before, #splash.vid .sx-arch, #splash.vid .sx-water, #splash.vid .sx-rf, #splash.vid .sx-wm, #splash.vid .sx-prog { display: none; }
     #splash .sx-vid, #splash .sx-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .25s ease; }
     #splash .sx-vid.on { opacity: 1; transition: none; }

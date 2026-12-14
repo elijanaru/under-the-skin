@@ -9146,8 +9146,10 @@ function mwMount() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { MW.st = 2; return; }
   MW.lvl = +((img.getAttribute('src') || '').match(/aura-(\d)/) || [0, 2])[1];
   if (MW.st === 1) return mwPlace(fig);
-  if (!('IntersectionObserver' in window)) return afterSplash(mwStart);
-  MW.io = new IntersectionObserver(es => { if (MW.st || !es.some(e => e.isIntersecting)) return; MW.io?.disconnect(); MW.io = null; afterSplash(mwStart); }, { threshold: .4 });
+  // 14 Dec 2026: at launch she starts once the pills and the day number have arrived, never on top of them
+  const later = () => afterSplash(() => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(mwStart, { timeout: 600 }) : mwStart()), 1700));
+  if (!('IntersectionObserver' in window)) return later();
+  MW.io = new IntersectionObserver(es => { if (MW.st || !es.some(e => e.isIntersecting)) return; MW.io?.disconnect(); MW.io = null; later(); }, { threshold: .4 });
   MW.io.observe(fig);
 }
 function mwPlace(fig) { // (re)attach to Home's figure; a re-render keeps it playing where it was
@@ -17276,12 +17278,13 @@ function motionBridge() {
     // (the page scrolls inside #view, so #view must be the root: with the window as root the margin never applied)
     // 13 Dec 2026: on Food the cup waits until the plate has shown (both at once made the plate stutter)
     const late = c.closest('.view')?.querySelector('.pl-anim') ? 700 : 0;
-    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); setTimeout(() => idle(start), late); } }, { root: c.closest('#view'), rootMargin: '150% 0px' });
+    // 14 Dec 2026: at launch it waits until the opening has lifted and Home has settled (it took a frame from the intro)
+    const io = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { io.disconnect(); const boot = !!document.getElementById('splash'); afterSplash(() => setTimeout(() => idle(start), late + (boot ? 2200 : 0))); } }, { root: c.closest('#view'), rootMargin: '150% 0px' });
     io.observe(hero || c);
   });
   // every other cup or dish on this page is parsed in the background while the phone is idle
   const cupModels = [...document.querySelectorAll('canvas.teacup3d')].map(c => c.dataset.model || 'models/teacup.glb');
-  if (cupModels.length && !document.documentElement.classList.contains('saver')) afterSplash(() => setTimeout(() => import('./teacup3d.js').then(m => m.warm(cupModels)).catch(() => {}), 600));
+  if (cupModels.length && !document.documentElement.classList.contains('saver')) afterSplash(() => setTimeout(() => import('./teacup3d.js').then(m => m.warm(cupModels)).catch(() => {}), 3200));
   // Looping tile videos download and play only while they are on screen.
   document.querySelectorAll('video.dpt-vid').forEach(v => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
@@ -18427,7 +18430,7 @@ function render() {
   const page = `${statusbar()}${views[r.name] === viewCalendar ? calWall() : ''}<div class="view ${fresh && !seamLive && !tabSwap ? 'enter' : ''} ${again && !tabSwap ? 'again' : ''} ${tabSwap ? 'swap' : ''} ${arriving ? 'arrive-in' : ''}" id="view">${html}</div>${tabs.includes(r.name) || !views[r.name] ? tabbar(r.name in views ? r.name : 'today') : r.name !== 'unlock' ? tabbar('', !NO_PEEK.includes(r.name)) : ''}${!termsOK() && r.name !== 'privacy' ? termsSheet() : ''}`;
   I18N.setNames([state?.profile?.name, ...(state.partners || []).map(p => p.n)]);
   if (fresh || arriving || !prev) pageInto($app, page); else morphInto($app, page);
-  if (UTSW) setTimeout(widgetSync, 800);
+  if (UTSW) afterSplash(() => setTimeout(widgetSync, 800));
   if (arriving) $app.appendChild(arriving);
   if (ui.loveFor) $app.insertAdjacentHTML('beforeend', loveSheet());
   else if (SIG_Q.length && !document.querySelector('.sig-pop')) setTimeout(sigNext, 600);
@@ -18457,8 +18460,10 @@ lateTapInit();
 const LP_READY = Promise.all([lpLoad(), calOwnLoad()]);
 // her own cover can take longer to load than the first screen waits for (8 Dec 2026: it then never showed): put it up once it's there
 LP_READY.then(() => { if (CAL_OWN && state?.profile?.calCover === 'own' && route().name === 'calendar' && !document.querySelector('#app > .cal-wall')) calCoverApply(); });
-setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(foodWarm, { timeout: 3000 }) : foodWarm()), 2200);
-setTimeout(() => { startSignals(); scheduleSunNative(); scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); scheduleTrialNative(); geoAuto(); }, 800);
+// 14 Dec 2026: the quiet background work at launch waits until the opening has lifted and Home has settled, so it never
+// takes a frame from the intro or from the pills and day number arriving
+afterSplash(() => setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(foodWarm, { timeout: 3000 }) : foodWarm()), 2600));
+afterSplash(() => setTimeout(() => { startSignals(); scheduleSunNative(); scheduleLettersNative(); scheduleLateNative(); scheduleSleepNative(); scheduleTrialNative(); geoAuto(); }, 1400));
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { startSignals(); calSoon(); if (A.currentUser() && state?.onboarded && Date.now() - sync.at > 60000) cloudSync(); } }); // back in the app: what another device logged meanwhile arrives
 if ('serviceWorker' in navigator) {
   // pick up new versions right away: check on open and whenever the app comes back to the foreground,
@@ -18493,7 +18498,9 @@ render(); performance.mark('uts-render');
   else if (ta) try { localStorage.removeItem('uts.tourAt'); } catch {} }
 updCheck(); // a newer version in the App Store? (iPhone app only, at most every 12 hours)
 // first screen is drawn: lift the splash (rAF never fires in a background or prewarmed webview, so a timer backs it up instead of the 7 s cut-off)
-{ const ready = () => window.__appReady && window.__appReady(), pond = document.querySelector('#view canvas.pond3d'), pp = pond && pond.parentElement.querySelector('img.pond-poster');
-  // 13 Dec 2026 (her ask: "the flower didn't properly load and it took me straight to the app"): on Home the splash waits for the flower
-  const whole = !pond ? Promise.resolve() : Promise.race([HOME_WHOLE, pp ? pp.decode().catch(() => {}) : new Promise(() => {}), new Promise(r => setTimeout(r, 3500))]);
+{ const ready = () => { window.__utsGo && window.__utsGo(); window.__appReady && window.__appReady(); }, pond = document.querySelector('#view canvas.pond3d');
+  // 13 Dec 2026 (her ask: "the flower didn't properly load and it took me straight to the app"): on Home the splash waits for the flower.
+  // 14 Dec 2026 (her ask: the intro must always be seamless): the opening holds its first frame until the 3D flower is drawn,
+  // then plays with the phone free (the pond rests behind it), so the busy start never lands in the middle of the animation
+  const whole = !pond ? Promise.resolve() : Promise.race([HOME_WHOLE, new Promise(r => setTimeout(r, 1400))]);
   whole.then(() => { requestAnimationFrame(ready); setTimeout(ready, 120); }); }
