@@ -266,7 +266,7 @@ export function blueprintHTML(c) {
   return `<section class="bp2" aria-label="Your plan" data-h='${JSON.stringify(c.horm.map(h => h.map(v => +v.toFixed(2))))}' data-r='${JSON.stringify(R.map(r => [r.key, r.from, r.to]))}' data-cd="${c.cd}">
     <div class="phx" style="--c:${ph.c}">
       <div class="phx-scene"><img class="phx-bg" src="images/pond-dusk.webp" alt="" decoding="async"><img class="phx-fl" src="images/lotus-${c.flat ? 'follicular' : c.ph}.webp" alt="" decoding="async">
-        <canvas class="pond3d" data-guest="1" data-cd="${c.cd}" data-l="${L}" data-p="${c.P}" data-ov="${c.ov}"${c.flat ? ' data-stage="2"' : ''} role="img" aria-label="Your lotus for day ${c.cd}"></canvas></div>
+        <canvas class="pond3d" data-guest="1" data-cd="${c.cd}" data-l="${L}" data-p="${c.P}" data-ov="${c.ov}" data-stage="4" role="img" aria-label="Your lotus for day ${c.cd}"></canvas></div>
       <div class="phx-top"><h2 class="phx-h">${nm ? `${nm}, your` : 'Your'} plan is <em>ready</em></h2></div>
       <div class="phx-glass">
         ${c.flat ? `<p class="phx-one"><b>Day 1</b> of your plan</p><p class="phx-say">Your lotus grows with you, every day.</p>` : `

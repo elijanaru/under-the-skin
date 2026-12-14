@@ -614,7 +614,7 @@ function strLv(o, k) { const m = o.strLv || {}; return m[k] != null ? Math.max(0
 const STR_CARDS = [['cramps', 'Cramps'], ['belly', 'Bloating'], ['moods', 'Mood swings'], ['tired', 'Always tired'], ['skin', 'Breakouts'], ['sleep', 'Bad sleep'], ['cravings', 'Cravings'], ['stress', 'Stress'], ['irregular', 'Irregular period']];
 function struggleCards(o) {
   return `<div class="strx sx-cards" role="group">${STR_CARDS.map(([k, t]) => { const on = strLv(o, k) > 0;
-    const e = (STRUGGLES.find(x => x[0] === k) || [])[1] || '🌸';
+    const e = { tired: '🥱' }[k] || (STRUGGLES.find(x => x[0] === k) || [])[1] || '🌸'; // no battery (14 Dec 2026, her ask)
     return `<button class="sx-k ${on ? 'on' : ''}" data-action="onbStrLv" data-v="${k}" data-two="1" aria-pressed="${on}"><span class="sx-kp sx-${k}"><span class="sx-ke" aria-hidden="true">${emoRaw(e)}</span></span><small>${t}</small></button>`; }).join('')}</div>`;
 }
 function struggleGraph(o) {
@@ -2968,7 +2968,7 @@ function pregPicker(src, scope) {
       <div class="pg-two">${LOSS_TILE.map(([k, e, t]) => `<button class="pg-tile wide ${lw === k ? 'on' : ''}" data-action="pregSet" data-f="lwhen" data-v="${k}" data-scope="${scope}" aria-pressed="${lw === k}"><span aria-hidden="true">${e}</span><b>${t}</b></button>`).join('')}</div>
       ${lw === 'recent' ? `<label class="pg-date"><span>The day, if you like</span><input class="field" type="date" data-input="${scope}.lossAt" value="${esc(src.lossAt || '')}" max="${todayISO()}"></label>` : ''}
       <small class="pg-q">How many times?</small>
-      <div class="pg-dots">${LOSS_N.filter(x => x[0] !== 'skip').map(([k], i) => `<button class="pg-dot ${src.lossN === k ? 'on' : ''}" data-action="pregSet" data-f="ln" data-v="${k}" data-scope="${scope}" aria-pressed="${src.lossN === k}" aria-label="${LOSS_N[i][1]}"><b class="dotnum">${k === '3' ? '3+' : k}</b></button>`).join('')}<button class="pg-dot skip ${src.lossN === 'skip' ? 'on' : ''}" data-action="pregSet" data-f="ln" data-v="skip" data-scope="${scope}" aria-pressed="${src.lossN === 'skip'}">Rather not say</button></div>
+      <div class="pg-dots">${LOSS_N.filter(x => x[0] !== 'skip').map(([k], i) => `<button class="pg-dot ${src.lossN === k ? 'on' : ''}" data-action="pregSet" data-f="ln" data-v="${k}" data-scope="${scope}" aria-pressed="${src.lossN === k}" aria-label="${LOSS_N[i][1]}"><b class="dotnum">${k === '3' ? '3+' : k}</b></button>`).join('')}</div>
       </div>` : ''}
     ${what ? `<p class="pg-what pg-what2">${icon('heart', 15)}<span><b>What this changes for you</b>${what}</span></p>` : ''}</div>`;
 }
@@ -3652,7 +3652,7 @@ function peopleDates() {
   return out;
 }
 function calCells(m) {
-  const { stats, today } = M, evs = new Set(events().map(e => e.date)), ppl = peopleDates();
+  const { stats, today } = M, evs = new Set(events().map(e => e.date));
   const first = new Date(m.getFullYear(), m.getMonth(), 1), offset = (first.getDay() + 6) % 7, days = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate();
   let cells = '';
   for (let i = 0; i < offset; i++) cells += '<span class="cal-x" aria-hidden="true"></span>';
@@ -3668,7 +3668,7 @@ function calCells(m) {
       else if (di.periodPredicted && !(lg && lg.flow)) cls.push('period-pred');
       else if ((di.fertile || di.isOvulation) && di.cd <= di.L) cls.push('fertile'); // the egg release day is no longer its own colour (3 Dec 2026, her ask)
       // her golden best days (5 Dec 2026, her ask): the ovulation days glow gold, her most social, magnetic days
-      if (!stats.noOv && di.phase === 'ovulatory' && di.cd <= di.L && !cls.includes('period') && !cls.includes('period-pred')) cls.push('glow');
+      // 14 Dec 2026 (her ask): no 'best days' on the calendar any more, only period, fertile days and egg release
     }
     if (k === todayISO()) cls.push('today');
     if ((ui.calEdit && k === ui.calFix) || (ui.calStart && k === ui.calStart)) cls.push('fixme');
@@ -3677,7 +3677,7 @@ function calCells(m) {
     if ((ui.calEdit || ui.calAdd) && d > today) cls.push('locked');
     // her egg release day (8 Dec 2026, her ask): a little egg in the calendar ink inside the fertile days
     const egg = !!(di && di.isOvulation && !stats.noOv && di.cd <= di.L && !cls.includes('period') && !cls.includes('period-pred')); if (egg) cls.push('ov'); // 9 Dec 2026: the egg release day is filled with her ink (her ask: shown with colour)
-    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, ${egg ? 'egg release' : 'best day'}"` : egg ? ` aria-label="${n}, egg release"` : k === todayISO() ? ` aria-label="${n}, today"` : ''}>${k === todayISO() ? '<i class="tdy" aria-hidden="true"></i>' : ''}<span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${egg ? '<i class="egg" aria-hidden="true"></i>' : ''}${dayChecked(lg) ? '<i class="logdot" aria-hidden="true">♥</i>' : ''}${evs.has(k) ? '<i class="evdot"></i>' : ''}${ppl.has(k) ? '<i class="ptdot" aria-hidden="true"></i>' : ''}</button>`;
+    cells += `<button class="${cls.join(' ')}" data-action="calSelect" data-date="${k}"${hadSex(lg) ? ` aria-label="${n}, sex"` : cls.includes('glow') ? ` aria-label="${n}, ${egg ? 'egg release' : 'best day'}"` : egg ? ` aria-label="${n}, egg release"` : k === todayISO() ? ` aria-label="${n}, today"` : ''}>${k === todayISO() ? '<i class="tdy" aria-hidden="true"></i>' : ''}<span>${n}</span>${cls.includes('glow') ? '<i class="glw" aria-hidden="true">✦</i>' : ''}${egg ? '<i class="egg" aria-hidden="true"></i>' : ''}${evs.has(k) ? '<i class="evdot"></i>' : ''}</button>`; // no check-in hearts or people dots (14 Dec 2026, her ask)
   }
   for (let i = 0; i < (7 - (offset + days) % 7) % 7; i++) cells += '<span class="cal-x" aria-hidden="true"></span>'; // pink filler boxes, like a paper calendar
   return cells;
@@ -3692,7 +3692,8 @@ function calHead(m) {
 }
 function calLegend(m) {
   const t = M.today, thisMonth = m.getFullYear() === t.getFullYear() && m.getMonth() === t.getMonth(), ym = C.iso(m).slice(0, 7);
-  return `<div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-g"></i>Best days</span><span><i class="lg-f"></i>Fertile</span><span><i class="lg-egg"></i>Egg release</span>'}${dayChecked(state.logs[todayISO()]) || !thisMonth || !dqNext(M.info) ? '<span><i class="lg-l">♥</i>Checked in</span>' : '<button class="lg-ci" data-action="dqOpen"><i class="lg-l">♥</i>Check in today</button>'}${Object.keys(state.logs).some(k => k.startsWith(ym) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}${[...peopleDates().keys()].some(k => k.startsWith(ym)) ? '<span><i class="lg-pt"></i>Your people</span>' : ''}</div>`;
+  // 14 Dec 2026 (her ask): the key shows only period, fertile and egg release (and her flame, only on a month she logged sex)
+  return `<div class="cal2-legend"><span><i class="lg-p"></i>${M.stats.pill || M.stats.noPred ? 'Bleed' : 'Period'}</span>${M.stats.noOv ? '' : '<span><i class="lg-f"></i>Fertile</span><span><i class="lg-egg"></i>Egg release</span>'}${Object.keys(state.logs).some(k => k.startsWith(ym) && hadSex(state.logs[k])) ? '<span><i class="lg-x">🔥</i>Sex</span>' : ''}</div>`;
 }
 // Changing month redraws only the month name, the day boxes and the key (8 Dec 2026: the whole calendar was rebuilt, which lagged)
 function calMonthSwap() {
@@ -4247,8 +4248,8 @@ function phoneMsg(k) {
     if (i.isPeriod) return [`Day ${i.cd} of your period`, 'Log your flow.'];
     if (i.dueToday) return ['Your period', 'Is due today.'];
     if (i.late || i.anyDay) return ['Your period', 'Could come any day.'];
-    if (!i.noOv && ph === 'ovulatory') return ['Your best days', 'Are right now.'];
-    if (!i.noOv && i.daysToOv > 0 && i.daysToOv < i.daysToPeriod) return [`Best days in ${ins(i.daysToOv)}`, `Period in ${ins(i.daysToPeriod)}.`];
+    if (!i.noOv && i.isOvulation) return ['Egg release', 'Is likely today.'];
+    if (!i.noOv && i.daysToOv > 0 && i.daysToOv < i.daysToPeriod) return [`Egg release in ${ins(i.daysToOv)}`, `Period in ${ins(i.daysToPeriod)}.`];
     return ['Your next period', `Comes in ${ins(i.daysToPeriod)}.`];
   }
   if (k === 'plan') {
@@ -15452,6 +15453,32 @@ function viewGate() {
   </div>`;
 }
 // her lotus bloomed (her ask, 5 Dec 2026): right before she signs in, leaves and petals drift down once, then they're gone
+// Her free month begins (14 Dec 2026, her ask: "a really beautiful animation into where do you live, leaves or snow"):
+// a pearl-blush veil rises, soft snow and a few pink petals drift down through it, one quiet line says the month is hers,
+// the next page is drawn under the veil and the veil melts away while the last flakes settle. About 2.6 s, no sound.
+function trialSnow(next) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.querySelector('.tsn')) return next();
+  const box = document.createElement('div'); box.className = 'tsn'; box.setAttribute('aria-hidden', 'true');
+  const W = innerWidth, H = innerHeight, rnd = (a, b) => a + Math.random() * (b - a);
+  const PETAL = c => `<svg viewBox="0 0 20 24"><path d="M10 1 C 19 6, 18 18, 10 23 C 2 18, 1 6, 10 1Z" fill="${c}"/></svg>`;
+  const flakes = Array.from({ length: 46 }, () => '<i class="tsn-f"></i>').join(''), petals = ['#f6b8cc', '#fbd3df', '#efa3bd', '#f9c6d6', '#f3aec5', '#fde2ea'].map(c => `<b class="tsn-p">${PETAL(c)}</b>`).join('');
+  box.innerHTML = `<div class="tsn-veil"></div>${flakes}${petals}<p class="tsn-t">${esc(T('Your free month begins'))} <span>✿</span></p>`;
+  document.body.appendChild(box); buzz('done');
+  box.querySelectorAll('.tsn-f').forEach(f => { const sz = rnd(3, 9), x = rnd(-.05, 1.05) * W, dur = rnd(2200, 3600);
+    f.style.cssText = `left:${x.toFixed(0)}px;width:${sz.toFixed(1)}px;height:${sz.toFixed(1)}px;opacity:${rnd(.55, .95).toFixed(2)};filter:blur(${(sz > 7 ? 1.2 : .3).toFixed(1)}px)`;
+    f.animate([{ transform: 'translate(0,-20px)' }, { transform: `translate(${rnd(-50, 50).toFixed(0)}px, ${(H + 40).toFixed(0)}px)` }], { duration: dur, delay: rnd(0, 900), easing: 'linear', fill: 'both' }); });
+  box.querySelectorAll('.tsn-p').forEach((p, i) => { const x = rnd(.05, .95) * W, r0 = rnd(0, 360);
+    p.style.left = `${x.toFixed(0)}px`;
+    p.animate([{ transform: `translate(0,-30px) rotate(${r0}deg)`, opacity: 0 }, { opacity: 1, offset: .12 }, { transform: `translate(${rnd(-80, 80).toFixed(0)}px, ${(H * .55).toFixed(0)}px) rotate(${(r0 + rnd(120, 260)).toFixed(0)}deg)`, opacity: 1, offset: .7 }, { transform: `translate(${rnd(-110, 110).toFixed(0)}px, ${(H + 30).toFixed(0)}px) rotate(${(r0 + 320).toFixed(0)}deg)`, opacity: 0 }],
+      { duration: rnd(2600, 3200), delay: 150 + i * 160, easing: 'cubic-bezier(.35,.1,.55,1)', fill: 'both' }); });
+  const veil = box.querySelector('.tsn-veil'), t = box.querySelector('.tsn-t');
+  veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 750, easing: 'ease-out', fill: 'forwards' });
+  t.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 350, easing: 'ease-out', fill: 'forwards' });
+  setTimeout(() => { next(); // the next page is drawn under the veil
+    veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 1100, delay: 250, easing: 'ease-in-out', fill: 'forwards' });
+    t.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-6px)' }], { duration: 500, delay: 150, easing: 'ease-in', fill: 'forwards' }); }, 1250);
+  setTimeout(() => box.remove(), 4800);
+}
 function leafFall() {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   document.querySelector('.leaf-fall')?.remove();
@@ -15892,7 +15919,7 @@ const actions = {
     if (ui.onbStep === 1 && !ui.onb.age16) { toast('Pick your age to go on'); shake(document.querySelector('.onb-ag')); return; }
     if (ui.onbStep === 11 && ui.onbWhere) { ui.onb.country = ui.onb.country || myCountry(); ui.onbWhere = false; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); return; } // where she lives → the two favours
     if (ui.onbStep === 10) { // the free month starts through Apple's €0 trial item; if the store can't offer it yet, it starts anyway
-      const go = () => { ui.onbStep = 11; ui.onbWhere = true; ui.onbAnim = 'fwd'; render(); window.scrollTo(0, 0); };
+      const go = () => trialSnow(() => { ui.onbStep = 11; ui.onbWhere = true; ui.onbAnim = 'pfade'; render(); window.scrollTo(0, 0); });
       if (!UTSS) return go(); if (ui.trialBusy) return; ui.trialBusy = true;
       UTSS.buy({ productId: TRIAL_ID }).then(r => { ui.trialBusy = false; appleTrialDay(r?.day); go(); }).catch(e => { ui.trialBusy = false;
         const c = e?.code || ''; if (c === 'cancelled') return toast('Tap Start free trial when you’re ready. It’s free, nothing is charged'); if (c === 'pending') return toast('Waiting for approval. Try again in a moment'); go(); });
@@ -15956,6 +15983,9 @@ const actions = {
     else if (d.f === 'bf') src.bf = !src.bf || undefined;
     else if (d.f === 'when') { delete src.ppAt; delete src.ppOld; if (d.v === 'old') src.ppOld = true; else src.ppAt = C.iso(C.addDays(new Date(), d.v === '6' ? -91 : -274)); }
     if (d.scope !== 'onb') save();
+    // 14 Dec 2026 (her ask: still glitchy): a tap that only moves the tick (how many times, breastfeeding) just moves the tick
+    if (d.f === 'ln' || d.f === 'bf') { const sel = d.f === 'ln' ? '.pg-dot' : '.pg-sw'; const on = b => d.f === 'ln' ? b.dataset.v === src.lossN : !!src.bf;
+      document.querySelectorAll(`${sel}[data-action="pregSet"]`).forEach(b => { b.classList.toggle('on', on(b)); b.setAttribute(d.f === 'bf' ? 'aria-checked' : 'aria-pressed', on(b)); }); buzz('tick'); return; }
     // 14 Dec 2026 (her ask: the buttons felt laggy): only the picker updates, in place, nothing else redraws
     const wrap = document.querySelector('.pg-wrap'); if (wrap) { morphInto(wrap, pregPicker(src, d.scope).replace(/^<div class="pg-wrap">|<\/div>$/g, '')); buzz('tick'); return; }
     ui.onbStill = true; render();

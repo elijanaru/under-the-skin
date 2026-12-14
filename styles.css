@@ -24857,3 +24857,23 @@ html body .cvp .cph .cph-n { font: 200 64px/.9 'Outfit', sans-serif !important; 
 html body .cvp .cph .cph-m { font-size: 15px !important; }
 /* the plan page hormone map: nothing clipped (the marker sits on the top edge) */
 html .bp-map .hm-plot { overflow: visible !important; border-radius: 0; padding-top: 8px; }
+/* Short info sheets only rise as high as their content (14 Dec 2026 her ask: "only half or 30%, not full screen") */
+html .ws.ws-ty .ws-sh { top: auto; max-height: calc(100% - 44px); }
+html .ws.ws-ty .ws-in { flex: 0 1 auto; }
+/* "How many times?" circles: shielded from the other .pg-dot (a chart marker) that shrank them */
+html .pg-dots .pg-dot { position: static; width: 52px; height: 52px; margin: 0; border-width: 1px; }
+html .pg-dots { justify-content: flex-start; gap: 10px; padding-bottom: 2px; }
+/* Free month begins: snow and petals into 'Where do you live' (14 Dec 2026 her ask) */
+.tsn { position: fixed; inset: 0; z-index: 9000; pointer-events: none; overflow: hidden; }
+.tsn-veil { position: absolute; inset: 0; opacity: 0; background: radial-gradient(120% 80% at 50% 38%, #fffafc 0%, #fbe7ee 48%, #e9dcef 100%); }
+.tsn-f { position: absolute; top: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 6px rgba(255,255,255,.9), 0 0 1px rgba(160,120,150,.35); }
+.tsn-p { position: absolute; top: 0; width: 18px; height: 22px; filter: drop-shadow(0 3px 4px rgba(160,80,110,.18)); }
+.tsn-p svg { width: 100%; height: 100%; display: block; }
+.tsn-t { position: absolute; left: 0; right: 0; top: 44%; margin: 0; text-align: center; opacity: 0; font: 300 24px/1.2 var(--font); letter-spacing: -.01em; color: #23335a; }
+.tsn-t span { color: #e48aab; }
+/* Plan page squeezed (14 Dec 2026 her ask): a shorter card, a smaller flower, and the facts, superfood and tea all in view */
+html .o9 .phx { height: clamp(330px, 46vh, 400px); border-radius: 30px; }
+html .o9 .phx-h { font-size: 28px; }
+html .o9 .phx-top { padding-top: 16px; }
+html .o9 .phx-glass { padding: 10px 12px 9px; border-radius: 22px; }
+html .o9 .phx-4 b { font-size: 15px; } html .o9 .phx-4 span:first-child b { font-size: 22px; }
