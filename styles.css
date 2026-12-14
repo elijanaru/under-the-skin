@@ -24829,3 +24829,22 @@ html .onb.step-3 .onb-body { padding-top: 8px; gap: 10px; }
 html .onb.step-3 .onb-body > .onb-title { margin-top: 6px; }
 html .onb.step-3 .onb-body > .pet-pick { margin-top: 4px; }
 @media (max-height: 760px) { html .onb.step-3 .gxp { width: 118px; height: 118px; } }
+/* "What's hardest" as picture cards (14 Dec 2026 her reference): white cards, a painted plant on pastel, small capitals */
+.sx-cards { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sx-k { display: grid; justify-items: center; gap: 9px; padding: 8px 8px 11px; border: 0; border-radius: 16px; background: #fff; color: #23335a;
+  box-shadow: 0 0 0 1.5px transparent, 0 8px 22px -12px rgba(20,28,52,.35); font: inherit; transition: box-shadow .2s ease, transform .25s cubic-bezier(.3,1.5,.5,1); -webkit-tap-highlight-color: transparent; }
+.sx-kp { display: block; width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #f4eef1; }
+.sx-kp img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sx-k small { min-height: 2.3em; display: grid; place-items: center; text-align: center; font: 600 10.5px/1.15 var(--font); letter-spacing: .06em; text-transform: uppercase; color: #23335a; }
+.sx-k.on { box-shadow: 0 0 0 2px #6f8fb8, 0 10px 24px -12px rgba(20,28,52,.4); }
+.sx-k:active { transform: scale(.97); }
+@media (prefers-reduced-motion: reduce) { .sx-k { transition: none; } }
+.sx-kp { display: grid; place-items: center; }
+.sx-ke { font-size: 38px; line-height: 1; } .sx-ke .emo { width: 40px; height: 40px; }
+.sx-cramps { background: #fbe3ea; } .sx-belly { background: #e1f1ea; } .sx-moods { background: #ece4f6; }
+.sx-tired { background: #fdf0dc; } .sx-skin { background: #e2eef8; } .sx-sleep { background: #e3e6f5; }
+.sx-cravings { background: #fbe8dd; } .sx-stress { background: #e7efe2; } .sx-irregular { background: #f9e1ec; }
+html .sx-kp .sx-ke { display: grid; place-items: center; width: 100%; height: 100%; font-size: 42px; }
+html .sx-kp .sx-ke .emo, html .sx-kp .sx-ke img { width: 46px !important; height: 46px !important; margin: 0 !important; object-fit: contain; }
+html .sx-kp .sx-ke span.emo { width: auto !important; height: auto !important; font-size: 44px !important; line-height: 1 !important; }
+html .sx-k.on { box-shadow: 0 0 0 2.5px #4f6fa0, 0 10px 24px -12px rgba(20,28,52,.4); }

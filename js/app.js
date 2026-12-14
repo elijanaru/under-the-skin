@@ -605,11 +605,20 @@ function focusCard() {
 // "What's hardest right now?" (14 Dec 2026, her ask: more creative, a graph instead of buttons, show variations).
 // 1 = equalizer: a bar for each, tap to raise it (a little, quite a bit, a lot); 2 = bubbles that fill when tapped;
 // 3 = a web: tap a word to pull that point out, her shape grows. Levels live in strLv; struggles = the ones above zero.
-const STR_LOOK = (() => { try { const v = +new URLSearchParams(location.search).get('strlook'); if (v >= 1 && v <= 3) return v; } catch {} return 1; })();
+const STR_LOOK = (() => { try { const v = +new URLSearchParams(location.search).get('strlook'); if (v >= 1 && v <= 4) return v; } catch {} return 1; })(); // 1 = cards (her pick), 4 = the bars
 const STR_SHORT = { cramps: 'Cramps', belly: 'Bloating', moods: 'Moods', tired: 'Tired', skin: 'Skin', sleep: 'Sleep', cravings: 'Cravings', stress: 'Stress', irregular: 'Irregular', phone: 'Phone' };
 const STR_LV = ['not at all', 'a little', 'quite a bit', 'a lot'];
 function strLv(o, k) { const m = o.strLv || {}; return m[k] != null ? Math.max(0, Math.min(3, m[k] | 0)) : (o.struggles || []).includes(k) ? 2 : 0; }
+// 14 Dec 2026 (her ask, her reference picture): nine white cards, three a row, each a painted plant on a pastel square
+// with a small capital label; a soft ink outline when picked. Her follow-up: emojis instead of painted plants. 'Too much phone' left out: Quiet phone isn't in the store app yet.
+const STR_CARDS = [['cramps', 'Cramps'], ['belly', 'Bloating'], ['moods', 'Mood swings'], ['tired', 'Always tired'], ['skin', 'Breakouts'], ['sleep', 'Bad sleep'], ['cravings', 'Cravings'], ['stress', 'Stress'], ['irregular', 'Irregular period']];
+function struggleCards(o) {
+  return `<div class="strx sx-cards" role="group">${STR_CARDS.map(([k, t]) => { const on = strLv(o, k) > 0;
+    const e = (STRUGGLES.find(x => x[0] === k) || [])[1] || '🌸';
+    return `<button class="sx-k ${on ? 'on' : ''}" data-action="onbStrLv" data-v="${k}" data-two="1" aria-pressed="${on}"><span class="sx-kp sx-${k}"><span class="sx-ke" aria-hidden="true">${emoRaw(e)}</span></span><small>${t}</small></button>`; }).join('')}</div>`;
+}
 function struggleGraph(o) {
+  if (STR_LOOK === 1) return struggleCards(o);
   if (STR_LOOK === 2) {
     const POS = [[22, 15, 104], [64, 12, 92], [42, 37, 118], [82, 35, 84], [15, 44, 86], [70, 59, 104], [27, 70, 98], [86, 76, 78], [50, 83, 82], [10, 88, 70]];
     return `<div class="strx sx-bub" role="group">${STRUGGLES.map(([k, e], i) => { const on = strLv(o, k) > 0, [x, y, d] = POS[i];
