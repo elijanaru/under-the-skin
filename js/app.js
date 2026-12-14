@@ -1247,10 +1247,10 @@ const MH_NOUN = { pill: 'pill', hiud: 'hormonal IUD', implant: 'implant', shot: 
 const mhName = m => (MD.METHOD_NAMES[m] || ['Your method', 'Your method'])[0];
 // the four daily ticks, saved in the day's log as `mh`
 function mhHabits(m) {
-  const done = getLog(todayISO()).mh || [];
+  const done = [].concat(getLog(todayISO()).mh || []);
   return `<div class="np-hb">${MD.MH_HABITS[mhKey(m)].map(([k, t, e]) => `<button class="np-h ${done.includes(k) ? 'on' : ''}" data-action="mhTick" data-v="${k}" aria-pressed="${done.includes(k)}"><span class="emo" aria-hidden="true">${e}</span><small>${t}</small><i>${icon('check', 12, 2.6)}</i></button>`).join('')}</div>`;
 }
-const mhDone = () => (getLog(todayISO()).mh || []).length;
+const mhDone = () => ([].concat(getLog(todayISO()).mh || [])).length;
 // where she is: [eyebrow, title, line, picture]
 function mhNow(m) {
   const p = state.profile, info = M.info, since = mhDays(p.bcSince), yr = since != null && since >= 0 ? Math.floor(since / 365) + 1 : null;
@@ -1299,43 +1299,74 @@ function mhNutrients(m) {
 // how it treats her: today's chips, and what came up in the last 4 weeks
 function mhFx(m) {
   const k = mhKey(m), list = [...(MD.MH_FX[k] || []), ...MD.MH_FX.common].filter((x, i, a) => a.findIndex(y => y[0] === x[0]) === i);
-  const today = getLog(todayISO()).mfx || [], cnt = {};
-  for (let i = 0; i < 28; i++) (getLog(C.iso(C.addDays(C.parseISO(todayISO()), -i))).mfx || []).forEach(f => { cnt[f] = (cnt[f] || 0) + 1; });
+  const today = [].concat(getLog(todayISO()).mfx || []), cnt = {};
+  for (let i = 0; i < 28; i++) [].concat(getLog(C.iso(C.addDays(C.parseISO(todayISO()), -i))).mfx || []).forEach(f => { cnt[f] = (cnt[f] || 0) + 1; });
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 4);
-  return `<section class="card glass mh-fx"><div class="eyebrow">How it treats you</div><p class="mh-sub">Tap what you notice today. After a few weeks you see your pattern, and you can show it to your doctor.</p>
-    <div class="chips">${list.map(([f, t, e]) => `<button class="chip ${today.includes(f) ? 'on' : ''}" data-action="mhFxTap" data-v="${f}" aria-pressed="${today.includes(f)}"><span class="emo" aria-hidden="true">${e}</span> ${t}</button>`).join('')}</div>
-    ${top.length ? `<div class="mh-4w"><small>Last 4 weeks</small>${top.map(([f, n]) => { const x = list.find(y => y[0] === f) || [f, esc(String(f)), '•']; return `<span><i class="emo" aria-hidden="true">${x[2]}</i>${x[1]}<b class="dotnum">${n}</b></span>`; }).join('')}</div>` : ''}
-    ${(cnt.mood || 0) >= 10 ? '<p class="mh-flag">Low mood on 10 or more days. That is worth a talk with your doctor: another method can feel very different.</p>' : ''}</section>`;
+  return `<section class="card ul3-keep mh2-fx"><h3>How do you feel today?</h3>
+    <div class="mh2-chips">${list.map(([f, t, e]) => `<button class="mh2-c ${today.includes(f) ? 'on' : ''}" data-action="mhFxTap" data-v="${f}" aria-pressed="${today.includes(f)}"><span class="emo" aria-hidden="true">${e}</span>${t}</button>`).join('')}</div>
+    ${top.length ? `<div class="mh2-4w"><small>Last 4 weeks</small>${top.map(([f, n]) => { const x = list.find(y => y[0] === f) || [f, esc(String(f)), '•']; return `<span><i class="emo" aria-hidden="true">${x[2]}</i>${x[1]}<b class="dotnum">${n}</b></span>`; }).join('')}</div>` : ''}
+    ${(cnt.mood || 0) >= 10 ? '<p class="mh-flag">Low mood on 10 or more days. Worth a talk with your doctor: another method can feel very different.</p>' : ''}</section>`;
+}
+// the pill pack as the hero: every pill taken so far, today's one glowing (14 Dec 2026 redesign, her ask)
+// pixel ore nuggets for the nutrients (14 Dec 2026, her ask: blocky little ore pieces, each nutrient its own colour; our own drawings)
+const ORE_SHAPES = [
+  ['............', '....oooo....', '..oowwllo...', '.owwllbbbo..', '.owllbbbbdo.', 'olllbbbbbbdo', 'olbbbbbbbddo', 'obbbbbbbddo.', '.obbbbbdddo.', '..oddddddo..', '...oooooo...', '............'],
+  ['....oooo....', '...owwllo...', '..owwlbbbo..', '.owlllbbbdo.', 'owllbbbbbbdo', 'olbbbbbbbbdo', '.obbbbbbbdo.', '..obbbbbdo..', '...obbbddo..', '....obddo...', '.....oo.....', '............'],
+  ['............', '.oooooooooo.', 'oSSSSSsSSSSo', 'oSbbSSSSllSo', 'oSblSSsSbbSo', 'oSSSSbbSSSSo', 'oSsSSblSSSSo', 'oSSSSSSSbbSo', 'oSllSSSsSlSo', 'oSbbSSSSSSSo', '.oooooooooo.', '............']];
+const ORE_COL = { b6: '#f4a640', b12: '#e0679a', folate: '#6fbf5a', mg: '#8d7ee0', zinc: '#8fb0cc', se: '#e05a4f', c: '#f7b52c', e: '#d9b24a', b2: '#f2d14a', iron: '#b5523b', d: '#ffcf4d', ca: '#d8d2c6' };
+function pxOre(key, i = 0) {
+  const hex = ORE_COL[key] || '#e0679a', rgb = [1, 3, 5].map(j => parseInt(hex.slice(j, j + 2), 16));
+  const mix = (t, k) => `rgb(${rgb.map(v => Math.round(v + (t - v) * k)).join(',')})`;
+  const C = { o: mix(40, .62), b: hex, l: mix(255, .45), w: '#fff', d: mix(0, .28), S: '#c9c3cf', s: '#a9a2b2' };
+  const rows = ORE_SHAPES[i % ORE_SHAPES.length]; let r = '';
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (C[ch]) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${C[ch]}"/>`; }));
+  return `<svg class="px-ore" viewBox="0 0 12 12" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
+}
+function mhPack(day) {
+  const d = Math.min(28, Math.max(0, day || 0));
+  return `<div class="mh2-pack" role="img" aria-label="${d ? `Pill ${d} of 28` : 'Your pill pack'}">${Array.from({ length: 28 }, (_, i) =>
+    `<i class="${i < d - 1 ? 'tk' : i === d - 1 ? 'now' : ''}${i >= 21 ? ' br' : ''}" style="--i:${i}"></i>`).join('')}</div>`;
+}
+const MH_EMO = { shot: '💉', implant: '✨', hiud: '🌸', copper: '🌿', ring: '💍', patch: '🩹', off: '🌱', irregular: '🌙', other: '🌷', pill: '💊' };
+function mhDocSheet(k) {
+  return `<div class="mh2-doc"><h2>When to see a doctor</h2>
+    ${MD.MH_WARN[k].map(([a, b]) => `<div class="mh2-dr"><b class="${a === 'Right away' ? 'now' : ''}">${a}</b><span>${b}</span></div>`).join('')}
+    <h3>Tests worth asking for</h3>${MD.MH_TESTS[k].map(([a, b]) => `<div class="mh2-dr"><b>${a}</b><span>${b}</span></div>`).join('')}
+    <button class="candy pxb mh2-ok" data-action="wsClose" aria-label="${esc(T('Got it'))}">${pxLbl('Got it')}</button></div>`;
 }
 function viewMethod() {
   const m = methodMode();
   if (!m) return `${topbar('Your method', { back: true })}<div class="pad"><p class="hs-sub">Tell us about your birth control in your profile, and this page fits it.</p>
     <button class="np-go" data-action="nav" data-to="profile">Open your profile ${icon('chevR', 14)}</button></div>`;
+  // 14 Dec 2026 redesign (her ask: "super ugly, remove all that text"): the Unlock look. Title with a swirl, the pack (or her
+  // method's picture) floating on the stage, one taped note with today's four ticks, a feelings card, refills as rows with
+  // the detail behind a tap, and the doctor list in a sheet instead of on the page.
   const k = mhKey(m), [eb, t, l, pic] = mhNow(m), open = ui.mhOpen, topics = m === 'pill' ? [] : MD.MH_TOPICS[k] || [];
-  const head = { off: ['Coming', 'off'], irregular: ['Your', 'irregular cycle'] }[m] || ['Your', MH_NOUN[m] || 'method'];
+  const head = { off: ['Coming', 'off'], irregular: ['Your', 'cycle'] }[m] || ['Your', MH_NOUN[m] || 'method'];
+  const swirl = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
+  const hero = m === 'pill' ? mhPack(M.info?.pillDay) : pic || `<span class="mh2-orb emo" aria-hidden="true">${MH_EMO[m] || '🌷'}</span>`;
+  const nut = MD.MH_NUTRIENTS[k].map((n, i) => { const [name, why, foods, dose] = MD.NUTRIENT[n];
+    return `<details class="mh2-n"><summary class="ul3-r"><span class="ul3-ic mh2-ore">${pxOre(n, i)}</span><span><b>${name}</b><small>${why}</small></span><i class="mh2-ch">${icon('chevD', 15)}</i></summary>
+      <p>${dietProse(foods.charAt(0).toUpperCase() + foods.slice(1) + '.') || foods}</p><p class="mh-dose">${dose} Pregnant, breastfeeding or on medicine? Ask your pharmacist first. St John’s wort makes hormonal birth control work less.</p></details>`; }).join('');
   return `${topbar(mhName(m), { back: true })}
-  <div class="pad af np mh">
-    <h1 class="page-h">${head[0]} <span>${head[1]}</span></h1>
-    <p class="hs-sub">${m === 'off' ? 'Your body finding its own rhythm again, week by week.' : m === 'irregular' ? 'Find your pattern, gently, and what helps it settle.' : 'Make it work for you: what it uses up, what’s normal, and when to act.'}</p>
-    <section class="card card-light af-now np-now mh-now"><div class="eyebrow dark">${eb}</div>
-      <h3>${t}</h3><p>${l}</p>${pic}${mhSetup(m)}
-      <div class="np-today"><span>Today</span><b><b class="dotnum">${mhDone()}</b> of <b class="dotnum">4</b></b></div>${mhHabits(m)}</section>
+  <div class="pad ul3 ul4 mh2">
+    <header class="tpx-top mh2-top"><small>${eb}</small><h1>${head[0]} <em>${head[1]}${swirl}</em></h1></header>
+    <div class="ul4-stage mh2-stage">
+      <svg class="ul4-sp" viewBox="0 0 360 240" aria-hidden="true">${o3Spark('#f1d58a', 30, 34, 0)}${o3Spark('#fff', 330, 26, 1.1)}${o3Spark('#c9d6a8', 336, 200, 2)}${o3Spark('#f6c6d4', 20, 196, 1.6)}</svg>
+      ${hero}
+    </div>
+    <section class="o3-note ul3-note ul4-note mh2-note">
+      <small class="ul4-eye">${t}</small>
+      <p class="o3-lead">${l}</p>
+      ${mhSetup(m)}
+      <div class="mh2-today"><span>Today</span><b><b class="dotnum">${mhDone()}</b> of <b class="dotnum">4</b></b></div>${mhHabits(m)}
+    </section>
     ${mhFx(m)}
-    ${mhNutrients(m)}
-    ${topics.map(x => `<section class="card glass af-t ${open === x.k ? 'open' : ''}">
-      <button class="af-th" data-action="mhOpen" data-v="${x.k}" aria-expanded="${open === x.k}">
-        <span class="af-big"><b class="dotnum">${x.big.replace(/ ?([a-z]+)$/, '<em>$1</em>')}</b><small>${x.bigS}</small></span>
-        <span class="af-tt"><span class="eyebrow">${x.t}</span><b>${x.s}</b></span>${icon('chevD', 16)}</button>
-      <ul class="af-short">${x.short.map(li => `<li>${li}</li>`).join('')}</ul>
-      ${open === x.k ? `<div class="af-more">${x.more.map(p => `<p>${p}</p>`).join('')}
-        ${x.study ? `<div class="af-study"><span class="dotnum">${x.study[1]}</span><div><b>${x.study[0]}</b><small>${x.study[2]}</small><p>${x.study[3]}</p></div></div>` : ''}</div>` : `<button class="af-read" data-action="mhOpen" data-v="${x.k}">Read more</button>`}
-    </section>`).join('')}
-    <section class="card ls-warn"><div class="eyebrow">See a doctor</div>
-      ${MD.MH_WARN[k].map(([a, b]) => `<div class="tr-r"><span>${b}</span><b class="${a === 'Right away' ? 'mh-now-b' : ''}">${a}</b></div>`).join('')}
-      <p>Tests worth asking for:</p>${MD.MH_TESTS[k].map(([a, b]) => `<div class="tr-r"><span>${b}</span><b>${a}</b></div>`).join('')}</section>
-    ${m === 'off' || m === 'irregular' ? `<section class="card card-light empty"><h3>When your period comes, tap here</h3><p>We map your cycle from that day.</p>
-      <button class="btn btn-dark" data-action="periodStart">My period started today</button></section>` : ''}
-    <p class="fine center">Every body and every brand is a little different. Your doctor or pharmacist knows your exact method.</p>
+    <section class="card ul3-keep mh2-nut"><h3>Refill what it uses</h3>${nut}</section>
+    ${topics.length ? `<section class="card ul3-keep mh2-tp"><h3>Good to know</h3>${topics.map(x => `<button class="ul3-r" data-action="mhOpen" data-v="${x.k}" aria-expanded="${open === x.k}"><span class="ul3-ic mh2-big"><b class="dotnum">${esc(x.big.replace(/ ?[a-z]+$/, ''))}</b></span><span><b>${x.t}</b><small>${x.s}</small></span><i class="mh2-ch${open === x.k ? ' up' : ''}">${icon('chevD', 15)}</i></button>
+      ${open === x.k ? `<div class="mh2-more"><ul>${x.short.map(li => `<li>${li}</li>`).join('')}</ul>${x.more.map(p => `<p>${p}</p>`).join('')}</div>` : ''}`).join('')}</section>` : ''}
+    ${m === 'off' || m === 'irregular' ? `<button class="candy pxb mh2-per" data-action="periodStart" aria-label="${esc(T('My period started today'))}">${pxLbl('My period started today')}</button>` : ''}
+    <button class="mh2-docbtn" data-action="mhDoc">${icon('heart', 15)} When to see a doctor ${icon('chevR', 14)}</button>
   </div>`;
 }
 // the Today card for her method
@@ -3039,7 +3070,7 @@ function viewToday() {
     ${rcFrost(`<div class="hscroll eat-row">
       <button class="rcard ${photoUrl(recipe.id) ? 'has-photo' : ''}" data-action="nav" data-to="recipe/${recipe.id}">${recipeArt(recipe, 'wave', 1)}<div class="rc-top"><span class="rc-k">Recipe${recipe.warm ? ' · Warm' : recipe.raw ? ' · Raw' : ''}</span><span class="rc-go">${icon('chevR', 16)}</span></div><div class="rc-t">${recipe.name}</div><div class="rc-m">${recipe.time} min · ${recipe.meal}</div></button>
       ${(() => { const ls = lemonState(); return `<button class="rcard ${carePhoto('lemon-water') ? 'has-photo' : ''}" data-action="nav" data-to="remedy/lemon-water">${careArt('lemon-water', 'orb', 4)}<div class="rc-top"><span class="rc-k">Morning ritual</span><span class="rc-go">${ls && !ls.over && ls.doneToday ? icon('check', 16) : icon('chevR', 16)}</span></div><div class="rc-t">Lemon water</div><div class="rc-m">${ls && !ls.over ? `Day ${ls.day} of 28` : 'Start your 28 days'}</div></button>`; })()}
-      ${(() => { const S = SUPERFOODS[info.phase], L0 = S.list.filter(f => !(f[5] && myDiet() === 'vegan') && forAnimal(f[1])), f = L0[dayNum(today) % L0.length], pic = f[4] ? (f[4][0] === 'tea' ? teaPhoto(f[4][1], 500, 650) : foodPhoto(f[4][1], 500)) : null;
+      ${(() => { const S = SUPERFOODS[info.phase], L0 = S.list.filter(f => !(f[5] && myDiet() === 'vegan') && forAnimal(f[1])), free = !member() && planSuper(info.phase, myDiet()), f = member() ? L0[dayNum(today) % L0.length] : free && (L0.find(g => g[1] === free.n) || (SUPERFOODS[info.phase] || SUPERFOODS.follicular).list.find(g => g[1] === free.n)); if (!f) return ''; const pic = f[4] ? (f[4][0] === 'tea' ? teaPhoto(f[4][1], 500, 650) : foodPhoto(f[4][1], 500)) : null;
         return `<button class="rcard sf-card ${pic ? 'has-photo' : ''}" data-action="superGo">${pic ? `<img class="rc-photo" src="${pic}" alt="" loading="lazy"><span class="rc-shade"></span>` : `${glowArt('orb', 7)}<span class="sf-e" aria-hidden="true">${f[0]}</span>`}<div class="rc-top"><span class="rc-k">Superfood</span><span class="rc-go">${icon('chevR', 16)}</span></div><div class="rc-t">${f[1]}</div><div class="rc-m">${f[3].split(/[,.:]/)[0]}</div></button>`; })()}
     </div>`)}
 
@@ -16382,6 +16413,7 @@ const actions = {
   npOpen: d => { ui.npOpen = ui.npOpen === d.v ? null : d.v; render(); },
   mhIrr: () => { const p = state.profile; p.irregular = !p.irregular; save(); render(); },
   mhOpen: d => { ui.mhOpen = ui.mhOpen === d.v ? null : d.v; render(); },
+  mhDoc: () => { const m = methodMode(); if (m) wsOpen(mhDocSheet(mhKey(m)), 'ws-ty'); },
   mhTick: d => { if (typeof d.v !== 'string' || d.v.length > 40) return; const k = todayISO(), cur = getLog(k).mh || []; setLog(k, { mh: cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v] }); if (!cur.includes(d.v) && cur.length === 3) buzz('done'); render(); },
   mhFxTap: d => { if (!Object.values(MD.MH_FX).flat().some(y => y[0] === d.v)) return; const k = todayISO(), cur = getLog(k).mfx || []; setLog(k, { mfx: cur.includes(d.v) ? cur.filter(x => x !== d.v) : [...cur, d.v] }); render(); },
   mhKind: d => { if (!MD.OTHER_KINDS.some(k => k[0] === d.v)) return; state.profile.bcSub = d.v; save(); render(); },
@@ -17642,6 +17674,8 @@ function widgetSync() {
     widgetSync.last = json; UTSW.set({ json }).catch(() => {}); return;
   }
   if (!UTSW || !state?.onboarded || !M?.stats) return;
+  // trial over and not a member (14 Dec 2026 security review): the widget shows only a gentle way back in, no day plan
+  if (locked()) { const json = JSON.stringify({ days: [], empty: I18N.T('Open Underskin to keep going') }); if (json !== widgetSync.last) { widgetSync.last = json; UTSW.set({ json }).catch(() => {}); } return; }
   try {
     const T = s => I18N.T(s), t0 = C.startOfDay(new Date()), days = [];
     for (let i = 0; i < 14; i++) {
@@ -18316,7 +18350,7 @@ function viewPeek(k, id) {
     const n = L.length + (sf ? 1 : 0);
     h = `Superfoods for your ${pn} days`; sub = `${n} foods picked for this phase, each with how much to take and why.`; cta = 'Unlock Superfoods';
     if (sf) free = { img: sf.img, cut: true, n: sf.n, tag: 'Today’s pick, a new one every day', spec: [[`Why in your ${pn} days`, sf.does || sf.why], ['How much', sf.dose ? String(sf.dose).split(/[.;]/)[0] : '']] };
-    rows = L.slice(0, 6).map(f => ({ img: `images/sf/${SF_CUT[f[1]][0]}.webp`, cut: true, n: f[1], tag: SF_CUT[f[1]][1] }));
+    rows = L.slice(0, 6).map(f => ({ img: `images/sf/${SF_CUT[f[1]][0]}.webp`, cut: true, n: '', tag: '' })); // names stay behind the lock
     listH = 'Inside Superfoods';
   } else if (k === 'tea') {
     const m = String(id || '').match(/^(.+)-(\d+)$/), G = m && TEA_GUIDE.find(x => x.k === m[1]), t = G && G.teas[+m[2]];
@@ -18643,6 +18677,7 @@ function render() {
   if (locked() && !['account', 'privacy', 'terms', 'imprint'].includes(r.name)) { // trial over: the unlock page is the whole app
     if (document.documentElement.dataset.phase !== ph) document.documentElement.dataset.phase = ph;
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${viewUnlock()}</div>`;
+    if (UTSW) setTimeout(widgetSync, 800); // the widget stops showing the day plan too
     return;
   } // the whole app takes the colour of her phase
   if (document.documentElement.dataset.phase !== ph) document.documentElement.dataset.phase = ph;
