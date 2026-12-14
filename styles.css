@@ -24735,3 +24735,22 @@ html .bfl-watch .bfl-h { margin: 0; }
 .bfl-w.hi { background: #fff4f7; box-shadow: 0 0 0 1.5px #f3b6cb; } .bfl-w.hi .bfl-we { background: #fde1ea; } .bfl-w.hi .bfl-wd i.on { background: #e0679a; } .bfl-w.hi small { color: #c2416f; }
 .bfl-w.unk { opacity: .7; }
 @media (prefers-reduced-motion: reduce) { .bfl-w { animation: none; } }
+/* Tea card, professional (14 Dec 2026 her ask): the cup alone, no ring or dots; benefits as a quiet two-column list */
+html .tgw.tgw-wh .tgw-ring { display: none; }
+html body .tgw.tgw-wh .tgw-stage { min-height: 0; height: 196px; margin: 4px 0 8px; }
+html .tgw.tgw-wh .tgw-cup { width: 172px !important; height: 172px !important; }
+.tgw-does { list-style: none; margin: 4px 0 16px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; text-align: left; }
+.tgw-does li { display: flex; align-items: center; gap: 9px; padding: 10px 0; border-top: 1px solid rgba(35,51,90,.08); font: 500 13px/1.25 var(--font); color: #23335a; }
+.tgw-does li:nth-child(-n+2) { border-top: 0; }
+.tgw-does i { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: rgba(108,130,62,.12); color: #5a7032; }
+/* Calendar 'Make it yours' live preview (14 Dec 2026 her ask): try a picture or ink, see it, then 'Use this' */
+.cvp { display: grid; gap: 10px; margin: 4px 0 14px; }
+.cvp .cvp-card { min-height: 0; padding: 16px 16px 14px; border-radius: 24px; transition: background .3s ease, color .3s ease; }
+.cvp .cph-m { font-size: 20px; } .cvp .cph-n { font-size: 66px; margin-top: 2px; }
+.cvp .cph.has-cv .cph-n { color: var(--ck); filter: drop-shadow(0 0 1.5px #fff) drop-shadow(0 0 1.5px #fff) drop-shadow(0 2px 6px rgba(20,28,52,.3)); }
+.cvp-wk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; padding: 8px 6px; border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px rgba(35,51,90,.06); }
+.cvp-wk span { display: grid; justify-items: center; gap: 3px; padding: 4px 0; border-radius: 12px; color: var(--ck); }
+.cvp-wk small { font: 500 10px/1 var(--font); opacity: .6; } .cvp-wk b { font: 700 15px/1 'Doto', monospace; }
+.cvp-wk span.on { background: var(--ck); color: #fff; }
+.cvp-go { display: block; margin: 16px auto 4px; }
+.cvp-go[disabled] { opacity: .55; filter: saturate(.6); }

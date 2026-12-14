@@ -3506,7 +3506,8 @@ function calCoverApply() {
   hero.classList.add('has-cv'); cphUp(); calPlaceAll(); calTone();
 }
 // 8 Dec 2026 (her bug): her own photo was saved but never put on the screen (only the sheet and the date card were redrawn)
-const calCoverSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } calRefresh(['.cal3', '.cal']); calCoverApply(); };
+const calSheetSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); I18N.tr(t); const n = t.firstElementChild; sh.replaceWith(n); n.querySelectorAll('svg.pix-word').forEach(pixWord); } };
+const calCoverSync = () => { calSheetSync(); calRefresh(['.cal3', '.cal']); calCoverApply(); };
 // The words on her cover picture always read (8 Dec 2026, her ask): the picture is measured where each title sits
 // (with the same soft veil drawn on top), and a light spot gets dark ink, a dark spot white letters. Re-checked as she scrolls.
 let TONE = null;
@@ -3535,14 +3536,23 @@ function calTone() {
 }
 let toneRaf = 0;
 document.addEventListener('scroll', e => { if (e.target?.id !== 'view' || !e.target.querySelector('.cph.has-cv') || toneRaf) return; toneRaf = requestAnimationFrame(() => { toneRaf = 0; calTone(); }); }, true);
+// 14 Dec 2026 (her ask: "add the preview before I actually select it"): a tap only tries a picture or ink in the little date card
+// on top; "Use this" puts it on her calendar. Her own photo still opens the move-and-zoom editor, which is its own preview.
 function calStyleSheet() {
-  const cur = state.profile.calCover || '';
-  return `<div class="inks"><h2>Make it yours</h2><small class="inks-k">Cover picture</small>
+  const T0 = ui.calTry || {}, saved = state.profile.calCover || '', cur = T0.c !== undefined ? T0.c : saved;
+  const inkK = T0.i || (CAL_INKS.find(x => x[0] === state.profile.calInk) || CAL_INKS[0])[0], ink = (CAL_INKS.find(x => x[0] === inkK) || CAL_INKS[0])[1];
+  const src = cur === 'own' ? CAL_OWN : (CAL_COVERS.find(c => c[0] === cur) || [])[1], pos = (CAL_COVERS.find(c => c[0] === cur) || [])[3] || '50% 50%', now = new Date();
+  const changed = (T0.c !== undefined && T0.c !== saved) || (T0.i && T0.i !== (state.profile.calInk || CAL_INKS[0][0]));
+  const prev = `<div class="cvp" aria-label="Preview"><section class="cph cvp-card ${src ? 'has-cv' : ''}" style="--ck:${ink}${src ? `;background:url('${esc(src)}') ${pos}/cover no-repeat` : ''}">${src ? '<i class="cph-veil" aria-hidden="true"></i>' : ''}
+      <div class="cph-c"><b class="cph-m">${esc(now.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b><b class="cph-n">${now.getDate()}</b></div></section>
+      <div class="cvp-wk" style="--ck:${ink}">${Array.from({ length: 7 }, (_, i) => { const d = C.addDays(now, i - 3); return `<span class="${i === 3 ? 'on' : ''}"><small>${esc(d.toLocaleDateString(I18N.LOC || 'en-US', { weekday: 'narrow' }))}</small><b>${d.getDate()}</b></span>`; }).join('')}</div></div>`;
+  return `<div class="inks"><h2>Make it yours</h2>${prev}<small class="inks-k">Cover picture</small>
     <div class="cvs-g"><label class="cvs-o cvs-up ${cur === 'own' ? 'on' : ''}">${cur === 'own' && CAL_OWN ? `<img src="${CAL_OWN}" alt="">` : `<i>${icon('plus', 20, 2.2)}</i>`}<span>Your photo</span><input type="file" accept="image/*" data-photo="cal" hidden></label>
-      ${CAL_COVERS.map(([k, src, n]) => `<button class="cvs-o ${cur === k ? 'on' : ''}" data-action="calCoverSet" data-k="${k}" aria-pressed="${cur === k}"><img src="${src}" alt="" loading="lazy"><span>${n}</span></button>`).join('')}
-      <button class="cvs-o cvs-none ${!cur ? 'on' : ''}" data-action="calCoverSet" data-k="" aria-pressed="${!cur}"><i>✕</i><span>No picture</span></button></div>
-    ${calCover() ? `<button class="cvs-adj" data-action="calAdjust">${icon('spark', 15)}<span>Move, zoom and depth effect</span></button>` : ''}
-    <small class="inks-k">Ink colour</small><div class="inks-g">${CAL_INKS.map(([k, c, n]) => `<button class="inks-o ${calInk() === c ? 'on' : ''}" data-action="calInk" data-k="${k}" style="--c:${c}" aria-pressed="${calInk() === c}"><i></i><span>${n}</span></button>`).join('')}</div></div>`;
+      ${CAL_COVERS.map(([k, src, n]) => `<button class="cvs-o ${cur === k ? 'on' : ''}" data-action="calCoverTry" data-k="${k}" aria-pressed="${cur === k}"><img src="${src}" alt="" loading="lazy"><span>${n}</span></button>`).join('')}
+      <button class="cvs-o cvs-none ${!cur ? 'on' : ''}" data-action="calCoverTry" data-k="" aria-pressed="${!cur}"><i>✕</i><span>No picture</span></button></div>
+    ${calCover() && !changed ? `<button class="cvs-adj" data-action="calAdjust">${icon('spark', 15)}<span>Move, zoom and depth effect</span></button>` : ''}
+    <small class="inks-k">Ink colour</small><div class="inks-g">${CAL_INKS.map(([k, c, n]) => `<button class="inks-o ${inkK === k ? 'on' : ''}" data-action="calInkTry" data-k="${k}" style="--c:${c}" aria-pressed="${inkK === k}"><i></i><span>${n}</span></button>`).join('')}</div>
+    <button class="candy pxb cvp-go" data-action="calTryUse" ${changed ? '' : 'disabled'} aria-label="${esc(T(changed ? 'Use this' : 'This is on your calendar'))}">${pxLbl(changed ? 'Use this' : 'On your calendar')}</button></div>`;
 }
 const calInk = () => (CAL_INKS.find(x => x[0] === state.profile.calInk) || CAL_INKS[0])[1];
 const dayStk = k => { const a = (state.stk || {})[k]; return Array.isArray(a) ? a.filter(e => STK_ALL.has(e)).slice(0, STK_MAX) : []; };
@@ -9899,13 +9909,16 @@ function teaWheel(info, w, td, steep, near, inPage) {
   // 14 Dec 2026 (her ask: same fundamentals, whimsical and creative): blush paper with washi tape and sparkles, the day as a candy pill,
   // a swirl under the name, the benefits as pastel sticker pills on a dashed orbit round a soft halo, steam curling from the cup
   const swirl = '<svg class="tgw-sw" viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
-  const deco = inPage ? '' : `<i class="tgw-tape" aria-hidden="true"></i><svg class="tgw-spk" viewBox="0 0 352 600" preserveAspectRatio="none" aria-hidden="true">${o3Spark('#f1d58a', 30, 34, 0)}${o3Spark('#f6c6d4', 322, 40, 1.2)}${o3Spark('#c9d6a8', 26, 330, 2.1)}${o3Spark('#d9c8f5', 326, 300, .6)}</svg>`;
+  // 14 Dec 2026 (her ask: "the red dots look vibe coded, make it professional"): no orbit, dots, tape or sparkles on the tea card;
+  // the cup stands alone and what it does is a clean two-column list under it
+  const deco = '', _deco = inPage ? '' : `<i class="tgw-tape" aria-hidden="true"></i><svg class="tgw-spk" viewBox="0 0 352 600" preserveAspectRatio="none" aria-hidden="true">${o3Spark('#f1d58a', 30, 34, 0)}${o3Spark('#f6c6d4', 322, 40, 1.2)}${o3Spark('#c9d6a8', 26, 330, 2.1)}${o3Spark('#d9c8f5', 326, 300, .6)}</svg>`;
   const steam = inPage ? '' : '<span class="tgw-steam" aria-hidden="true"><svg viewBox="0 0 64 54"><path d="M18 50c-6-8 6-12 0-22s4-14 2-22"/><path d="M32 50c-6-8 6-12 0-22s4-14 2-22"/><path d="M46 50c-6-8 6-12 0-22s4-14 2-22"/></svg></span>';
   return `<section class="tgw${inPage ? ' in-page' : ' tgw-wh'}">${deco}
       <small class="tgw-k">${info ? `Day ${dayNo(info)} · ${PHASES[info.phase].name}` : 'Your tea today'}</small>
       <h1 class="tgw-t">${inPage ? td[1].replace(/ & /, ' <em>&amp;</em> ') : `<span class="tgw-tn">${td[1]}${swirl}</span>`}</h1>${inPage ? '' : `<p class="tgw-sub">${td[2]}</p>`}
-      <div class="tgw-stage"><span class="tgw-ring" aria-hidden="true"></span>${steam}${labels}
+      <div class="tgw-stage"><span class="tgw-ring" aria-hidden="true"></span>${steam}${inPage ? labels : ''}
         <span class="cup3d-w tgw-cup"><img src="${teaCupImg(td[1])}" alt="" decoding="async">${teaCupAttr(td[1]) ? `<canvas class="teacup3d"${teaCupAttr(td[1])} data-fit="${/matcha/i.test(td[1]) ? 0.92 : /green tea/i.test(td[1]) ? 1.1 : 1.3}" aria-label="${td[1]}, turning slowly"></canvas>` : ''}</span></div>
+      ${inPage ? '' : `<ul class="tgw-does" aria-label="What it does">${(TEA_WHEEL[w] || []).map(t => `<li><i aria-hidden="true">${icon('check', 12, 2.4)}</i><span>${t}</span></li>`).join('')}</ul>`}
       ${inPage ? `<dl class="t4-spec tbr-l tgw-sp">${(TEA_REASONS[w] || []).map(([ic, t, x]) => `<div><dt><span>${icon(ic, 17)}</span></dt><dd><b>${t}</b><small>${x}</small></dd></div>`).join('')}<div><dt><span>${icon('cup', 17)}</span></dt><dd><b>Brew</b><small>${td[3]}</small></dd></div></dl>` : teaBubbles(w, info)}
       ${inPage ? `<button class="tgw-cta" data-action="nav" data-to="tea/day-${w}">How to brew it ${icon('chevR', 15)}</button>` : `<button class="candy pxb tgw-px" data-action="nav" data-to="tea/day-${w}" aria-label="${esc(T('How to brew it'))}">${pxLbl('How to brew it')}</button>`}
     </section>`;
@@ -15999,10 +16012,12 @@ const actions = {
   stkDel: d => { const k = ui.calSelected, i = +d.i; if (!isDay(k)) return; const st = dayStk(k); if (!(i >= 0 && i < st.length)) return;
     st.splice(i, 1); if (st.length) state.stk[k] = st; else delete state.stk[k]; save(); buzz('tick'); stkSync(); },
   calStkF: d => { ui.calStk = d.e && STK_ALL.has(d.e) ? d.e : null; calRefresh(['.cph-f', '.cal']); },
-  calInkPick: () => wsOpen(calStyleSheet(), 'ink-ws'),
+  calInkPick: () => { ui.calTry = {}; wsOpen(calStyleSheet(), 'ink-ws'); },
+  calCoverTry: d => { const k = d.k || ''; if (k && k !== 'own' && !CAL_COVERS.some(c => c[0] === k)) return; ui.calTry = { ...(ui.calTry || {}), c: k }; buzz('tick'); calSheetSync(); },
+  calInkTry: d => { if (!CAL_INKS.some(i => i[0] === d.k)) return; ui.calTry = { ...(ui.calTry || {}), i: d.k }; buzz('tick'); calSheetSync(); },
+  calTryUse: () => { const t = ui.calTry || {}; if (t.i) actions.calInk({ k: t.i }); if (t.c !== undefined) actions.calCoverSet({ k: t.c }); ui.calTry = {}; buzz('done'); calSheetSync(); },
   calAdjust: () => { const src = calCover(); if (src) calEdit(src, false); },
-  calCoverSet: d => { const k = d.k || ''; if (k && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply();
-    const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); sh.replaceWith(t.firstElementChild); } },
+  calCoverSet: d => { const k = d.k || ''; if (k && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply(); calSheetSync(); },
   calInk: d => { const x = CAL_INKS.find(i => i[0] === d.k); if (!x) return; state.profile.calInk = x[0]; save(); buzz('tick');
     document.querySelectorAll('.cal-ink').forEach(e => e.style.setProperty('--ck', x[1]));
     document.querySelectorAll('.inks-o, .cal-sw').forEach(b => { const on = b.dataset.k === x[0]; b.classList.toggle('on', on); b.setAttribute(b.classList.contains('cal-sw') ? 'aria-checked' : 'aria-pressed', on); }); },
