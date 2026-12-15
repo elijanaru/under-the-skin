@@ -1,0 +1,5 @@
+Magic Link subject:
+{{ $l := printf "%v" .Data.lang }}{{ if eq $l "de" }}Dein Underskin-Code: {{ .Token }}{{ else if eq $l "es" }}Tu código de Underskin: {{ .Token }}{{ else if eq $l "ko" }}Underskin 로그인 코드: {{ .Token }}{{ else if eq $l "ro" }}Codul tău Underskin: {{ .Token }}{{ else }}Your Underskin code: {{ .Token }}{{ end }}
+
+Confirm signup subject:
+{{ $l := printf "%v" .Data.lang }}{{ if eq $l "de" }}Willkommen bei Underskin: dein Code {{ .Token }}{{ else if eq $l "es" }}Te damos la bienvenida a Underskin: tu código {{ .Token }}{{ else if eq $l "ko" }}Underskin에 오신 걸 환영해요: 코드 {{ .Token }}{{ else if eq $l "ro" }}Bine ai venit în Underskin: codul tău {{ .Token }}{{ else }}Welcome to Underskin: your code {{ .Token }}{{ end }}

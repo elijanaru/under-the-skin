@@ -7,7 +7,18 @@ const LIB = '../vendor/supabase/supabase-2.119.2.mjs';
 const TABLE = 'cycle_data';
 let sb = null, ready = null, user = null, told; // told = the user id subscribers last heard about
 const subs = new Set();
-const tell = ev => { told = user?.id; subs.forEach(f => f(user, ev)); };
+const tell = ev => { told = user?.id; subs.forEach(f => f(user, ev)); mailLangSync(); };
+// 16 Dec 2026: the sign-in emails come in her app language. Only a fixed language code is saved in her account
+// (user_metadata.lang); the Supabase email templates pick their wording from it and fall back to English.
+const MAIL_LANGS = ['en', 'de', 'es', 'ko', 'ro'];
+const mailLang = () => { const l = (document.documentElement.lang || 'en').slice(0, 2); return MAIL_LANGS.includes(l) ? l : 'en'; };
+let langSent = '';
+function mailLangSync() {
+  const l = mailLang();
+  if (!user || !sb || user.user_metadata?.lang === l || langSent === user.id + l) return;
+  langSent = user.id + l;
+  sb.auth.updateUser({ data: { lang: l } }).catch(() => {});
+}
 
 export const configured = () => !!(SUPABASE_URL && SUPABASE_ANON_KEY);
 export const currentUser = () => user;
@@ -126,7 +137,7 @@ export async function withProvider(provider) {
 // (and creates the account the first time). The email can also carry a link that does the same.
 export async function sendEmailCode(email) {
   const c = await client();
-  const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: redirect() } });
+  const { error } = await c.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: redirect(), data: { lang: mailLang() } } });
   fail(error);
 }
 export async function verifyEmailCode(email, token) {
