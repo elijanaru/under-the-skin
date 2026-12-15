@@ -17,7 +17,7 @@ Shorter is better than longer. UI labels must stay short (buttons, tabs, pills a
 - Sound like a modern Korean wellness / beauty brand (soft, clean, a little poetic where the English is poetic). No translationese
   (avoid 것이다/~에 대한/~를 통해 chains, avoid overusing 당신의/여러분/우리의), no over-the-top 💕 sweetness beyond the English.
 - Common health terms the way Korean women say them: 생리 (period), 생리 주기, 배란, 황체기, 난포기, 에스트로겐, 프로게스테론, PMS(생리 전 증후군),
-  한의학 for Traditional Chinese Medicine. Food names as Koreans know them (케피어, 생우유 for raw milk).
+  한의학 for Traditional Chinese Medicine. Food names as Koreans know them (케피어, 비살균 우유 for raw milk, never 생우유).
 - Buttons: short nouns or 해요체 verbs (저장, 시작하기, 더 보기). Section titles: short noun phrases.
 
 ## Spanish (es)
@@ -67,3 +67,19 @@ A JSON object: each English string exactly as given (the key) → its translatio
   breathing = Atmen/Atemübung · ritual = Ritual · seed cycling = Seed Cycling · Push or slow down? = Gas geben oder runterfahren? · glow = Glow ·
   your oak = deine Eiche · quest = Aufgabe · streak = Serie · XP = XP · free trial = kostenlose Testphase · Yearly/Monthly/Lifetime = Jährlich/Monatlich/Lebenslang.
 - Never the words "Gottes Nahrung" (the food philosophy is never named). No long dashes (– or —), even though German likes them: use a comma, colon or new sentence.
+
+## Romanian (ro), added 15 Dec 2026 (French parked for now)
+- Informal **tu** (tu, te, ție, tău/ta), never dumneavoastră. Warm, modern, like a Romanian wellness or beauty brand talking to a friend:
+  light, clear, simple words, no stiff bureaucratic Romanian, no needless anglicisms.
+- Always correct diacritics with comma-below: ș ț (never ş ţ), plus ă â î.
+- Romanian runs a bit long: keep buttons, tabs, pills and titles SHORT ("Salvează", "Mai mult", "Continuă", "Hai să începem").
+- She is a woman: feminine agreement where a word describes her (pregătită, obosită, începătoare). A partner of unknown gender: rephrase
+  ("persoana pe care o iubești") unless the English makes it clear.
+- Names: rephrase so the name needs no case ending: "{0}'s rhythm" → "Ritmul pentru {0}" (never guess -ei/-ului on a name).
+- Health terms the way Romanian women say them: menstruație (period; "ciclu" in warm lines is fine), ciclu menstrual, ovulație, faza foliculară /
+  luteală, estrogen, progesteron, SPM (sindrom premenstrual), Medicina tradițională chineză (MTC).
+- Dates: keep date placeholders in the English order; the app puts Romanian dates in order itself.
+
+## No English left (her rule, 15 Dec 2026)
+Every string gets a real translation. Never leave a sentence in English, never copy the English back as the "translation"
+(only brand names, units, numbers and emoji stay as they are). Short UI words count too.

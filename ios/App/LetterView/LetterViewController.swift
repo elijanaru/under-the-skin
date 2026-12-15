@@ -28,6 +28,7 @@ struct LetterCard: View {
     let phase: String
     let stamp: UIImage?
     let date: String
+    var dear = "Dear you,", dearN = "Dear {name},", love = "With love,", sign = "your body"
 
     var body: some View {
         ZStack {
@@ -38,13 +39,13 @@ struct LetterCard: View {
                     Spacer()
                     stampView.rotationEffect(.degrees(4))
                 }
-                Text(name.isEmpty ? "Dear you," : "Dear \(name),").font(hand(24)).foregroundColor(ink)
+                Text(name.isEmpty ? dear : dearN.replacingOccurrences(of: "{name}", with: name)).font(hand(24)).foregroundColor(ink)
                 Text(text).font(hand(19)).foregroundColor(ink).lineSpacing(5).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text("With love,").font(hand(18)).foregroundColor(ink)
-                        (Text("your body ").font(hand(21)).foregroundColor(ink) + Text("♡").font(.system(size: 18)).foregroundColor(rose))
+                        Text(love).font(hand(18)).foregroundColor(ink)
+                        (Text(sign + " ").font(hand(21)).foregroundColor(ink) + Text("♡").font(.system(size: 18)).foregroundColor(rose))
                     }
                 }
             }
@@ -90,8 +91,14 @@ final class LetterViewController: UIViewController, UNNotificationContentExtensi
             stamp = UIImage(contentsOfFile: a.url.path)
             if open { a.url.stopAccessingSecurityScopedResource() }
         }
-        let df = DateFormatter(); df.dateFormat = "EEEE, d MMMM"
-        let card = LetterCard(name: extra["name"] as? String ?? "", text: content.body, phase: extra["phase"] as? String ?? "", stamp: stamp, date: df.string(from: notification.date))
+        // 15 Dec 2026: greeting, sign-off and date follow the app's language (sent with the letter by the app)
+        let df = DateFormatter(); if let l = extra["lang"] as? String { df.locale = Locale(identifier: l) }
+        df.setLocalizedDateFormatFromTemplate("EEEEdMMMM")
+        var card = LetterCard(name: extra["name"] as? String ?? "", text: content.body, phase: extra["phase"] as? String ?? "", stamp: stamp, date: df.string(from: notification.date))
+        if let v = extra["dear"] as? String, !v.isEmpty { card.dear = v }
+        if let v = extra["dearN"] as? String, v.contains("{name}") { card.dearN = v }
+        if let v = extra["love"] as? String, !v.isEmpty { card.love = v }
+        if let v = extra["sign"] as? String, !v.isEmpty { card.sign = v }
 
         host?.view.removeFromSuperview(); host?.removeFromParent()
         let h = UIHostingController(rootView: card)

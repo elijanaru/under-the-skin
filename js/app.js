@@ -345,6 +345,8 @@ async function saveFile(name, text, type) {
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (d, o) => d.toLocaleDateString('en-US', o);
 const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+// the share title, "Mia’s rhythm" or "My rhythm", as whole sentences so every language can word it its own way (15 Dec 2026)
+const rhythmTitle = () => { const n = state?.profile?.name; return n ? I18N.T('{0}’s rhythm').replace('{0}', () => n) : I18N.T('My rhythm'); };
 const todayISO = () => C.iso(new Date());
 function greeting() { const h = new Date().getHours(); return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening'; }
 function getLog(k) { return state.logs[k] || {}; }
@@ -4029,7 +4031,7 @@ async function calWrite(ask) {
     if (!pr.calId || !cals.some(c => c.id === pr.calId)) {
       // a calendar she picked herself (Google, iCloud...) that is gone now: stop instead of quietly making a new one
       if (pr.calOwn === false) { Object.assign(pr, { calSync: false, calId: null, calEv: [], calKey: null, calName: null }); save(true); toast('Your cycle calendar is gone. Tap Sync to pick one again'); render(); return false; }
-      pr.calId = (await P.createCalendar({ title: 'My cycle', color: '#9fcf8c', accountName: 'Underskin' })).id; pr.calEv = []; pr.calOwn = true; pr.calName = 'My cycle';
+      pr.calId = (await P.createCalendar({ title: T('My cycle'), color: '#9fcf8c', accountName: 'Underskin' })).id; pr.calEv = []; pr.calOwn = true; pr.calName = 'My cycle';
     }
     if (pr.calEv?.length) await P.deleteEventsById({ ids: pr.calEv, commit: false }).catch(() => {});
     const ids = [];
@@ -6708,7 +6710,9 @@ async function scheduleLettersNative(ask) {
       (LETTER_SLOTS[1]).forEach(([h, mi, slot], j) => {
         const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, mi), body = bodyNote(d, slot, di, pats);
         if (at > now && body) list.push({ id: 7300 + i * 3 + j, title: NOTIF_TITLE[slot], body, largeBody: body, schedule: { at },
-          ...notifLook('letters', `letter-${di.phase}`, { phase: di.phase, name: (state.profile.name || '').trim().split(/\s+/)[0] || '', slot }) });
+          ...notifLook('letters', `letter-${di.phase}`, { phase: di.phase, name: (state.profile.name || '').trim().split(/\s+/)[0] || '', slot,
+            // 15 Dec 2026: the long-press letter (LetterView) speaks her language too
+            lang: I18N.LANG, dear: T('Dear you,'), dearN: T('Dear {name},'), love: T('With love,'), sign: T('your body') }) });
       });
     }
     if (list.length) await notifSchedule(LN, list);
@@ -16734,7 +16738,7 @@ const actions = {
       p.a = a; L = newLink(a, null); L.re = p.id; save(); }
     const url = `${appBase()}#/i/${packLink({ ...mySnap({ short: true, a: L.a }), w: undefined, ky: L.ky, pb: k.pb })}`, text = T(INVITE_TEXT[L.a]);
     delete state.profile.relink; save(); startSignals(); publishLive();
-    if (await shareOut({ title: `${state.profile.name || 'My'}’s rhythm`, text, url })) return;
+    if (await shareOut({ title: rhythmTitle(), text, url })) return;
     try { await navigator.clipboard.writeText(`${text} ${url}`); toast('Invite copied'); } catch { prompt('Copy this invite', `${text} ${url}`); }
   },
   pairNo: d => { state.pairAsk = (state.pairAsk || []).filter(x => x.pb !== d.pb); save(); render(); },
@@ -16837,7 +16841,7 @@ const actions = {
   shareSend: async () => {
     if (!M.stats.periods.length) return toast('Log a period first so there is something to share');
     if (!E2E.okIdentity(state.profile.idk)) await myIdk();
-    const url = inviteLink(), title = `${state.profile.name || 'My'}’s rhythm`, text = T(INVITE_TEXT[myAud()] || INVITE_TEXT.partner);
+    const url = inviteLink(), title = rhythmTitle(), text = T(INVITE_TEXT[myAud()] || INVITE_TEXT.partner);
     if (!url) return toast('Couldn’t make the link. Please try again.');
     const sent = () => { delete state.profile.relink; startSignals(); if (!state.profile.linkSent) { state.profile.linkSent = Date.now(); save(); if (route().name === 'partners') syRefresh() || render(); } publishLive(); }; // ticks step 1 on the partner page, only the steps redraw
     if (await shareOut({ title, text, url })) return sent();
@@ -16956,8 +16960,9 @@ const actions = {
     if (!M.stats.periods.length) return toast('Log a period first so there is something to share');
     if (!E2E.okIdentity(state.profile.idk)) await myIdk();
     const me = state.profile.name || 'I', he = state.profile.ptWho === 'm', url = inviteLink(); if (!url) return toast('Couldn’t make the link. Please try again.');
-    const body = `${myAud() === 'friend' ? 'Hi' : 'Hi love'},\n\nThis is my rhythm in Underskin. It shows where I am in my cycle and how to be there for me, and it updates every day on its own.\n\n${url}\n\n${he ? 'No app or account needed, just open the link.' : 'Open it on your phone to set up your own Underskin and we will see each other.'}\n\n${me}`;
-    location.href = `mailto:?subject=${encodeURIComponent(`${me === 'I' ? 'My' : me + '’s'} rhythm`)}&body=${encodeURIComponent(body)}`;
+    // 15 Dec 2026: the email speaks her language too (it used to go out in English)
+    const body = `${T(myAud() === 'friend' ? 'Hi,' : 'Hi love,')}\n\n${T('This is my rhythm in Underskin. It shows where I am in my cycle and how to be there for me, and it updates every day on its own.')}\n\n${url}\n\n${T(he ? 'No app or account needed, just open the link.' : 'Open it on your phone to set up your own Underskin and we will see each other.')}\n\n${me === 'I' ? '' : me}`.trim();
+    location.href = `mailto:?subject=${encodeURIComponent(rhythmTitle())}&body=${encodeURIComponent(body)}`;
     delete state.profile.relink; startSignals(); if (!state.profile.linkSent) { state.profile.linkSent = Date.now(); save(); setTimeout(() => syRefresh() || render(), 600); } publishLive();
   },
   sharePreview: () => { ui.pvFrom = location.hash || '#/share'; location.hash = pvMeHash(); },
@@ -17787,7 +17792,7 @@ function hisWidget(raw) {
   if (!days.length) return null;
   const m = moodOf(snap, snapInfo(snap, t0), true);
   const now = { d: days[0].d, link: 'underskin://open#/today', feel: m.k === 'Her mood' ? `${m.e} ${T(m.w)}` : '', ask: T('How is she today?'), check: T('Tap to see how to help'), feelT: T('How she feels'), alerts: [], headsT: T('Heads-up') };
-  return { days, now, empty: T('Open Underskin to see how she is') };
+  return { days, now, desc: I18N.T('Your day and your phase, or how she feels today and how to help.'), empty: T('Open Underskin to see how she is') };
 }
 function widgetSync() {
   if (UTSW && !state?.onboarded) { // his phone: the widget is about her
@@ -17798,7 +17803,7 @@ function widgetSync() {
   }
   if (!UTSW || !state?.onboarded || !M?.stats) return;
   // trial over and not a member (14 Dec 2026 security review): the widget shows only a gentle way back in, no day plan
-  if (locked()) { const json = JSON.stringify({ days: [], empty: I18N.T('Open Underskin to keep going') }); if (json !== widgetSync.last) { widgetSync.last = json; UTSW.set({ json }).catch(() => {}); } return; }
+  if (locked()) { const json = JSON.stringify({ days: [], desc: I18N.T('Your day and your phase, or how she feels today and how to help.'), empty: I18N.T('Open Underskin to keep going') }); if (json !== widgetSync.last) { widgetSync.last = json; UTSW.set({ json }).catch(() => {}); } return; }
   try {
     const T = s => I18N.T(s), t0 = C.startOfDay(new Date()), days = [];
     for (let i = 0; i < 14; i++) {
@@ -17816,7 +17821,7 @@ function widgetSync() {
     if (M.info?.late) al.push(`${M.info.away ? '🌙' : '🩸'} ${T(lateLine(M.info))}`);
     dueReminders().filter(x => !/^(phase-|rh-|letter-|late$|loss-|pelvic|postpartum|ev-|trial-)/.test(x.id)).slice(0, 2).forEach(x => al.push(`${({ drop: '🩸', moon: '🌙', sun: '☀️', leaf: '🌿', heart: '💗', cup: '🍵', pill: '💊' })[x.icon] || '🔔'} ${T(x.title)}`));
     const now = { d: C.iso(t0), feel, ask: T('How do you feel today?'), check: T('Tap to check in'), feelT: T('How you feel'), teaT: T('Your tea today'), alerts: al.slice(0, 2), headsT: T('Heads-up') };
-    const json = JSON.stringify({ days, now, empty: T('Open Underskin to see your day') });
+    const json = JSON.stringify({ days, now, desc: I18N.T('Your day and your phase, or how she feels today and how to help.'), empty: T('Open Underskin to see your day') });
     if (json === widgetSync.last) return;
     widgetSync.last = json; UTSW.set({ json }).catch(() => {});
   } catch {}
@@ -18409,7 +18414,8 @@ const QP_TEXT = () => ({ now: ['Your phone is resting', 'You asked for this paus
   morning: ['Your morning is yours', 'Light, water and a few slow breaths first. The world can wait an hour.'],
   evening: ['Time to wind down', 'Melatonin rises when the screen goes dark. Sleep is on its way.'],
   period: ['Your body asked for rest', 'Your period is close. Stay soft with yourself, or open it for 15 minutes.'],
-  buttons: ['Back to me', 'Open for 15 minutes'] });
+  buttons: ['Back to me', 'Open for 15 minutes'],
+  pick: ['Apps to pause', 'Cancel', 'Done'] }); // the native app picker's title and buttons (15 Dec 2026: no English left)
 // keeps the native side in step with her settings and her cycle; only talks to it when something changed
 let qpKey = '';
 async function qpSync(force) {
@@ -18427,7 +18433,7 @@ async function qpDaily(k) {
   const api = qpApi(), q = qpSet()[k]; if (!api) return;
   const [sh, sm] = qpHM(q.s), [eh, em] = qpHM(q.e);
   try { ui.qp = await api.daily({ mode: k, on: !!q.on, sh, sm, eh, em }); }
-  catch (e) { q.on = false; save(); toast(e?.message || 'A quiet time needs at least 15 minutes'); }
+  catch { q.on = false; save(); toast('Too short. A quiet time needs at least 15 minutes.'); } // the native message is English, so the app says it
 }
 const QP_MODES = [['morning', '🌅', 'Phone-free morning', 'Light, water and breath before the scroll'], ['evening', '🌙', 'Evening wind-down', 'Melatonin rises when the screen goes dark'],
   ['period', '🌸', 'Softer around your period', 'Two days before and while you bleed. You can always open them for 15 minutes']];

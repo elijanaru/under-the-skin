@@ -19,7 +19,7 @@ struct UDay: Codable {
 struct UNow: Codable {
     static let sample = UNow(d: "", feel: "Calm · Good energy", ask: "How do you feel today?", check: "Tap to check in", feelT: "How you feel", teaT: "Your tea today", alerts: ["🌙 Late nights lately"], headsT: "Heads-up")
     let d: String; var link: String? = nil, feel: String? = nil, ask: String? = nil, check: String? = nil, feelT: String? = nil, teaT: String? = nil, alerts: [String]? = nil, headsT: String? = nil }
-struct UPayload: Codable { let days: [UDay]; var now: UNow? = nil; let empty: String? }
+struct UPayload: Codable { let days: [UDay]; var now: UNow? = nil; let empty: String?; var desc: String? = nil } // desc: the gallery line in her language
 
 private func loadPayload() -> UPayload? {
     guard let s = UserDefaults(suiteName: groupID)?.string(forKey: "uts.widget"), let data = s.data(using: .utf8) else { return nil }
@@ -29,7 +29,8 @@ private func loadPayload() -> UPayload? {
 struct DayEntry: TimelineEntry { let date: Date; let day: UDay?; let empty: String; var now: UNow? = nil }
 
 struct DayProvider: TimelineProvider {
-    func placeholder(in context: Context) -> DayEntry { DayEntry(date: Date(), day: .sample, empty: "", now: .sample) }
+    // her own day in her language once the app has run; the English sample only before the very first launch
+    func placeholder(in context: Context) -> DayEntry { entries().first(where: { $0.day != nil }) ?? DayEntry(date: Date(), day: .sample, empty: "", now: .sample) }
     func getSnapshot(in context: Context, completion: @escaping (DayEntry) -> Void) {
         let e = entries()
         completion(e.first(where: { $0.day != nil }) ?? DayEntry(date: Date(), day: .sample, empty: "", now: .sample))
@@ -424,7 +425,7 @@ struct DayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "UTSDay", provider: DayProvider()) { e in DayWidgetView(e: e) }
             .configurationDisplayName("Underskin")
-            .description("Your day and your phase, or how she feels today and how to help.")
+            .description(Text(loadPayload()?.desc ?? "Your day and your phase, or how she feels today and how to help."))
             .supportedFamilies([.systemSmall, .systemMedium, .systemLarge, .accessoryCircular, .accessoryRectangular, .accessoryInline])
     }
 }

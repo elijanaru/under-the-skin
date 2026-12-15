@@ -3,8 +3,8 @@
 // whole, with its bold/italic pieces as numbered tags (<t0>..</t0>), icons and pictures as <x1/>, and numbers, dates and
 // her name as {0} placeholders, so word order can change freely (Korean puts the verb last). Anything without a
 // translation yet simply stays English. The dictionaries live in js/lang/<code>.js (English sentence → translation).
-export const LANGS = { en: 'English', de: 'Deutsch', es: 'Español', ko: '한국어' }; // German since 10 Dec 2026
-const LOCALE = { en: 'en-US', de: 'de-DE', es: 'es-ES', ko: 'ko-KR' };
+export const LANGS = { en: 'English', de: 'Deutsch', es: 'Español', ko: '한국어', ro: 'Română' }; // German since 10 Dec 2026, Romanian since 15 Dec 2026
+const LOCALE = { en: 'en-US', de: 'de-DE', es: 'es-ES', ko: 'ko-KR', ro: 'ro-RO' };
 const store = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch {} return null; };
 function pick() {
   const s = store('uts.lang'); if (s && LANGS[s]) return s;
@@ -70,12 +70,21 @@ function dates(s) {
   // German (10 Dec 2026): "Do., 19. Nov." and "19. November"
   if (LANG === 'de') return s.replace(/(Jan\.|Feb\.|März|Apr\.|Mai|Juni|Juli|Aug\.|Sept\.|Okt\.|Nov\.|Dez\.) (\d{1,2})\b(?![:.\d])/g, '$2. $1')
     .replace(/\b(Januar|Februar|April|August|September|Oktober|November|Dezember) (\d{1,2})\b(?![:.\d])/g, '$2. $1');
+  // Romanian (15 Dec 2026): "lun., 15 dec." and "15 decembrie"
+  if (LANG === 'ro') return s.replace(/\b(ian\.|feb\.|mar\.|apr\.|mai|iun\.|iul\.|aug\.|sept\.|oct\.|nov\.|dec\.) (\d{1,2})\b(?![:.\d])/g, '$2 $1')
+    .replace(/\b(ianuarie|februarie|martie|aprilie|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie) (\d{1,2})\b(?![:.\d])/g, '$2 $1');
   return s;
 }
 const hasDate = vals => vals.some(x => x && (x.m != null || x.d != null));
-const fill = (t, vals) => { const o = t.replace(/\{(\d+)\}/g, (m, i) => (vals[i] ? valOf(vals[i]) : m)); return hasDate(vals) ? dates(o) : o; };
+// Romanian (15 Dec 2026): times on the 24-hour clock ("9 pm" → "21:00") and "de" before 20 and up ("20 de minute")
+const RO_N = 'minute|secunde|ore|zile|nopți|săptămâni|luni|ani|pași|cicluri|căni|pahare|femei|persoane|kilograme|grame|litri|kilometri|metri|mese|ouă|bucăți|frunze|respirații|repetări';
+function ro(s) {
+  s = s.replace(/\b(\d{1,2})(?::(\d{2}))?\s?(am|pm|AM|PM)\b/g, (m, h, mi, ap) => { let H = +h % 12; if (/pm/i.test(ap)) H += 12; return `${String(H).padStart(2, '0')}:${mi || '00'}`; });
+  return s.replace(new RegExp(`\\b(\\d+) (${RO_N})(?!\\p{L})`, 'gu'), (m, n, w) => { const v = +n, r = v % 100; return v >= 20 && (r === 0 || r >= 20) ? `${n} de ${w}` : m; });
+}
+const fill = (t, vals) => { let o = t.replace(/\{(\d+)\}/g, (m, i) => (vals[i] ? valOf(vals[i]) : m)); if (hasDate(vals)) o = dates(o); return LANG === 'ro' ? ro(o) : o; };
 // short pieces with no words of their own: "17d" on Today's capsules
-const BARE = { ko: { '{0}d': '{0}일', '{0}h': '{0}시간' }, es: { '{0}d': '{0} d', '{0}h': '{0} h' }, de: { '{0}d': '{0} T.', '{0}h': '{0} Std.' } };
+const BARE = { ko: { '{0}d': '{0}일', '{0}h': '{0}시간' }, es: { '{0}d': '{0} d', '{0}h': '{0} h' }, de: { '{0}d': '{0} T.', '{0}h': '{0} Std.' }, ro: { '{0}d': '{0} z', '{0}h': '{0} h' } };
 const WORD = /\p{L}{2}/u;
 let LC = null, LC_FOR = null;
 function look(key) {

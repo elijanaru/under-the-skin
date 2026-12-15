@@ -1,0 +1,10 @@
+/* iPhone permission pop-ups in her language (15 Dec 2026). Keep in step with Info.plist. */
+"NSCalendarsUsageDescription" = "Underskin이 주기 단계와 계획을 ‘내 주기’ 캘린더에 추가해요.";
+"NSCalendarsFullAccessUsageDescription" = "Underskin이 주기 단계와 계획을 ‘내 주기’ 캘린더에 추가하고 늘 최신으로 유지해요. 원하면 앞으로 2주 동안의 일정도 주기 옆에 보여 줘요. 일정은 절대 휴대폰 밖으로 나가지 않아요.";
+"NSCameraUsageDescription" = "프로필, 캘린더 커버, 함께 공유하는 사람의 사진을 찍어요. 계정에 백업하지 않으면 사진은 휴대폰에만 남아요.";
+"NSPhotoLibraryUsageDescription" = "프로필, 캘린더 커버, 함께 공유하는 사람의 사진을 골라요. 계정에 백업하지 않으면 사진은 휴대폰에만 남아요.";
+"NSPhotoLibraryAddUsageDescription" = "Underskin에서 내보낸 이미지를 저장해요.";
+"NSMicrophoneUsageDescription" = "데이트 초대장에 넣을 짧은 음성 메모를 녹음해요. 마이크를 누르지 않으면 아무것도 녹음되지 않아요.";
+"NSHealthUpdateUsageDescription" = "Underskin은 Apple 건강 앱의 데이터를 읽기만 해요(생리일, 수면, 걸음 수 등 요청한 항목). 건강 앱에 아무것도 추가하거나 바꾸지 않아요.";
+"NSHealthShareUsageDescription" = "Underskin은 주기를 알아 가고 배란일을 추정하고 균형 점수를 계산하려고 Apple 건강 앱에서 생리일, 수면, 걸음 수, 걸은 거리, 안정 시 심박수, 심박 변이, 손목 및 체온, 배란 테스트 결과를 읽어요. 건강 데이터는 휴대폰에만 남아요. 기록에 직접 추가한 생리일만 선택 사항인 계정 백업에 포함돼요. 공유 설정에서 가임기를 끄지 않으면 추정 배란일과 황체기 길이가 종단 간 암호화되어 연결한 사람들에게 전달돼요. Underskin은 건강 앱에 절대 기록하지 않아요.";
+"NSLocationWhenInUseUsageDescription" = "지금 있는 곳에 맞춰 자외선 지수, 비타민 D, 일출 시간을 알려 줘요. 위치는 휴대폰에만 남고, 자외선 예보를 받을 때만 대략적인 지역(약 10km)이 전송돼요.";

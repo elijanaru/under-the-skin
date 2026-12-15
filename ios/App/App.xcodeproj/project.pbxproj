@@ -33,6 +33,7 @@
 		B10C00000000000000000028 /* ShieldIcon.png in Resources */ = {isa = PBXBuildFile; fileRef = B10C00000000000000000002 /* ShieldIcon.png */; };
 		B10C00000000000000000035 /* BlockAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10C00000000000000000029 /* BlockAction.swift */; };
 		B10C00000000000000000036 /* BlockShared.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10C00000000000000000001 /* BlockShared.swift */; };
+		09082CF3C621C1A625711FE8 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 426502C9C45E42CE0AEB0934 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -127,6 +128,10 @@
 		B10C0000000000000000002A /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B10C0000000000000000002B /* BlockAction.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BlockAction.entitlements; sourceTree = "<group>"; };
 		B10C0000000000000000002C /* BlockAction.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BlockAction.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		B35322595DDB5CC04A17535E /* de */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = de; path = de.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		CE01D41D5F581465042E1D63 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		6659C66EDB06501714593E0F /* ko */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ko; path = ko.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		40892F37B62C343D5825E6DB /* ro */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ro; path = ro.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -225,6 +230,7 @@
 				504EC30B1FED79650016851F /* Main.storyboard */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
+				426502C9C45E42CE0AEB0934 /* InfoPlist.strings */,
 				504EC3131FED79650016851F /* Info.plist */,
 				A1B2C3D4E5F60718293A4B5C /* PrivacyInfo.xcprivacy */,
 				B10C00000000000000000003 /* QuietPhone.swift */,
@@ -442,6 +448,10 @@
 			knownRegions = (
 				en,
 				Base,
+				de,
+				es,
+				ko,
+				ro,
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
@@ -476,6 +486,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
+				09082CF3C621C1A625711FE8 /* InfoPlist.strings in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
 				A1B2C3D4E5F60718293A4B5D /* PrivacyInfo.xcprivacy in Resources */,
@@ -639,6 +650,17 @@
 				504EC3111FED79650016851F /* Base */,
 			);
 			name = LaunchScreen.storyboard;
+			sourceTree = "<group>";
+		};
+		426502C9C45E42CE0AEB0934 /* InfoPlist.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				B35322595DDB5CC04A17535E /* de */,
+				CE01D41D5F581465042E1D63 /* es */,
+				6659C66EDB06501714593E0F /* ko */,
+				40892F37B62C343D5825E6DB /* ro */,
+			);
+			name = InfoPlist.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

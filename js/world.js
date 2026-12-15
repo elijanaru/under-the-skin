@@ -38,7 +38,7 @@ export const WORLD = [
       d('Minari & perilla salad', false, 'Minari (water dropwort)', ['Minari', 'Perilla leaves', 'Sesame'], ['Folate', 'Vitamin K'], 'Toss fresh minari and torn perilla leaves with sesame oil, vinegar and a pinch of gochugaru.')],
     ovulatory: [d('Hoe-deopbap raw fish bowl', false, 'Aged kimchi (mugeunji)', ['Raw fish', 'Kimchi', 'Crisp greens'], ['Probiotics', 'Omega-3'], 'Fresh raw fish over crisp lettuce and a little rice, with kimchi and a spoon of chogochujang.'),
       d('Asian pear & cucumber salad', false, 'Asian pears (bae)', ['Asian pear', 'Cucumber', 'Pine nuts'], ['Fibre', 'Hydration'], 'Slice pear and cucumber thin, add pine nuts and a light vinegar dressing.')],
-    luteal: [d('Doenjang-jjigae', true, 'Zucchini (aehobak)', ['Doenjang', 'Courgette', 'Mushrooms', 'A little tofu'], ['Magnesium', 'Probiotics'], 'Simmer doenjang in anchovy broth with courgette, mushrooms, onion and a few cubes of tofu.'),
+    luteal: [d('Doenjang-jjigae', true, 'Zucchini (aehobak)', ['Doenjang', 'Courgette', 'Mushrooms', 'Potato'], ['Magnesium', 'Probiotics'], 'Simmer doenjang in anchovy broth with courgette, mushrooms, onion and a few cubes of potato.'),
       d('Roasted goguma', true, 'Sweet potatoes (goguma)', ['Korean sweet potato'], ['Slow carbs', 'B6'], 'Roast whole sweet potatoes at 200 °C for an hour until caramel-sweet. Eat warm with kimchi.')] } },
 
   { k: 'southasia', name: 'South Asian', pic: 'Mango', note: 'Spices, ghee, lentils and warming curries', dishes: {

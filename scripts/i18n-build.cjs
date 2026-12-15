@@ -9,7 +9,7 @@ const keys = [...new Set(fs.readdirSync(DIR).filter(f => f === 'keys.json' || /^
 // German formal address: Sie/Ihr/Ihnen in the middle of a sentence (at the start of one they mean she, they or her)
 const formal = v => { const t = v.replace(/<\/?[tx]\d+\/?>/g, ''); return /\bIhnen\b/.test(t) || /(?<!^|[.!?:…]\s*|\n|\(|\s·\s)\b(Sie|Ihr|Ihre|Ihren|Ihrem|Ihrer)\b/.test(t.trim()); };
 const marks = s => (s.match(/<\/?[tx]\d+\/?>|\{\d+\}/g) || []).sort().join(' ');
-for (const lang of ['es', 'ko', 'de']) {
+for (const lang of ['es', 'ko', 'de', 'ro']) {
   const dict = {}, bad = [];
   // the existing dictionary first, then new chunks on top
   const old = path.join(__dirname, '..', 'js', 'lang', `${lang}.js`);
@@ -26,7 +26,7 @@ for (const lang of ['es', 'ko', 'de']) {
   // like the app (i18n.js look): a key without capitals also finds its entry through the lower-cased dictionary (dish names)
   const lc = new Set(Object.keys(dict).map(k => k.toLowerCase()));
   const missing = keys.filter(k => !(k in dict) && !(!/[A-Z]/.test(k) && lc.has(k)));
-  fs.writeFileSync(old, `// ${({ es: 'Spanish', ko: 'Korean', de: 'German' })[lang]} dictionary: English sentence → translation. Built by scripts/i18n-build.cjs, do not edit by hand.\nexport default ${JSON.stringify(dict, null, 0).replace(/","/g, '",\n"')};\n`);
+  fs.writeFileSync(old, `// ${({ es: 'Spanish', ko: 'Korean', de: 'German', ro: 'Romanian' })[lang]} dictionary: English sentence → translation. Built by scripts/i18n-build.cjs, do not edit by hand.\nexport default ${JSON.stringify(dict, null, 0).replace(/","/g, '",\n"')};\n`);
   fs.writeFileSync(path.join(DIR, `${lang}-rejected.json`), JSON.stringify(bad, null, 1));
   fs.writeFileSync(path.join(DIR, `${lang}-missing.json`), JSON.stringify(missing, null, 1));
   console.log(`${lang}: ${Object.keys(dict).length} translated, ${bad.length} rejected, ${missing.length} of ${keys.length} still missing`);

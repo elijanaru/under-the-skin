@@ -31,6 +31,7 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
 // The page never rubber-bands past its top or bottom edge, so the background behind the app never shows.
 class UTSBridgeViewController: CAPBridgeViewController {
+    private var dialogs: UTSDialogs? // held here: a web view only keeps its UI delegate weakly
     private var statusTap: NSObjectProtocol?
     private var keyboardGone: NSObjectProtocol?
     // The page never zooms and never stays pushed aside (3 Dec 2026: "it zoomed in and the arrows were gone, the app moves
@@ -48,6 +49,7 @@ class UTSBridgeViewController: CAPBridgeViewController {
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
         webView?.scrollView.pinchGestureRecognizer?.isEnabled = false
+        if let web = webView { dialogs = UTSDialogs(inner: web.uiDelegate); web.uiDelegate = dialogs }
         // On an iPad our iPhone app opens in a window whose three little window buttons sit in the top left corner, right on
         // top of our back arrow (11 Dec 2026, App Review). A little more room at the top moves every page below them.
         if UIDevice.current.model.hasPrefix("iPad") { additionalSafeAreaInsets.top = 26 }
@@ -82,6 +84,50 @@ class UTSBridgeViewController: CAPBridgeViewController {
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
         settlePage(animated: false)
+    }
+}
+
+// Capacitor's own pop-ups for window.alert/confirm/prompt have "Ok" and "Cancel" written in English (15 Dec 2026, her rule:
+// no English anywhere). These show the same pop-ups with the buttons in the app's language, read from the page's <html lang>.
+// Everything else the web view asks its UI delegate still goes to Capacitor's handler.
+final class UTSDialogs: NSObject, WKUIDelegate {
+    private weak var inner: WKUIDelegate?
+    init(inner: WKUIDelegate?) { self.inner = inner }
+    override func responds(to aSelector: Selector!) -> Bool { super.responds(to: aSelector) || (inner?.responds(to: aSelector) ?? false) }
+    override func forwardingTarget(for aSelector: Selector!) -> Any? { inner?.responds(to: aSelector) == true ? inner : nil }
+    private static let words: [String: (ok: String, cancel: String)] = ["de": ("OK", "Abbrechen"), "es": ("Aceptar", "Cancelar"), "ko": ("확인", "취소"), "ro": ("OK", "Anulează")]
+    private func words(_ web: WKWebView, _ done: @escaping ((ok: String, cancel: String)) -> Void) {
+        web.evaluateJavaScript("document.documentElement.lang") { v, _ in done(Self.words[(v as? String) ?? ""] ?? ("OK", "Cancel")) }
+    }
+    private func show(_ a: UIAlertController, on web: WKWebView, orElse fallback: () -> Void) {
+        var top = web.window?.rootViewController
+        while let p = top?.presentedViewController { top = p }
+        guard let vc = top else { fallback(); return }
+        vc.present(a, animated: true)
+    }
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        words(webView) { w in
+            let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: w.ok, style: .default) { _ in completionHandler() })
+            self.show(a, on: webView) { completionHandler() }
+        }
+    }
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        words(webView) { w in
+            let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+            a.addAction(UIAlertAction(title: w.cancel, style: .cancel) { _ in completionHandler(false) })
+            a.addAction(UIAlertAction(title: w.ok, style: .default) { _ in completionHandler(true) })
+            self.show(a, on: webView) { completionHandler(false) }
+        }
+    }
+    func webView(_ webView: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (String?) -> Void) {
+        words(webView) { w in
+            let a = UIAlertController(title: nil, message: prompt, preferredStyle: .alert)
+            a.addTextField { $0.text = defaultText }
+            a.addAction(UIAlertAction(title: w.cancel, style: .cancel) { _ in completionHandler(nil) })
+            a.addAction(UIAlertAction(title: w.ok, style: .default) { _ in completionHandler(a.textFields?.first?.text) })
+            self.show(a, on: webView) { completionHandler(nil) }
+        }
     }
 }
 

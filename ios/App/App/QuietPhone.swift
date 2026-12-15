@@ -133,14 +133,16 @@ final class PickModel: ObservableObject {
 struct PickView: View {
     @ObservedObject var model: PickModel
     let done: (Bool) -> Void
+    // title, Cancel, Done in her language (sent by the app with the shield texts)
+    private var tx: [String] { let p = (UTSBlock.defaults.dictionary(forKey: "texts")?["pick"] as? [String]) ?? []; return p.count == 3 ? p : ["Apps to pause", "Cancel", "Done"] }
     var body: some View {
         NavigationView {
             FamilyActivityPicker(selection: $model.selection)
-                .navigationTitle("Apps to pause")
+                .navigationTitle(tx[0])
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { done(false) } }
-                    ToolbarItem(placement: .confirmationAction) { Button("Done") { done(true) }.fontWeight(.semibold) }
+                    ToolbarItem(placement: .cancellationAction) { Button(tx[1]) { done(false) } }
+                    ToolbarItem(placement: .confirmationAction) { Button(tx[2]) { done(true) }.fontWeight(.semibold) }
                 }
         }
         .tint(Color(red: 0x6c / 255, green: 0x82 / 255, blue: 0x3e / 255))
