@@ -24434,7 +24434,7 @@ html .ptp-see.ptw small { font: 400 10.5px/1.2 var(--font); color: #8a93a8; }
 .ptw-dot { transform-origin: 30px 30px; animation: ptwSpin 9s linear infinite; }
 .ptw-wv { animation: ptwWave 3.2s ease-in-out infinite; }
 .ptw-bb { animation: ptwBub 2.8s ease-in infinite; } .ptw-bb.b2 { animation-delay: -1.3s; }
-.ptw-ht { transform-origin: 30px 28px; animation: ptwBeat 2.4s ease-in-out infinite; }
+.ptw-ht { transform-origin: 30px 34px; animation: ptwBeat 2.4s ease-in-out infinite; }
 .ptw-sp { transform-origin: 49px 14px; animation: ptsTw 2.6s ease-in-out infinite; }
 @keyframes ptwBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
 @keyframes ptwSpin { to { transform: rotate(360deg); } }
