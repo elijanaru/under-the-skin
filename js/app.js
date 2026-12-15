@@ -18753,6 +18753,7 @@ function render() {
   if (r.name === 'recap' && state?.onboarded && !locked()) { M = model(); if (fresh) ui.rcI = 0; $app.innerHTML = viewRecap(r.id); rcTimer(); return; } // full screen, no tab bar
   if (r.name === 'account' || ((r.name === 'privacy' || r.name === 'imprint') && !(state && state.onboarded))) {
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${r.name === 'account' ? viewAccount() : r.name === 'imprint' ? viewImprint() : viewPrivacy()}</div>`;
+    $app.querySelectorAll('svg.pix-word').forEach(pixWord); // 15 Dec 2026: this early return skipped the pixel letters, so the sign-in buttons were blank
     return;
   }
   if (r.name === 'with' && state?.onboarded && withAuto(r.q)) return;
