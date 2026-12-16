@@ -13474,7 +13474,8 @@ const SZ_POSTER = { Winter: ['Winter, deeply nourished', 'Build blood, warm dige
 const SZ_BERRY = /berr|sloe|rosehip|buckthorn|pawpaw|omija|strawberr/i;
 const szPic = (f, used, kind) => { const free = s => !used || !used.has(s), take = s => (used && used.add(s), s);
   // 14 Dec 2026 (her ask): a fruit with a real cut-out photo shows the photo; the emoji is only the fallback
-  if (kind === 'fruit' || (kind === 'wild' && SZ_BERRY.test(f))) { const c0 = szCut(f); if (c0 && free(c0)) return { src: take(c0) }; const e = foodEmo(f);
+  // 17 Dec 2026 (her ask: every food has a real photo): then its Pexels photo, and the drawn emoji only if there is none
+  if (kind === 'fruit' || (kind === 'wild' && SZ_BERRY.test(f))) { const c0 = szCut(f); if (c0 && free(c0)) return { src: take(c0) }; const p0 = foodPhoto(f, 300); if (p0 && free(p0)) return { src: take(p0), round: true }; const e = foodEmo(f);
     if (e !== '🥗' && free('emo:' + e)) { take('emo:' + e); return /^[de]:/.test(e) ? { src: `images/emoji/${e.slice(2)}.${e[0] === 'd' ? 'svg' : 'webp'}`, drawn: true } : { emo: e }; } }
   const fp = SZ.fungiPic(f); if (fp && free(`images/fungi/${fp[1]}.webp`)) return { src: take(`images/fungi/${fp[1]}.webp`), round: true, fp };
   const cut = szCut(f); if (cut && free(cut)) return { src: take(cut) };
@@ -18503,7 +18504,9 @@ const QP_MODES = [['morning', '🌅', 'Phone-free morning', 'Light, water and br
   ['period', '🌸', 'Softer around your period', 'Two days before and while you bleed. You can always open them for 15 minutes']];
 // Members-only corners (13 Dec 2026, her ask): in the free month Superfoods, the deep tea guide and Quiet phone stay closed.
 // Their folder wears a little lock; opening one gives a real, useful taste and a blurred peek at the rest. Never a hard sell.
-const member = () => !!state.paid;
+// 17 Dec 2026 (her ask: "see the full version without these"): on the test copy in a browser (127.0.0.1 / localhost, never
+// the app) everything is open like a member's, the same as the paywall; ?paywall=1 shows the locks again
+const member = () => !!state.paid || (DEV_HOST && !/[?&]paywall=1/.test(location.search));
 // 13 Dec 2026 (her ask: "the actual lock animation, the lock better animated"): a little pink padlock with a gold shackle and a
 // heart keyhole. It hangs from a ribbon and sways, every few seconds the shackle gets a tiny tug; .open pops the shackle and
 // the lock floats away
