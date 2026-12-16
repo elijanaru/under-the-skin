@@ -24994,9 +24994,9 @@ html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="type"] { fon
 html body #app .view .cph .cph-c > [data-cse]:not(.cph-n) { zoom: var(--ns, 1); }
 html body #app .view .cph .cph-c > [data-cse][data-cs*="c"][style] { color: var(--ec) !important; }
 html body #app .view .cph .cph-c > [data-cse][data-cs*="g"][style] { --gc: var(--ec, #ffffff); color: color-mix(in srgb, var(--gc) 42%, rgba(255,255,255,.28)) !important;
-  -webkit-text-stroke: 1.2px rgba(255,255,255,.6); text-shadow: 0 1px 0 rgba(255,255,255,.45), 0 6px 18px rgba(20,28,52,.22) !important; }
+  text-shadow: 0 2px 14px rgba(20,28,52,.28) !important; }
 html body #app .view .cph .cph-c > .cph-n[data-cs*="g"][style] { --gc: var(--ck); }
-html body #app .view .cph .cph-c > .cph-n[data-cs*="g"] svg.pxn path { fill-opacity: .55; stroke: rgba(255,255,255,.75); stroke-width: .07; }
+html body #app .view .cph .cph-c > .cph-n[data-cs*="g"] svg.pxn path { fill-opacity: .55; }
 html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="pixel"] { font-family: 'Doto', monospace !important; font-weight: 900 !important; }
 html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="thin"] { font-family: 'Outfit', sans-serif !important; font-weight: 300 !important; }
 html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="soft"] { font-family: 'Outfit', sans-serif !important; font-weight: 500 !important; }
@@ -25066,3 +25066,16 @@ html.cse-pan .cse-hint, html.cse-pan .cse-bot { opacity: 0; pointer-events: none
 html.cal-edit #view .pad { transition: transform .32s cubic-bezier(.2,.9,.3,1); }
 .cse-seg button { display: grid; place-items: center; text-align: center; padding: 0; }
 @media (prefers-reduced-motion: reduce) { html.cal-edit #view .pad { transition: none; } }
+
+/* 17 Dec 2026 (her ask: "no stroke, only shadow", the bold outlined letters looked ugly): the date words are clean
+   Outfit with a soft shadow only, no outline, at every tone; the editor gives each part room so nothing overlaps */
+html body #app .view .cph.has-cv .cph-c :is(.cph-y, .cph-m, .cph-doy, .cph-cy) { -webkit-text-stroke: 0 !important; }
+html body #app .view .cph.has-cv .cph-c:is([data-tone], :not([data-tone])) :is(.cph-y, .cph-m, .cph-doy):not([data-f]) { font-family: 'Outfit', sans-serif !important; font-weight: 500 !important; }
+html body #app .view .cph.has-cv .cph-c:is([data-tone], :not([data-tone])) :is(.cph-y, .cph-m, .cph-doy) { text-shadow: 0 1px 3px rgba(16,24,48,.28), 0 3px 18px rgba(16,24,48,.3) !important; }
+html body #app .view .cph.has-cv .cph-c[data-tone="light"] :is(.cph-y, .cph-m, .cph-doy) { text-shadow: 0 1px 3px rgba(255,255,255,.5), 0 2px 16px rgba(255,255,255,.6) !important; }
+html body #app .view .cph.has-cv .cph-c:is([data-tone], :not([data-tone])) .cph-n { filter: drop-shadow(0 4px 14px rgba(16,24,48,.3)) !important; }
+html body #app .view .cph.has-cv .cph-c[data-tone="light"] .cph-n { filter: drop-shadow(0 3px 14px rgba(255,255,255,.55)) !important; }
+html.cal-edit #view .cph .cph-c { gap: 12px; }
+html.cal-edit #view .cph .cph-c > [data-cse] { outline-offset: 0 !important; padding: 5px 14px; margin-left: 0 !important; margin-right: 0 !important; }
+html.cal-edit #view .cph .cph-c > .cph-m { padding-left: calc(14px + .32em); }
+html.cal-edit #view .cph .cph-c > .cph-n { padding: 8px 16px; border-radius: 22px; }
