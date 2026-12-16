@@ -26956,4 +26956,12 @@ export default {"+ Cayenne":"+ Cayena",
 "Castle":"Castillo",
 "Tokyo":"Tokio",
 "Dusk lotus":"Loto al anochecer",
-"Meadow":"Pradera"};
+"Meadow":"Pradera",
+"Tap any part to change it":"Toca cualquier parte para cambiarla",
+"Photo":"Foto",
+"Font & Colour":"Fuente y color",
+"Auto":"Automático",
+"Tone":"Tono",
+"Glass":"Cristal",
+"Solid":"Sólido",
+"Classic look":"Original"};

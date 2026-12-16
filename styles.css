@@ -24989,3 +24989,80 @@ html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="type"] { fon
 .cvx-size i:last-child { font-size: 21px; }
 .cvx-size input { flex: 1; height: 28px; margin: 0; accent-color: var(--ck); }
 @media (prefers-reduced-motion: reduce) { .cvx-fonts .cvx-f { transition: none; } }
+/* ---------- 17 Dec 2026 (her ask): the date card editor, like the iPhone lock screen editor ---------- */
+/* each part keeps the look she gave it: colour, glass, size and font */
+html body #app .view .cph .cph-c > [data-cse]:not(.cph-n) { zoom: var(--ns, 1); }
+html body #app .view .cph .cph-c > [data-cse][data-cs*="c"][style] { color: var(--ec) !important; }
+html body #app .view .cph .cph-c > [data-cse][data-cs*="g"][style] { --gc: var(--ec, #ffffff); color: color-mix(in srgb, var(--gc) 42%, rgba(255,255,255,.28)) !important;
+  -webkit-text-stroke: 1.2px rgba(255,255,255,.6); text-shadow: 0 1px 0 rgba(255,255,255,.45), 0 6px 18px rgba(20,28,52,.22) !important; }
+html body #app .view .cph .cph-c > .cph-n[data-cs*="g"][style] { --gc: var(--ck); }
+html body #app .view .cph .cph-c > .cph-n[data-cs*="g"] svg.pxn path { fill-opacity: .55; stroke: rgba(255,255,255,.75); stroke-width: .07; }
+html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="pixel"] { font-family: 'Doto', monospace !important; font-weight: 900 !important; }
+html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="thin"] { font-family: 'Outfit', sans-serif !important; font-weight: 300 !important; }
+html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="soft"] { font-family: 'Outfit', sans-serif !important; font-weight: 500 !important; }
+html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="heavy"] { font-family: 'Inter Tight', sans-serif !important; font-weight: 800 !important; }
+html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="serif"] { font-family: 'DM Serif Display', serif !important; font-weight: 400 !important; font-style: normal !important; }
+html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="classic"] { font-family: 'Cormorant Garamond', serif !important; font-weight: 300 !important; font-style: normal !important; }
+html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="type"] { font-family: 'Courier Prime', monospace !important; font-weight: 700 !important; }
+/* edit mode: only her picture and the date card, like a lock screen */
+html.cal-edit #view { overflow: hidden !important; }
+html.cal-edit #view > .topbar, html.cal-edit .tabbar, html.cal-edit #view .pad > :not(.cph), html.cal-edit #view .pad > .cph > :not(.cph-c):not(.cph-veil):not(.cph-fgw) { visibility: hidden !important; pointer-events: none !important; }
+html.cal-edit #view .pad > .cph { visibility: visible; margin-top: 76px; }
+html.cal-edit #view .cph [data-cse] { position: relative; cursor: pointer; border-radius: 16px; outline: 1.5px solid rgba(255,255,255,.5); outline-offset: 5px;
+  box-shadow: 0 0 0 5px rgba(255,255,255,.06); transition: outline-color .2s ease, background-color .2s ease; -webkit-tap-highlight-color: transparent; }
+html.cal-edit #view .cph .cph-cy[data-cse] { outline-offset: 4px; border-radius: 99px; }
+html.cal-edit #view .cph [data-cse].cse-on { outline: 2px solid rgba(255,255,255,.95); background-color: rgba(255,255,255,.12); }
+html.cal-edit.cse-pan #view .cph [data-cse]:not(.cse-on) { outline-color: transparent; box-shadow: none; }
+.cse { position: fixed; inset: 0; z-index: 900; pointer-events: none; font-family: var(--font); color: #fff; }
+.cse > * { pointer-events: auto; }
+.cse-top { position: absolute; left: 0; right: 0; top: calc(env(safe-area-inset-top, 0px) + 10px); display: flex; justify-content: space-between; padding: 0 18px; }
+.cse-b, .cse-r { border: 0; color: #fff; cursor: pointer; -webkit-tap-highlight-color: transparent; background: rgba(60,64,90,.28); box-shadow: inset 0 0 0 1px rgba(255,255,255,.28), 0 4px 14px rgba(20,28,52,.18);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6); transition: transform .15s ease; }
+.cse-b { height: 40px; padding: 0 20px; border-radius: 99px; font: 600 16.5px/1 var(--font); }
+.cse-b.go { background: rgba(255,255,255,.28); }
+.cse-b:active, .cse-r:active { transform: scale(.94); }
+.cse-hint { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 104px); margin: 0; text-align: center; font: 500 13px/1.3 var(--font); color: rgba(255,255,255,.9); text-shadow: 0 1px 6px rgba(20,28,52,.5); pointer-events: none; }
+.cse-bot { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom, 0px) + 28px); display: flex; justify-content: space-between; align-items: center; padding: 0 34px; }
+.cse-r { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; }
+.cse-r[hidden] { visibility: hidden; display: grid; }
+html.cse-pan .cse-hint, html.cse-pan .cse-bot { opacity: 0; pointer-events: none; }
+.cse-p { position: absolute; left: 10px; right: 10px; bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); max-height: 56vh; overflow: auto; padding: 18px 0 18px; border-radius: 36px;
+  background: linear-gradient(180deg, rgba(120,128,170,.34), rgba(90,100,140,.42)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3), 0 18px 40px rgba(20,28,52,.3);
+  -webkit-backdrop-filter: blur(30px) saturate(1.7); backdrop-filter: blur(30px) saturate(1.7); animation: cseUp .32s cubic-bezier(.2,.9,.3,1); scrollbar-width: none; }
+.cse-p::-webkit-scrollbar { display: none; }
+@keyframes cseUp { from { transform: translateY(24px); opacity: 0; } }
+.cse-p h3 { margin: 0 0 14px; text-align: center; font: 600 17px/1.2 var(--font); color: #fff; }
+.cse-p hr { border: 0; height: 1px; margin: 16px 22px; background: rgba(255,255,255,.18); }
+.cse-fonts, .cse-cols, .cse-pics { display: flex; gap: 10px; overflow-x: auto; padding: 4px 22px; scrollbar-width: none; scroll-snap-type: x proximity; }
+.cse-fonts::-webkit-scrollbar, .cse-cols::-webkit-scrollbar, .cse-pics::-webkit-scrollbar { display: none; }
+.cse-f { flex: 0 0 76px; height: 64px; display: grid; place-items: center; border: 0; border-radius: 16px; background: none; color: #fff; cursor: pointer; scroll-snap-align: start; -webkit-tap-highlight-color: transparent; }
+.cse-f.on { background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.45); }
+.cse-f b { font: 500 40px/1 'Outfit', sans-serif; letter-spacing: -.03em; }
+.cse-f b svg.pxn { height: 30px; width: auto; fill: currentColor; shape-rendering: crispEdges; }
+.cse-f b[data-f="dots"] { font-family: 'Doto', monospace; font-weight: 900; } .cse-f b[data-f="pixel"]:not(:has(svg)) { font-family: 'Doto', monospace; font-weight: 900; }
+.cse-f b[data-f="thin"] { font-weight: 200; } .cse-f b[data-f="soft"] { font-weight: 500; }
+.cse-f b[data-f="heavy"] { font-family: 'Inter Tight', sans-serif; font-weight: 900; } .cse-f b[data-f="serif"] { font-family: 'DM Serif Display', serif; font-weight: 400; }
+.cse-f b[data-f="classic"] { font-family: 'Cormorant Garamond', serif; font-weight: 300; } .cse-f b[data-f="type"] { font-family: 'Courier Prime', monospace; font-weight: 700; }
+.cse-sl { -webkit-appearance: none; appearance: none; display: block; width: calc(100% - 44px); height: 30px; margin: 14px 22px 0; background: none; cursor: pointer; }
+.cse-sl::-webkit-slider-runnable-track { height: 6px; border-radius: 99px; background: rgba(255,255,255,.35); }
+.cse-sl::-webkit-slider-thumb { -webkit-appearance: none; width: 40px; height: 26px; margin-top: -10px; border-radius: 99px; background: #fff; box-shadow: 0 2px 8px rgba(20,28,52,.3); }
+.cse-sl::-moz-range-track { height: 6px; border-radius: 99px; background: rgba(255,255,255,.35); }
+.cse-sl::-moz-range-thumb { width: 40px; height: 26px; border: 0; border-radius: 99px; background: #fff; }
+.cse-tone::-webkit-slider-runnable-track { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 40%, #000), var(--c), color-mix(in srgb, var(--c) 30%, #fff)); }
+.cse-tone:disabled { opacity: .35; }
+.cse-c { position: relative; flex: 0 0 46px; height: 46px; border: 0; padding: 0; border-radius: 50%; background: none; display: grid; place-items: center; cursor: pointer; scroll-snap-align: start; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.cse-c i { width: 40px; height: 40px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.3); transition: transform .2s ease; }
+.cse-c.on { box-shadow: inset 0 0 0 3px #fff; } .cse-c.on i { transform: scale(.74); }
+.cse-auto i { background: linear-gradient(135deg, #fff 0 50%, #23335a 50% 100%); }
+.cse-any i { background: radial-gradient(circle, var(--c) 0 40%, transparent 42%), conic-gradient(from 200deg, #f5a8c4, #f8b598, #f3d47e, #b9db9f, #a2e1cb, #9fd9ec, #aac8f4, #cfb7f0, #e6b1e5, #f5a8c4); }
+.cse-any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
+.cse-seg { display: flex; gap: 6px; margin: 18px 22px 0; padding: 4px; border-radius: 99px; background: rgba(255,255,255,.1); }
+.cse-seg button { flex: 1; height: 40px; border: 0; border-radius: 99px; background: none; color: rgba(255,255,255,.7); font: 500 16px/1 var(--font); cursor: pointer; }
+.cse-seg button.on { background: rgba(255,255,255,.2); color: #fff; box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.cse-pic { position: relative; flex: 0 0 92px; display: grid; gap: 6px; justify-items: center; border: 0; padding: 0; background: none; color: #fff; font: 500 12px/1.2 var(--font); cursor: pointer; scroll-snap-align: start; }
+.cse-pic img, .cse-pic > i { width: 92px; aspect-ratio: 3 / 4; border-radius: 18px; object-fit: cover; display: grid; place-items: center; font-style: normal; font-size: 22px; background: rgba(255,255,255,.14); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); }
+.cse-pic.on img, .cse-pic.on > i { box-shadow: 0 0 0 3px #fff; }
+@media (prefers-reduced-motion: reduce) { .cse-p { animation: none; } .cse-c i, .cse-b, .cse-r { transition: none; } }
+html.cal-edit #view .pad { transition: transform .32s cubic-bezier(.2,.9,.3,1); }
+.cse-seg button { display: grid; place-items: center; text-align: center; padding: 0; }
+@media (prefers-reduced-motion: reduce) { html.cal-edit #view .pad { transition: none; } }

@@ -26994,4 +26994,12 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "Castle":"성",
 "Tokyo":"도쿄",
 "Dusk lotus":"해질녘 연꽃",
-"Meadow":"들판"};
+"Meadow":"들판",
+"Tap any part to change it":"바꾸고 싶은 부분을 탭하세요",
+"Photo":"사진",
+"Font & Colour":"서체 및 색상",
+"Auto":"자동",
+"Tone":"톤",
+"Glass":"글래스",
+"Solid":"솔리드",
+"Classic look":"기본"};

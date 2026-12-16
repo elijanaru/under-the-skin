@@ -27050,4 +27050,12 @@ export default {"(with Apple, Google or a code sent to your email), a copy of yo
 "Castle":"Castel",
 "Tokyo":"Tokyo",
 "Dusk lotus":"Lotus în amurg",
-"Meadow":"Pajiște"};
+"Meadow":"Pajiște",
+"Tap any part to change it":"Atinge orice parte ca s-o schimbi",
+"Photo":"Fotografie",
+"Font & Colour":"Font și culoare",
+"Auto":"Automat",
+"Tone":"Nuanță",
+"Glass":"Sticlă",
+"Solid":"Plin",
+"Classic look":"Original"};

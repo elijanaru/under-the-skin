@@ -26037,4 +26037,12 @@ export default {"+{0} XP":"+{0} XP",
 "Castle":"Schloss",
 "Tokyo":"Tokio",
 "Dusk lotus":"Lotus im Dämmerlicht",
-"Meadow":"Wiese"};
+"Meadow":"Wiese",
+"Tap any part to change it":"Tippe auf einen Teil, um ihn zu ändern",
+"Photo":"Foto",
+"Font & Colour":"Schrift & Farbe",
+"Auto":"Automatisch",
+"Tone":"Ton",
+"Glass":"Glas",
+"Solid":"Voll",
+"Classic look":"Original"};
