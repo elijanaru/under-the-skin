@@ -36,7 +36,7 @@ export function coverEditor(o) {
     el.style.setProperty('--ck', ink);
     const h = o.hero || {}, wk = (o.week || []).slice(0, 14);
     el.innerHTML = `<div class="cve-stage"><img class="cve-img" alt="" draggable="false"></div><i class="cve-veil" aria-hidden="true"></i>
-      <div class="cve-hd" aria-hidden="true"><b class="cve-y">${esc(h.y)}</b><b class="cve-m">${esc(h.m)}</b><small class="cve-doy">${esc(h.wd)}</small><b class="cve-n">${esc(h.n)}</b>${h.cy ? `<span class="cve-cy">${esc(h.cy)}</span>` : ''}</div>
+      <div class="cve-hd" aria-hidden="true"><b class="cve-y">${esc(h.y)}</b><b class="cve-m">${esc(h.m)}</b><small class="cve-doy">${esc(h.wd)}</small><b class="cve-n" data-f="${esc(h.nf || '')}" style="--ns:${+h.ns || 1}">${/^<svg class="pxn" viewBox="[\d .]+" aria-hidden="true"><path d="[MhvzZ\d .-]+"\/><\/svg>$/.test(h.nHtml || '') ? h.nHtml : esc(h.n)}</b>${h.cy ? `<span class="cve-cy">${esc(h.cy)}</span>` : ''}</div>
       <div class="cve-fgw" aria-hidden="true"><img class="cve-fg" alt="" draggable="false" hidden></div>
       <div class="cve-top"><button class="cve-btn" data-k="no">${esc(T('Cancel'))}</button><button class="cve-btn go" data-k="ok">${esc(T('Done'))}</button></div>
       <p class="cve-hint" aria-live="polite">${esc(T('Drag to move, pinch to zoom'))}</p>

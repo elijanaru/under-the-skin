@@ -24964,3 +24964,28 @@ html.sw-on :is(#view, .vghost) *, html.sw-on :is(#view, .vghost) { -webkit-backd
 .cvx-any.set i { background: radial-gradient(circle, var(--c) 0 52%, transparent 54%), conic-gradient(from 200deg, #f5a8c4, #f8b598, #f3d47e, #b9db9f, #a2e1cb, #9fd9ec, #aac8f4, #cfb7f0, #e6b1e5, #f5a8c4); }
 .cvx-any input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; padding: 0; border: 0; cursor: pointer; }
 .cvx-ink.on i { transform: scale(.72); }
+/* 17 Dec 2026 (her ask): the big date number like the iPhone lock screen clock: a font (pixel by default) and a size.
+   One set of rules for the calendar, the mini phone in "Make it yours", the photo editor and the font tiles. */
+html body #app .cph .cph-n[data-f] { font-size: calc(118px * var(--ns, 1)) !important; }
+html body .cvx-d b[data-f] { font-size: calc(58px * var(--ns, 1)) !important; }
+html body .cve-hd > .cve-n[data-f] { font-size: calc(112px * var(--ns, 1)) !important; }
+html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="pixel"] { line-height: 1 !important; }
+html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b) svg.pxn { display: block; height: .74em; width: auto; margin: .06em auto .1em; fill: currentColor; shape-rendering: crispEdges; overflow: visible; }
+html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="dots"] { font-family: 'Doto', monospace !important; font-weight: 900 !important; letter-spacing: -.02em !important; }
+html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="thin"] { font-family: 'Outfit', sans-serif !important; font-weight: 200 !important; letter-spacing: -.05em !important; }
+html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="soft"] { font-family: 'Outfit', sans-serif !important; font-weight: 500 !important; letter-spacing: -.04em !important; }
+html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="heavy"] { font-family: 'Inter Tight', sans-serif !important; font-weight: 900 !important; letter-spacing: -.05em !important; }
+html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="serif"] { font-family: 'DM Serif Display', serif !important; font-weight: 400 !important; font-style: normal !important; letter-spacing: -.02em !important; }
+html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="classic"] { font-family: 'Cormorant Garamond', serif !important; font-weight: 300 !important; font-style: normal !important; letter-spacing: -.01em !important; }
+html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="type"] { font-family: 'Courier Prime', monospace !important; font-weight: 700 !important; letter-spacing: -.08em !important; }
+.cvx-fonts { margin-bottom: 4px; }
+.cvx-fonts .cvx-f { flex: 0 0 66px; scroll-snap-align: start; display: grid; justify-items: center; gap: 5px; padding: 8px 0 7px; border: 0; border-radius: 18px; cursor: pointer;
+  background: rgba(255,255,255,.75); box-shadow: inset 0 0 0 1px rgba(35,51,90,.08); color: var(--ck); -webkit-tap-highlight-color: transparent; transition: box-shadow .2s ease; }
+.cvx-fonts .cvx-f b { display: grid; place-items: center; height: 34px; font-size: 32px; line-height: 1; color: var(--ck); }
+.cvx-fonts .cvx-f span { font: 500 10.5px/1 var(--font); color: #5b6480; }
+.cvx-fonts .cvx-f.on { box-shadow: inset 0 0 0 2px var(--ck); background: #fff; }
+.cvx-size { display: flex; align-items: center; gap: 12px; margin: 10px 4px 0; }
+.cvx-size i { font: 500 13px/1 var(--font); font-style: normal; color: #5b6480; }
+.cvx-size i:last-child { font-size: 21px; }
+.cvx-size input { flex: 1; height: 28px; margin: 0; accent-color: var(--ck); }
+@media (prefers-reduced-motion: reduce) { .cvx-fonts .cvx-f { transition: none; } }

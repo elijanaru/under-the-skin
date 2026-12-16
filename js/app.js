@@ -3447,8 +3447,10 @@ const inkRead = (() => { const memo = new Map(), lin = v => (v /= 255) <= .04045
     memo.set(hex, out); return out; }; })();
 // her calendar cover (5 Dec 2026, her ask): her own photo, kept only on this phone (IndexedDB, re-drawn as a fresh JPEG), or one of ours
 // 6 Dec 2026, her ask: Lily bud, Autumn and Blush sky removed
-const CAL_COVERS = [['pond', 'images/pond-dusk.webp', 'Pond'], ['mist', 'images/forest-calm.jpg', 'Pink forest'], ['garden', 'images/season-spring.jpg', 'Garden'],
-  ['snow', 'images/season-winter.jpg', 'Snow'], ['sunset', 'images/partner-sunset.jpg', 'Golden hour']];
+const CAL_COVERS = [['pond', 'images/pond-dusk.webp', 'Pond'],
+  // 17 Dec 2026 (her ask): Pink forest, Garden, Snow and Golden hour removed; her four Pexels photos instead (free licence)
+  ['lotus', 'images/cover-lotus.webp', 'Lotus'], ['dusk-lotus', 'images/cover-lotus-dark.webp', 'Dusk lotus'], ['silver', 'images/cover-lotus-bw.webp', 'Silver pond'],
+  ['meadow', 'images/cover-meadow.webp', 'Meadow']];
 let CAL_OWN = null; // object URL of her own cover
 function mediaDB() { return mediaDB.p || (mediaDB.p = new Promise((res, rej) => { try { const r = indexedDB.open('uts-media', 1); r.onupgradeneeded = () => r.result.createObjectStore('m'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } })); }
 const calOwnLoad = () => mediaDB().then(db => new Promise(done => { const os = db.transaction('m').objectStore('m'), q = os.get('calCover'), q2 = os.get('calCoverFg'); let n = 2; const one = () => { if (!--n) done(); };
@@ -3499,7 +3501,7 @@ async function calEdit(src, isNew, blob) {
   const inks = [...CAL_INKS, ...(INK_HEX.test(state.profile.calInk || '') ? [[state.profile.calInk, calInkP(), 'Your colour']] : [])].map(([a, c, n]) => [a, inkRead(c), n]);
   const r = await M0.coverEditor({ src, fit: isNew ? { cx: .5, cy: .5, s: 1 } : calFit(), ink: calInk(), inks, depthOk: await calDepthOk(),
     depth: !isNew && calDepthOn(), fg: !isNew && calDepthOn() ? CAL_FG : null, cutout: () => calCutout(src),
-    hero: { y: txt('.cph-y') || now.getFullYear(), m: txt('.cph-m') || now.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase(), wd: txt('.cph-doy'), n: txt('.cph-n') || now.getDate(), cy: txt('.cph-cy') },
+    hero: { y: txt('.cph-y') || now.getFullYear(), m: txt('.cph-m') || now.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase(), wd: txt('.cph-doy'), n: hc?.querySelector('.cph-n')?.dataset.n || now.getDate(), nf: calNumF(), ns: calNumS(), nHtml: numHtml(hc?.querySelector('.cph-n')?.dataset.n || now.getDate(), calNumF()), cy: txt('.cph-cy') },
     heroH: hero && v ? hero.getBoundingClientRect().bottom + v.scrollTop - v.getBoundingClientRect().top : 0, week: calWeekPreview(), tr: x => I18N.T ? I18N.T(x) : x, toast });
   if (!r) { CUT_BLOBS.forEach((b, u) => { if (u !== CAL_FG) URL.revokeObjectURL(u); }); CUT_BLOBS.clear(); return; }
   try {
@@ -3569,12 +3571,16 @@ function calTryState() {
   const src0 = cur === 'own' ? CAL_OWN : (CAL_COVERS.find(c => c[0] === cur) || [])[1], src = /^(blob:|images\/)[^'"()\\\s]*$/.test(src0 || '') ? src0 : '';
   const f = cur === 'own' && cur === saved ? calFit() : null, pos = f ? `${Math.round(f.cx * 100)}% ${Math.round(f.cy * 100)}%` : (CAL_COVERS.find(c => c[0] === cur) || [])[3] || '50% 50%';
   const changed = (T0.c !== undefined && T0.c !== saved) || (!!T0.i && T0.i !== (state.profile.calInk || CAL_INKS[0][0]));
-  return { cur, saved, inkK, ink, inkP, src, pos, changed };
+  const nf = numFOk(T0.f) ? T0.f : calNumF(), ns = numSOk(T0.z) ? T0.z : calNumS();
+  return { cur, saved, inkK, ink, inkP, src, pos, nf, ns, changed: changed || nf !== calNumF() || Math.abs(ns - calNumS()) > .001 };
 }
 function calTryPaint() {
   const sh = document.querySelector('.ws .cvx'); if (!sh) return;
   const s = calTryState(), ph = sh.querySelector('.cvx-ph'), im = ph?.querySelector('.cvx-img');
   sh.style.setProperty('--ck', s.ink); sh.style.setProperty('--ckp', s.inkP);
+  const dn = sh.querySelector('.cvx-d b'); if (dn) { if (dn.dataset.f !== s.nf) { dn.dataset.f = s.nf; dn.innerHTML = numHtml(dn.dataset.n, s.nf); } dn.style.setProperty('--ns', s.ns); }
+  sh.querySelectorAll('.cvx-f').forEach(b => { const on = b.dataset.k === s.nf; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const rg = sh.querySelector('.cvx-size input'); if (rg && document.activeElement !== rg) rg.value = Math.round(s.ns * 100);
   if (im) {
     if (!s.src) { ph.classList.remove('has-cv'); im.hidden = true; }
     else if (im.getAttribute('src') === s.src) { im.style.objectPosition = s.pos; im.hidden = false; ph.classList.add('has-cv'); }
@@ -3626,18 +3632,21 @@ document.addEventListener('scroll', e => { if (e.target?.id !== 'view' || !e.tar
 // puts it on her calendar. Her own photo still opens the move-and-zoom editor, which is its own preview.
 // 17 Dec 2026 (her ask: "aesthetic colour combos"): each of our pictures comes with an ink that suits it and reads on it;
 // she can still pick any ink after the picture.
-const COVER_INK = { pond: 'lilac', mist: 'berry', garden: 'rose', snow: 'dusk', sunset: 'plum', '': 'cobalt' };
+const COVER_INK = { pond: 'lilac', lotus: 'bpink', 'dusk-lotus': 'cotton', silver: 'lav', meadow: 'pista', '': 'cobalt' };
 function calStyleSheet() {
   const s = calTryState(), now = new Date(), loc = I18N.LOC || 'en-US';
   const wk = calWeekPreview(), days = wk.length >= 14 ? wk : Array.from({ length: 14 }, (_, i) => ({ n: String(C.addDays(now, i - 3).getDate()), k: i === 3 ? 't' : '' }));
   const phone = `<div class="cvx-ph ${s.src ? 'has-cv' : ''}" aria-hidden="true"><img class="cvx-img" alt="" decoding="async" ${s.src ? `src="${esc(s.src)}"` : 'hidden'} style="object-position:${s.pos}"><i class="cvx-veil"></i>
-      <div class="cvx-d"><small>${esc(now.toLocaleDateString(loc, { month: 'long' }).toUpperCase())}</small><b>${now.getDate()}</b></div>
+      <div class="cvx-d"><small>${esc(now.toLocaleDateString(loc, { month: 'long' }).toUpperCase())}</small><b data-n="${now.getDate()}" data-f="${s.nf}" style="--ns:${s.ns}">${numHtml(now.getDate(), s.nf)}</b></div>
       <div class="cvx-cal">${days.slice(0, 14).map(d => `<i class="${d.k ? 'k-' + d.k : ''}">${esc(d.n)}</i>`).join('')}</div></div>`;
   const own = CAL_OWN ? `<button class="cvs-o ${s.cur === 'own' ? 'on' : ''}" data-action="calCoverTry" data-k="own" aria-pressed="${s.cur === 'own'}"><img src="${esc(CAL_OWN)}" alt=""><span>Your photo</span></button>` : '';
   return `<div class="inks cvx" style="--ck:${s.ink};--ckp:${s.inkP}"><h2>Make it yours</h2>
     <div class="cvx-top">${phone}<div class="cvx-side"><small class="inks-k">Ink colour</small>
       <div class="cvx-inks">${[...CAL_INKS.slice(CAL_INKS_DEEP), ...CAL_INKS.slice(0, CAL_INKS_DEEP)].map(([k, c, n]) => `<button class="cvx-ink ${s.inkK === k ? 'on' : ''}" data-action="calInkTry" data-k="${k}" style="--c:${c}" aria-pressed="${s.inkK === k}" aria-label="${esc(T(n))}"><i></i></button>`).join('')}<label class="cvx-ink cvx-any ${INK_HEX.test(s.inkK) ? 'on set' : ''}" style="--c:${INK_HEX.test(s.inkK) ? s.inkP : '#fff'}" aria-label="${esc(T('Any colour'))}"><i></i><input type="color" value="${s.inkP}" aria-label="${esc(T('Any colour'))}"></label></div>
       <b class="cvx-inkn">${esc(T(inkNm(s.inkK)))}</b></div></div>
+    <small class="inks-k">Date style</small>
+    <div class="cvx-fonts cvx-row" data-nodrag>${CAL_NUMF.map(([k, n]) => `<button class="cvx-f ${s.nf === k ? 'on' : ''}" data-action="calNumTry" data-k="${k}" aria-pressed="${s.nf === k}"><b data-f="${k}">${numHtml(now.getDate(), k)}</b><span>${n}</span></button>`).join('')}</div>
+    <div class="cvx-size" data-nodrag><i aria-hidden="true">A</i><input type="range" min="70" max="130" step="1" value="${Math.round(s.ns * 100)}" aria-label="${esc(T('Size'))}"><i aria-hidden="true">A</i></div>
     <small class="inks-k">Cover picture</small>
     <div class="cvs-g cvx-row" data-nodrag>${own}<label class="cvs-o cvs-up"><i>${icon('plus', 20, 2.2)}</i><span>${CAL_OWN ? 'New photo' : 'Your photo'}</span><input type="file" accept="image/*" data-photo="cal" hidden></label>
       ${CAL_COVERS.map(([k, src, n]) => `<button class="cvs-o ${s.cur === k ? 'on' : ''}" data-action="calCoverTry" data-k="${k}" aria-pressed="${s.cur === k}"><img src="${src}" alt="" decoding="async"><b class="cvx-dot" style="--c:${(CAL_INKS.find(x => x[0] === COVER_INK[k]) || CAL_INKS[0])[1]}" aria-hidden="true"></b><span>${n}</span></button>`).join('')}
@@ -3646,8 +3655,19 @@ function calStyleSheet() {
     <button class="candy pxb cvp-go" data-action="calTryUse" ${s.changed ? '' : 'disabled'} aria-label="${esc(T(s.changed ? 'Use this' : 'This is on your calendar'))}">${pxLbl(s.changed ? 'Use this' : 'On your calendar')}</button></div>`;
 }
 const calInkP = () => inkOf(state.profile.calInk), calInk = () => inkRead(calInkP());
+// 17 Dec 2026 (her ask: "pixel by default, some fonts to choose, adjust size and font just like Apple"): the big date number
+// on her calendar, like the iPhone lock screen clock. Pixel letters by default, seven more fonts, and a size slider.
+const CAL_NUMF = [['pixel', 'Pixel'], ['dots', 'Dots'], ['thin', 'Thin'], ['soft', 'Soft'], ['heavy', 'Bold'], ['serif', 'Serif'], ['classic', 'Classic'], ['type', 'Typewriter']];
+const numFOk = f => CAL_NUMF.some(x => x[0] === f), numSOk = v => typeof v === 'number' && v >= .7 && v <= 1.3;
+const calNumF = () => numFOk(state.profile.calNumF) ? state.profile.calNumF : 'pixel', calNumS = () => numSOk(state.profile.calNumS) ? state.profile.calNumS : 1;
+// the number in her pixel letters (the same 5x7 glyphs as the pixel buttons), one path in currentColor so it takes her ink
+const pxNum = n => { let cx = 0; const cells = []; for (const ch of String(n | 0)) { [...PIX5[ch]].forEach((b, k) => { if (b === '1') cells.push([cx + k % 5, (k / 5) | 0]); }); cx += 6; }
+  return `<svg class="pxn" viewBox="0 0 ${cx - 1} 7" aria-hidden="true"><path d="${cells.map(([i, j]) => `M${i} ${j}h.9v.9h-.9z`).join('')}"/></svg>`; };
+const numHtml = (n, f) => f === 'pixel' ? pxNum(n) : String(n | 0);
+function calNumApply() { const f = calNumF(), z = calNumS(); document.querySelectorAll('#view .cph-n').forEach(b => { if (b.dataset.f !== f) { b.dataset.f = f; b.innerHTML = numHtml(b.dataset.n, f); } b.style.setProperty('--ns', z); }); }
 // the iPhone's own colour picker (grid, spectrum, sliders) behind the rainbow swatch; it only ever tries the colour, "Use this" keeps it
-document.addEventListener('input', e => { const t = e.target; if (!t?.matches?.('.cvx-any input[type=color]') || !INK_HEX.test(t.value)) return;
+document.addEventListener('input', e => { const t = e.target; if (t?.matches?.('.cvx-size input[type=range]')) { const v = Math.round(+t.value) / 100; if (numSOk(v)) { ui.calTry = { ...(ui.calTry || {}), z: v }; calTryPaint(); } return; }
+  if (!t?.matches?.('.cvx-any input[type=color]') || !INK_HEX.test(t.value)) return;
   ui.calTry = { ...(ui.calTry || {}), i: t.value.toLowerCase(), ip: 1 }; calTryPaint(); });
 const dayStk = k => { const a = (state.stk || {})[k]; return Array.isArray(a) ? a.filter(e => STK_ALL.has(e)).slice(0, STK_MAX) : []; };
 // the date card on top: year, month, the day of the year and a huge day number, her stickers for that day around it
@@ -3661,7 +3681,7 @@ function calHero(sd, si, inf) {
   return `<section class="cal3 cph ${cv ? 'has-cv' : ''} ${fgOn ? 'has-fg' : ''}" aria-label="${esc(fmt(sd, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }))}">
     ${cv ? `<i class="cph-veil" aria-hidden="true"></i>` : ''}
     <div class="cph-c"><b class="cph-y">${sd.getFullYear()}</b><b class="cph-m" translate="no">${esc(sd.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b>
-      <small class="cph-doy">${esc(wd)}</small><b class="cph-n" translate="no">${sd.getDate()}</b>
+      <small class="cph-doy">${esc(wd)}</small><b class="cph-n" translate="no" data-n="${sd.getDate()}" data-f="${calNumF()}" style="--ns:${calNumS()}">${numHtml(sd.getDate(), calNumF())}</b>
       ${isT && cyc ? `<span class="cph-cy">${cyc}</span>` : si && si.cd ? `<span class="cph-cy">Day ${si.cd}</span>` : ''}</div>
     ${fgOn ? `<div class="cph-fgw" aria-hidden="true"><img class="cph-fg" src="${esc(CAL_FG)}" alt=""></div>` : ''}
   </section>`;
@@ -16145,7 +16165,9 @@ const actions = {
   calInkPick: () => { ui.calTry = {}; wsOpen(calStyleSheet(), 'ink-ws'); requestAnimationFrame(calTryPaint); },
   calCoverTry: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; const t = ui.calTry || {}; ui.calTry = { ...t, c: k, ...(!t.ip && COVER_INK[k] ? { i: COVER_INK[k] } : {}) }; buzz('tick'); calTryPaint(); },
   calInkTry: d => { if (!inkOk(d.k)) return; ui.calTry = { ...(ui.calTry || {}), i: d.k, ip: 1 }; buzz('tick'); calTryPaint(); },
-  calTryUse: () => { const t = ui.calTry || {}; ui.calTry = {}; if (t.i) actions.calInk({ k: t.i }); if (t.c !== undefined && t.c !== (state.profile.calCover || '')) { const k = t.c; if (!k || (k === 'own' && CAL_OWN) || CAL_COVERS.some(c => c[0] === k)) { state.profile.calCover = k; save(); calCoverApply(); } } buzz('done'); wsClose(); }, // 17 Dec 2026: the sheet closes so she sees it on her calendar at once
+  calNumTry: d => { if (!numFOk(d.k)) return; ui.calTry = { ...(ui.calTry || {}), f: d.k }; buzz('tick'); calTryPaint(); },
+  calTryUse: () => { const t = ui.calTry || {}; ui.calTry = {}; if (t.i) actions.calInk({ k: t.i });
+    if (numFOk(t.f) || numSOk(t.z)) { if (numFOk(t.f)) state.profile.calNumF = t.f; if (numSOk(t.z)) state.profile.calNumS = t.z; save(); calNumApply(); } if (t.c !== undefined && t.c !== (state.profile.calCover || '')) { const k = t.c; if (!k || (k === 'own' && CAL_OWN) || CAL_COVERS.some(c => c[0] === k)) { state.profile.calCover = k; save(); calCoverApply(); } } buzz('done'); wsClose(); }, // 17 Dec 2026: the sheet closes so she sees it on her calendar at once
   calAdjust: () => { const src = calCover(); if (src) calEdit(src, false); },
   calCoverSet: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply(); calSheetSync(); },
   calInk: d => { if (!inkOk(d.k)) return; state.profile.calInk = INK_HEX.test(d.k) ? d.k.toLowerCase() : d.k; save(); buzz('tick');
