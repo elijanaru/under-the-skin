@@ -96,8 +96,12 @@ final class UTSDialogs: NSObject, WKUIDelegate {
     override func responds(to aSelector: Selector!) -> Bool { super.responds(to: aSelector) || (inner?.responds(to: aSelector) ?? false) }
     override func forwardingTarget(for aSelector: Selector!) -> Any? { inner?.responds(to: aSelector) == true ? inner : nil }
     private static let words: [String: (ok: String, cancel: String)] = ["de": ("OK", "Abbrechen"), "es": ("Aceptar", "Cancelar"), "ko": ("확인", "취소"), "ro": ("OK", "Anulează")]
+    // 17 Dec 2026 (security review): the language is never asked from the page here. The page is frozen while its
+    // alert/confirm/prompt waits, so asking it could hang the app. The app hands its language over beforehand (UTSWidget.set);
+    // until then the phone's own language is used, which is also what the app follows by default.
     private func words(_ web: WKWebView, _ done: @escaping ((ok: String, cancel: String)) -> Void) {
-        web.evaluateJavaScript("document.documentElement.lang") { v, _ in done(Self.words[(v as? String) ?? ""] ?? ("OK", "Cancel")) }
+        let l = UserDefaults.standard.string(forKey: "uts.uiLang") ?? String((Locale.preferredLanguages.first ?? "en").prefix(2))
+        done(Self.words[l] ?? ("OK", "Cancel"))
     }
     private func show(_ a: UIAlertController, on web: WKWebView, orElse fallback: () -> Void) {
         var top = web.window?.rootViewController
@@ -312,6 +316,7 @@ public class UTSWidgetPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise)]
     @objc func set(_ call: CAPPluginCall) {
         let json = call.getString("json") ?? ""
+        if let l = call.getString("lang"), ["en", "de", "es", "ko", "ro"].contains(l) { UserDefaults.standard.set(l, forKey: "uts.uiLang") } // for the pop-up buttons
         UserDefaults(suiteName: "group.com.elijanaru.undertheskin")?.set(json, forKey: "uts.widget")
         WidgetCenter.shared.reloadAllTimelines()
         call.resolve()

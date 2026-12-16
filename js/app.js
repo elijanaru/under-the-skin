@@ -3609,7 +3609,7 @@ function calStyleSheet() {
   const phone = `<div class="cvx-ph ${s.src ? 'has-cv' : ''}" aria-hidden="true"><img class="cvx-img" alt="" decoding="async" ${s.src ? `src="${esc(s.src)}"` : 'hidden'} style="object-position:${s.pos}"><i class="cvx-veil"></i>
       <div class="cvx-d"><small>${esc(now.toLocaleDateString(loc, { month: 'long' }).toUpperCase())}</small><b>${now.getDate()}</b></div>
       <div class="cvx-cal">${days.slice(0, 14).map(d => `<i class="${d.k ? 'k-' + d.k : ''}">${esc(d.n)}</i>`).join('')}</div></div>`;
-  const own = CAL_OWN ? `<button class="cvs-o ${s.cur === 'own' ? 'on' : ''}" data-action="calCoverTry" data-k="own" aria-pressed="${s.cur === 'own'}"><img src="${CAL_OWN}" alt=""><span>Your photo</span></button>` : '';
+  const own = CAL_OWN ? `<button class="cvs-o ${s.cur === 'own' ? 'on' : ''}" data-action="calCoverTry" data-k="own" aria-pressed="${s.cur === 'own'}"><img src="${esc(CAL_OWN)}" alt=""><span>Your photo</span></button>` : '';
   return `<div class="inks cvx" style="--ck:${s.ink}"><h2>Make it yours</h2>
     <div class="cvx-top">${phone}<div class="cvx-side"><small class="inks-k">Ink colour</small>
       <div class="cvx-inks">${CAL_INKS.map(([k, c, n]) => `<button class="cvx-ink ${s.inkK === k ? 'on' : ''}" data-action="calInkTry" data-k="${k}" style="--c:${c}" aria-pressed="${s.inkK === k}" aria-label="${esc(T(n))}"><i></i></button>`).join('')}</div>
@@ -17819,11 +17819,11 @@ function widgetSync() {
     let vo = null; try { vo = localStorage.getItem('uts.viewOnly'); } catch {}
     const P = vo && hisWidget(vo); if (!P) return;
     const json = JSON.stringify(P); if (json === widgetSync.last) return;
-    widgetSync.last = json; UTSW.set({ json }).catch(() => {}); return;
+    widgetSync.last = json; UTSW.set({ json, lang: (document.documentElement.lang || 'en').slice(0, 2) }).catch(() => {}); return;
   }
   if (!UTSW || !state?.onboarded || !M?.stats) return;
   // trial over and not a member (14 Dec 2026 security review): the widget shows only a gentle way back in, no day plan
-  if (locked()) { const json = JSON.stringify({ days: [], desc: I18N.T('Your day and your phase, or how she feels today and how to help.'), empty: I18N.T('Open Underskin to keep going') }); if (json !== widgetSync.last) { widgetSync.last = json; UTSW.set({ json }).catch(() => {}); } return; }
+  if (locked()) { const json = JSON.stringify({ days: [], desc: I18N.T('Your day and your phase, or how she feels today and how to help.'), empty: I18N.T('Open Underskin to keep going') }); if (json !== widgetSync.last) { widgetSync.last = json; UTSW.set({ json, lang: (document.documentElement.lang || 'en').slice(0, 2) }).catch(() => {}); } return; }
   try {
     const T = s => I18N.T(s), t0 = C.startOfDay(new Date()), days = [];
     for (let i = 0; i < 14; i++) {
@@ -17843,7 +17843,7 @@ function widgetSync() {
     const now = { d: C.iso(t0), feel, ask: T('How do you feel today?'), check: T('Tap to check in'), feelT: T('How you feel'), teaT: T('Your tea today'), alerts: al.slice(0, 2), headsT: T('Heads-up') };
     const json = JSON.stringify({ days, now, desc: I18N.T('Your day and your phase, or how she feels today and how to help.'), empty: T('Open Underskin to see your day') });
     if (json === widgetSync.last) return;
-    widgetSync.last = json; UTSW.set({ json }).catch(() => {});
+    widgetSync.last = json; UTSW.set({ json, lang: (document.documentElement.lang || 'en').slice(0, 2) }).catch(() => {});
   } catch {}
 }
 // ---------- Low Power Mode (2 Dec 2026) ----------
@@ -18913,3 +18913,6 @@ updCheck(); // a newer version in the App Store? (iPhone app only, at most every
   // then plays with the phone free (the pond rests behind it), so the busy start never lands in the middle of the animation
   const whole = !pond ? Promise.resolve() : Promise.race([HOME_WHOLE, new Promise(r => setTimeout(r, 1400))]);
   whole.then(() => { requestAnimationFrame(ready); setTimeout(ready, 120); }); }
+
+// 17 Dec 2026: once per launch, so the widget and the native pop-up buttons always know her language (not only after a save)
+if (UTSW) setTimeout(() => { try { widgetSync(); } catch {} }, 2500);
