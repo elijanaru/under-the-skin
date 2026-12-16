@@ -27024,4 +27024,15 @@ export default {"(with Apple, Google or a code sent to your email), a copy of yo
 "Inside Superfoods":"În Superalimente",
 "{0} drinks for your cycle":"{0} băuturi pentru ciclul tău",
 "Free today":"Gratis azi",
-"New photo":"Poză nouă"};
+"New photo":"Poză nouă",
+"Baby pink":"Roz pal",
+"Cotton candy":"Vată de zahăr",
+"Peach":"Piersică",
+"Pistachio":"Fistic",
+"Aqua":"Acvamarin",
+"Baby blue":"Bleu pal",
+"Periwinkle":"Lavandă albastră",
+"Latte":"Latte",
+"Your colour":"Culoarea ta",
+"Any colour":"Orice culoare",
+"Sorbet":"Sorbet"};
