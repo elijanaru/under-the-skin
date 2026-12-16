@@ -26045,4 +26045,9 @@ export default {"+{0} XP":"+{0} XP",
 "Tone":"Ton",
 "Glass":"Glas",
 "Solid":"Voll",
-"Classic look":"Original"};
+"Classic look":"Original",
+"Bubble":"Blubber",
+"Mochi":"Mochi",
+"Pixie":"Elfe",
+"Candy":"Bonbon",
+"Gummy":"Gummi"};

@@ -3651,7 +3651,9 @@ const inkTone = (hex, t) => { if (!toneOk(t) || !t) return hex; const c = [1, 3,
 const calInkP = () => inkOf(state.profile.calInk), calInk = () => inkTone(calInkP(), calSty('n').t);
 // 17 Dec 2026 (her ask: "pixel by default, some fonts to choose, adjust size and font just like Apple"): the big date number
 // on her calendar, like the iPhone lock screen clock. Pixel letters by default, seven more fonts, and a size slider.
-const CAL_NUMF = [['pixel', 'Pixel'], ['dots', 'Dots'], ['thin', 'Thin'], ['soft', 'Soft'], ['heavy', 'Bold'], ['serif', 'Serif'], ['classic', 'Classic'], ['type', 'Typewriter']];
+// 17 Dec 2026 (her ask: "only cute fonts, not ugly ones"): Thin, Bold, Serif, Classic and Typewriter are gone; a saved old
+// choice falls back to Pixel. All fonts are self-hosted in fonts/g (nothing is fetched from Google).
+const CAL_NUMF = [['pixel', 'Pixel'], ['dots', 'Dots'], ['puff', 'Bubble'], ['mochi', 'Mochi'], ['soft', 'Soft'], ['pixie', 'Pixie'], ['candy', 'Candy'], ['gummy', 'Gummy']];
 const numFOk = f => CAL_NUMF.some(x => x[0] === f), numSOk = v => typeof v === 'number' && v >= .7 && v <= 1.3;
 // every part of the date card has its own look (17 Dec 2026, her ask: "click on each individual thing and customize it"):
 // n the big number, y the year, m the month, w the weekday, p the cycle pill. f font, s size, c colour ('' = as it was,
@@ -3749,7 +3751,12 @@ document.addEventListener('click', e => {
   const k = cse.sel; if (!k) return;
   if (b.dataset.cseF !== undefined) { const f = b.dataset.cseF; if (f && !numFOk(f)) return; cseSet(k, { f }); ov.querySelectorAll('.cse-f').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); buzz('tick'); return; }
   if (b.dataset.cseCol !== undefined) { const c = b.dataset.cseCol; if (c && !inkOk(c)) return;
-    if (k === 'n') { if (!c) return; state.profile.calInk = c; cseSet('n', { t: 0 }); } else cseSet(k, { c, t: 0 }); csePanel(k); buzz('tick'); return; }
+    if (k === 'n') { if (!c) return; state.profile.calInk = c; cseSet('n', { t: 0 }); } else cseSet(k, { c, t: 0 });
+    // changed in place (her ask 17 Dec: a tap rebuilt the panel and the colour row jumped back to the start)
+    ov.querySelectorAll('.cse-cols .cse-c').forEach(x => x.classList.toggle('on', x === b));
+    const base = c ? inkOf(c) : '#ffffff', tn = ov.querySelector('.cse-tone'), any = ov.querySelector('[data-cse-any]');
+    if (tn) { tn.value = 0; tn.style.setProperty('--c', base); tn.disabled = k !== 'n' && !c; } if (any) any.value = base;
+    buzz('tick'); return; }
   if (b.dataset.cseG !== undefined) { cseSet(k, { g: b.dataset.cseG === '1' }); ov.querySelectorAll('[data-cse-g]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); buzz('tick'); }
 }, true);
 document.addEventListener('input', e => {

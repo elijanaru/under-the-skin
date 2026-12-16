@@ -27002,4 +27002,9 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "Tone":"톤",
 "Glass":"글래스",
 "Solid":"솔리드",
-"Classic look":"기본"};
+"Classic look":"기본",
+"Bubble":"버블",
+"Mochi":"모찌",
+"Pixie":"요정",
+"Candy":"캔디",
+"Gummy":"젤리"};

@@ -27058,4 +27058,9 @@ export default {"(with Apple, Google or a code sent to your email), a copy of yo
 "Tone":"Nuanță",
 "Glass":"Sticlă",
 "Solid":"Plin",
-"Classic look":"Original"};
+"Classic look":"Original",
+"Bubble":"Bulă",
+"Mochi":"Mochi",
+"Pixie":"Zână",
+"Candy":"Bomboană",
+"Gummy":"Jeleu"};

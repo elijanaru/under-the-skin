@@ -26964,4 +26964,9 @@ export default {"+ Cayenne":"+ Cayena",
 "Tone":"Tono",
 "Glass":"Cristal",
 "Solid":"Sólido",
-"Classic look":"Original"};
+"Classic look":"Original",
+"Bubble":"Burbuja",
+"Mochi":"Mochi",
+"Pixie":"Hada",
+"Candy":"Caramelo",
+"Gummy":"Gominola"};
