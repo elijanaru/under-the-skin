@@ -26929,4 +26929,5 @@ export default {"+ Cayenne":"+ Cayena",
 "Unlock Superfoods":"Desbloquear Superalimentos",
 "Inside Superfoods":"Dentro de Superalimentos",
 "{0} drinks for your cycle":"{0} bebidas para tu ciclo",
-"Free today":"Gratis hoy"};
+"Free today":"Gratis hoy",
+"New photo":"Foto nueva"};

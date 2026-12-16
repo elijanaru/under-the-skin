@@ -26010,4 +26010,5 @@ export default {"+{0} XP":"+{0} XP",
 "Unlock Superfoods":"Superfoods freischalten",
 "Inside Superfoods":"In den Superfoods",
 "{0} drinks for your cycle":"{0} Getränke für deinen Zyklus",
-"Free today":"Heute gratis"};
+"Free today":"Heute gratis",
+"New photo":"Neues Foto"};

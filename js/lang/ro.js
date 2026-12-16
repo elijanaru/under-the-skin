@@ -27023,4 +27023,5 @@ export default {"(with Apple, Google or a code sent to your email), a copy of yo
 "Unlock Superfoods":"Deblochează Superalimente",
 "Inside Superfoods":"În Superalimente",
 "{0} drinks for your cycle":"{0} băuturi pentru ciclul tău",
-"Free today":"Gratis azi"};
+"Free today":"Gratis azi",
+"New photo":"Poză nouă"};

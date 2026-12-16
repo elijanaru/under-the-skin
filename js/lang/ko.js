@@ -26967,4 +26967,5 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "Unlock Superfoods":"슈퍼푸드 잠금 해제",
 "Inside Superfoods":"슈퍼푸드 안에는",
 "{0} drinks for your cycle":"주기를 위한 음료 {0}가지",
-"Free today":"오늘은 무료"};
+"Free today":"오늘은 무료",
+"New photo":"새 사진"};

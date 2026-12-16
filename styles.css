@@ -3432,7 +3432,7 @@ button.tc-row { width: 100%; text-align: left; font: inherit; color: var(--text)
 
 /* moon: next 30 nights */
 .mm { padding: 16px 0 14px; }
-.mm-row { display: flex; gap: 4px; overflow-x: auto; padding: 0 14px 6px; scroll-snap-type: x proximity; scrollbar-width: none; } .mm-row::-webkit-scrollbar { display: none; }
+.mm-row { display: flex; gap: 4px; overflow-x: auto; padding: 0 14px 6px; scroll-snap-type: x proximity; scroll-padding-inline: 20px; scrollbar-width: none; } .mm-row::-webkit-scrollbar { display: none; }
 .mm-d { flex: none; width: 40px; display: grid; justify-items: center; gap: 4px; padding: 6px 0 8px; border-radius: 16px; scroll-snap-align: start; }
 .mm-d.now { background: rgba(255,255,255,0.27); box-shadow: inset 0 0 0 1px var(--line); }
 .mm-d.ev { background: hsl(calc(var(--hb) + 79 * var(--hk)) calc(73% * var(--hs)) 77% / .08); }
@@ -24879,3 +24879,53 @@ html .caps .cap { width: 100%; min-width: 0; }
 html .caps .cap-pill { width: 100%; max-width: 128px; height: 60px; border-radius: 30px; }
 html .caps .cap-pill b { font-size: 23px; }
 html .caps .cap-pill .cap-ic { height: 24px; }
+
+/* 17 Dec 2026 (her ask: changing the calendar picture and its preview were "bad and laggy"): one screen, a live mini
+   phone that never scrolls away, inks beside it, the pictures in one swipeable row, "Use this" always in reach.
+   No staggered fade-in here (it left the sheet blank for a second), no background-image fades, no blur on top of it. */
+.ws.ink-ws.up .ws-in > * > * { animation: none !important; }
+.ws.ink-ws .ws-bg { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(35,40,62,.34); }
+.cvx { display: flex; flex-direction: column; }
+.cvx h2 { margin-bottom: 14px !important; }
+.cvx-top { display: grid; grid-template-columns: 148px 1fr; gap: 16px; align-items: start; }
+.cvx-ph { position: relative; width: 148px; aspect-ratio: 393 / 852; border-radius: 24px; overflow: hidden; isolation: isolate;
+  background: linear-gradient(180deg, #f3e6ec, #e7e2f1 55%, #dfe6f2); box-shadow: 0 10px 26px rgba(35,51,90,.18), inset 0 0 0 1px rgba(35,51,90,.08); contain: layout paint; }
+.cvx-ph::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 4px #fff, inset 0 0 0 5px rgba(35,51,90,.1); pointer-events: none; z-index: 4; }
+.cvx-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; }
+.cvx-veil { position: absolute; inset: 0; z-index: 1; opacity: 0; transition: opacity .25s ease;
+  background: linear-gradient(180deg, rgba(20,28,52,.30) 0%, rgba(20,28,52,.10) 30%, rgba(20,28,52,.06) 48%, rgba(255,255,255,.22) 72%, rgba(255,255,255,.36) 100%); }
+.cvx-ph.has-cv .cvx-veil { opacity: 1; }
+.cvx-d { position: absolute; z-index: 2; left: 0; right: 0; top: 30px; display: grid; justify-items: center; color: var(--ck); transition: color .25s ease; }
+.cvx-d small { font: 700 7.5px/1 var(--font); letter-spacing: .14em; }
+.cvx-d b { font: 200 58px/.9 'Outfit', sans-serif; letter-spacing: -.02em; margin-top: 2px; } /* the same thin number as her calendar */
+.cvx-d small { font-weight: 800 !important; font-size: 8px !important; }
+.cvx-ph.has-cv .cvx-d { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 4px rgba(20,28,52,.3)); }
+.cvx-cal { position: absolute; z-index: 2; left: 9px; right: 9px; bottom: 16px; display: grid; grid-template-columns: repeat(7, 1fr); gap: 2.5px; padding: 7px 6px;
+  border-radius: 12px; background: #fdfbf6; box-shadow: 0 4px 12px rgba(20,28,52,.14); }
+.cvx-cal i { display: grid; place-items: center; height: 13px; border-radius: 4px; font: 600 6.5px/1 var(--font); font-style: normal; color: var(--ck);
+  box-shadow: inset 0 0 0 .8px color-mix(in srgb, var(--ck) 45%, #fff); transition: color .25s ease, background-color .25s ease, box-shadow .25s ease; }
+.cvx-cal i:empty { box-shadow: none; }
+.cvx-cal i.k-f { background: color-mix(in srgb, var(--ck) 24%, #fff); }
+.cvx-cal i.k-o { background: var(--ck); color: #fff; box-shadow: none; }
+.cvx-cal i.k-p { border-radius: 50%; background: #b3173d; color: #fff; box-shadow: none; }
+.cvx-cal i.k-t { box-shadow: inset 0 0 0 1.4px var(--ck); font-weight: 800; }
+.cvx-side { min-width: 0; padding-top: 2px; }
+.cvx-side .inks-k { margin-top: 0 !important; }
+.cvx-inks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 6px; justify-items: center; }
+.cvx-ink { width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; display: grid; place-items: center;
+  box-shadow: inset 0 0 0 2px transparent; transition: box-shadow .2s ease; -webkit-tap-highlight-color: transparent; }
+.cvx-ink i { width: 30px; height: 30px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(255,255,255,.35), 0 2px 6px color-mix(in srgb, var(--c) 35%, transparent); transition: transform .2s ease; }
+.cvx-ink.on { box-shadow: inset 0 0 0 2.5px var(--c); } .cvx-ink.on i { transform: scale(.74); }
+.cvx-inkn { display: block; margin-top: 12px; text-align: center; font: 600 15px/1 var(--font); color: var(--ck); transition: color .25s ease; }
+.cvx .inks-k { margin: 18px 0 8px; }
+.cvx-row { display: flex !important; gap: 10px !important; overflow-x: auto; margin: 0 -20px; padding: 3px 20px 6px; scroll-snap-type: x proximity; scroll-padding-inline: 20px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.cvx-row::-webkit-scrollbar { display: none; }
+.cvx-row .cvs-o { flex: 0 0 88px; scroll-snap-align: start; }
+.cvx-row .cvs-o img, .cvx-row .cvs-o > i { aspect-ratio: 3 / 4; border-radius: 16px; }
+.cvx-dot { position: absolute; top: 6px; right: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px #fff; }
+.cvx .cvs-adj { margin: 14px 0 0; }
+.cvx .cvp-go { position: sticky; bottom: 0; margin: 18px auto 0; }
+@media (prefers-reduced-motion: reduce) { .cvx-veil, .cvx-d, .cvx-cal i, .cvx-ink, .cvx-ink i, .cvx-inkn { transition: none; } }
+/* her own photo editor: no live blur behind the panel and buttons while she drags (that was the stutter on the phone) */
+.cve.drag .cve-bot, .cve.drag .cve-btn { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+.cvs-adj[hidden] { display: none !important; }

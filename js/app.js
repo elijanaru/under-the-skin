@@ -3537,21 +3537,36 @@ function calCoverApply() {
   else { hero.querySelector('.cph-fgw')?.remove(); hero.classList.remove('has-fg'); }
   hero.classList.add('has-cv'); cphUp(); calPlaceAll(); calTone();
 }
-// 8 Dec 2026 (her bug): her own photo was saved but never put on the screen (only the sheet and the date card were redrawn)
-// 14 Dec 2026 (her ask: "don't make the page refresh"): trying a picture or ink only changes what differs, in place, so
-// nothing reloads or flickers; the whole sheet is redrawn only when the saved cover itself changes (her own photo, Use this)
+// 17 Dec 2026 (her ask: changing the picture and the preview were "bad and laggy"): the sheet is one screen with a
+// live mini phone that stays in sight. A tap only changes what differs: the ink is one CSS colour, and a new picture is
+// decoded first and then swapped in, so nothing goes blank, reloads or stutters.
+function calTryState() {
+  const T0 = ui.calTry || {}, saved = state.profile.calCover || '', cur = T0.c !== undefined ? T0.c : saved;
+  const inkK = T0.i || (CAL_INKS.find(x => x[0] === state.profile.calInk) || CAL_INKS[0])[0], ink = (CAL_INKS.find(x => x[0] === inkK) || CAL_INKS[0])[1];
+  const src0 = cur === 'own' ? CAL_OWN : (CAL_COVERS.find(c => c[0] === cur) || [])[1], src = /^(blob:|images\/)[^'"()\\\s]*$/.test(src0 || '') ? src0 : '';
+  const f = cur === 'own' && cur === saved ? calFit() : null, pos = f ? `${Math.round(f.cx * 100)}% ${Math.round(f.cy * 100)}%` : (CAL_COVERS.find(c => c[0] === cur) || [])[3] || '50% 50%';
+  const changed = (T0.c !== undefined && T0.c !== saved) || (!!T0.i && T0.i !== (state.profile.calInk || CAL_INKS[0][0]));
+  return { cur, saved, inkK, ink, src, pos, changed };
+}
 function calTryPaint() {
-  const sh = document.querySelector('.ws .inks'); if (!sh) return;
-  const t = document.createElement('div'); t.innerHTML = calStyleSheet(); I18N.tr(t); const n = t.firstElementChild;
-  const oc = sh.querySelector('.cvp-card'), nc = n.querySelector('.cvp-card');
-  if (oc && nc) { oc.className = nc.className; oc.setAttribute('style', nc.getAttribute('style') || ''); const hv = oc.querySelector('.cph-veil'), nv = nc.querySelector('.cph-veil');
-    if (nv && !hv) oc.prepend(nv.cloneNode()); else if (!nv && hv) hv.remove(); }
-  const ow = sh.querySelector('.cvp-wk'), nw = n.querySelector('.cvp-wk'); if (ow && nw) ow.setAttribute('style', nw.getAttribute('style') || '');
-  const pair = sel => { const a = [...sh.querySelectorAll(sel)], b = [...n.querySelectorAll(sel)]; a.forEach((x, i) => { const y = b[i]; if (!y) return; x.classList.toggle('on', y.classList.contains('on')); if (y.hasAttribute('aria-pressed')) x.setAttribute('aria-pressed', y.getAttribute('aria-pressed')); }); };
-  pair('.cvs-o'); pair('.inks-o');
-  const oa = sh.querySelector('.cvs-adj'), na = n.querySelector('.cvs-adj'); if (oa && na) oa.hidden = na.hidden; else if (oa) oa.remove(); else if (na) sh.querySelector('.cvs-g')?.after(na);
-  const ob = sh.querySelector('.cvp-go'), nb = n.querySelector('.cvp-go');
-  if (ob && nb) { ob.disabled = nb.disabled; if (ob.getAttribute('aria-label') !== nb.getAttribute('aria-label')) { ob.setAttribute('aria-label', nb.getAttribute('aria-label')); ob.innerHTML = nb.innerHTML; ob.querySelectorAll('svg.pix-word').forEach(pixWord); } }
+  const sh = document.querySelector('.ws .cvx'); if (!sh) return;
+  const s = calTryState(), ph = sh.querySelector('.cvx-ph'), im = ph?.querySelector('.cvx-img');
+  sh.style.setProperty('--ck', s.ink);
+  if (im) {
+    if (!s.src) { ph.classList.remove('has-cv'); im.hidden = true; }
+    else if (im.getAttribute('src') === s.src) { im.style.objectPosition = s.pos; im.hidden = false; ph.classList.add('has-cv'); }
+    else { const n = new Image(); n.src = s.src; (n.decode ? n.decode() : Promise.resolve()).catch(() => {}).then(() => {
+      if (calTryState().src !== s.src) return; im.src = s.src; im.style.objectPosition = s.pos; im.hidden = false; ph.classList.add('has-cv'); }); }
+  }
+  sh.querySelectorAll('.cvs-o').forEach(b => { const k = b.classList.contains('cvs-up') ? null : b.dataset.k ?? null; if (k === null) return; const on = k === s.cur; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  sh.querySelectorAll('.cvx-ink').forEach(b => { const on = b.dataset.k === s.inkK; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+  const nm = sh.querySelector('.cvx-inkn'); if (nm) nm.textContent = T((CAL_INKS.find(x => x[0] === s.inkK) || CAL_INKS[0])[2]);
+  const adj = sh.querySelector('.cvs-adj'); if (adj) adj.hidden = s.changed || !s.src;
+  const on = sh.querySelector('.cvx-row .cvs-o.on'), row = on?.parentElement; // the chosen picture is always in sight in its row
+  if (row) { const r = row.getBoundingClientRect(), o = on.getBoundingClientRect(); if (o.left < r.left + 20 || o.right > r.right - 20)
+    row.scrollTo({ left: Math.max(0, row.scrollLeft + o.left - r.left - 20), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+  const ob = sh.querySelector('.cvp-go'); if (ob) { ob.disabled = !s.changed; const lb = T(s.changed ? 'Use this' : 'This is on your calendar');
+    if (ob.getAttribute('aria-label') !== lb) { ob.setAttribute('aria-label', lb); ob.innerHTML = pxLbl(s.changed ? 'Use this' : 'On your calendar'); I18N.tr(ob); ob.querySelectorAll('svg.pix-word').forEach(pixWord); } }
 }
 const calSheetSync = () => { const sh = document.querySelector('.ws .inks'); if (sh) { const t = document.createElement('div'); t.innerHTML = calStyleSheet(); I18N.tr(t); const n = t.firstElementChild; sh.replaceWith(n); n.querySelectorAll('svg.pix-word').forEach(pixWord); } };
 const calCoverSync = () => { calSheetSync(); calRefresh(['.cal3', '.cal']); calCoverApply(); };
@@ -3579,27 +3594,32 @@ function calTone() {
     const x0 = Math.max(0, Math.floor(r2.left * sx)), x1 = Math.min(W, Math.ceil(r2.right * sx)), y0 = Math.max(0, Math.floor(Math.min(r.top, r2.top) * sy)), y1 = Math.min(H, Math.ceil(r2.bottom * sy));
     if (x1 <= x0 || y1 <= y0) return; let t = 0, n = 0, hi = 0; for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const L = Y[y * W + x]; t += L; n++; if (L > .45) hi++; }
     // .24: where white and dark ink have the same contrast; a busy spot with a lot of bright bits (snow, sky) reads better dark too
-    e.dataset.tone = t / n > .24 || hi / n > .3 ? 'light' : 'dark'; });
+    const tn = t / n > .24 || hi / n > .3 ? 'light' : 'dark'; if (e.dataset.tone !== tn) e.dataset.tone = tn; }); // only on a change: each write restyled the page while she scrolled
 }
 let toneRaf = 0;
 document.addEventListener('scroll', e => { if (e.target?.id !== 'view' || !e.target.querySelector('.cph.has-cv') || toneRaf) return; toneRaf = requestAnimationFrame(() => { toneRaf = 0; calTone(); }); }, true);
-// 14 Dec 2026 (her ask: "add the preview before I actually select it"): a tap only tries a picture or ink in the little date card
-// on top; "Use this" puts it on her calendar. Her own photo still opens the move-and-zoom editor, which is its own preview.
+// 14 Dec 2026 (her ask: "add the preview before I actually select it"): a tap only tries a picture or ink; "Use this"
+// puts it on her calendar. Her own photo still opens the move-and-zoom editor, which is its own preview.
+// 17 Dec 2026 (her ask: "aesthetic colour combos"): each of our pictures comes with an ink that suits it and reads on it;
+// she can still pick any ink after the picture.
+const COVER_INK = { pond: 'lilac', mist: 'berry', garden: 'rose', snow: 'dusk', sunset: 'plum', '': 'cobalt' };
 function calStyleSheet() {
-  const T0 = ui.calTry || {}, saved = state.profile.calCover || '', cur = T0.c !== undefined ? T0.c : saved;
-  const inkK = T0.i || (CAL_INKS.find(x => x[0] === state.profile.calInk) || CAL_INKS[0])[0], ink = (CAL_INKS.find(x => x[0] === inkK) || CAL_INKS[0])[1];
-  const src0 = cur === 'own' ? CAL_OWN : (CAL_COVERS.find(c => c[0] === cur) || [])[1], src = /^(blob:|images\/)[^'"()\\\s]*$/.test(src0 || '') ? src0 : '', pos = (CAL_COVERS.find(c => c[0] === cur) || [])[3] || '50% 50%', now = new Date();
-  const changed = (T0.c !== undefined && T0.c !== saved) || (T0.i && T0.i !== (state.profile.calInk || CAL_INKS[0][0]));
-  const prev = `<div class="cvp" aria-label="Preview"><section class="cph cvp-card ${src ? 'has-cv' : ''}" style="--ck:${ink}${src ? `;background:url('${esc(src)}') ${pos}/cover no-repeat` : ''}">${src ? '<i class="cph-veil" aria-hidden="true"></i>' : ''}
-      <div class="cph-c"><b class="cph-m">${esc(now.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase())}</b><b class="cph-n">${now.getDate()}</b></div></section>
-      <div class="cvp-wk" style="--ck:${ink}">${Array.from({ length: 7 }, (_, i) => { const d = C.addDays(now, i - 3); return `<span class="${i === 3 ? 'on' : ''}"><small>${esc(d.toLocaleDateString(I18N.LOC || 'en-US', { weekday: 'narrow' }))}</small><b>${d.getDate()}</b></span>`; }).join('')}</div></div>`;
-  return `<div class="inks"><h2>Make it yours</h2>${prev}<small class="inks-k">Cover picture</small>
-    <div class="cvs-g"><label class="cvs-o cvs-up ${cur === 'own' ? 'on' : ''}">${cur === 'own' && CAL_OWN ? `<img src="${CAL_OWN}" alt="">` : `<i>${icon('plus', 20, 2.2)}</i>`}<span>Your photo</span><input type="file" accept="image/*" data-photo="cal" hidden></label>
-      ${CAL_COVERS.map(([k, src, n]) => `<button class="cvs-o ${cur === k ? 'on' : ''}" data-action="calCoverTry" data-k="${k}" aria-pressed="${cur === k}"><img src="${src}" alt="" loading="lazy"><span>${n}</span></button>`).join('')}
-      <button class="cvs-o cvs-none ${!cur ? 'on' : ''}" data-action="calCoverTry" data-k="" aria-pressed="${!cur}"><i>✕</i><span>No picture</span></button></div>
-    ${calCover() ? `<button class="cvs-adj" data-action="calAdjust" ${changed ? 'hidden' : ''}>${icon('spark', 15)}<span>Move, zoom and depth effect</span></button>` : ''}
-    <small class="inks-k">Ink colour</small><div class="inks-g">${CAL_INKS.map(([k, c, n]) => `<button class="inks-o ${inkK === k ? 'on' : ''}" data-action="calInkTry" data-k="${k}" style="--c:${c}" aria-pressed="${inkK === k}"><i></i><span>${n}</span></button>`).join('')}</div>
-    <button class="candy pxb cvp-go" data-action="calTryUse" ${changed ? '' : 'disabled'} aria-label="${esc(T(changed ? 'Use this' : 'This is on your calendar'))}">${pxLbl(changed ? 'Use this' : 'On your calendar')}</button></div>`;
+  const s = calTryState(), now = new Date(), loc = I18N.LOC || 'en-US';
+  const wk = calWeekPreview(), days = wk.length >= 14 ? wk : Array.from({ length: 14 }, (_, i) => ({ n: String(C.addDays(now, i - 3).getDate()), k: i === 3 ? 't' : '' }));
+  const phone = `<div class="cvx-ph ${s.src ? 'has-cv' : ''}" aria-hidden="true"><img class="cvx-img" alt="" decoding="async" ${s.src ? `src="${esc(s.src)}"` : 'hidden'} style="object-position:${s.pos}"><i class="cvx-veil"></i>
+      <div class="cvx-d"><small>${esc(now.toLocaleDateString(loc, { month: 'long' }).toUpperCase())}</small><b>${now.getDate()}</b></div>
+      <div class="cvx-cal">${days.slice(0, 14).map(d => `<i class="${d.k ? 'k-' + d.k : ''}">${esc(d.n)}</i>`).join('')}</div></div>`;
+  const own = CAL_OWN ? `<button class="cvs-o ${s.cur === 'own' ? 'on' : ''}" data-action="calCoverTry" data-k="own" aria-pressed="${s.cur === 'own'}"><img src="${CAL_OWN}" alt=""><span>Your photo</span></button>` : '';
+  return `<div class="inks cvx" style="--ck:${s.ink}"><h2>Make it yours</h2>
+    <div class="cvx-top">${phone}<div class="cvx-side"><small class="inks-k">Ink colour</small>
+      <div class="cvx-inks">${CAL_INKS.map(([k, c, n]) => `<button class="cvx-ink ${s.inkK === k ? 'on' : ''}" data-action="calInkTry" data-k="${k}" style="--c:${c}" aria-pressed="${s.inkK === k}" aria-label="${esc(T(n))}"><i></i></button>`).join('')}</div>
+      <b class="cvx-inkn">${esc(T((CAL_INKS.find(x => x[0] === s.inkK) || CAL_INKS[0])[2]))}</b></div></div>
+    <small class="inks-k">Cover picture</small>
+    <div class="cvs-g cvx-row" data-nodrag>${own}<label class="cvs-o cvs-up"><i>${icon('plus', 20, 2.2)}</i><span>${CAL_OWN ? 'New photo' : 'Your photo'}</span><input type="file" accept="image/*" data-photo="cal" hidden></label>
+      ${CAL_COVERS.map(([k, src, n]) => `<button class="cvs-o ${s.cur === k ? 'on' : ''}" data-action="calCoverTry" data-k="${k}" aria-pressed="${s.cur === k}"><img src="${src}" alt="" decoding="async"><b class="cvx-dot" style="--c:${(CAL_INKS.find(x => x[0] === COVER_INK[k]) || CAL_INKS[0])[1]}" aria-hidden="true"></b><span>${n}</span></button>`).join('')}
+      <button class="cvs-o cvs-none ${!s.cur ? 'on' : ''}" data-action="calCoverTry" data-k="" aria-pressed="${!s.cur}"><i>✕</i><span>No picture</span></button></div>
+    ${calCover() ? `<button class="cvs-adj" data-action="calAdjust" ${s.changed || !s.src ? 'hidden' : ''}>${icon('spark', 15)}<span>Move, zoom and depth effect</span></button>` : ''}
+    <button class="candy pxb cvp-go" data-action="calTryUse" ${s.changed ? '' : 'disabled'} aria-label="${esc(T(s.changed ? 'Use this' : 'This is on your calendar'))}">${pxLbl(s.changed ? 'Use this' : 'On your calendar')}</button></div>`;
 }
 const calInk = () => (CAL_INKS.find(x => x[0] === state.profile.calInk) || CAL_INKS[0])[1];
 const dayStk = k => { const a = (state.stk || {})[k]; return Array.isArray(a) ? a.filter(e => STK_ALL.has(e)).slice(0, STK_MAX) : []; };
@@ -16094,10 +16114,10 @@ const actions = {
   stkDel: d => { const k = ui.calSelected, i = +d.i; if (!isDay(k)) return; const st = dayStk(k); if (!(i >= 0 && i < st.length)) return;
     st.splice(i, 1); if (st.length) state.stk[k] = st; else delete state.stk[k]; save(); buzz('tick'); stkSync(); },
   calStkF: d => { ui.calStk = d.e && STK_ALL.has(d.e) ? d.e : null; calRefresh(['.cph-f', '.cal']); },
-  calInkPick: () => { ui.calTry = {}; wsOpen(calStyleSheet(), 'ink-ws'); },
-  calCoverTry: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; ui.calTry = { ...(ui.calTry || {}), c: k }; buzz('tick'); calTryPaint(); },
-  calInkTry: d => { if (!CAL_INKS.some(i => i[0] === d.k)) return; ui.calTry = { ...(ui.calTry || {}), i: d.k }; buzz('tick'); calTryPaint(); },
-  calTryUse: () => { const t = ui.calTry || {}; ui.calTry = {}; if (t.i) actions.calInk({ k: t.i }); if (t.c !== undefined && t.c !== (state.profile.calCover || '')) { const k = t.c; if (!k || (k === 'own' && CAL_OWN) || CAL_COVERS.some(c => c[0] === k)) { state.profile.calCover = k; save(); calCoverApply(); } } buzz('done'); calTryPaint(); },
+  calInkPick: () => { ui.calTry = {}; wsOpen(calStyleSheet(), 'ink-ws'); requestAnimationFrame(calTryPaint); },
+  calCoverTry: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; const t = ui.calTry || {}; ui.calTry = { ...t, c: k, ...(!t.ip && COVER_INK[k] ? { i: COVER_INK[k] } : {}) }; buzz('tick'); calTryPaint(); },
+  calInkTry: d => { if (!CAL_INKS.some(i => i[0] === d.k)) return; ui.calTry = { ...(ui.calTry || {}), i: d.k, ip: 1 }; buzz('tick'); calTryPaint(); },
+  calTryUse: () => { const t = ui.calTry || {}; ui.calTry = {}; if (t.i) actions.calInk({ k: t.i }); if (t.c !== undefined && t.c !== (state.profile.calCover || '')) { const k = t.c; if (!k || (k === 'own' && CAL_OWN) || CAL_COVERS.some(c => c[0] === k)) { state.profile.calCover = k; save(); calCoverApply(); } } buzz('done'); wsClose(); }, // 17 Dec 2026: the sheet closes so she sees it on her calendar at once
   calAdjust: () => { const src = calCover(); if (src) calEdit(src, false); },
   calCoverSet: d => { const k = d.k || ''; if (k && !(k === 'own' && CAL_OWN) && !CAL_COVERS.some(c => c[0] === k)) return; state.profile.calCover = k; save(); buzz('tick'); calCoverApply(); calSheetSync(); },
   calInk: d => { const x = CAL_INKS.find(i => i[0] === d.k); if (!x) return; state.profile.calInk = x[0]; save(); buzz('tick');
