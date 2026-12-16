@@ -25152,3 +25152,12 @@ html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="candy"], htm
 .cse-f b[data-f="candy"] { font-family: 'Sniglet', sans-serif; font-weight: 800; letter-spacing: 0; }
 html body :is(#app .cph .cph-n, .cvx-d b, .cve-n, .cvx-f b)[data-f="gummy"], html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="gummy"] { font-family: 'Chewy', sans-serif !important; font-weight: 400 !important; letter-spacing: 0 !important; font-style: normal !important; }
 .cse-f b[data-f="gummy"] { font-family: 'Chewy', sans-serif; font-weight: 400; letter-spacing: 0; }
+/* 17 Dec 2026 (her ask): the cycle line under the date has no bubble around it; plain words with a soft shadow,
+   white on a dark photo and dusk ink on a bright one (or the colour she picked for it) */
+html body #app .view .cph .cph-c > .cph-cy { background: none !important; box-shadow: none !important; border: 0 !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; padding: 0 !important; font-weight: 600 !important; }
+html body #app .view .cph.has-cv .cph-c:is([data-tone], :not([data-tone])) > .cph-cy:not([data-cs*="c"]) { color: #fff !important; }
+html body #app .view .cph.has-cv .cph-c[data-tone="light"] > .cph-cy:not([data-cs*="c"]) { color: #23335a !important; }
+html body #app .view .cph.has-cv .cph-c:is([data-tone], :not([data-tone])) > .cph-cy { text-shadow: 0 1px 3px rgba(16,24,48,.3), 0 3px 16px rgba(16,24,48,.3) !important; }
+html body #app .view .cph.has-cv .cph-c[data-tone="light"] > .cph-cy { text-shadow: 0 1px 3px rgba(255,255,255,.5), 0 2px 14px rgba(255,255,255,.6) !important; }
+html.cal-edit #view .cph .cph-c > .cph-cy::before { inset: -7px -14px; }
