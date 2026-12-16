@@ -3432,8 +3432,8 @@ const CAL_INKS_DEEP = 12; // the first 12 are the deep inks, then the pastels
 // any colour from the iPhone colour picker is kept as a plain #rrggbb (nothing else is ever stored or put into a style)
 const INK_HEX = /^#[0-9a-f]{6}$/i;
 const inkOk = k => typeof k === 'string' && (CAL_INKS.some(x => x[0] === k) || INK_HEX.test(k));
-const inkOf = k => (CAL_INKS.find(x => x[0] === k) || [])[1] || (INK_HEX.test(k || '') ? k.toLowerCase() : CAL_INKS[0][1]);
-const inkNm = k => (CAL_INKS.find(x => x[0] === k) || [])[2] || (INK_HEX.test(k || '') ? 'Your colour' : CAL_INKS[0][2]);
+const inkOf = k => typeof k !== 'string' ? CAL_INKS[0][1] : (CAL_INKS.find(x => x[0] === k) || [])[1] || (INK_HEX.test(k) ? k.toLowerCase() : CAL_INKS[0][1]); // only a string is ever read (a synced odd value never breaks the calendar)
+const inkNm = k => typeof k !== 'string' ? CAL_INKS[0][2] : (CAL_INKS.find(x => x[0] === k) || [])[2] || (INK_HEX.test(k) ? 'Your colour' : CAL_INKS[0][2]);
 // her calendar cover (5 Dec 2026, her ask): her own photo, kept only on this phone (IndexedDB, re-drawn as a fresh JPEG), or one of ours
 // 6 Dec 2026, her ask: Lily bud, Autumn and Blush sky removed
 const CAL_COVERS = [['pond', 'images/pond-dusk.webp', 'Pond'],
@@ -3487,7 +3487,7 @@ async function calEdit(src, isNew, blob) {
   const hc = document.querySelector('#view .cph-c'), hero = document.querySelector('#view .cph'), v = document.getElementById('view');
   const txt = q => hc?.querySelector(q)?.textContent?.trim() || '';
   const now = new Date(), k = state.profile.calCover || '';
-  const inks = [...CAL_INKS, ...(INK_HEX.test(state.profile.calInk || '') ? [[state.profile.calInk, calInkP(), 'Your colour']] : [])].map(([a, c, n]) => [a, a === state.profile.calInk ? calInk() : c, n]);
+  const inks = [...CAL_INKS, ...((typeof state.profile.calInk === 'string' && INK_HEX.test(state.profile.calInk)) ? [[state.profile.calInk, calInkP(), 'Your colour']] : [])].map(([a, c, n]) => [a, a === state.profile.calInk ? calInk() : c, n]);
   const r = await M0.coverEditor({ src, fit: isNew ? { cx: .5, cy: .5, s: 1 } : calFit(), ink: calInk(), inks, depthOk: await calDepthOk(),
     depth: !isNew && calDepthOn(), fg: !isNew && calDepthOn() ? CAL_FG : null, cutout: () => calCutout(src),
     hero: { y: txt('.cph-y') || now.getFullYear(), m: txt('.cph-m') || now.toLocaleDateString(I18N.LOC || 'en-US', { month: 'long' }).toUpperCase(), wd: txt('.cph-doy'), n: hc?.querySelector('.cph-n')?.dataset.n || now.getDate(), nf: calNumF(), ns: calNumS(), nHtml: numHtml(hc?.querySelector('.cph-n')?.dataset.n || now.getDate(), calNumF()), cy: txt('.cph-cy') },
@@ -3716,7 +3716,7 @@ function csePanel(kind) {
       ${CAL_COVERS.map(([c, src, n]) => `<button class="cse-pic ${k === c ? 'on' : ''}" data-cse-c="${c}"><img src="${src}" alt="" decoding="async"><span>${esc(T(n))}</span></button>`).join('')}
       <button class="cse-pic cse-none ${!k ? 'on' : ''}" data-cse-c=""><i>✕</i><span>${esc(T('No picture'))}</span></button></div>`;
   } else {
-    const o = calSty(kind), cur = kind === 'n' ? state.profile.calInk || CAL_INKS[0][0] : o.c, base = kind === 'n' ? calInkP() : o.c ? inkOf(o.c) : '#ffffff';
+    const o = calSty(kind), cur = kind === 'n' ? (inkOk(state.profile.calInk) ? state.profile.calInk : CAL_INKS[0][0]) : o.c, base = kind === 'n' ? calInkP() : o.c ? inkOf(o.c) : '#ffffff';
     const sw = [...CAL_INKS.slice(CAL_INKS_DEEP), ...CAL_INKS.slice(0, CAL_INKS_DEEP)];
     p.innerHTML = `<h3>${CSE_SPARK}${esc(T('Font & Colour'))}${CSE_SPARK}</h3>${cseFontRow(kind)}
       <input class="cse-sl" type="range" min="${kind === 'n' ? 70 : 60}" max="${kind === 'n' ? 130 : 150}" step="1" value="${Math.round(o.s * 100)}" data-cse-sl="s" aria-label="${esc(T('Size'))}">
@@ -4659,7 +4659,8 @@ function pageHiMaybe(r) {
   phoneHi(k);
 }
 function viewLog() {
-  if (state.onboarded && !state.profile.logIntro) { state.profile.logIntro = 1; save(); setTimeout(() => { if (route().name === 'log') wsOpen(logIntroSheet(), 'ws-ty ws-short'); }, 450); }
+  // !route.o: never while the page is only built ahead for a swipe (17 Dec review)
+  if (state.onboarded && !state.profile.logIntro && !route.o) { state.profile.logIntro = 1; save(); setTimeout(() => { if (route().name === 'log') wsOpen(logIntroSheet(), 'ws-ty ws-short'); }, 450); }
   const k = logKey(), d = C.parseISO(k), l = getLog(k);
   const isToday = k === todayISO(), di = M.stats ? C.dayInfo(d, M.stats) : null;
   const open = ui.logOpen = ui.logOpen || { flow: 1, body: 1 };
@@ -17949,7 +17950,7 @@ function trialKeep() {
 }
 function trialEnd() { return C.addDays(C.parseISO(trialStart()), TRIAL_DAYS); }
 function trialLeft() { const t = C.startOfDay(new Date()), seen = ui.trialSeen && C.parseISO(ui.trialSeen); return Math.max(0, C.diffDays(trialEnd(), seen && seen > t ? seen : t)); } // a clock moved back counts from the latest day the Keychain saw
-const DEV_HOST = !NATIVE && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const DEV_HOST = !NATIVE && location.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // never in the phone app (capacitor:) or on the live site (https:)
 function locked() {
   if (!state?.onboarded || state.paid) return false;
   if (DEV_HOST && !/[?&]paywall=1/.test(location.search)) return false;

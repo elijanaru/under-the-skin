@@ -545,7 +545,7 @@ public class UTSNavPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "set", returnType: CAPPluginReturnPromise)]
     private var buttons: [String: UIButton] = [:]
     private static let size: CGFloat = 44 // Apple's tap target for bar buttons
-    private static let symbols: Set<String> = ["chevron.backward", "line.3.horizontal", "photo.on.rectangle", "xmark", "ellipsis"]
+    private static let symbols: Set<String> = ["chevron.backward", "line.3.horizontal", "photo.on.rectangle", "paintpalette", "xmark", "ellipsis"]
 
     @objc func set(_ call: CAPPluginCall) {
         let items = call.getArray("items", JSObject.self) ?? []
