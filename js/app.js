@@ -17264,22 +17264,46 @@ const backFlush = () => { clearTimeout(backTimer); const f = backPend; backPend 
 // The page beside her thumb (2 Dec 2026, her ask: a swipe showed an empty background until she let go). While she drags,
 // the page she is heading for is drawn beside the one under her finger and moves with it, like turning a page. When she
 // lets go it slides into place, the real page is drawn under it and takes over a moment later, so nothing flashes.
-function seamMake(hash, side, top) {
-  const v = document.getElementById('view'); if (!v || !state?.onboarded || locked() || !M?.info) return null;
+// 17 Dec 2026 (her ask: "the swipe between screens is a lil laggy, make it seamless"): the pages beside this one are
+// built ahead, a moment after each page is drawn, so a swipe never stops to build the next page under her thumb. A picture
+// built ahead is used once and thrown away whenever the app draws again (so it never shows old data).
+const seamPre = { gen: 0, m: new Map(), t: 0 };
+function seamBuild(hash) {
+  if (!state?.onboarded || locked() || !M?.info) return null;
   const [path, q] = String(hash).split('?'), [name, id] = path.split('/'), n0 = secN; let html = '';
   if (['love', 'account', 'with', 'w', 'i', 'season'].includes(name)) return null;
-  try { route.o = { name, id, q: new URLSearchParams(q || ''), key: hash }; secN = 0; const f = viewsOf(route.o)[name]; if (!f) return null; html = f(); }
+  try { route.o = { name, id, q: new URLSearchParams(q || ''), key: hash }; secN = 0; const f = viewsOf(route.o)[name]; if (!f) return null; html = (f === viewCalendar ? calWall() : '') + f(); } // the calendar slides in with its cover photo
   catch { return null; } finally { route.o = null; secN = n0; }
-  const t = document.createElement('template'); t.innerHTML = `<div class="view vghost" aria-hidden="true" inert>${html}</div>`; I18N.tr(t.content);
-  const g = t.content.firstElementChild;
+  // built in the page's own document (not a template), so its pictures start loading now and are there when she swipes
+  const d = document.createElement('div'); d.innerHTML = `<div class="view vghost" aria-hidden="true" inert>${html}</div>`; I18N.tr(d);
+  const g = d.firstElementChild;
   g.querySelectorAll('img[loading="lazy"]').forEach(im => { im.loading = 'eager'; }); // it is off screen at first, and lazy pictures would stay empty
+  decorateStudies(g); return g;
+}
+function seamPrep() {
+  const gen = ++seamPre.gen; seamPre.m.clear(); clearTimeout(seamPre.t);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // no sliding pages then
+  const i = SWIPE_TABS.indexOf(document.querySelector('#app > .tabbar .tab.active')?.dataset.to);
+  const want = i >= 0 ? [SWIPE_TABS[i - 1], SWIPE_TABS[i + 1]].filter(Boolean) : backBtn() ? [backTarget()].filter(Boolean) : [];
+  const idle = f => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 1500 }) : setTimeout(f, 60);
+  const next = () => { if (gen !== seamPre.gen || !want.length) return; if (backSwipe?.on) { seamPre.t = setTimeout(next, 300); return; }
+    const h = want.shift(); if (!seamPre.m.has(h)) { const g = seamBuild(h); if (gen !== seamPre.gen) return; if (g) seamPre.m.set(h, g); }
+    idle(next); }; // one page per quiet moment, so no single pause is long
+  seamPre.t = setTimeout(() => idle(next), 700); // after the page itself has settled in
+}
+function seamMake(hash, side, top) {
+  const v = document.getElementById('view'); if (!v) return null;
+  let g = seamPre.m.get(hash); seamPre.m.delete(hash); if (!g) g = seamBuild(hash); if (!g) return null;
   g.style.cssText = `left:${v.offsetLeft}px;top:${v.offsetTop}px;width:${v.offsetWidth}px;height:${v.offsetHeight}px;transform:translate3d(${side * innerWidth}px,0,0)`;
   g.style.setProperty('--viewH', `${v.clientHeight}px`);
-  $app.before(g); decorateStudies(g); if (top) g.scrollTop = top;
+  $app.before(g); if (top) g.scrollTop = top;
   return g;
 }
 // the real page has been drawn under the neighbour picture: show it and take the picture away
-function seamDone() { clearTimeout(seamT); const g = seamLive; seamLive = null; if (!g) return; g.remove(); const v = document.getElementById('view'); if (v) v.style.opacity = ''; }
+function seamDone() { clearTimeout(seamT); const g = seamLive; seamLive = null; if (!g) return; const v = document.getElementById('view'), cw = $app.querySelector(':scope > .cal-wall'); if (v) v.style.opacity = ''; if (cw) cw.style.opacity = ''; g.remove(); swOn(false); }
+// while a page slides (17 Dec 2026): the glass cards drop their live blur and the 3D pond holds its frame (lotus3d.js reads
+// the class), so the phone only moves finished pictures; both come back the moment the page has landed
+const swOn = on => { clearTimeout(swOn.t); if (on) document.documentElement.classList.add('sw-on'); else swOn.t = setTimeout(() => document.documentElement.classList.remove('sw-on'), 60); };
 // where the back arrow leads, when the app knows it for sure (the page she came from)
 function backTarget() {
   const st = ui.navStack || [], prev = st[st.length - 2];
@@ -17309,7 +17333,7 @@ function swxDrag(s, p) {
   const j = s.tab + Math.sign(p), t = p && j >= 0 && j < SWIPE_TABS.length ? Math.min(1, Math.abs(p)) : 0;
   swx.edge.style.opacity = Math.min(1, t * 2.2).toFixed(3);
   const dx = `${(p * 6).toFixed(1)}px`; for (const n of swx.drift) { n.style.transition = 'none'; n.style.translate = dx; }
-  s.el.style.opacity = (1 - t * .45).toFixed(3); if (s.g) s.g.style.opacity = (.55 + t * .45).toFixed(3);
+  s.el.style.opacity = (1 - t * .45).toFixed(3); if (s.wall) s.wall.style.opacity = s.el.style.opacity; if (s.g) s.g.style.opacity = (.55 + t * .45).toFixed(3);
 }
 // she let go: the glow fades and the leaves settle
 function swxDrop() {
@@ -17340,24 +17364,26 @@ function backSwipeOk(t) {
 }
 function backSwipeEnd(go) {
   const s = backSwipe; backSwipe = null; if (!s || !s.on) return;
-  const el = s.el, g = s.g, w = innerWidth, clear = () => { backClear = null; el.style.transition = ''; el.style.transform = ''; el.style.opacity = ''; el.classList.remove('bk-drag'); };
+  const el = s.el, g = s.g, wall = s.wall, w = innerWidth, clear = () => { backClear = null; for (const n of [el, wall]) if (n) { n.style.transition = ''; n.style.transform = ''; n.style.opacity = ''; } el.classList.remove('bk-drag'); };
   backFlush();
   if (s.tab >= 0 && !s.calm) swxDrop();
   if (!go) {
     el.style.transition = 'transform .22s cubic-bezier(.2,.8,.2,1), opacity .22s ease-out'; el.style.transform = ''; el.style.opacity = '';
+    if (wall) { wall.style.transition = el.style.transition; wall.style.transform = ''; wall.style.opacity = ''; }
     if (g) { g.style.transition = el.style.transition; g.style.transform = `translate3d(${s.side * w}px,0,0)`; }
-    backLater(() => { clear(); g?.remove(); }, 240); return;
+    backLater(() => { clear(); g?.remove(); swOn(false); }, 240); return;
   }
   const tab = s.tab >= 0, dir = tab && s.dx < 0 ? -1 : 1, ease = 'transform .24s cubic-bezier(.25,.8,.25,1), opacity .24s ease-out';
   el.style.transition = ease; if (!s.calm) { el.style.transform = `translate3d(${dir * w}px,0,0)`; if (tab) el.style.opacity = '.55'; }
+  if (wall && !s.calm) { wall.style.transition = ease; wall.style.transform = el.style.transform; wall.style.opacity = el.style.opacity; }
   if (g) { g.style.transition = ease; g.style.transform = 'translate3d(0,0,0)'; g.style.opacity = '1'; }
   backLater(() => {
-    const b = tab ? document.querySelector(`#app > .tabbar [data-to="${SWIPE_TABS[s.tab - dir]}"]`) : backBtn(); if (!b) { g?.remove(); return clear(); }
+    const b = tab ? document.querySelector(`#app > .tabbar [data-to="${SWIPE_TABS[s.tab - dir]}"]`) : backBtn(); if (!b) { g?.remove(); swOn(false); return clear(); }
     // the page she let go of stays out of sight until the next one is drawn (render calls backClear), so it never flashes back
     backClear = clear;
     if (g) seamLive = g; else if (tab && !s.calm) tabIn = -dir; // no picture of the next page: it slides in from her side instead
     b.click();
-    backLater(() => { tabIn = 0; if (backClear) backClear(); seamDone(); }, 700);
+    backLater(() => { tabIn = 0; if (backClear) backClear(); seamDone(); swOn(false); }, 700);
   }, s.calm ? 0 : 230);
 }
 document.addEventListener('touchstart', e => {
@@ -17378,7 +17404,8 @@ document.addEventListener('touchmove', e => {
     if (!s.on) return;
     s.el = document.getElementById('view'); if (!s.el) { s.on = false; return; } s.calm = matchMedia('(prefers-reduced-motion: reduce)').matches; s.x0 = dx;
     backFlush(); if (backClear) backClear();
-    s.el.style.transition = 'none'; s.el.classList.add('bk-drag');
+    s.el.style.transition = 'none'; s.el.classList.add('bk-drag'); swOn(true);
+    s.wall = $app.querySelector(':scope > .cal-wall'); if (s.wall) s.wall.style.transition = 'none'; // the calendar's photo moves with its page (it hid the next page until she let go)
   }
   if (e.cancelable) e.preventDefault();
   const now = performance.now(); if (now - s.pt > 8) { s.v = (p.clientX - s.px) / (now - s.pt); s.px = p.clientX; s.pt = now; }
@@ -17390,7 +17417,7 @@ document.addEventListener('touchmove', e => {
   // the page she is heading for, drawn on the side it comes from (and swapped when she turns round on a main page)
   const side = d < 0 ? 1 : -1, to = s.tab < 0 ? backTarget() : SWIPE_TABS[s.tab - (d < 0 ? -1 : 1)];
   if (d && s.side !== side) { s.g?.remove(); s.side = side; s.g = to ? seamMake(to, side, s.tab < 0 ? (ui.scrollMem || {})[to] || 0 : 0) : null; }
-  s.el.style.transform = `translate3d(${s.dx}px,0,0)`;
+  s.el.style.transform = `translate3d(${s.dx}px,0,0)`; if (s.wall) s.wall.style.transform = s.el.style.transform;
   if (s.g) s.g.style.transform = `translate3d(${side * innerWidth + s.dx}px,0,0)`;
   if (s.tab >= 0) swxDrag(s, -s.dx / innerWidth);
 }, { passive: false });
@@ -18220,54 +18247,71 @@ function pwCurve() {
     <text class="pw2-you" x="${Math.min(W - 30, Math.max(30, hx)).toFixed(1)}" y="${Math.min(H - 4, hy + 26).toFixed(1)}" text-anchor="middle">${esc(T('You, day'))} ${cd}</text></svg>
     <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
 }
-// the cute energy curve for the first paywall page (14 Dec 2026, her ask: "more cute, whimsical"): a candy gradient line,
-// round emoji stickers at rest / push / slow down, a heart for her day, a pastel phase ribbon underneath
+// the energy curve on the "Stop guessing. Plan with your body" page.
+// 17 Dec 2026 (her ask: "write the phases, crazier curves, pushing or calm more clear, the font kinda pixel"): the four
+// phases are named under the graph, the curve uses the whole height (her own lows and highs, stretched so the rise and the
+// fall are plain to see), Rest / Push / Calm are solid pills, and every word is drawn in the same square pixel letters as
+// the pink buttons (a dot-matrix font where a letter has no pixel version, e.g. Korean or ș).
+function pxSvg(t, x, y, h, anchor = 'middle', cls = '') {
+  const up = String(t).toUpperCase(), c = h / 7;
+  if (![...up].every(ch => ch === ' ' || PIX5[ch])) {
+    const w = String(t).length * h * .78;
+    return { svg: `<text class="pwc-px ${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${anchor}" style="font-size:${(h * 1.45).toFixed(1)}px">${esc(t)}</text>`, w };
+  }
+  let cx = 0; const cells = [];
+  for (const ch of up) { if (ch === ' ') { cx += 3; continue; } const nw = PIX_NARROW.has(ch) ? 1 : 0; [...PIX5[ch]].forEach((b, k) => { if (b === '1') cells.push([cx + k % 5 - nw, (k / 5) | 0]); }); cx += nw ? 4 : 6; }
+  const w = (cx - 1) * c, x0 = anchor === 'middle' ? x - w / 2 : anchor === 'end' ? x - w : x, q = (c * .9).toFixed(2);
+  return { svg: `<path class="pwc-pxp ${cls}" d="${cells.map(([i, j]) => `M${(x0 + i * c).toFixed(2)} ${(y - h + j * c).toFixed(2)}h${q}v${q}h-${q}z`).join('')}"/>`, w };
+}
 function pwCurveCute() {
-  // 14 Dec 2026 (her asks): cute and rich, but no icons on the graph: pastel phase windows, soft guides, label pills, her day marked
   const i = M?.info || {}, L = i.L || 28, P = i.P || 5, cd = Math.max(1, Math.min(i.cd || 1, L)), noOv = !!i.noOv;
-  const W = 320, H = 204, X = d => 22 + (d - 1) / (L - 1) * (W - 40), Y = e => 136 - e * 98, B = 140;
-  const pts = Array.from({ length: L }, (_, k) => [X(k + 1), Y(C.energyAt(k + 1, L, P, noOv))]);
+  const W = 320, H = 236, B = 160, X = d => 20 + (d - 1) / (L - 1) * (W - 40);
+  const raw = Array.from({ length: L }, (_, k) => C.energyAt(k + 1, L, P, noOv)), lo = Math.min(...raw), hi = Math.max(...raw);
+  // her own curve, stretched to the full height and pushed towards its ends (smoothstep), so highs and lows read at a glance
+  const nrm = e => { const n = hi - lo > .01 ? (e - lo) / (hi - lo) : .5; return n * n * (3 - 2 * n); };
+  const Y = n => B - 10 - n * 112, pts = raw.map((e, k) => [X(k + 1), Y(nrm(e))]);
   const sm = pts.map(([x, y], k) => { if (!k) return `M${x.toFixed(1)} ${y.toFixed(1)}`; const p0 = pts[k - 2] || pts[k - 1], p1 = pts[k - 1], p3 = pts[k + 1] || [x, y];
     return `C${(p1[0] + (x - p0[0]) / 6).toFixed(1)} ${(p1[1] + (y - p0[1]) / 6).toFixed(1)} ${(x - (p3[0] - p1[0]) / 6).toFixed(1)} ${(y - (p3[1] - p1[1]) / 6).toFixed(1)} ${x.toFixed(1)} ${y.toFixed(1)}`; }).join(' ');
-  const RIB = { menstrual: '#f6b8c8', follicular: '#c9e3b4', ovulatory: '#fcd98a', luteal: '#d9c8f5' };
-  const NAME = { menstrual: 'Period', follicular: 'Rising', ovulatory: 'Peak', luteal: 'Calm' };
-  const rg = C.phaseRanges(L, P).map(r => { const x0 = r.from === 1 ? 14 : X(r.from) - (X(2) - X(1)) / 2, x1 = r.to >= L ? W - 10 : X(r.to + 1) - (X(2) - X(1)) / 2; return { ...r, x0, x1 }; });
-  const win = rg.map(r => `<rect class="pwc-win" x="${(r.x0 + 1).toFixed(1)}" y="20" width="${Math.max(3, r.x1 - r.x0 - 2).toFixed(1)}" height="${B - 20}" rx="12" fill="${RIB[r.key]}" opacity=".22"/>`).join('');
-  const rib = rg.map(r => { const w = r.x1 - r.x0 - 3, c = r.x0 + (r.x1 - r.x0) / 2;
-    const nm = T(NAME[r.key]);
-    return `<rect x="${(r.x0 + 1.5).toFixed(1)}" y="${B + 30}" width="${Math.max(4, w).toFixed(1)}" height="14" rx="7" fill="${RIB[r.key]}"/>${nm.length * 5 + 6 <= w ? `<text class="pwc-rt" x="${c.toFixed(1)}" y="${B + 40}" text-anchor="middle">${esc(nm)}</text>` : ''}`; }).join('');
-  const guide = [.25, .55, .85].map(e => `<line class="pwc-gd" x1="14" x2="${W - 10}" y1="${Y(e).toFixed(1)}" y2="${Y(e).toFixed(1)}"/>`).join('');
-  const days = [1, Math.round(L / 4) + 1, Math.round(L / 2), Math.round(3 * L / 4), L].map(d => `<text class="pwc-dn" x="${X(d).toFixed(1)}" y="${B + 60}" text-anchor="middle">${d}</text>`).join('');
-  const pill = (x, y, t, c, cls = '') => { const w = t.length * 5.9 + 24, px = Math.min(W - 6 - w, Math.max(6, x - w / 2));
-    return `<g class="pwc-pl ${cls}"><rect x="${px.toFixed(1)}" y="${(y - 10).toFixed(1)}" width="${w.toFixed(1)}" height="20" rx="10"/><circle cx="${(px + 11).toFixed(1)}" cy="${y.toFixed(1)}" r="3.5" fill="${c}"/><text x="${(px + 18).toFixed(1)}" y="${(y + 3.8).toFixed(1)}">${esc(t)}</text></g>`; };
-  const lab = noOv ? [] : [[P / 2 + .5, 'Rest', '#e2457f', 1], [Math.round(L / 2) - 1, 'Push', '#f0b64a', -1], [L - 3, 'Slow down', '#a98be6', 1]];
-  const st = lab.map(([d, w, c, dir], n) => { const k = Math.max(1, Math.min(L, Math.round(d))), [x, y] = pts[k - 1], ly = dir < 0 ? y - 24 : y + 26;
-    return `<g class="pwc-st" style="--i:${n}"><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(ly + (dir < 0 ? 10 : -10)).toFixed(1)}"/><circle class="pwc-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4" style="stroke:${c}"/>${pill(x, ly, T(w), c)}</g>`; }).join('');
-  const [hx, hy] = pts[cd - 1], you = `${T('You, day')} ${cd}`, yw = you.length * 6.2 + 22, yx = Math.min(W - 6 - yw, Math.max(6, hx - yw / 2));
-  const spk = [[34, 12, 5, '#f1c56a'], [W - 30, 16, 5, '#e9a3c0'], [W / 2 + 40, 10, 4, '#b9a6ec']]
+  const RIB = { menstrual: '#f08aa8', follicular: '#8fc777', ovulatory: '#f3b840', luteal: '#a98be6' };
+  const NAME = { menstrual: 'Menstrual', follicular: 'Follicular', ovulatory: 'Ovulation', luteal: 'Luteal' };
+  const half = (X(2) - X(1)) / 2, rg = C.phaseRanges(L, P).map(r => ({ ...r, x0: r.from === 1 ? 12 : X(r.from) - half, x1: r.to >= L ? W - 12 : X(r.to + 1) - half }));
+  const win = rg.map(r => `<rect class="pwc-win" x="${(r.x0 + 1).toFixed(1)}" y="16" width="${Math.max(3, r.x1 - r.x0 - 2).toFixed(1)}" height="${B - 16}" rx="10" fill="${RIB[r.key]}" opacity=".13"/>`).join('');
+  // the phase names: a colour bar each, the names on two alternating rows so a short phase never squeezes its name
+  const rib = rg.map((r, n) => { const c = (r.x0 + r.x1) / 2, ty = B + (n % 2 ? 44 : 27), t = pxSvg(T(NAME[r.key]), Math.min(W - 8, Math.max(8, c)), ty, 8, 'middle', 'pwc-ph');
+    const tx = Math.min(W - 8 - t.w / 2, Math.max(8 + t.w / 2, c)), t2 = pxSvg(T(NAME[r.key]), tx, ty, 8, 'middle', 'pwc-ph');
+    return `<rect x="${(r.x0 + 1.5).toFixed(1)}" y="${B + 6}" width="${Math.max(4, r.x1 - r.x0 - 3).toFixed(1)}" height="7" rx="3.5" fill="${RIB[r.key]}"/>
+      <line class="pwc-tk" x1="${c.toFixed(1)}" x2="${c.toFixed(1)}" y1="${B + 13}" y2="${ty - 10}" stroke="${RIB[r.key]}"/><g style="color:${RIB[r.key]}">${t2.svg}</g>`; }).join('');
+  const guide = [.2, .5, .8].map(n => `<line class="pwc-gd" x1="12" x2="${W - 12}" y1="${Y(n).toFixed(1)}" y2="${Y(n).toFixed(1)}"/>`).join('');
+  // Rest at her period, Push at the peak, Calm in the late luteal dip: solid pills with white pixel words
+  const at = (a, b, f) => { let k = a; for (let d = a; d <= b; d++) if (f(pts[d - 1][1], pts[k - 1][1])) k = d; return k; };
+  const lab = noOv ? [] : [[at(1, Math.max(1, P), (y, m) => y > m), 'Rest', '#e2457f', -1], [at(P + 1, L - 6, (y, m) => y < m), 'Push', '#e99a1c', -1], [at(Math.round(L * .7), L, (y, m) => y > m), 'Calm', '#8d6fe0', -1]];
+  const st = lab.map(([k, w, c, dir], n) => { const [x, y] = pts[k - 1], t = pxSvg(T(w), 0, 0, 9), pw = t.w + 22, ly = dir < 0 ? y - 30 : y + 32, px = Math.min(W - 6 - pw, Math.max(6, x - pw / 2));
+    const tx = pxSvg(T(w), px + pw / 2, ly + 4.5, 9, 'middle', 'pwc-pw');
+    return `<g class="pwc-st" style="--i:${n}"><line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(ly + (dir < 0 ? 12 : -12)).toFixed(1)}" stroke="${c}"/><circle class="pwc-dot" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5" style="stroke:${c}"/>
+      <rect class="pwc-pb" x="${px.toFixed(1)}" y="${(ly - 12).toFixed(1)}" width="${pw.toFixed(1)}" height="24" rx="12" fill="${c}"/>${tx.svg}</g>`; }).join('');
+  const [hx, hy] = pts[cd - 1], yt = pxSvg(`${T('You, day')} ${cd}`, 0, 0, 7), yw = yt.w + 18, yx = Math.min(W - 6 - yw, Math.max(6, hx - yw / 2));
+  const youY = Math.abs(hy - Y(1)) < 40 ? hy + 22 : hy - 34; // her pill sits where the Push pill isn't
+  const spk = [[30, 10, 5, '#f1c56a'], [W - 26, 14, 5, '#e9a3c0'], [W / 2 + 46, 8, 4, '#b9a6ec']]
     .map(([x, y, r, c], n) => `<path class="pwc-sp" style="--i:${n}" fill="${c}" d="M${x} ${y - r}Q${x + r * .18} ${y - r * .18} ${x + r} ${y}Q${x + r * .18} ${y + r * .18} ${x} ${y + r}Q${x - r * .18} ${y + r * .18} ${x - r} ${y}Q${x - r * .18} ${y - r * .18} ${x} ${y - r}Z"/>`).join('');
-  // 14 Dec 2026 (her ask: "more dramatic, with effects", two references: a glowing 3D curve over a night grid, a grainy colour bloom):
-  // a dusk card, the area under the curve as a grainy pink-gold bloom, star dust under the rise, the line glowing, the peak a light
   const pk = pts.reduce((a, b) => b[1] < a[1] ? b : a, pts[0]);
   const rnd = n => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
-  const dust = Array.from({ length: 64 }, (_, n) => { const k = Math.min(L - 1, Math.floor(rnd(n) ** 1.3 * L)), [x, y] = pts[k], dy = rnd(n + 50) ** 2 * (B - y);
-    return `<circle class="pwc-pt2" style="--i:${n % 9}" cx="${(x + (rnd(n + 9) - .5) * 9).toFixed(1)}" cy="${(y + 3 + dy).toFixed(1)}" r="${(.5 + rnd(n + 3) * 1.3).toFixed(2)}" fill="${['#f0b64a', '#ff8fb8', '#fff', '#b9a0ff'][n % 4]}"/>`; }).join('');
-  const vgrid = Array.from({ length: 9 }, (_, n) => `<line class="pwc-vg" x1="${(14 + n * (W - 24) / 8).toFixed(1)}" x2="${(14 + n * (W - 24) / 8).toFixed(1)}" y1="18" y2="${B}"/>`).join('');
-  return `<figure class="pw2-curve pwc pwc-dk"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true">
-    <defs><linearGradient id="pwcG" x1="0" x2="1"><stop offset="0" stop-color="#ff8fb8"/><stop offset=".48" stop-color="#ffd27a"/><stop offset=".7" stop-color="#ff9cc0"/><stop offset="1" stop-color="#b9a0ff"/></linearGradient>
-      <linearGradient id="pwcF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff8fb8" stop-opacity=".95"/><stop offset=".45" stop-color="#ffb36b" stop-opacity=".55"/><stop offset="1" stop-color="#7d5cff" stop-opacity="0"/></linearGradient>
+  const dust = Array.from({ length: 56 }, (_, n) => { const k = Math.min(L - 1, Math.floor(rnd(n) ** 1.3 * L)), [x, y] = pts[k], dy = rnd(n + 50) ** 2 * (B - y);
+    return `<rect class="pwc-pt2" style="--i:${n % 9}" x="${(x + (rnd(n + 9) - .5) * 9).toFixed(1)}" y="${(y + 3 + dy).toFixed(1)}" width="${(1.2 + rnd(n + 3) * 1.4).toFixed(2)}" height="${(1.2 + rnd(n + 3) * 1.4).toFixed(2)}" fill="${['#f0b64a', '#ff8fb8', '#fff', '#b9a0ff'][n % 4]}"/>`; }).join('');
+  return `<figure class="pw2-curve pwc pwc-dk pwc-px8"><svg viewBox="0 0 ${W} ${H}" aria-hidden="true" shape-rendering="geometricPrecision">
+    <defs><linearGradient id="pwcG" x1="0" x2="1"><stop offset="0" stop-color="#f06a98"/><stop offset=".48" stop-color="#ffc24d"/><stop offset=".68" stop-color="#ff8fb8"/><stop offset="1" stop-color="#9a7cf0"/></linearGradient>
+      <linearGradient id="pwcF" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#ff8fb8" stop-opacity=".9"/><stop offset=".45" stop-color="#ffb36b" stop-opacity=".5"/><stop offset="1" stop-color="#7d5cff" stop-opacity="0"/></linearGradient>
       <radialGradient id="pwcO"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#ffe7b0"/><stop offset="1" stop-color="#ff9cc0" stop-opacity="0"/></radialGradient>
       <filter id="pwcN" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.15" numOctaves="2" seed="7" result="n"/><feColorMatrix in="n" type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -2.6 1.75" result="a"/><feComposite in="SourceGraphic" in2="a" operator="in"/></filter>
       <filter id="pwcB" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>
       <filter id="pwcS" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.2"/></filter></defs>
-    ${win}${vgrid}${guide}${spk}
+    ${win}${guide}${spk}
     <path class="pwc-bl" d="${sm} L${X(L).toFixed(1)} ${B} L${X(1).toFixed(1)} ${B} Z" filter="url(#pwcB)"/>
     <path class="pwc-a" d="${sm} L${X(L).toFixed(1)} ${B} L${X(1).toFixed(1)} ${B} Z" filter="url(#pwcN)"/>${dust}
-    <line class="pwc-yl" x1="${hx.toFixed(1)}" x2="${hx.toFixed(1)}" y1="${hy.toFixed(1)}" y2="${B + 4}"/>
+    <line class="pwc-yl" x1="${hx.toFixed(1)}" x2="${hx.toFixed(1)}" y1="${hy.toFixed(1)}" y2="${B}"/>
     <path class="pwc-shade" d="${sm}" filter="url(#pwcS)"/><path class="pwc-l" d="${sm}"/>
-    <g class="pwc-orb"><circle cx="${pk[0].toFixed(1)}" cy="${pk[1].toFixed(1)}" r="22" fill="url(#pwcO)" opacity=".85"/><circle cx="${pk[0].toFixed(1)}" cy="${pk[1].toFixed(1)}" r="4.2" fill="#fff"/></g>${st}${rib}${days}
+    <g class="pwc-orb"><circle cx="${pk[0].toFixed(1)}" cy="${pk[1].toFixed(1)}" r="22" fill="url(#pwcO)" opacity=".85"/><circle cx="${pk[0].toFixed(1)}" cy="${pk[1].toFixed(1)}" r="4.2" fill="#fff"/></g>${st}${rib}
     <g class="pwc-you"><circle class="pwc-ring" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="12"/><circle class="pwc-here" cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="5.5"/>
-      <rect class="pwc-pill" x="${yx.toFixed(1)}" y="${(B + 4).toFixed(1)}" width="${yw.toFixed(1)}" height="20" rx="10"/><text class="pwc-pt" x="${(yx + yw / 2).toFixed(1)}" y="${(B + 18).toFixed(1)}" text-anchor="middle">${esc(you)}</text></g></svg>
+      <rect class="pwc-pill" x="${yx.toFixed(1)}" y="${(youY - 9).toFixed(1)}" width="${yw.toFixed(1)}" height="18" rx="9"/>${pxSvg(`${T('You, day')} ${cd}`, yx + yw / 2, youY + 3.5, 7, 'middle', 'pwc-pw').svg}</g></svg>
     <figcaption>${esc(T('Your energy across this cycle'))}</figcaption></figure>`;
 }
 // a price for one day of Monthly, in her own currency
@@ -18291,7 +18335,7 @@ function pwPage(k, lock) {
       <span class="pw2-gp"><img src="${img}" alt="" loading="lazy" decoding="async"></span><span class="pw2-gt"><b>${t}</b><small>${s}</small></span></div>`; }).join('')}</div>
     <p class="pw2-when"><i aria-hidden="true">🌱</i><span>It starts today and <b>learns you</b> with every check-in</span></p>`;
   }
-  if (k === 1) return `<section class="pw2-head pw8-head"><h2 class="pw2-h">Stop guessing.<br><em>Plan with your body${PW_SWIRL}</em></h2></section>
+  if (k === 1) return `<section class="pw2-head pw8-head"><h2 class="pw2-h">Stop guessing.<br><em class="pw8-px" aria-label="${esc(T('Plan with your body'))}">${pxLbl('Plan with your body')}</em></h2></section>
     <div class="pw8-cv">${pwCurveCute()}<img class="pw8-cat" src="images/taeri/taeri-open.webp" alt="" aria-hidden="true" decoding="async">
       </div>
     <section class="pw8-ba"><div class="pw8-ba-h"><span>Guessing</span><span>Knowing</span></div>
@@ -18841,7 +18885,7 @@ function render() {
   if (ui.loveFor) $app.insertAdjacentHTML('beforeend', loveSheet());
   else if (SIG_Q.length && !document.querySelector('.sig-pop')) setTimeout(sigNext, 600);
   const v = document.getElementById('view');
-  if (seamLive) { v.style.opacity = '0'; clearTimeout(seamT); seamT = setTimeout(seamDone, 240); }
+  if (seamLive) { v.style.opacity = '0'; const cw = $app.querySelector(':scope > .cal-wall'); if (cw) cw.style.opacity = '0'; clearTimeout(seamT); seamT = setTimeout(seamDone, 240); } // the picture (with its photo) stays on top until it swaps
   if (tabIn) { const from = tabIn; tabIn = 0; v.animate([{ transform: `translate3d(${from * 34}%,0,0)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' }); }
   v.style.setProperty('--viewH', `${v.clientHeight}px`); // full-page photo intros fill exactly one screen
   // 14 Dec 2026 (her ask: back from Breathe landed at the top of Home): going back holds her exact spot while the page fills in
@@ -18850,7 +18894,7 @@ function render() {
   else if (fresh) { ui.backTo = 0; holdSet(v, 0); v.scrollTop = keep; } else holdPlace(v, keep);
   peekTabs(); setTimeout(peekTabs, 400);
   if (ui.arrive && r.name === 'today') ui.arrive = false; // 6 Dec 2026 (her ask): no 'We’re building your cycle' screen; Home's lotus entrance is the welcome
-  decorateStudies(v);
+  decorateStudies(v); seamPrep();
   if (r.name === 'today') { capsIntro(); dayRoll(); tourMaybe(); }
   else pageHiMaybe(r);
   phonePop(r);

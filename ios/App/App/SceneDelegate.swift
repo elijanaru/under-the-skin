@@ -106,7 +106,7 @@ final class UTSDialogs: NSObject, WKUIDelegate {
     private func show(_ a: UIAlertController, on web: WKWebView, orElse fallback: () -> Void) {
         var top = web.window?.rootViewController
         while let p = top?.presentedViewController { top = p }
-        guard let vc = top else { fallback(); return }
+        guard let vc = top, !vc.isBeingDismissed, !vc.isBeingPresented else { fallback(); return } // never leave the page waiting
         vc.present(a, animated: true)
     }
     func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {

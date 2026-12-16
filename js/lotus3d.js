@@ -499,6 +499,8 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     if (!alive) return;
     raf = requestAnimationFrame(frame);
     if (!visible || document.hidden) return;
+    // 17 Dec 2026: while she swipes between pages the pond holds still (the page slides as one finished picture), then carries on from the same moment
+    if (drawn && born && document.documentElement.classList.contains('sw-on')) { if (!heldAt) heldAt = performance.now(); return; }
     // 14 Dec 2026: once the flower is drawn, the pond rests behind the opening (the phone is free for the intro's animation)
     // and carries on from the very same moment as the opening fades, so nothing jumps
     if (!lifted && drawn) { const sp = document.getElementById('splash'); if (sp && !sp.classList.contains('out')) { if (!heldAt) heldAt = performance.now(); return; } }

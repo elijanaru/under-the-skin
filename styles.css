@@ -24929,3 +24929,28 @@ html .caps .cap-pill .cap-ic { height: 24px; }
 /* her own photo editor: no live blur behind the panel and buttons while she drags (that was the stutter on the phone) */
 .cve.drag .cve-bot, .cve.drag .cve-btn { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .cvs-adj[hidden] { display: none !important; }
+
+/* 17 Dec 2026, paywall page 2 (her ask: phases written on the chart, crazier curve, Push / Calm clearer, "the font kinda pixel"):
+   every word on the chart is square pixel letters like the pink buttons; Rest / Push / Calm are solid colour pills */
+.pwc-px8 svg { overflow: visible; }
+.pwc-px8 .pwc-pxp { shape-rendering: crispEdges; }
+.pwc-px8 .pwc-ph { fill: currentColor; filter: brightness(.78) saturate(1.3); }
+.pwc-px8 g[style*="color"] .pwc-px { fill: currentColor; filter: brightness(.78) saturate(1.3); }
+.pwc-px8 .pwc-px { font-family: 'Doto', monospace; font-weight: 900; letter-spacing: .02em; }
+.pwc-px8 .pwc-pw, .pwc-px8 text.pwc-pw { fill: #fff; }
+.pwc-px8 .pwc-pb { filter: drop-shadow(0 3px 6px rgba(120,40,90,.22)); }
+.pwc-px8 .pwc-st line { stroke-width: 1.6; stroke-dasharray: 2 3; opacity: .7; }
+.pwc-px8 .pwc-tk { stroke-width: 1.2; stroke-dasharray: 1.5 2.5; opacity: .8; }
+.pwc-px8 .pwc-l { stroke-width: 5; }
+.pwc-px8 .pwc-pill { fill: #23335a; }
+.pwc-px8 .pwc-win { opacity: .16; }
+.pwc-px8 figcaption { font-family: 'Doto', monospace; font-weight: 900; letter-spacing: .08em; }
+.pw2-h em.pw8-px { display: block; margin: 8px auto 0; width: max-content; max-width: 100%; }
+.pw2-h em.pw8-px .pix-word { position: static; display: block; height: 19px; width: auto; max-width: min(262px, 66vw); fill: #c03d6c; stroke: none; shape-rendering: crispEdges; filter: drop-shadow(0 2px 0 rgba(192,61,108,.22)); }
+.pw2-h em.pw8-px .pix-word.fine { height: 26px; }
+
+/* 17 Dec 2026 (her ask: "the swipe between screens is a lil laggy, make it seamless"): while a page slides, nothing in the
+   moving pages re-blurs what is behind it every frame (the phone only moves finished pictures); the blur is back once it lands */
+html.sw-on :is(#view, .vghost) *, html.sw-on :is(#view, .vghost) { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+/* the page sliding in only lays out what is on screen (17 Dec 2026): cards further down skip work until it lands */
+.vghost > .pad > *, .vghost > .home > * { content-visibility: auto; contain-intrinsic-size: auto 260px; }
