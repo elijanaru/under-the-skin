@@ -25081,3 +25081,12 @@ html.cal-edit #view .cph .cph-c > [data-cse] { outline: 0 !important; box-shadow
 html.cal-edit #view .cph .cph-c > .cph-n { border-radius: 14px; }
 html.cal-edit #view .cph .cph-c > [data-cse].cse-on { box-shadow: 0 0 0 2px #fff !important; background-color: rgba(255,255,255,.12); }
 html.cal-edit.cse-pan #view .cph .cph-c > [data-cse]:not(.cse-on) { box-shadow: none !important; }
+/* 17 Dec 2026 (her ask: the date parts were "squished together"): the year, month, weekday, number and cycle pill get
+   air between them on the calendar itself, so the editor (which shows it exactly as it is) never crowds either */
+html body #app .view .cph .cph-c { gap: 16px; }
+html body #app .view .cph .cph-c > .cph-y, html body #app .view .cph .cph-c > .cph-m, html body #app .view .cph .cph-c > .cph-doy { margin-top: 0 !important; margin-bottom: 0 !important; }
+html body #app .view .cph .cph-c > .cph-n { margin-top: 4px !important; margin-bottom: 4px !important; }
+html.cal-edit #view .cph .cph-c > [data-cse] { box-shadow: 0 0 0 3px transparent, 0 0 0 4.5px rgba(255,255,255,.55) !important; border-radius: 9px; }
+html.cal-edit #view .cph .cph-c > [data-cse].cse-on { box-shadow: 0 0 0 3px rgba(255,255,255,.12), 0 0 0 5px #fff !important; }
+html.cal-edit #view .cph .cph-c > .cph-n { border-radius: 16px; }
+html.cal-edit #view .cph .cph-c > .cph-cy { border-radius: 99px; }
