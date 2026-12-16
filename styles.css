@@ -25090,3 +25090,31 @@ html.cal-edit #view .cph .cph-c > [data-cse] { box-shadow: 0 0 0 3px transparent
 html.cal-edit #view .cph .cph-c > [data-cse].cse-on { box-shadow: 0 0 0 3px rgba(255,255,255,.12), 0 0 0 5px #fff !important; }
 html.cal-edit #view .cph .cph-c > .cph-n { border-radius: 16px; }
 html.cal-edit #view .cph .cph-c > .cph-cy { border-radius: 99px; }
+/* 17 Dec 2026 (her ask: "more whimsical, part of the Underskin design"): the Font & Colour panel is pearly blush glass
+   with dusk-blue ink, paper font tiles, candy swatches with a shine, pearl slider knobs and tiny pixel sparkles */
+.cse-p { background: linear-gradient(180deg, rgba(255,250,252,.86), rgba(250,236,243,.82)); color: #23335a;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.9), inset 0 1px 18px rgba(255,255,255,.7), 0 20px 46px -12px rgba(120,60,90,.35); }
+.cse-p h3 { display: flex; align-items: center; justify-content: center; gap: 9px; color: #23335a; font-weight: 500; letter-spacing: .01em; }
+.cse-sp { width: 10px; height: 10px; fill: #e889ad; shape-rendering: crispEdges; }
+.cse-p hr { background: repeating-linear-gradient(90deg, rgba(232,137,173,.45) 0 3px, transparent 3px 7px); height: 1.5px; }
+.cse-f { background: rgba(255,255,255,.7); color: #23335a; box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 4px 12px -6px rgba(120,60,90,.3); }
+.cse-f.on { background: #fde6ef; box-shadow: inset 0 0 0 2px #e889ad, 0 6px 14px -6px rgba(232,137,173,.6); }
+.cse-f:active, .cse-c:active, .cse-pic:active { transform: scale(.93); }
+.cse-f, .cse-c, .cse-pic { transition: transform .18s cubic-bezier(.3,1.6,.5,1); }
+.cse-c i { position: relative; box-shadow: inset 0 0 0 1px rgba(35,51,90,.08), 0 3px 8px -3px rgba(120,60,90,.35); }
+.cse-c i::after { content: ''; position: absolute; left: 22%; top: 14%; width: 34%; height: 24%; border-radius: 50%; background: rgba(255,255,255,.55); filter: blur(1px); }
+.cse-any i::after { display: none; }
+.cse-c.on { box-shadow: inset 0 0 0 2.5px #e889ad; }
+.cse-auto i { background: linear-gradient(135deg, #fff 0 50%, #23335a 50% 100%); }
+.cse-sl::-webkit-slider-runnable-track { background: #f3d3df; box-shadow: inset 0 1px 2px rgba(120,60,90,.18); }
+.cse-sl::-webkit-slider-thumb { width: 30px; height: 30px; margin-top: -12px; border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, #e889ad 0 3.5px, transparent 4px), radial-gradient(circle at 35% 30%, #fff, #fbeef3 60%, #f0d5e0);
+  box-shadow: 0 3px 10px rgba(120,60,90,.3), inset 0 0 0 1px rgba(255,255,255,.9); }
+.cse-sl::-moz-range-track { background: #f3d3df; }
+.cse-sl::-moz-range-thumb { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #e889ad 0 3.5px, transparent 4px), radial-gradient(circle at 35% 30%, #fff, #f0d5e0); box-shadow: 0 3px 10px rgba(120,60,90,.3); }
+.cse-tone::-webkit-slider-runnable-track { background: linear-gradient(90deg, color-mix(in srgb, var(--c) 40%, #000), var(--c), color-mix(in srgb, var(--c) 30%, #fff)); }
+.cse-p { padding-bottom: 22px; }
+.cse-pic { color: #23335a; }
+.cse-pic img, .cse-pic > i { box-shadow: 0 4px 12px -6px rgba(120,60,90,.35); background: rgba(255,255,255,.7); color: #e889ad; }
+.cse-pic.on img, .cse-pic.on > i { box-shadow: 0 0 0 3px #e889ad; }
+@media (prefers-reduced-motion: reduce) { .cse-f, .cse-c, .cse-pic { transition: none; } }

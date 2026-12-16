@@ -3659,7 +3659,7 @@ const numFOk = f => CAL_NUMF.some(x => x[0] === f), numSOk = v => typeof v === '
 const CSE_KEYS = ['n', 'y', 'm', 'w', 'p'], szOk = v => typeof v === 'number' && v >= .6 && v <= 1.5;
 function calSty(k) { const o = (state.profile.calSty || {})[k] || {}, old = k === 'n' ? { f: state.profile.calNumF, s: state.profile.calNumS } : {};
   const f = numFOk(o.f) ? o.f : numFOk(old.f) ? old.f : k === 'n' ? 'pixel' : '';
-  return { f: k !== 'n' && f === 'dots' ? '' : f, s: szOk(o.s) ? o.s : szOk(old.s) ? old.s : 1, c: k === 'n' ? '' : inkOk(o.c) ? o.c : '', t: toneOk(o.t) ? o.t : 0, g: o.g === true }; }
+  return { f: k !== 'n' && f === 'dots' ? '' : f, s: szOk(o.s) ? o.s : szOk(old.s) ? old.s : 1, c: k === 'n' ? '' : inkOk(o.c) ? o.c : '', t: toneOk(o.t) ? o.t : 0, g: false }; } // Glass/Solid removed 17 Dec (her ask)
 const calNumF = () => calSty('n').f, calNumS = () => calSty('n').s;
 // inline look for one part: its font, size, colour and glass (all from the checked values above)
 function cseAttrs(k) { const o = calSty(k), c = k === 'n' ? '' : o.c ? inkTone(inkOf(o.c), o.t) : '';
@@ -3681,6 +3681,8 @@ function cseApply() {
 // outline and a tap on it opens "Font & Colour" for that part. The photo button bottom left picks the picture. Everything
 // shows live; Cancel puts back what was there, Done keeps it. ----------
 const cse = { on: false, sel: '', back: null, panel: '' };
+// a tiny pixel sparkle either side of the panel title (Underskin's pixel touch)
+const CSE_SPARK = '<svg class="cse-sp" viewBox="0 0 5 5" aria-hidden="true"><path d="M2 0h1v1H2zM2 4h1v1H2zM0 2h1v1H0zM4 2h1v1H4zM1 1h3v3H1z"/></svg>';
 function cseOpen() {
   if (cse.on) return; const v = document.getElementById('view'); if (!v?.querySelector('.cph')) return;
   cse.back = JSON.stringify({ calInk: state.profile.calInk ?? null, calCover: state.profile.calCover ?? null, calSty: state.profile.calSty ?? null });
@@ -3707,18 +3709,17 @@ function csePanel(kind) {
   document.documentElement.classList.add('cse-pan');
   if (kind === 'photo') {
     const k = state.profile.calCover || '';
-    p.innerHTML = `<h3>${esc(T('Photo'))}</h3><div class="cse-pics" data-nodrag>${CAL_OWN ? `<button class="cse-pic ${k === 'own' ? 'on' : ''}" data-cse-c="own"><img src="${esc(CAL_OWN)}" alt=""><span>${esc(T('Your photo'))}</span></button>` : ''}
+    p.innerHTML = `<h3>${CSE_SPARK}${esc(T('Photo'))}${CSE_SPARK}</h3><div class="cse-pics" data-nodrag>${CAL_OWN ? `<button class="cse-pic ${k === 'own' ? 'on' : ''}" data-cse-c="own"><img src="${esc(CAL_OWN)}" alt=""><span>${esc(T('Your photo'))}</span></button>` : ''}
       <label class="cse-pic cse-up"><i>${icon('plus', 22, 2.2)}</i><span>${esc(T(CAL_OWN ? 'New photo' : 'Your photo'))}</span><input type="file" accept="image/*" data-photo="cal" hidden></label>
       ${CAL_COVERS.map(([c, src, n]) => `<button class="cse-pic ${k === c ? 'on' : ''}" data-cse-c="${c}"><img src="${src}" alt="" decoding="async"><span>${esc(T(n))}</span></button>`).join('')}
       <button class="cse-pic cse-none ${!k ? 'on' : ''}" data-cse-c=""><i>✕</i><span>${esc(T('No picture'))}</span></button></div>`;
   } else {
     const o = calSty(kind), cur = kind === 'n' ? state.profile.calInk || CAL_INKS[0][0] : o.c, base = kind === 'n' ? calInkP() : o.c ? inkOf(o.c) : '#ffffff';
     const sw = [...CAL_INKS.slice(CAL_INKS_DEEP), ...CAL_INKS.slice(0, CAL_INKS_DEEP)];
-    p.innerHTML = `<h3>${esc(T('Font & Colour'))}</h3>${cseFontRow(kind)}
+    p.innerHTML = `<h3>${CSE_SPARK}${esc(T('Font & Colour'))}${CSE_SPARK}</h3>${cseFontRow(kind)}
       <input class="cse-sl" type="range" min="${kind === 'n' ? 70 : 60}" max="${kind === 'n' ? 130 : 150}" step="1" value="${Math.round(o.s * 100)}" data-cse-sl="s" aria-label="${esc(T('Size'))}">
       <hr><div class="cse-cols" data-nodrag>${kind !== 'n' ? `<button class="cse-c cse-auto ${!cur ? 'on' : ''}" data-cse-col="" aria-label="${esc(T('Auto'))}"><i></i></button>` : ''}${sw.map(([k, c, n]) => `<button class="cse-c ${cur === k ? 'on' : ''}" data-cse-col="${k}" style="--c:${c}" aria-label="${esc(T(n))}"><i></i></button>`).join('')}<label class="cse-c cse-any ${INK_HEX.test(cur || '') ? 'on' : ''}" style="--c:${INK_HEX.test(cur || '') ? cur : '#fff'}" aria-label="${esc(T('Any colour'))}"><i></i><input type="color" value="${base}" data-cse-any aria-label="${esc(T('Any colour'))}"></label></div>
-      <input class="cse-sl cse-tone" type="range" min="-100" max="100" step="1" value="${Math.round(o.t * 100)}" data-cse-sl="t" style="--c:${base}" aria-label="${esc(T('Tone'))}" ${kind !== 'n' && !cur ? 'disabled' : ''}>
-      <div class="cse-seg" role="radiogroup"><button class="${o.g ? 'on' : ''}" data-cse-g="1" role="radio" aria-checked="${o.g}">${esc(T('Glass'))}</button><button class="${o.g ? '' : 'on'}" data-cse-g="0" role="radio" aria-checked="${!o.g}">${esc(T('Solid'))}</button></div>`;
+      <input class="cse-sl cse-tone" type="range" min="-100" max="100" step="1" value="${Math.round(o.t * 100)}" data-cse-sl="t" style="--c:${base}" aria-label="${esc(T('Tone'))}" ${kind !== 'n' && !cur ? 'disabled' : ''}>`;
   }
   p.hidden = false; I18N.tr?.(p); cseLift();
 }
