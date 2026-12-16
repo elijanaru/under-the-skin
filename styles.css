@@ -25007,7 +25007,7 @@ html body #app .view .cph .cph-c > [data-cse]:not(.cph-n)[data-f="type"] { font-
 /* edit mode: only her picture and the date card, like a lock screen */
 html.cal-edit #view { overflow: hidden !important; }
 html.cal-edit #view > .topbar, html.cal-edit .tabbar, html.cal-edit #view .pad > :not(.cph), html.cal-edit #view .pad > .cph > :not(.cph-c):not(.cph-veil):not(.cph-fgw) { visibility: hidden !important; pointer-events: none !important; }
-html.cal-edit #view .pad > .cph { visibility: visible; margin-top: 76px; }
+html.cal-edit #view .pad > .cph { visibility: visible; }
 html.cal-edit #view .cph [data-cse] { position: relative; cursor: pointer; border-radius: 16px; outline: 1.5px solid rgba(255,255,255,.5); outline-offset: 5px;
   box-shadow: 0 0 0 5px rgba(255,255,255,.06); transition: outline-color .2s ease, background-color .2s ease; -webkit-tap-highlight-color: transparent; }
 html.cal-edit #view .cph .cph-cy[data-cse] { outline-offset: 4px; border-radius: 99px; }
@@ -25075,7 +25075,9 @@ html body #app .view .cph.has-cv .cph-c:is([data-tone], :not([data-tone])) :is(.
 html body #app .view .cph.has-cv .cph-c[data-tone="light"] :is(.cph-y, .cph-m, .cph-doy) { text-shadow: 0 1px 3px rgba(255,255,255,.5), 0 2px 16px rgba(255,255,255,.6) !important; }
 html body #app .view .cph.has-cv .cph-c:is([data-tone], :not([data-tone])) .cph-n { filter: drop-shadow(0 4px 14px rgba(16,24,48,.3)) !important; }
 html body #app .view .cph.has-cv .cph-c[data-tone="light"] .cph-n { filter: drop-shadow(0 3px 14px rgba(255,255,255,.55)) !important; }
-html.cal-edit #view .cph .cph-c { gap: 12px; }
-html.cal-edit #view .cph .cph-c > [data-cse] { outline-offset: 0 !important; padding: 5px 14px; margin-left: 0 !important; margin-right: 0 !important; }
-html.cal-edit #view .cph .cph-c > .cph-m { padding-left: calc(14px + .32em); }
-html.cal-edit #view .cph .cph-c > .cph-n { padding: 8px 16px; border-radius: 22px; }
+/* 17 Dec (her ask: "exactly as how it would show"): the editor never moves or spaces anything; each part's outline
+   hugs it closely (a ring drawn just outside, no padding) so the date sits exactly where it sits on her calendar */
+html.cal-edit #view .cph .cph-c > [data-cse] { outline: 0 !important; box-shadow: 0 0 0 1.5px rgba(255,255,255,.55) !important; border-radius: 6px; }
+html.cal-edit #view .cph .cph-c > .cph-n { border-radius: 14px; }
+html.cal-edit #view .cph .cph-c > [data-cse].cse-on { box-shadow: 0 0 0 2px #fff !important; background-color: rgba(255,255,255,.12); }
+html.cal-edit.cse-pan #view .cph .cph-c > [data-cse]:not(.cse-on) { box-shadow: none !important; }
