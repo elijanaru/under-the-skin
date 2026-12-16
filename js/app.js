@@ -3869,7 +3869,9 @@ function calMonthSwap() {
   if (ui.calSlide) { void g.offsetWidth; g.classList.add(ui.calSlide > 0 ? 'slide-l' : 'slide-r'); } ui.calSlide = 0;
 }
 // customize: her cover picture and ink colour, from the top left of the page (8 Dec 2026: it sat oddly in a corner of the date card)
-const CAL_CUST = `<button class="icon-btn dark cal-cust" data-action="calInkPick" data-nb="photo.on.rectangle" aria-label="Customize calendar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.2"/><circle cx="9" cy="10" r="1.7"/><path d="m4.5 17 4.6-4.2a1.6 1.6 0 0 1 2.1 0L14 15.3l1.6-1.4a1.6 1.6 0 0 1 2.1 0l2.7 2.4"/></svg></button>`;
+// 17 Dec 2026 (her ask: a different icon): the button opens the date editor (fonts, colours, picture), so it is a
+// paint palette now, here and as the phone's own button (SF Symbol "paintpalette")
+const CAL_CUST = `<button class="icon-btn dark cal-cust" data-action="calInkPick" data-nb="paintpalette" aria-label="Customize calendar"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c-4.9 0-8.6 3.6-8.6 8.2 0 4.4 3.5 8.8 8.1 8.8 1.4 0 2.1-.8 2.1-1.8 0-1.3-1.2-1.7-1.2-2.8 0-1 .8-1.7 1.9-1.7h2.1c2.5 0 4.2-1.7 4.2-4.2 0-3.6-3.9-6.5-8.6-6.5z"/><circle cx="7.6" cy="11.2" r="1.25" fill="currentColor" stroke="none"/><circle cx="10.2" cy="7.6" r="1.25" fill="currentColor" stroke="none"/><circle cx="14.6" cy="7.4" r="1.25" fill="currentColor" stroke="none"/><circle cx="17.4" cy="10.4" r="1.25" fill="currentColor" stroke="none"/></svg></button>`;
 function viewCalendar() {
   const { stats, today } = M;
   const m = ui.calMonth ? C.parseISO(ui.calMonth) : new Date(today.getFullYear(), today.getMonth(), 1);
