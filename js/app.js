@@ -3653,7 +3653,7 @@ const calInkP = () => inkOf(state.profile.calInk), calInk = () => inkTone(calInk
 // on her calendar, like the iPhone lock screen clock. Pixel letters by default, seven more fonts, and a size slider.
 // 17 Dec 2026 (her ask: "only cute fonts, not ugly ones"): Thin, Bold, Serif, Classic and Typewriter are gone; a saved old
 // choice falls back to Pixel. All fonts are self-hosted in fonts/g (nothing is fetched from Google).
-const CAL_NUMF = [['pixel', 'Pixel'], ['dots', 'Dots'], ['puff', 'Bubble'], ['mochi', 'Mochi'], ['soft', 'Soft'], ['pixie', 'Pixie'], ['candy', 'Candy'], ['gummy', 'Gummy']];
+const CAL_NUMF = [['pixel', 'Pixel'], ['dots', 'Dots'], ['puff', 'Bubble'], ['mochi', 'Mochi'], ['soft', 'Soft'], ['pixie', 'Pixie'], ['candy', 'Candy'], ['gummy', 'Gummy'], ['type', 'Typewriter']]; // Typewriter back by her ask
 const numFOk = f => CAL_NUMF.some(x => x[0] === f), numSOk = v => typeof v === 'number' && v >= .7 && v <= 1.3;
 // every part of the date card has its own look (17 Dec 2026, her ask: "click on each individual thing and customize it"):
 // n the big number, y the year, m the month, w the weekday, p the cycle pill. f font, s size, c colour ('' = as it was,
