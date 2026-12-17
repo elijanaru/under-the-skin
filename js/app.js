@@ -5901,35 +5901,65 @@ function superIntro() {
       <p class="o3-lead">Your hormones are built from food. <mark>A spoon a day</mark> feeds your phase.</p>
     </section></div>`;
 }
+// Blood sugar, redone 17 Dec 2026 (her ask: "start with the actual title", say exactly how it helps, sugar in this phase,
+// the curve with the tricks added right onto it; clear, structured, whimsical, cute and understanding). Four calm blocks:
+// 1 the title and the three things it does for her, 2 her sugar in this phase, 3 her next meal: the curve and the tricks
+// she sticks onto it, 4 how each trick works.
+const SG_EMO = { menstrual: '🌹', follicular: '🌱', ovulatory: '🌼', luteal: '🍂' };
+// how easily her body handles carbs in each phase (for the little meter; insulin works best while estrogen rises)
+const SG_EASE = { menstrual: .62, follicular: 1, ovulatory: .84, luteal: .5 };
+// the tricks that help most in each phase
+const SG_BEST = { menstrual: ['spices', 'minerals'], follicular: ['move', 'fibre'], ovulatory: ['fibre', 'tea'], luteal: ['fibre', 'move', 'spices'] };
+// exactly how each trick helps, in one line
+const SG_HOW = { fibre: 'Fibre and protein reach your gut first, so the sugar drips in slowly. The rise is about a third smaller.',
+  move: 'Working muscles pull sugar out of your blood on their own, even without insulin.',
+  acv: 'Vinegar slows how fast your stomach empties, so the sugar arrives softer.',
+  berberine: 'Helps your cells take up sugar, like a gentle nudge to insulin.',
+  tea: 'Green tea and matcha help insulin work; hibiscus is kind to your heart.',
+  spices: 'Cinnamon and ginger may soften the rise and keep your belly warm.',
+  d3mg: 'When magnesium and vitamin D run low, insulin has to work harder. Topping up helps.',
+  minerals: 'Chromium and zinc help insulin do its job; omega-3 calms inflammation.' };
 function sugarSection(phase) {
-  const on = sugarDone(), pat = M.info ? patterns().list.filter(x => SUGAR_SYMPTOMS.includes(x.name)) : [], luteal = phase === 'luteal';
+  const on = sugarDone(), pat = M.info ? patterns().list.filter(x => SUGAR_SYMPTOMS.includes(x.name)) : [], warm = warmWindow(M.info);
   const swirl = '<svg viewBox="0 0 200 24" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 C 40 22, 70 4, 104 12 S 170 20, 196 8"/></svg>';
-  const sub = x => x.k === 'berberine' ? 'A capsule with a meal, ask your doctor first' : x.k === 'minerals' ? dietFoods(x.t, 'zinc') : x.t;
-  const row = (x, i) => `<button class="sgx-r ${on.includes(x.k) ? 'on' : ''}" style="--i:${i}" data-action="sugarTrick" data-v="${x.k}"><span class="sgx-e emo" aria-hidden="true">${x.g}</span><span class="sgx-t"><b>${x.n}</b><small>${sub(x)}</small></span><i class="sgx-k">${O3_TICK}</i></button>`;
-  return `<div class="sgx">
-    <div class="ul4-stage sgx-stage">
-      <svg class="ul4-sp" viewBox="0 0 360 250" aria-hidden="true">${o3Spark('#f1d58a', 20, 20, 0)}${o3Spark('#fff', 338, 16, 1.1)}${o3Spark('#c9d6a8', 346, 226, 2)}${o3Spark('#f6c6d4', 10, 232, 1.6)}</svg>
-      <section class="card sb2 sgx-cmp">
-        <div class="sgx-top"><small><i></i>Your next meal</small><div class="sb-score" id="sg-score">${sugarScore(on)}</div></div>
-        <div id="sg-chart" class="sb-chart">${sugarCurve(on)}</div>
-        <dl class="sb-spec" id="sg-spec">${sugarSpec(on)}</dl>
-      </section>
-    </div>
-    <span class="ul3-days sgx-pill">${luteal ? `${icon('spark', 13)} Second half of your cycle: these help most now` : `${icon('spark', 13)} Tap the tricks you use, the curve redraws`}</span>
-    <section class="o3-note ul3-note ul4-note sgx-note">
-      <small class="ul4-eye">Steady energy, calmer cravings</small>
-      <h2 class="ul4-h">Watch the spike<br><em>shrink${swirl}</em></h2>
-      <p class="o3-lead">A <mark>gentle curve</mark> after every meal keeps your hormones calm, your skin clear and the 4 pm crash away.</p>
-      <p class="sgx-st"><b>What studies found</b>Eating vegetables and protein before the carbs made the rise about a third smaller. <i>Shukla et al. 2015</i></p>
-      <button class="ul3-cta" data-action="nav" data-to="sugar">How each trick works</button>
-      <p class="o3-sign">small steps, a calmer you <i>♡</i></p>
+  const how = x => x.k === 'fibre' && myDiet() === 'animal' ? 'Protein and fat first slow how fast the sugar reaches your blood.' : SG_HOW[x.k] || x.t;
+  const sub = x => x.k === 'berberine' ? 'A capsule with a meal, ask your doctor first' : x.k === 'minerals' ? dietFoods(x.t, 'zinc') : x.k === 'fibre' && warm && myDiet() !== 'animal' ? 'Cooked veg or warm soup first, carbs last' : x.t;
+  const best = SG_BEST[phase] || [], S = SUGAR_CYCLE[phase] || SUGAR_CYCLE.follicular;
+  const chip = (x, i) => `<button class="sg3-chip ${on.includes(x.k) ? 'on' : ''}" style="--r:${[-2, 1.5, -1, 2, -1.5, 1, -2.5, 1.8][i % 8]}deg" data-action="sugarTrick" data-v="${x.k}" aria-pressed="${on.includes(x.k)}"><span class="emo" aria-hidden="true">${x.g}</span>${x.n}<i aria-hidden="true">${O3_TICK}</i></button>`;
+  const row = x => `<button class="sg3-r ${on.includes(x.k) ? 'on' : ''}" data-action="sugarTrick" data-v="${x.k}" aria-pressed="${on.includes(x.k)}"><span class="sg3-re emo" aria-hidden="true">${x.g}</span><span class="sg3-rt"><b>${x.n}${best.includes(x.k) ? '<em>best now</em>' : ''}</b><small>${sub(x)}</small><span>${how(x)}</span></span><i class="sg3-k" aria-hidden="true">${O3_TICK}</i></button>`;
+  const order = [...SUGAR_TRICKS].sort((a, b) => best.includes(b.k) - best.includes(a.k));
+  return `<div class="sg3">
+    <header class="sg3-hd">
+      <small class="sg3-eye">Blood sugar</small>
+      <h2>Steady energy,<br><em>fewer cravings${swirl}</em></h2>
+      <p>When your sugar rises gently after a meal, there is no crash to fall into. That is the whole secret.</p>
+      <ul class="sg3-wins">
+        <li style="--r:-2deg"><span class="emo" aria-hidden="true">⚡</span><b>No 4 pm crash</b><small>Energy stays even all afternoon</small></li>
+        <li style="--r:1.5deg"><span class="emo" aria-hidden="true">🍫</span><b>Quieter cravings</b><small>No sugar dip, no sweet-tooth panic</small></li>
+        <li style="--r:-1deg"><span class="emo" aria-hidden="true">🌸</span><b>Calmer skin & mood</b><small>Less insulin, fewer breakouts and snaps</small></li>
+      </ul>
+    </header>
+    <section class="card sg3-ph" style="--pc:${PH_HEX[phase] || '#9b87c4'}">
+      <small class="sg3-k2"><span class="emo" aria-hidden="true">${SG_EMO[phase] || '🌱'}</span>Your sugar this phase</small>
+      <h3>${S.t}</h3>
+      <p>${S.d}</p>
+      <div class="sg3-ease" aria-label="How easily your body handles carbs in each phase">
+        ${PHASE_ORDER.map(p => `<span class="${p === phase ? 'me' : ''}" style="--h:${SG_EASE[p]};--c:${PH_HEX[p]}"><i></i><small>${p === phase ? 'you' : PHASES[p].name}</small></span>`).join('')}
+      </div>
+      <small class="sg3-cap">How easily your body handles carbs, across your cycle</small>
+      ${best.length ? `<p class="sg3-best"><b>Best now</b>${best.map(k => SUGAR_TRICKS.find(t => t.k === k)).filter(Boolean).map(t => `<span><span class="emo" aria-hidden="true">${t.g}</span>${t.n}</span>`).join('')}</p>` : ''}
     </section>
-    <ul class="ul3-no">${['No sugar crash', 'No 4 pm slump', 'No hangry moods'].map((t, i) => `<li style="--r:${[-2, 1.5, -1][i]}deg"><span class="o3-x">${O3_X}</span>${t}</li>`).join('')}</ul>
-    <section class="card ul3-keep sgx-keep"><h3>Your tricks</h3>
-      ${[['before', 'Before you eat'], ['with', 'With your meal'], ['daily', 'Every day']].map(([w, t], g) => `<div class="sgx-g"><span class="sgx-gh"><i class="dotnum">${g + 1}</i>${t}</span>${SUGAR_TRICKS.filter(x => x.w === w).map(row).join('')}</div>`).join('')}
+    <section class="card sg3-lab">
+      <div class="sg3-lt"><span><small class="sg3-k2">Your next meal</small><b>Tap a trick, watch the curve soften</b></span><div class="sb-score" id="sg-score">${sugarScore(on)}</div></div>
+      <div id="sg-chart" class="sb-chart sg3-chart">${sugarCurve(on)}</div>
+      <div class="sg3-chips" role="group" aria-label="Tricks for your next meal">${SUGAR_TRICKS.map(chip).join('')}</div>
+    </section>
+    <section class="card sg3-how"><h3>How each trick helps</h3>
+      ${[['before', 'Before you eat'], ['with', 'With your meal'], ['daily', 'Every day']].map(([w, t], g) => `<div class="sg3-g"><span class="sg3-gh"><i class="dotnum">${g + 1}</i>${t}</span>${order.filter(x => x.w === w).map(row).join('')}</div>`).join('')}
     </section>
     ${pat.length ? `<section class="card sgx-when sb-when sb2"><h3>When your body asks for them most</h3>${pat.slice(0, 2).map(x => { const now = M.info && M.info.cd >= x.from && M.info.cd <= x.to;
       return `<div class="sbw-r"><span class="sbw-e emo" aria-hidden="true">${LOG_EMOJI[x.name] || '🌿'}</span><b>${esc(x.name)}</b><span class="sbw-d">${now ? '<em>Now</em>' : ''}${x.from === x.to ? `Day <i class="dotnum">${x.from}</i>` : `Days <i class="dotnum">${x.from}</i> to <i class="dotnum">${x.to}</i>`}</span></div>`; }).join('')}</section>` : ''}
+    <button class="sg3-sci" data-action="nav" data-to="sugar"><span class="emo" aria-hidden="true">🔬</span><span><b>The science behind each trick</b><small>Studies, doses and cautions</small></span>${icon('chevR', 16)}</button>
   </div>`;
 }
 // Tricks overlap, so they don't simply add up: combined, the illustration caps the spike reduction at 50%.
@@ -9969,7 +9999,11 @@ function sugarCurve(on) {
     <path d="${path(peak, true)}" fill="url(#sgfill)" class="sg-with" stroke-width="3" stroke-linejoin="round"/>
     <defs><linearGradient id="sgfill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fbf4a" stop-opacity=".55"/><stop offset="1" stop-color="#8fbf4a" stop-opacity=".05"/></linearGradient></defs>
     <text x="${X(32)}" y="${Y(30) - 6}" text-anchor="middle" class="sg-lbl red">+30 mg/dL</text>
-    ${keep < 1 ? `<text x="${X(34 * width)}" y="${Y(peak) - 6}" text-anchor="middle" class="sg-lbl">+${Math.round(peak)} mg/dL</text>` : ''}</svg>
+    ${keep < 1 ? `<text x="${X(34 * width)}" y="${Y(peak) - 6}" text-anchor="middle" class="sg-lbl">+${Math.round(peak)} mg/dL</text>` : ''}
+    ${(() => { // 17 Dec 2026: a little sugar drop rides the top of her curve, worried on a big spike and smiling as it softens
+      const cx = X(34 * width) + 24, cy = Y(peak) + 4, m = Math.min(1, (1 - keep) * 2.4), sm = (-3 + 7 * m).toFixed(1);
+      return `<g class="sg-drop" transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)})" aria-hidden="true"><path d="M0 -13 C 6 -5, 10 0, 10 4 A 10 10 0 0 1 -10 4 C -10 0, -6 -5, 0 -13Z"/>
+        <circle cx="-3.6" cy="2" r="1.4"/><circle cx="3.6" cy="2" r="1.4"/><path class="sgd-m" d="M-3.4 6.2 Q0 ${(6.2 + +sm).toFixed(1)} 3.4 6.2"/>${m > .5 ? '<circle class="sgd-b" cx="-6.4" cy="5" r="1.8"/><circle class="sgd-b" cx="6.4" cy="5" r="1.8"/>' : ''}</g>`; })()}</svg>
     <div class="sg-leg"><span><i class="red"></i>Without tricks</span><span><i></i>${keep === 1 ? 'With your tricks · tap one below' : `With your tricks · ${Math.round((1 - keep) * 100)}% smaller spike`}</span></div>`;
 }
 // ---------- tea guide ----------
@@ -14472,7 +14506,6 @@ function viewProfile() {
       <svg class="o3-dood pf3-dood" viewBox="0 0 340 220" aria-hidden="true">${o3Spark('#f6c6d4', 40, 46, 0)}${o3Spark('#f1d58a', 298, 36, 1.2)}${o3Spark('#c9d6a8', 306, 150, 2)}${o3Spark('#f6c6d4', 30, 160, 1.6)}</svg>
       <div class="profile-head"><label class="avatar xl ${p.photo ? 'has-photo' : ''}">${avatarInner(p)}<svg class="pf3-ring" viewBox="0 0 120 120" aria-hidden="true"><path d="M60 6 C 92 5, 115 28, 113 61 C 111 93, 88 114, 58 113 C 27 112, 6 90, 7 59 C 8 30, 30 8, 63 9"/></svg><span class="av-edit">${icon('plus', 14, 2.4)}</span><input type="file" accept="image/*" data-photo="profile" hidden></label>
         <span class="pf3-name"><input class="field name-field" data-input="profile.name" value="${esc(p.name)}" placeholder="Your name" maxlength="24" autocomplete="given-name" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Your name"></span></div>
-      ${petRow('profile', p.photo)}
       <p class="pf-learn">${learn}</p>
       ${signedOut ? `<button class="pill-cta pf-cta" data-action="pfTab" data-v="data"${tab === 'data' ? ' hidden' : ''}>${icon('heart', 15)} Save my cycle to an account</button>` : ''}
     </section>
@@ -16436,7 +16469,7 @@ const actions = {
   },
   sugarTrick: (d, el) => {
     const on = doneToday(), key = 'sg-' + d.v, i = on.indexOf(key); i < 0 ? on.push(key) : on.splice(i, 1); save();
-    el.classList.toggle('on', i < 0); if (i < 0) plusOne(el);
+    document.querySelectorAll(`[data-action="sugarTrick"][data-v="${CSS.escape(String(d.v))}"]`).forEach(b => { b.classList.toggle('on', i < 0); b.setAttribute('aria-pressed', i < 0); }); el.classList.toggle('on', i < 0); if (i < 0) plusOne(el);
     const c = document.getElementById('sg-chart'); if (c) c.innerHTML = sugarCurve(sugarDone());
     const sp = document.getElementById('sg-spec'); if (sp) sp.innerHTML = sugarSpec(sugarDone());
     const sc = document.getElementById('sg-score'); if (sc) { sc.innerHTML = sugarScore(sugarDone()); sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); }
