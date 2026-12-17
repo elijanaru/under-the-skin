@@ -1795,7 +1795,7 @@ function cycleChart(info, { id = 'cc', compact = false, who = 'You' } = {}) {
       <path d="${area}" fill="url(#${id}-area)" class="area ${ui.hidden.estrogen ? 'off' : ''}"/>
       ${curves}
       ${flat ? '' : (() => { const ov = C.ovulationDay(L, P), ex = X(ov + 0.5), t = `Egg release · day ${ov}`, pw = t.length * 5.3 + 18, near = Math.abs(cd - ov) <= 4, px = Math.max(pw / 2 + 2, Math.min(W - pw / 2 - 2, near ? (cd >= ov ? ex - pw / 2 - 18 : ex + pw / 2 + 18) : ex)), py = top + 11, ey = bot - 12;
-        return `<g class="egg-mark"><title>LH surge → egg release · day ${ov}</title>
+        return `<g class="egg-mark"><title>${esc(T(`LH surge → egg release · day ${ov}`))}</title>
         <line class="egg-line" x1="${ex.toFixed(1)}" y1="${top + 4}" x2="${ex.toFixed(1)}" y2="${ey - 8}"/>
         <g transform="translate(${ex.toFixed(1)} ${ey})"><circle class="egg-halo" r="10"/><ellipse class="egg-shell" rx="5" ry="6.4" cy="-.4"/><circle class="egg-yolk" r="2.3" cy=".6"/></g></g>`; })()}
       <g class="here">
@@ -9631,7 +9631,7 @@ function stageHero(info, energy, o = {}) {
   const fertCap = lw != null ? cap('heart', `${Math.floor(lw / 7) + 1}w`, Math.min(100, lw / 42 * 100), 'Healing', 'loss') : cap('heart', info.fertile ? 'Yes' : 'No', info.fertile ? 100 : 0, 'Fertile', 'guide');
   return `<div class="opal">
     <div class="stage-scene"><img class="stage-bg" src="images/forest-calm.jpg" alt="" decoding="async">${!info.away && (o.id === 'pt' || o.id === 'with' || nav && !o.id) ? `<canvas class="pond3d" data-cd="${info.cd}" data-l="${info.L}" data-p="${info.P}" data-ov="${info.ov}"${info.noPred ? ' data-stage="2"' : ''}${nav ? '' : ' data-guest="1"'} role="img" aria-label="${nav ? 'Your' : 'Her'} lotus on day ${info.cd}: ${FLOWER[info.phase].m}"></canvas>${nav && !o.id ? lotusPoster(info) : ''}` : ''}<span class="stage-tint"></span><span class="stage-light" aria-hidden="true"></span><span class="stage-vig" aria-hidden="true"></span>
-      ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="hormones" aria-label="${esc(T(ph.name))}: see your hormones"><b class="px-ph">${pxLbl(ph.name)}</b></button>` : `<span class="stage-phase" role="img" aria-label="${esc(T(ph.name))}"><b class="px-ph">${pxLbl(ph.name)}</b></span>`}
+      ${o.title ? `<span class="stage-phase pv-ttl"><small>${o.title}</small><b>${ph.name} <i>phase</i></b></span>` : nav ? `<button class="stage-phase" data-action="nav" data-to="hormones" aria-label="${esc(T(`${ph.name}: see your hormones`))}"><b class="px-ph">${pxLbl(ph.name)}</b></button>` : `<span class="stage-phase" role="img" aria-label="${esc(T(ph.name))}"><b class="px-ph">${pxLbl(ph.name)}</b></span>`}
       ${/* 14 Dec 2026 (her ask: "why is this thing there, super laggy"): where the 3D pond runs, the old glass bubble is never shown;
         it only comes back (no3d) on a phone that can't draw 3D at all */''}<div class="stage-orb${!info.away && (o.id === 'pt' || o.id === 'with' || nav && !o.id) ? ' orb-fb' : ''}">${flowRing(info, o.id || 'today', true)}
         <span class="bubble ${info.phase}" title="${FLOWER[info.phase].n}">${flowerImg(info.phase)}<i class="bubble-glass"></i></span></div>
