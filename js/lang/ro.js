@@ -27272,4 +27272,7 @@ export default {"(with Apple, Google or a code sent to your email), a copy of yo
 "<t0>🌼</t0>Your sugar this phase":"<t0>🌼</t0>Glicemia ta în faza asta",
 "<t0>🍂</t0>Your sugar this phase":"<t0>🍂</t0>Glicemia ta în faza asta",
 "<t0>🍵</t0>The right teas":"<t0>🍵</t0>Ceaiurile potrivite",
-"The right teas<t0>best now</t0>":"Ceaiurile potrivite<t0>ideal acum</t0>"};
+"The right teas<t0>best now</t0>":"Ceaiurile potrivite<t0>ideal acum</t0>",
+"Your free month<x0/><t1>is over</t1>":"Luna ta gratuită<x0/><t1>s-a încheiat</t1>",
+"We hope you loved it. To keep the updates coming and help fund women’s health, we ask you to subscribe. Everything you logged is safe and waiting.":"Sperăm că ți-a plăcut. Ca să apară în continuare noutăți și să sprijinim sănătatea femeilor, te rugăm să te abonezi. Tot ce ai notat este în siguranță și te așteaptă.",
+"Subscribe":"Abonează-te"};

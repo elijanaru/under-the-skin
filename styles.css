@@ -25280,3 +25280,10 @@ html .sg3 .sb-score span:not(.sbr) { color: #5b6784 !important; }
 /* 17 Dec 2026 (dates felt laggy): pages far back in the stack are not drawn, and each picked card keeps its own layer */
 .idw-p.far { visibility: hidden; }
 .dt-sw .dt-pick { contain: layout paint; will-change: transform; }
+/* creator code box on the unlock page (TestFlight and dev only, back 18 Dec 2026) */
+.ul-code { display: flex; gap: 8px; margin: 10px auto 4px; max-width: 320px; padding: 6px; border-radius: 999px; background: rgba(255,255,255,.9); border: 1px solid rgba(35,51,90,.12); box-shadow: 0 6px 20px rgba(35,51,90,.08); }
+.ul-code input { flex: 1; min-width: 0; border: 0; background: transparent; padding: 0 14px; font: 500 15px var(--font); letter-spacing: .12em; text-transform: uppercase; color: #23335a; outline: none; }
+.ul-code input::placeholder { letter-spacing: .02em; text-transform: none; color: rgba(35,51,90,.45); font-weight: 400; }
+.ul-code button { padding: 10px 18px; border-radius: 999px; background: #f9cfdd; color: #8c3a5c; font: 500 14px var(--font); }
+/* trial over: one calm page, the thank-you note readable */
+.pwl-lock .pwx-note { max-width: 330px; margin: 8px auto 0; font: 400 14.5px/1.45 var(--font); color: rgba(35,51,90,.8); text-align: center; }

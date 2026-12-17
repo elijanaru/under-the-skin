@@ -18,7 +18,7 @@ for (const f of FILES) cpSync(f, `www/${f}`, { recursive: true, filter: src => !
 // (test-build shortcuts such as the look pickers). Plain TestFlight builds keep them.
 if (process.env.STORE === '1') {
   let js = readFileSync('www/js/app.js', 'utf8');
-  for (const [a, b] of [['const STORE_RELEASE = false;', 'const STORE_RELEASE = true;']]) {
+  for (const [a, b] of [['const STORE_RELEASE = false;', 'const STORE_RELEASE = true;'], ["const CREATOR_CODES = ['GEMMA'];", 'const CREATOR_CODES = [];']]) {
     if (!js.includes(a)) { console.error(`STORE build: "${a}" not found in js/app.js`); process.exit(1); } js = js.replace(a, b); }
   writeFileSync('www/js/app.js', js); console.log('App Store build: test-only extras off');
 }

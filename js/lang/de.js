@@ -26271,4 +26271,7 @@ export default {"+{0} XP":"+{0} XP",
 "<t0>🌼</t0>Your sugar this phase":"<t0>🌼</t0>Dein Zucker in dieser Phase",
 "<t0>🍂</t0>Your sugar this phase":"<t0>🍂</t0>Dein Zucker in dieser Phase",
 "<t0>🍵</t0>The right teas":"<t0>🍵</t0>Die richtigen Tees",
-"The right teas<t0>best now</t0>":"Die richtigen Tees<t0>gerade ideal</t0>"};
+"The right teas<t0>best now</t0>":"Die richtigen Tees<t0>gerade ideal</t0>",
+"Your free month<x0/><t1>is over</t1>":"Dein Gratismonat<x0/><t1>ist vorbei</t1>",
+"We hope you loved it. To keep the updates coming and help fund women’s health, we ask you to subscribe. Everything you logged is safe and waiting.":"Wir hoffen, du hast es geliebt. Damit weiter Updates kommen und Frauengesundheit gefördert wird, bitten wir dich um ein Abo. Alles, was du eingetragen hast, ist sicher und wartet auf dich.",
+"Subscribe":"Abonnieren"};

@@ -16873,11 +16873,12 @@ const actions = {
   uvSkin: d => { state.profile.skin = +d.v; save(); uvRefresh(); },
   remToggle: d => { const r = rem(); r[d.k] = !r[d.k]; save(); render(); if (d.k === 'sunAm' || d.k === 'sunPm') scheduleSunNative(r[d.k]); if (d.k === 'letters') scheduleLettersNative(r[d.k]); },
   buyUnlock: () => buyUnlock(),
-  pwCta: () => { const k = pwCur(); return k >= PW_N - 1 ? buyUnlock() : pwGo(k + 1); }, // the page on screen, not the last redraw
+  pwCta: () => { const k = pwCur(); return locked() || k >= PW_N - 1 ? buyUnlock() : pwGo(k + 1); }, // the page on screen, not the last redraw
   pwGo: d => pwGo(d?.i),
   pwPlan: d => { if (PLAN_KEYS.includes(d?.v)) { ui.pwPlan = d.v; buzz('tick'); render(); } },
   restoreUnlock: () => restoreUnlock(),
   creatorCode: () => creatorCode(),
+  testCode: () => testCode(),
   remLettersN: d => { const r = rem(); r.lettersN = +d.v; save(); render(); scheduleLettersNative(); },
   remHour: d => { const r = rem(); r.checkinHour = (r.checkinHour + +d.d + 24) % 24; save(); render(); },
   remCalmHour: d => { const r = rem(); r.calmHour = (r.calmHour + +d.d + 24) % 24; save(); render(); },
@@ -17257,6 +17258,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.isComposing && e.keyCode !== 229 && e.target.tagName === 'INPUT') {
     const t = e.target, hit = q => { const b = [...document.querySelectorAll(q)].pop(); if (!b) return false; e.preventDefault(); t.blur(); b.click(); return true; };
     if (t.id === 'ac-pw' && hit('[data-action="acNewPw"]')) return;
+    if (t.id === 'ulCode') { e.preventDefault(); return testCode(); }
     if (t.id === 'hob-n' && hit('[data-action="hobNext"]')) return;
     if (t.dataset.input === 'onb.name' && hit('.onb [data-action="onbNext"]')) return;
     if (t.getAttribute('enterkeyhint') === 'done') { e.preventDefault(); return t.blur(); }
@@ -18230,7 +18232,18 @@ async function restoreUnlock() {
 }
 // Creator codes (Apple rule 3.1.1): "Creator code" opens Apple's offer-code sheet. Codes like GEMMA are made in App Store
 // Connect (the in-app purchase, then Offer Codes) and arrive as a normal purchase through the 'unlocked' listener.
+// TESTFLIGHT ONLY (back 18 Dec 2026, her ask): Apple's offer codes can't be redeemed in test builds, so TestFlight and the
+// dev server show our own code box. The App Store build (STORE=1) has TEST_BUILD false and CREATOR_CODES emptied by build-www.
+const CREATOR_CODES = ['GEMMA'];
+function testCode() {
+  if (!TEST_BUILD || !CREATOR_CODES.length) return;
+  const v = (document.getElementById('ulCode')?.value || '').trim().toUpperCase();
+  if (!v) return document.getElementById('ulCode')?.focus();
+  if (CREATOR_CODES.includes(v)) { ui.codeOpen = false; return unlocked('creator-' + v, 'life'); }
+  toast('That code doesn’t work. Check the spelling?');
+}
 function creatorCode() {
+  if (TEST_BUILD && CREATOR_CODES.length) { ui.codeOpen = !ui.codeOpen; render(); if (ui.codeOpen) setTimeout(() => document.getElementById('ulCode')?.focus(), 80); return; }
   if (UTSS) return UTSS.redeemCode()
     .then(() => ownedPlan()).then(o => { if (o && !state.paid) unlocked(o.ref, o.plan); })
     .catch(() => toast('Couldn’t open the code sheet. Please try again.'));
@@ -18569,27 +18582,29 @@ function pwPage(k, lock) {
   const plan = (p, title, sub, strike, off) => `<button class="pwl-plan pw7-plan ${sel === p ? 'on' : ''}" data-action="pwPlan" data-v="${p}" role="radio" aria-checked="${sel === p}">
       <span class="pw7-top"><b class="pw7-t"><i aria-hidden="true">✦</i>${title}</b><span class="pw7-p"><b class="notranslate" translate="no">${esc(PLANS[p].price)}</b>${strike ? `<s class="notranslate" translate="no">${strike}</s>` : ''}</span></span>
       <small>${sub}</small>${off ? `<em class="pw7-off">${off}</em>` : ''}</button>`;
-  return `<section class="pw7-head${FEAT.length > 6 ? ' tight' : ''}"><h2 class="pw7-h">${lock ? 'Keep your <em>glow</em>' : 'Your hormones,<br><em>finally understood</em>'}</h2>
-      ${lock ? '<p class="pw6-sub">Your free cycle is over. Everything you logged is safe and waiting.</p>' : ''}</section>
+  return `<section class="pw7-head${FEAT.length > 6 ? ' tight' : ''}"><h2 class="pw7-h">${lock ? 'Your free month<br><em>is over</em>' : 'Your hormones,<br><em>finally understood</em>'}</h2>
+      ${lock ? '<p class="pw6-sub pwx-note">We hope you loved it. To keep the updates coming and help fund women’s health, we ask you to subscribe. Everything you logged is safe and waiting.</p>' : ''}</section>
     <ul class="pw7-feat${FEAT.length % 2 ? ' odd' : ''}">${FEAT.map(([e, t]) => `<li><i aria-hidden="true">${emoRaw(e)}</i><span>${t}</span><b class="pw7-ck">${tick}</b></li>`).join('')}</ul>
     <div class="pwl-plans pw7-plans" role="radiogroup" aria-label="Plans">
       ${plan('year', 'Yearly', `${pm ? `Just ${pm} a month` : 'A full year'}, renews yearly`, was, sv >= 10 ? `Save ${sv}%` : '')}
       ${plan('life', 'Lifetime', 'Pay once, yours forever', '', '')}
       ${plan('month', 'Monthly', 'Renews monthly, cancel anytime', '', '')}</div>
     <div class="ul-links pw3-links pw4-links pw5-links pw7-links"><button data-action="restoreUnlock">Restore purchase</button><button data-action="creatorCode">Creator code</button>${A.configured() ? `<button data-action="nav" data-to="account">${A.currentUser() ? 'Your account' : 'Sign in'}</button>` : ''}</div>
+    ${ui.codeOpen && TEST_BUILD ? `<div class="ul-code"><input id="ulCode" placeholder="Your creator code" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button data-action="testCode">Unlock</button></div>` : ''}
     <p class="fine center pwl-fine pw3-legal"><a href="https://www.apple.com/legal/internet-services/itunes/dev/stdeula/" target="_blank" rel="noopener">Terms of Use</a> · <button class="pwl-lnk" data-action="nav" data-to="privacy">Privacy Policy</button></p>`;
 }
 function viewPaywall(lock) {
   if (ui.pw == null) ui.pw = lsGet('uts.pwSeen') ? PW_N - 1 : 0; if (ui.pw >= PW_N) ui.pw = PW_N - 1;
-  const k = Math.max(0, Math.min(PW_N - 1, ui.pw)), last = k === PW_N - 1;
-  const dots = Array.from({ length: PW_N }, (_, j) => `<button class="pwl-dot ${j === k ? 'on' : ''}" data-action="pwGo" data-i="${j}" aria-label="${T('Page')} ${j + 1}"${j === k ? ' aria-current="true"' : ''}></button>`).join('');
-  const cta = ui.paying && last ? 'Opening payment…' : { 0: 'This is me', 1: 'Plan with my body', 2: 'I want it all', 3: 'Start blooming' }[PW_PAGES[k]];
+  // 18 Dec 2026 (her ask): when the free month is over it is ONE calm page (the plans, a thank-you note, one button), no swiping
+  const k = lock ? PW_N - 1 : Math.max(0, Math.min(PW_N - 1, ui.pw)), last = k === PW_N - 1, pages = lock ? [3] : PW_PAGES;
+  const dots = lock ? '' : Array.from({ length: PW_N }, (_, j) => `<button class="pwl-dot ${j === k ? 'on' : ''}" data-action="pwGo" data-i="${j}" aria-label="${T('Page')} ${j + 1}"${j === k ? ' aria-current="true"' : ''}></button>`).join('');
+  const cta = ui.paying && last ? 'Opening payment…' : lock ? 'Subscribe' : { 0: 'This is me', 1: 'Plan with my body', 2: 'I want it all', 3: 'Start blooming' }[PW_PAGES[k]];
   // her widgets collage fills the screen from the very top on the plans page (13 Dec 2026, her ask: "fill it to the top"); it fades in as she swipes there
   return `${lock ? '' : topbar('Underskin', { back: true })}
-  <div class="pw7-full" id="pw7Full" aria-hidden="true" style="--pw7:${k === PW_N - 1 ? 1 : 0}"><img src="images/pay/pw-collage.webp" alt="" decoding="async"></div>
+  ${lock ? '' : `<div class="pw7-full" id="pw7Full" aria-hidden="true" style="--pw7:${k === PW_N - 1 ? 1 : 0}"><img src="images/pay/pw-collage.webp" alt="" decoding="async"></div>`}
   <div class="pad ul ul3 ul4 pwl${lock ? ' pwl-lock' : ''}">
-    <div class="pwl-track" id="pwTrack">${PW_PAGES.map(j => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
-    <div class="pwl-foot"><div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div><span></span></div>
+    <div class="pwl-track" id="pwTrack">${pages.map(j => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
+    <div class="pwl-foot">${dots ? `<div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div><span></span></div>` : ''}
       ${last ? `<p class="pwl-safe"><i class="ul3-tick">${O3_TICK}</i>${isSub(pwSel()) ? 'No commitment, cancel anytime' : 'One payment, no subscription'}</p>` : ''}
       <button class="candy pxb pwl-cta" data-action="pwCta" ${ui.paying && last ? 'disabled' : ''} aria-label="${esc(T(cta))}">${pxLbl(cta)}</button>${ui.paying && last ? `<button class="busy-x" data-action="payStop">Cancel</button>` : ''}
 </div>
@@ -19071,6 +19086,7 @@ function render() {
   if (locked() && !['account', 'privacy', 'terms', 'imprint'].includes(r.name)) { // trial over: the unlock page is the whole app
     if (document.documentElement.dataset.phase !== ph) document.documentElement.dataset.phase = ph;
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${viewUnlock()}</div>`;
+    $app.querySelectorAll('svg.pix-word').forEach(pixWord); pwFit(); // 18 Dec 2026: this early return skipped them, so the button had no letters
     if (UTSW) setTimeout(widgetSync, 800); // the widget stops showing the day plan too
     return;
   } // the whole app takes the colour of her phase
