@@ -756,7 +756,7 @@ export const SUPPORT = {
     feel: 'Progesterone is calming at first, then hormones drop before her period. She may feel more sensitive, bloated or easily overwhelmed in the last days.',
     partner: {
       do: ['Be patient and extra gentle', 'Help with chores and logistics', 'Keep her favourite snacks stocked', 'Listen more than you fix', 'Give her space when she asks for it'],
-      avoid: ['Saying “is it your period?”', 'Surprise plans or chaos', 'Debating small things'],
+      avoid: ['Blaming her mood on her hormones', 'Surprise plans or chaos', 'Debating small things'],
       gifts: ['Her favourite comfort snack', 'A massage', 'Rose & orange-peel tea', 'A long bath setup', 'Sweet potato fries 😉'],
       say: 'Long day? I’ve got dinner sorted. Want a massage after?',
       date: 'Home-cooked comfort food and an early night',
