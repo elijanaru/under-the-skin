@@ -25161,3 +25161,17 @@ html body #app .view .cph.has-cv .cph-c[data-tone="light"] > .cph-cy:not([data-c
 html body #app .view .cph.has-cv .cph-c:is([data-tone], :not([data-tone])) > .cph-cy { text-shadow: 0 1px 3px rgba(16,24,48,.3), 0 3px 16px rgba(16,24,48,.3) !important; }
 html body #app .view .cph.has-cv .cph-c[data-tone="light"] > .cph-cy { text-shadow: 0 1px 3px rgba(255,255,255,.5), 0 2px 14px rgba(255,255,255,.6) !important; }
 html.cal-edit #view .cph .cph-c > .cph-cy::before { inset: -7px -14px; }
+
+/* 17 Dec 2026 (her ask: Home lagged and flickered while scrolling): the light band on the willow strokes used to move its
+   mask, so the phone redrew the whole screen 60 times a second and re-blurred every glass card above it. Now the band is a
+   window sliding down while the glowing strokes inside it slide up by the same amount: both are only moved, never redrawn. */
+html .bgx-glow { background: none; animation: none; overflow: hidden; will-change: scale;
+  -webkit-mask-image: linear-gradient(90deg, #000 0 24%, transparent 34% 66%, #000 76% 100%); mask-image: linear-gradient(90deg, #000 0 24%, transparent 34% 66%, #000 76% 100%);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-position: 0 0; mask-position: 0 0;
+  -webkit-mask-composite: source-over; mask-composite: add; }
+html .bgx-glow > .bgx-gb { left: 0; right: 0; top: 0; height: 56%; overflow: hidden;
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 35% 65%, transparent 100%); mask-image: linear-gradient(180deg, transparent 0, #000 35% 65%, transparent 100%);
+  animation: bgxGb 12.3s linear infinite; will-change: transform; }
+html .bgx-glow .bgx-gi { left: 0; right: 0; top: 0; height: 178.5714%; background: url(images/bg/leaves-glow.webp) 0 0 / 100% 100% no-repeat; animation: bgxGi 12.3s linear infinite; will-change: transform; }
+@keyframes bgxGb { from { transform: translate3d(0, -100%, 0); } to { transform: translate3d(0, 178.5714%, 0); } }
+@keyframes bgxGi { from { transform: translate3d(0, 56%, 0); } to { transform: translate3d(0, -100%, 0); } }

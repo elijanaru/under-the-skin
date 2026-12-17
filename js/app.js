@@ -287,7 +287,7 @@ document.addEventListener('click', e => {
 // a tick for every card, tile or day a sideways row passes under her thumb
 const rowAt = new WeakMap();
 document.addEventListener('scroll', e => {
-  const el = e.target; if (!(el instanceof Element) || el.scrollWidth <= el.clientWidth + 4) return;
+  const el = e.target; if (!(el instanceof Element) || el.id === 'view' || el.scrollWidth <= el.clientWidth + 4) return; // 17 Dec 2026: the page itself is never measured mid-scroll (it made the phone redo the layout)
   let m = rowAt.get(el);
   if (!m) { const c = el.firstElementChild; if (!c) return; const step = c.getBoundingClientRect().width + (parseFloat(getComputedStyle(el).columnGap) || 0); m = { step, i: null }; rowAt.set(el, m); }
   if (m.step < 24) return;
@@ -17397,7 +17397,12 @@ const navNative = (() => {
     const tone = v.querySelector(':scope > .topbar')?.dataset.tone === 'light' ? 'light' : 'dark';
     return { items, shown: !covered, tone };
   }
+  // 17 Dec 2026 (her ask: Home lagged and flickered while scrolling): scrolling never moves these buttons, so nothing is
+  // measured while the page moves; one look once it rests
+  let scrollT = 0, scrolling = false;
+  document.addEventListener('scroll', e => { if (e.target?.id !== 'view') return; scrolling = true; clearTimeout(scrollT); scrollT = setTimeout(() => { scrolling = false; sync(); }, 180); }, { capture: true, passive: true });
   function sync() {
+    if (scrolling) return;
     if (busy) { again = true; return; }
     const st = read(), key = JSON.stringify(st); if (key === last) return; last = key; busy = true;
     Promise.resolve(P.set(st)).then(() => { if (!on) { on = true; document.documentElement.classList.add('nat-nav'); } })
