@@ -12221,7 +12221,7 @@ async function handleSignal(m) {
   // the same message again is a replay: fingerprints are kept as long as a message counts as fresh
   const mk = (await E2E.mark(m.message)).slice(0, 14), marks = (state.sigMark || []).filter(x => Array.isArray(x) && now - x[1] < 37 * 36e5).slice(-800); if (marks.some(x => x[0] === mk)) return;
   marks.push([mk, now]); state.sigMark = marks;
-  if (d.x != null) d.x = SAFE_TXT(String(d.x), 120);
+  if (d.x != null) d.x = SAFE_TXT(String(d.x), 200); // 17 Dec 2026: room for the longest date idea (126), it was cut mid-sentence
   const ps = state.partners = state.partners || [], from = ps.find(x => x.pb === P);
   if (from) {
     d.f = SAFE_TXT(d.f, 40) || from.n; from.ack = 1; // 6 Dec 2026 (her ask): the name they gave themselves; the key proves it is them
@@ -12571,7 +12571,7 @@ function showTicket0(name, from, x, meta) {
   const hearts = Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 41) % 100}%;animation-delay:${1 + (i * .23) % 3}s;animation-duration:${5 + (i % 4)}s;width:${12 + (i * 7) % 16}px;height:${12 + (i * 7) % 16}px">${HEART(i % 3 === 1 ? '#fff' : '#e6809c')}</i>`).join('');
   el.innerHTML = `<div class="lv-hearts">${hearts}</div><div class="tk-in">
     <p class="tk-from">${esc(name)} sent you</p>
-    <div class="tk-vt">${vtTicket({ to: (state && state.profile && state.profile.name) || 'You', from: name, plan: plan.slice(0, 90), when: fmt(new Date(), { weekday: 'long' }), title: meta.t, ph: Object.hasOwn(PHASES, meta.ph) ? meta.ph : null })}<span class="tk-glint"></span></div>
+    <div class="tk-vt">${vtTicket({ to: (state && state.profile && state.profile.name) || 'You', from: name, plan: plan.slice(0, 200), when: fmt(new Date(), { weekday: 'long' }), title: meta.t, ph: Object.hasOwn(PHASES, meta.ph) ? meta.ph : null })}<span class="tk-glint"></span></div>
     ${ATT_ID.test(String(meta.a || '')) ? `<div class="tk-att" data-a="${esc(meta.a)}"></div>` : ''}
     ${from ? `<button class="tkb tkb-yes" data-action="openLove" data-id="${esc(from.id)}"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#fff')}<span class="tkb-t">${HEART('#fff')} Say yes with love</span></button>` : ''}
     <button class="tkb tkb-close" data-action="sigClose"><span class="tkb-shine" aria-hidden="true"></span>${TKB_CORNERS('#e6809c', 1)}<span class="tkb-t">Close</span></button></div>`;
@@ -13025,8 +13025,8 @@ function ptMoves(p, pi, sup, fr) {
   return `<section class="pz-mv" style="--p:${(n / M3.length).toFixed(3)}"><i class="pz-tape" aria-hidden="true"></i>
     <div class="pz-mh"><span><small>For ${PHASES[pi.phase].name.toLowerCase()} days</small><b>Your ${M3.length} moves today</b></span>
       <span class="pz-ht" role="img" aria-label="${n} of ${M3.length} done"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="pzh"><path d="M12 21s-7.6-4.7-9.7-9.3C.8 8.3 3 4.4 6.8 4.4c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 6 3.9 4.5 7.3C19.6 16.3 12 21 12 21z"/></clipPath></defs><path d="M12 21s-7.6-4.7-9.7-9.3C.8 8.3 3 4.4 6.8 4.4c2.2 0 3.7 1.2 5.2 3 1.5-1.8 3-3 5.2-3 3.8 0 6 3.9 4.5 7.3C19.6 16.3 12 21 12 21z" fill="#fde6ee" stroke="#ef8fb0" stroke-width="1.4"/><rect class="pz-hf" x="0" y="0" width="24" height="24" clip-path="url(#pzh)" fill="#f07ea6"/></svg><em>${n}/${M3.length}</em></span></div>
-    ${M3.map(([k, e, t, x, raw], i) => `<div class="pz-m ${done.includes(k) ? 'on' : ''}" style="--i:${i}">
-      <span class="pz-st" aria-hidden="true">${emoRaw(e)}</span><span class="pz-mb"><small>${t}</small><p>${x}</p>${raw ? `<button class="pz-cp" data-action="ptCopy" data-s="${esc(raw)}">Copy</button>` : ''}</span>
+    ${M3.map(([k, e, t, x], i) => `<div class="pz-m ${done.includes(k) ? 'on' : ''}" style="--i:${i}">
+      <span class="pz-st" aria-hidden="true">${emoRaw(e)}</span><span class="pz-mb"><small>${t}</small><p>${x}</p></span>
       <button class="pz-tk" data-action="ptMove" data-pid="${esc(p.id)}" data-k="${k}" aria-pressed="${done.includes(k)}" aria-label="Done: ${t}"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 10.5l3.2 3.2L15 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`).join('')}
   </section>`;
 }
@@ -17441,14 +17441,15 @@ const navNative = (() => {
   let scrollT = 0, scrolling = false;
   document.addEventListener('scroll', e => { if (e.target?.id !== 'view') return; scrolling = true; clearTimeout(scrollT); scrollT = setTimeout(() => { scrolling = false; sync(); }, 180); }, { capture: true, passive: true });
   function sync() {
-    if (scrolling) return;
+    if (scrolling && !document.querySelector('.ws, .arrive, .love-sheet, #overlay, #tour, .upd-gate, .sig-pop, .idk')) return; // a sheet opening mid-scroll still hides them at once (security review 17 Dec)
     if (busy) { again = true; return; }
     const st = read(), key = JSON.stringify(st); if (key === last) return; last = key; busy = true;
     Promise.resolve(P.set(st)).then(() => { if (!on) { on = true; document.documentElement.classList.add('nat-nav'); } })
       .catch(() => { on = false; document.documentElement.classList.remove('nat-nav'); }) // an older app without UTSNav: the page's own buttons stay
       .finally(() => { busy = false; if (again) { again = false; sync(); } });
   }
-  try { P.addListener('tap', d => { const b = document.querySelector(`#view [data-nb][data-nbi="${CSS.escape(String(d?.id ?? ''))}"]`); if (b && !b.disabled && b.offsetParent && !b.closest('.ws, [hidden]')) { b.click(); } else soon(); }); } catch {}
+  try { P.addListener('tap', d => { const b = document.querySelector(`#view [data-nb][data-nbi="${CSS.escape(String(d?.id ?? ''))}"]`); const r = b && b.getBoundingClientRect(), top = r && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (b && !b.disabled && b.offsetParent && !b.closest('.ws, [hidden]') && top && (top === b || b.contains(top) || page(top))) { b.click(); } else soon(); }); } catch {}
   let q = 0; const soon = () => { if (!q) q = requestAnimationFrame(() => { q = 0; sync(); }); };
   new MutationObserver(soon).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-tone'] });
   document.addEventListener('visibilitychange', soon); window.addEventListener('resize', soon);
