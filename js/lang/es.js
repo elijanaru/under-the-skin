@@ -27179,4 +27179,8 @@ export default {"+ Cayenne":"+ Cayena",
 "Stop guessing.<x0/><t1><x2/></t1>":"Deja de adivinar.<x0/><t1><x2/></t1>",
 "<t0>🫐</t0>Protein first":"<t0>🫐</t0>Proteína primero",
 "Protein first<t0>best now</t0>":"Proteína primero<t0>ideal ahora</t0>",
-"LH surge → egg release · day {0}":"Pico de LH → ovulación · día {0}"};
+"LH surge → egg release · day {0}":"Pico de LH → ovulación · día {0}",
+"<t0>🌼</t0>Your sugar this phase":"<t0>🌼</t0>Tu azúcar en esta fase",
+"<t0>🍂</t0>Your sugar this phase":"<t0>🍂</t0>Tu azúcar en esta fase",
+"<t0>🍵</t0>The right teas":"<t0>🍵</t0>Los tés adecuados",
+"The right teas<t0>best now</t0>":"Los tés adecuados<t0>ideal ahora</t0>"};

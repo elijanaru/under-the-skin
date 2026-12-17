@@ -27268,4 +27268,8 @@ export default {"(with Apple, Google or a code sent to your email), a copy of yo
 "Stop guessing.<x0/><t1><x2/></t1>":"Nu mai ghici.<x0/><t1><x2/></t1>",
 "<t0>🫐</t0>Protein first":"<t0>🫐</t0>Proteine întâi",
 "Protein first<t0>best now</t0>":"Proteine întâi<t0>ideal acum</t0>",
-"LH surge → egg release · day {0}":"Vârf de LH → ovulație · ziua {0}"};
+"LH surge → egg release · day {0}":"Vârf de LH → ovulație · ziua {0}",
+"<t0>🌼</t0>Your sugar this phase":"<t0>🌼</t0>Glicemia ta în faza asta",
+"<t0>🍂</t0>Your sugar this phase":"<t0>🍂</t0>Glicemia ta în faza asta",
+"<t0>🍵</t0>The right teas":"<t0>🍵</t0>Ceaiurile potrivite",
+"The right teas<t0>best now</t0>":"Ceaiurile potrivite<t0>ideal acum</t0>"};

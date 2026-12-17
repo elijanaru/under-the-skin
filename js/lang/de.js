@@ -26267,4 +26267,8 @@ export default {"+{0} XP":"+{0} XP",
 "<t0>🫐</t0>Protein first":"<t0>🫐</t0>Eiweiß zuerst",
 "Protein first<t0>best now</t0>":"Eiweiß zuerst<t0>gerade ideal</t0>",
 "<t0><t1>🌙</t1></t0>Her body":"<t0><t1>🌙</t1></t0>Körper",
-"LH surge → egg release · day {0}":"LH-Anstieg → Eisprung · Tag {0}"};
+"LH surge → egg release · day {0}":"LH-Anstieg → Eisprung · Tag {0}",
+"<t0>🌼</t0>Your sugar this phase":"<t0>🌼</t0>Dein Zucker in dieser Phase",
+"<t0>🍂</t0>Your sugar this phase":"<t0>🍂</t0>Dein Zucker in dieser Phase",
+"<t0>🍵</t0>The right teas":"<t0>🍵</t0>Die richtigen Tees",
+"The right teas<t0>best now</t0>":"Die richtigen Tees<t0>gerade ideal</t0>"};

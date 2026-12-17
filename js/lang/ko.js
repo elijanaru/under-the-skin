@@ -27217,4 +27217,8 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "Stop guessing.<x0/><t1><x2/></t1>":"이제 추측은 그만.<x0/><t1><x2/></t1>",
 "<t0>🫐</t0>Protein first":"<t0>🫐</t0>단백질 먼저",
 "Protein first<t0>best now</t0>":"단백질 먼저<t0>지금 추천</t0>",
-"LH surge → egg release · day {0}":"LH 급증 → 배란 · {0}일째"};
+"LH surge → egg release · day {0}":"LH 급증 → 배란 · {0}일째",
+"<t0>🌼</t0>Your sugar this phase":"<t0>🌼</t0>이번 단계의 혈당",
+"<t0>🍂</t0>Your sugar this phase":"<t0>🍂</t0>이번 단계의 혈당",
+"<t0>🍵</t0>The right teas":"<t0>🍵</t0>나에게 맞는 차",
+"The right teas<t0>best now</t0>":"나에게 맞는 차<t0>지금 추천</t0>"};
