@@ -16847,13 +16847,13 @@ const actions = {
   remPermission: async () => { const LNP = NATIVE && CAP?.Plugins?.LocalNotifications; try { if (LNP) { const p = await LNP.requestPermissions(); ui.lnPerm = p.display === 'granted' ? 'granted' : 'denied'; } else await Notification.requestPermission(); } catch { /* unsupported */ } render(); fireNotifications(); },
   flagDismiss: d => { state.flagDismissed = d.k; save(); render(); },
   // straight into the calendar, already in "edit period days" mode, scrolled to the grid
-  flagEdit: d => { ui.calSelected = d.date; const x = C.parseISO(d.date); ui.calMonth = C.iso(new Date(x.getFullYear(), x.getMonth(), 1)); ui.calEdit = false; ui.calStart = d.date; go('calendar');
+  flagEdit: d => { ui.calKeep = true; ui.calSelected = d.date; const x = C.parseISO(d.date); ui.calMonth = C.iso(new Date(x.getFullYear(), x.getMonth(), 1)); ui.calEdit = false; ui.calStart = d.date; go('calendar');
     setTimeout(() => { const c = document.querySelector('.cal2'); if (c) c.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); }, 120); },
   calStartCancel: () => { ui.calStart = null; render(); },
   calAddCancel: () => { ui.calAdd = false; render(); },
   // "I forgot to log it": the calendar opens on the month her period was expected, ready for one tap on the day it started
   lateForgot: () => { wsClose(true); const s = M.stats, last = s.periods[s.periods.length - 1], due = last ? C.dueDate(s) : M.today, m = due > M.today ? M.today : due;
-    ui.calEdit = false; ui.calStart = null; ui.calAdd = true; ui.calPick = null; ui.calMonth = C.iso(new Date(m.getFullYear(), m.getMonth(), 1));
+    ui.calEdit = false; ui.calStart = null; ui.calAdd = true; ui.calPick = null; ui.calMonth = C.iso(new Date(m.getFullYear(), m.getMonth(), 1)); ui.calKeep = true;
     route().name === 'calendar' ? calRefresh(null) : go('calendar'); },
   lemonStart: () => { state.lemon = { start: todayISO(), done: {} }; save(); toast('Your 28 days begin'); render(); },
   lemonTick: (d, el) => { const L = state.lemon; if (!L) return; L.done = L.done || {}; const k = todayISO(); L.done[k] ? delete L.done[k] : (L.done[k] = 1); if (L.done[k]) { joyPop(el, 6); buzz('done'); } save(); render(); },
@@ -18961,8 +18961,12 @@ function render() {
   if (prev && ui.lastRoute) (ui.scrollMem = ui.scrollMem || {})[ui.lastRoute] = prev.scrollTop;
   if (fresh) {
     const st = ui.navStack = ui.navStack || [];
-    if (st.length > 1 && st[st.length - 2] === r.key) { st.pop(); keep = (ui.scrollMem || {})[r.key] || 0; ui.backTo = keep; } else st.push(r.key);
+    if (st.length > 1 && st[st.length - 2] === r.key) { st.pop(); keep = (ui.scrollMem || {})[r.key] || 0; ui.backTo = keep; ui.wentBack = true; } else { st.push(r.key); ui.wentBack = false; }
   }
+  // 17 Dec 2026 (her bug: the date card still said 24 on the 17th): the calendar opens on today whenever she comes to it from another page
+  // or a new day has started; only going back to it, or a button that opens one chosen day on purpose (ui.calKeep), keeps the day she picked
+  if (r.key === 'calendar' && ((fresh && !ui.wentBack && !ui.calKeep) || (ui.calOn && ui.calOn !== todayISO()))) { ui.calSelected = todayISO(); if (!ui.calKeep) { ui.calMonth = null; ui.calPick = null; } }
+  if (r.key === 'calendar') { ui.calKeep = false; ui.calOn = todayISO(); }
   if (fresh) ui.prevRoute = ui.lastRoute;
   const seenR = ui.seenR = ui.seenR || new Set(), again = fresh && seenR.has(r.key); seenR.add(r.key);
   ui.lastRoute = r.key; ui.plAnim = fresh; if (r.key !== 'calendar') ui.calStart = null;
@@ -19117,3 +19121,5 @@ updCheck(); // a newer version in the App Store? (iPhone app only, at most every
 
 // 17 Dec 2026: once per launch, so the widget and the native pop-up buttons always know her language (not only after a save)
 if (UTSW) setTimeout(() => { try { widgetSync(); } catch {} }, 2500);
+// 17 Dec 2026: the phone wakes the app on the calendar after midnight: the date card moves on to the new day by itself
+document.addEventListener('visibilitychange', () => { if (!document.hidden && route().name === 'calendar' && ui.calOn && ui.calOn !== todayISO() && !document.querySelector('#app > .cse')) render(); });
