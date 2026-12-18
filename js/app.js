@@ -16873,11 +16873,14 @@ const actions = {
   uvSkin: d => { state.profile.skin = +d.v; save(); uvRefresh(); },
   remToggle: d => { const r = rem(); r[d.k] = !r[d.k]; save(); render(); if (d.k === 'sunAm' || d.k === 'sunPm') scheduleSunNative(r[d.k]); if (d.k === 'letters') scheduleLettersNative(r[d.k]); },
   buyUnlock: () => buyUnlock(),
-  reviveAsk: () => reviveAsk(),
-  reviveGo: () => { ui.lockPay = true; ui.pw = PW_N - 1; render(); },
+  reviveGo: () => reviveGo(),
   pwCta: () => { const k = pwCur(); return locked() || k >= PW_N - 1 ? buyUnlock() : pwGo(k + 1); }, // the page on screen, not the last redraw
   pwGo: d => pwGo(d?.i),
-  pwPlan: d => { if (PLAN_KEYS.includes(d?.v)) { ui.pwPlan = d.v; buzz('tick'); render(); } },
+  // 18 Dec 2026 (her ask): picking a plan only moves the highlight; no redraw, so the ticks don't draw themselves again and the page doesn't jump
+  pwPlan: d => { if (!PLAN_KEYS.includes(d?.v) || pwSel() === d.v) return; ui.pwPlan = d.v; buzz('tick');
+    const bs = document.querySelectorAll('.pwl-plan[data-v]'); if (!bs.length) return render();
+    bs.forEach(b => { const on = b.dataset.v === d.v; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
+    const tn = [...(document.querySelector('.pwl-safe')?.childNodes || [])].find(n => n.nodeType === 3 && n.textContent.trim()); if (tn) tn.textContent = T(isSub(d.v) ? 'No commitment, cancel anytime' : 'One payment, no subscription'); },
   restoreUnlock: () => restoreUnlock(),
   creatorCode: () => creatorCode(),
   testCode: () => testCode(),
@@ -18001,26 +18004,58 @@ function trialKeep() {
 function trialEnd() { return C.addDays(C.parseISO(trialStart()), TRIAL_DAYS); }
 function trialLeft() { const t = C.startOfDay(new Date()), seen = ui.trialSeen && C.parseISO(ui.trialSeen); return Math.max(0, C.diffDays(trialEnd(), seen && seen > t ? seen : t)); } // a clock moved back counts from the latest day the Keychain saw
 const DEV_HOST = !NATIVE && location.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // never in the phone app (capacitor:) or on the live site (https:)
-// the trial-over moment on Home: a clear veil holds every tap while the lotus dries out, then the revive card rises
-// (a tap during the drying brings the card at once; if 3D can't run, the card comes by itself)
+// the trial-over moment on Home (18 Dec 2026, her ask): a clear veil holds every tap, swipe and key while the lotus dries
+// out (nothing in the app can be reached), then the whole screen zooms away in a puff of glitter and dry leaves, leaving
+// one page: "Your lotus dried out". Two seconds later it fades into the plans; its one button goes there at once.
+const RV_STILL = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rvHold = () => !!document.querySelector('.rv-veil, .rv-page:not(.out)');
+['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel', 'keydown', 'keyup', 'gesturestart'].forEach(ev =>
+  window.addEventListener(ev, e => { if (!rvHold() || e.target?.closest?.('.rv-go')) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }, { capture: true, passive: false }));
 function reviveVeil() {
   if (document.querySelector('.rv-veil') || !termsOK()) return; // the terms sheet (if it is up) comes first
-  $app.insertAdjacentHTML('beforeend', `<div class="rv-veil" data-action="reviveAsk" aria-hidden="true"></div>`);
-  if (ui.rvAsked) return reviveAsk(); // a redraw (prices arriving, a language switch) keeps the card where it was
-  clearTimeout(reviveVeil.t); reviveVeil.t = setTimeout(reviveAsk, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1200 : 9000);
+  $app.insertAdjacentHTML('beforeend', `<div class="rv-veil" aria-hidden="true"></div>`);
+  if (ui.rvAsked) return reviveAsk(); // a redraw (prices arriving, a language switch) goes straight back to the page
+  clearTimeout(reviveVeil.t); reviveVeil.t = setTimeout(reviveAsk, RV_STILL() ? 1200 : 9000); // if 3D can't run, it comes by itself
 }
 function reviveAsk() {
   clearTimeout(reviveVeil.t);
-  if (!locked() || ui.lockPay || route().name !== 'today' || document.querySelector('.rv-card')) return;
-  ui.rvAsked = true; document.querySelector('.rv-veil')?.classList.add('on');
-  $app.insertAdjacentHTML('beforeend', `<section class="rv-card" role="dialog" aria-modal="true" aria-labelledby="rvH">
+  if (!locked() || ui.lockPay || document.querySelector('.rv-page')) return;
+  ui.rvAsked = true; const still = RV_STILL();
+  const cv = document.querySelector('canvas.pond3d'), r = cv?.getBoundingClientRect(), cx = r ? r.left + r.width / 2 : innerWidth / 2, cy = r ? r.top + r.height * .42 : innerHeight * .32;
+  if (!still) { $app.classList.add('rv-zoom'); rvBurst(cx, cy); buzz('tick'); }
+  const pg = document.createElement('section'); pg.className = 'rv-page'; pg.setAttribute('role', 'dialog'); pg.setAttribute('aria-modal', 'true'); pg.setAttribute('aria-labelledby', 'rvH');
+  pg.innerHTML = `<div class="rv-in">
+    <div class="rv-flower" aria-hidden="true"><img src="images/pay/lotus-pink.webp" alt="" width="170" height="170" decoding="async"></div>
     <small class="rv-eye">Your free month is over</small>
     <h2 class="rv-h" id="rvH">Your lotus <em>dried out</em></h2>
     <p class="rv-p">It grew with you for a whole month. Revive it to keep growing with your cycle.</p>
-    <button class="candy pxb rv-go" data-action="reviveGo" aria-label="${esc(T('Revive my flower'))}">${pxLbl('Revive my flower')}</button>
-  </section>`);
-  $app.querySelectorAll('.rv-card svg.pix-word').forEach(pixWord);
-  buzz('tick');
+    <button class="candy pxb rv-go" data-action="reviveGo" aria-label="${esc(T('Revive my flower'))}">${pxLbl('Revive my flower')}</button></div>`;
+  setTimeout(() => { document.body.appendChild(pg); pg.querySelectorAll('svg.pix-word').forEach(pixWord); requestAnimationFrame(() => pg.classList.add('on')); }, still ? 0 : 850);
+  clearTimeout(reviveAsk.t); reviveAsk.t = setTimeout(reviveGo, (still ? 0 : 850) + 900 + 2000); // fully there, then two seconds
+}
+function reviveGo() {
+  clearTimeout(reviveAsk.t); if (!locked() || ui.lockPay) return;
+  ui.lockPay = true; ui.pw = PW_N - 1; $app.classList.remove('rv-zoom'); render();
+  const pg = document.querySelector('.rv-page'); if (pg) { pg.classList.add('out'); setTimeout(() => pg.remove(), 900); }
+}
+// glitter and dry leaves puff out from the flower as the screen falls away
+function rvBurst(cx, cy) {
+  const box = document.createElement('div'); box.className = 'rv-fx'; box.setAttribute('aria-hidden', 'true');
+  const C = ['#c9a27a', '#b58a62', '#d8bf98', '#a77d57', '#f3c9d6', '#e9b3c4'], rnd = (a, b) => a + Math.random() * (b - a);
+  const LEAF = c => `<svg viewBox="0 0 20 32"><path d="M10 1 C 18 9, 18 23, 10 31 C 2 23, 2 9, 10 1Z" fill="${c}"/><path d="M10 4 V 29" stroke="rgba(255,255,255,.5)" stroke-width="1" fill="none"/></svg>`;
+  const PETAL = c => `<svg viewBox="0 0 20 24"><path d="M10 1 C 19 6, 18 18, 10 23 C 2 18, 1 6, 10 1Z" fill="${c}"/></svg>`;
+  const nL = 16, nG = 34;
+  box.innerHTML = Array.from({ length: nL }, (_, i) => `<i class="rv-lf">${(i % 4 === 3 ? PETAL : LEAF)(C[i % C.length])}</i>`).join('') + Array.from({ length: nG }, () => '<b class="rv-gl"></b>').join('');
+  document.body.appendChild(box);
+  box.querySelectorAll('i, b').forEach((el, i) => {
+    const leaf = el.tagName === 'I', a = rnd(0, Math.PI * 2), d = leaf ? rnd(140, Math.max(innerWidth, innerHeight) * .7) : rnd(60, 320), s = leaf ? rnd(.7, 1.3) : rnd(.5, 1.4);
+    const dx = Math.cos(a) * d, dy = Math.sin(a) * d * .85 + (leaf ? rnd(40, 160) : 0), dur = leaf ? rnd(1500, 2300) : rnd(900, 1600), spin = rnd(180, 540) * (Math.random() < .5 ? -1 : 1);
+    el.style.cssText = `left:${cx.toFixed(0)}px;top:${cy.toFixed(0)}px;${leaf ? `width:${(18 * s).toFixed(1)}px` : `width:${(5 * s).toFixed(1)}px;height:${(5 * s).toFixed(1)}px`}`;
+    el.animate([{ transform: 'translate(-50%,-50%) scale(.3)', opacity: 0 }, { opacity: 1, offset: .15 },
+      { transform: `translate(calc(-50% + ${dx.toFixed(0)}px), calc(-50% + ${dy.toFixed(0)}px)) rotate(${leaf ? spin.toFixed(0) : 0}deg) scale(${leaf ? 1 : .6})`, opacity: 0 }],
+      { duration: dur, delay: rnd(0, leaf ? 260 : 380), easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'both' });
+  });
+  setTimeout(() => box.remove(), 3200);
 }
 function locked() {
   if (!state?.onboarded || state.paid) return false;
@@ -18625,7 +18660,7 @@ function viewPaywall(lock) {
   const cta = ui.paying && last ? 'Opening payment…' : lock ? 'Subscribe' : { 0: 'This is me', 1: 'Plan with my body', 2: 'I want it all', 3: 'Start blooming' }[PW_PAGES[k]];
   // her widgets collage fills the screen from the very top on the plans page (13 Dec 2026, her ask: "fill it to the top"); it fades in as she swipes there
   return `${lock ? '' : topbar('Underskin', { back: true })}
-  ${lock ? '' : `<div class="pw7-full" id="pw7Full" aria-hidden="true" style="--pw7:${k === PW_N - 1 ? 1 : 0}"><img src="images/pay/pw-collage.webp" alt="" decoding="async"></div>`}
+  <div class="pw7-full${lock ? ' pw7-lock' : ''}" id="pw7Full" aria-hidden="true" style="--pw7:${k === PW_N - 1 ? 1 : 0}"><img src="images/pay/pw-collage.webp" alt="" decoding="async"></div>
   <div class="pad ul ul3 ul4 pwl${lock ? ' pwl-lock' : ''}">
     <div class="pwl-track" id="pwTrack">${pages.map(j => `<div class="pwl-p" data-i="${j}">${pwPage(j, lock)}</div>`).join('')}</div>
     <div class="pwl-foot">${dots ? `<div class="pwl-row"><span></span><div class="pwl-dots">${dots}</div><span></span></div>` : ''}
