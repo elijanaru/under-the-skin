@@ -12296,6 +12296,7 @@ function loveRain(n, name) {
   sigLayer().appendChild(el); buzz?.('tick'); setTimeout(() => el.remove(), 5200);
 }
 function sigNext() {
+  if (locked()) return; // letters wait in her mailbox until she is back in
   if (!SIG_Q.length || ui.mailSnooze || document.querySelector('.sig-pop') || ui.loveFor) return;
   const [it, name, pid, meta] = SIG_Q[0];
   letterPop(it, name, (state.partners || []).find(x => x.id === pid), meta);
@@ -14629,6 +14630,7 @@ async function syncTo(p) {
 }
 // Her latest rhythm sits on one channel per link, scrambled with that link's key, so every link she sent opens up to date.
 async function publishLive() {
+  if (locked()) return; // sharing her rhythm is part of the plan: it rests while the trial is over
   if (publishLive.busy) { publishLive.again = true; return; }
   needM();
   const p0 = M?.stats?.periods?.length && C.iso(M.stats.periods[M.stats.periods.length - 1].start), links = state?.links || [];
@@ -18009,17 +18011,21 @@ const DEV_HOST = !NATIVE && location.protocol === 'http:' && /^(localhost|127\.0
 // one page: "Your lotus dried out". Two seconds later it fades into the plans; its one button goes there at once.
 const RV_STILL = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const rvHold = () => !!document.querySelector('.rv-veil, .rv-page:not(.out)');
-['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel', 'keydown', 'keyup', 'gesturestart'].forEach(ev =>
-  window.addEventListener(ev, e => { if (!rvHold() || e.target?.closest?.('.rv-go')) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }, { capture: true, passive: false }));
+const RV_EVS = ['pointerdown', 'pointerup', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'click', 'dblclick', 'contextmenu', 'wheel', 'keydown', 'keyup', 'gesturestart'];
+function rvStop(e) { if (!rvHold() || e.target?.closest?.('.rv-go')) return; e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault(); }
+function rvBlock(on) { if (rvBlock.on === on) return; rvBlock.on = on; RV_EVS.forEach(ev => window[on ? 'addEventListener' : 'removeEventListener'](ev, rvStop, { capture: true, passive: false })); } // only while the moment runs, so scrolling elsewhere never waits on it
+// a plan that arrives mid-moment (another device, a restore, a late purchase) clears everything at once
+function rvClear() { reviveAsk.busy = false; clearTimeout(reviveVeil.t); clearTimeout(reviveAsk.t); clearTimeout(reviveAsk.add); document.querySelectorAll('.rv-veil, .rv-page, .rv-fx').forEach(n => n.remove()); $app.classList.remove('rv-zoom'); rvBlock(false); }
 function reviveVeil() {
   if (document.querySelector('.rv-veil') || !termsOK()) return; // the terms sheet (if it is up) comes first
-  $app.insertAdjacentHTML('beforeend', `<div class="rv-veil" aria-hidden="true"></div>`);
+  $app.insertAdjacentHTML('beforeend', `<div class="rv-veil" aria-hidden="true"></div>`); rvBlock(true);
   if (ui.rvAsked) return reviveAsk(); // a redraw (prices arriving, a language switch) goes straight back to the page
   clearTimeout(reviveVeil.t); reviveVeil.t = setTimeout(reviveAsk, RV_STILL() ? 1200 : 9000); // if 3D can't run, it comes by itself
 }
 function reviveAsk() {
   clearTimeout(reviveVeil.t);
-  if (!locked() || ui.lockPay || document.querySelector('.rv-page')) return;
+  if (!locked() || ui.lockPay || !termsOK() || reviveAsk.busy || document.querySelector('.rv-page')) return; // the terms sheet always comes first; one page only
+  rvBlock(true);
   ui.rvAsked = true; const still = RV_STILL();
   const cv = document.querySelector('canvas.pond3d'), r = cv?.getBoundingClientRect(), cx = r ? r.left + r.width / 2 : innerWidth / 2, cy = r ? r.top + r.height * .42 : innerHeight * .32;
   if (!still) { $app.classList.add('rv-zoom'); rvBurst(cx, cy); buzz('tick'); }
@@ -18030,13 +18036,13 @@ function reviveAsk() {
     <h2 class="rv-h" id="rvH">Your lotus <em>dried out</em></h2>
     <p class="rv-p">It grew with you for a whole month. Revive it to keep growing with your cycle.</p>
     <button class="candy pxb rv-go" data-action="reviveGo" aria-label="${esc(T('Revive my flower'))}">${pxLbl('Revive my flower')}</button></div>`;
-  setTimeout(() => { document.body.appendChild(pg); pg.querySelectorAll('svg.pix-word').forEach(pixWord); requestAnimationFrame(() => pg.classList.add('on')); }, still ? 0 : 850);
+  reviveAsk.busy = true; clearTimeout(reviveAsk.add); reviveAsk.add = setTimeout(() => { reviveAsk.busy = false; if (!locked() || ui.lockPay || document.querySelector('.rv-page')) return; document.body.appendChild(pg); pg.querySelectorAll('svg.pix-word').forEach(pixWord); requestAnimationFrame(() => pg.classList.add('on')); }, still ? 0 : 850);
   clearTimeout(reviveAsk.t); reviveAsk.t = setTimeout(reviveGo, (still ? 0 : 850) + 900 + 2000); // fully there, then two seconds
 }
 function reviveGo() {
-  clearTimeout(reviveAsk.t); if (!locked() || ui.lockPay) return;
+  clearTimeout(reviveAsk.t); if (!locked()) return rvClear(); if (ui.lockPay) return;
   ui.lockPay = true; ui.pw = PW_N - 1; $app.classList.remove('rv-zoom'); render();
-  const pg = document.querySelector('.rv-page'); if (pg) { pg.classList.add('out'); setTimeout(() => pg.remove(), 900); }
+  const pgs = document.querySelectorAll('.rv-page'); pgs.forEach(pg => pg.classList.add('out')); setTimeout(() => { pgs.forEach(pg => pg.remove()); if (!rvHold()) rvBlock(false); }, pgs.length ? 900 : 0);
 }
 // glitter and dry leaves puff out from the flower as the screen falls away
 function rvBurst(cx, cy) {
@@ -19180,6 +19186,7 @@ function render() {
   if (ui.arrive && r.name === 'today') ui.arrive = false; // 6 Dec 2026 (her ask): no 'We’re building your cycle' screen; Home's lotus entrance is the welcome
   decorateStudies(v); seamPrep();
   if (r.name === 'today') { capsIntro(); dayRoll(); tourMaybe(); }
+  if (!locked() && (rvBlock.on || document.querySelector('.rv-page'))) rvClear(); // a plan arrived mid-moment
   if (r.name === 'today' && locked()) reviveVeil();
   else pageHiMaybe(r);
   phonePop(r);
