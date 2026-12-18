@@ -26274,4 +26274,8 @@ export default {"+{0} XP":"+{0} XP",
 "The right teas<t0>best now</t0>":"Die richtigen Tees<t0>gerade ideal</t0>",
 "Your free month<x0/><t1>is over</t1>":"Dein Gratismonat<x0/><t1>ist vorbei</t1>",
 "We hope you loved it. To keep the updates coming and help fund women’s health, we ask you to subscribe. Everything you logged is safe and waiting.":"Wir hoffen, du hast es geliebt. Damit weiter Updates kommen und Frauengesundheit gefördert wird, bitten wir dich um ein Abo. Alles, was du eingetragen hast, ist sicher und wartet auf dich.",
-"Subscribe":"Abonnieren"};
+"Subscribe":"Abonnieren",
+"Your free month is over":"Dein Gratismonat ist vorbei",
+"Your lotus <t0>dried out</t0>":"Dein Lotus ist <t0>vertrocknet</t0>",
+"It grew with you for a whole month. Revive it to keep growing with your cycle.":"Er ist einen ganzen Monat mit dir gewachsen. Erweck ihn wieder, damit er weiter mit deinem Zyklus wächst.",
+"Revive my flower":"Meine Blume erwecken"};

@@ -27275,4 +27275,8 @@ export default {"(with Apple, Google or a code sent to your email), a copy of yo
 "The right teas<t0>best now</t0>":"Ceaiurile potrivite<t0>ideal acum</t0>",
 "Your free month<x0/><t1>is over</t1>":"Luna ta gratuită<x0/><t1>s-a încheiat</t1>",
 "We hope you loved it. To keep the updates coming and help fund women’s health, we ask you to subscribe. Everything you logged is safe and waiting.":"Sperăm că ți-a plăcut. Ca să apară în continuare noutăți și să sprijinim sănătatea femeilor, te rugăm să te abonezi. Tot ce ai notat este în siguranță și te așteaptă.",
-"Subscribe":"Abonează-te"};
+"Subscribe":"Abonează-te",
+"Your free month is over":"Luna ta gratuită s-a încheiat",
+"Your lotus <t0>dried out</t0>":"Lotusul tău s-a <t0>uscat</t0>",
+"It grew with you for a whole month. Revive it to keep growing with your cycle.":"A crescut cu tine o lună întreagă. Readu-l la viață ca să crească mai departe odată cu ciclul tău.",
+"Revive my flower":"Readu-mi floarea la viață"};

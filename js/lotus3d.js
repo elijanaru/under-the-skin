@@ -214,7 +214,7 @@ const VISITORS = { gold: a => makeButterfly(a, true), butterfly: makeButterfly, 
 
 // poster: { t0, el } when a saved picture of this very scene already lies over the canvas (it is removed once the live 3D
 // has drawn the same frame). onPoster(blob, t): called once with a picture of the finished scene, for the next visit.
-export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail, start, butterfly, onButterfly, visitor = null, onVisitor = null, poster = null, onPoster = null, onFirst = null, motion = null, onTap = null } = {}) { // start: a promise, the flower waits for it (the opening splash)
+export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail, start, butterfly, onButterfly, visitor = null, onVisitor = null, poster = null, onPoster = null, onFirst = null, motion = null, onTap = null, wilt = null } = {}) { // start: a promise, the flower waits for it (the opening splash)
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('lowpower');
   const stage = fixed != null ? fixed : stageOf(openness(cd, L, P, ov)), open = stage / 4; // fixed: on the pill without a pack, a calm pink bud
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
@@ -262,6 +262,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
   let vis = vKind && VISITORS[vKind] && !reduce ? VISITORS[vKind](renderer.capabilities.getMaxAnisotropy()) : null; if (vis) { vis.scale.multiplyScalar(1.5); flower.add(vis); } // rides with the flower's slow turn, so it stays on its petal
   let alive = true, raf = 0, visible = true, fade = 0, born = 0, headY = HEAD * .45, pondOK = false, lined = false;
   const get = getStage;
+  const dryU = { value: wilt && wilt.dir < 0 ? 1 : 0 }; // how dried out the petals are (0 fresh, 1 dry), shared by every petal's shader
   const above = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -.004)], below = [new THREE.Plane(new THREE.Vector3(0, -1, 0), 0)];
   // one lotus standing on the water with its reflection; size 1 = the main flower
   function plant(gl, i, size, dim) {
@@ -272,7 +273,10 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
       const m = o.material = o.material.clone();
       [m.map, m.normalMap, m.roughnessMap].forEach(tx => { if (tx) tx.anisotropy = aniso; }); // crisp petals at an angle
       m.emissive = new THREE.Color(0xffc6de); m.emissiveMap = m.map; m.emissiveIntensity = .26 * dim; // light seems to pass through the petals
-      m.envMapIntensity = .7; m.roughness = Math.max(m.roughness ?? .6, .62); m.side = THREE.DoubleSide; m.clippingPlanes = above; m.transparent = true; m.opacity = 0; o.renderOrder = 2; });
+      m.envMapIntensity = .7; m.roughness = Math.max(m.roughness ?? .6, .62); m.side = THREE.DoubleSide; m.clippingPlanes = above; m.transparent = true; m.opacity = 0; o.renderOrder = 2;
+      if (wilt) { m.customProgramCacheKey = () => 'dry'; // the pink drains to a pale, papery tan as it dries (compiled with the flower, so no stutter later)
+        m.onBeforeCompile = sh => { sh.uniforms.uDry = dryU; sh.fragmentShader = 'uniform float uDry;\n' + sh.fragmentShader.replace('#include <map_fragment>',
+          '#include <map_fragment>\n{ float g = dot(diffuseColor.rgb, vec3(.299, .587, .114)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(g) * vec3(1.1, .86, .6), uDry); }'); }; } });
     const up = new THREE.Group(); up.add(inner);
     const down = up.clone(true); down.scale.y = -1; // its reflection, softer and darker
     down.traverse(o => { if (!o.isMesh) return; const m = o.material = o.material.clone(); m.clippingPlanes = below; m.color = new THREE.Color(0x6f7f95); m.emissiveIntensity = .02; o.renderOrder = 1; });
@@ -493,6 +497,27 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     for (const [d, run] of vSeg) { if (e < d) { run(e / d, e0); return; } e -= d; }
     vis.visible = false; if (!dust.some(s => s.userData.t >= 0)) vis = null;
   }
+  // 18 Dec 2026 (her ask): when the free month is over, today's flower dries out on Home (wilt.dir 1), and after she
+  // subscribes it comes back to life (wilt.dir -1). Petals brown and lose their glow, the flower shrinks a little from the
+  // water line (never tilts, so it stays joined to its reflection), the warm light and the sparkles go out.
+  let dryW = wilt && wilt.dir < 0 ? 1 : 0, wiltT0 = 0, wiltDone = false, wiltPrep = null;
+  const DRY = new THREE.Color(0xb39a80), DRY_DOWN = new THREE.Color(0x4f4c4a);
+  function applyDry(w) {
+    if (!newG) return; dryU.value = w;
+    if (wiltPrep !== newG) { wiltPrep = newG; newG.traverse(o => { if (!o.isMesh) return; const m = o.material; o.userData.c0 = m.color.clone(); o.userData.e0 = m.emissiveIntensity; o.userData.r0 = m.roughness; }); }
+    newG.traverse(o => { if (!o.isMesh || !o.userData.c0) return; const m = o.material, down = o.renderOrder === 1;
+      m.color.copy(o.userData.c0).lerp(down ? DRY_DOWN : DRY, w * (down ? .7 : .6));
+      m.emissiveIntensity = o.userData.e0 * (1 - w); m.roughness = o.userData.r0 + (1 - o.userData.r0) * w * .8; });
+    newG.scale.set(1 - .13 * w, 1 - .32 * w, 1 - .13 * w);
+  }
+  function wiltStep() {
+    if (!wilt || !born || !newG || wiltDone) return;
+    if (!wiltT0 && wilt.hold && wilt.hold()) { applyDry(dryW); return; } // waits (e.g. behind her receipt) so she sees it happen
+    if (!wiltT0) wiltT0 = Math.max(born, performance.now() - 16) + (reduce ? 0 : (wilt.delay || 0) * 1000);
+    const raw = reduce ? 1 : Math.min(1, Math.max(0, (performance.now() - wiltT0) / ((wilt.dur || 3) * 1000)));
+    const e = raw * raw * (3 - 2 * raw); dryW = wilt.dir < 0 ? 1 - e : e; applyDry(dryW);
+    if (raw >= 1) { wiltDone = true; wilt.onDone && setTimeout(wilt.onDone, 0); }
+  }
   const T0 = poster ? poster.t0 || 0 : 0; let shot = false, drawn = false, heldAt = 0;
   const fadeIn = (g, k) => g.traverse(o => { if (o.isMesh) { o.material.opacity = k * (o.renderOrder === 2 ? 1 : .26); o.material.transparent = k < .999 || o.renderOrder !== 2; } });
   function frame() {
@@ -517,6 +542,7 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
         if (k >= 1) { flower.remove(oldG); oldG.traverse(o => o.material?.dispose?.()); oldG = null; }
       }
     }
+    if (!oldG) wiltStep();
     if (!oldG && pond.material.uniforms.burst.value >= 0) { pond.material.uniforms.burst.value = (performance.now() - born - 2000) / 1000; if (pond.material.uniforms.burst.value > 9) pond.material.uniforms.burst.value = -1; }
     // the tap spring: squashed first, then a soft overshoot that settles, keeping its volume
     let tk = -1;
@@ -540,11 +566,11 @@ export function mountPond(canvas, { cd, L, P, ov, fixed = null, onReady, onFail,
     U.A.value = cW / h0; U.ex.value = ex;
     if (!lined) lineUp(U);
     if (!pondOK) return;
-    gold.position.set(0, headY + bob, 0); gold.intensity = (.25 + .7 * open) * fade * (1 + Math.sin(t * 1.3) * .08) * tapGlow;
-    halo.material.opacity = Math.min(.9, (.16 + .32 * open) * fade * (1 + Math.sin(t * .8) * .06) * (1 + (tapGlow - 1) * .7));
+    gold.position.set(0, headY + bob, 0); gold.intensity = (.25 + .7 * open) * fade * (1 + Math.sin(t * 1.3) * .08) * tapGlow * (1 - dryW);
+    halo.material.opacity = Math.min(.9, (.16 + .32 * open) * fade * (1 + Math.sin(t * .8) * .06) * (1 + (tapGlow - 1) * .7)) * (1 - dryW);
     if (N) {
       seeds.forEach(([x, y0, z, s], i) => { const y = (y0 + t * s * .12) % 1; sp[i * 3] = x + Math.sin(t * .5 + i) * .05; sp[i * 3 + 1] = .05 + y * 1.4; sp[i * 3 + 2] = z; });
-      sGeo.attributes.position.needsUpdate = true; sparkles.material.opacity = .85 * fade * (.75 + Math.sin(t * 2.1) * .25);
+      sGeo.attributes.position.needsUpdate = true; sparkles.material.opacity = .85 * fade * (.75 + Math.sin(t * 2.1) * .25) * (1 - dryW);
     }
     if (vis && born && !oldG) flyVisitor();
     renderer.render(scene, camera);

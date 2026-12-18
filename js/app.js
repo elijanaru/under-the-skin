@@ -16873,6 +16873,8 @@ const actions = {
   uvSkin: d => { state.profile.skin = +d.v; save(); uvRefresh(); },
   remToggle: d => { const r = rem(); r[d.k] = !r[d.k]; save(); render(); if (d.k === 'sunAm' || d.k === 'sunPm') scheduleSunNative(r[d.k]); if (d.k === 'letters') scheduleLettersNative(r[d.k]); },
   buyUnlock: () => buyUnlock(),
+  reviveAsk: () => reviveAsk(),
+  reviveGo: () => { ui.lockPay = true; ui.pw = PW_N - 1; render(); },
   pwCta: () => { const k = pwCur(); return locked() || k >= PW_N - 1 ? buyUnlock() : pwGo(k + 1); }, // the page on screen, not the last redraw
   pwGo: d => pwGo(d?.i),
   pwPlan: d => { if (PLAN_KEYS.includes(d?.v)) { ui.pwPlan = d.v; buzz('tick'); render(); } },
@@ -17823,9 +17825,10 @@ function mountFigures() {
     const later = f => guest ? setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : f()), 300) : f();
     later(() => import('./lotus3d.js').then(m => {
       if (!c.isConnected) return; if (!m.webglOK()) throw new Error('no webgl');
-      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: guest ? null : new Promise(r => afterSplash(r)), ...(v => v ? { visitor: v.k, onVisitor: () => visitorSeen(v) } : {})(guest ? null : visitorDue()), onReady: () => bub?.classList.add('pond-on'), onFail: fail,
+      const wilt = guest ? null : locked() ? { dir: 1, delay: ui.rvAsked ? 0 : 1.6, dur: ui.rvAsked ? .01 : 3.8, onDone: () => reviveAsk() } : ui.revive ? { dir: -1, delay: .6, dur: 3, hold: () => !!document.querySelector('.rcpt') } : null; ui.revive = false;
+      unmountFigs.push(m.mountPond(c, { cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, fixed: c.dataset.stage != null ? +c.dataset.stage : null, start: guest ? null : new Promise(r => afterSplash(r)), ...(v => v ? { visitor: v.k, onVisitor: () => visitorSeen(v) } : {})(guest || wilt ? null : visitorDue()), wilt, onReady: () => bub?.classList.add('pond-on'), onFail: fail,
         poster: pp ? { t0: +pp.dataset.t || 0 } : null, onFirst: () => { first = true; homeWhole(); ppGone(); c.parentElement?.classList.add('p3-on'); }, motion: motionBridge(), onTap: () => buzz('tap'),
-        onPoster: guest || pp ? null : (blob, t) => { const k = lpKey({ cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, noPred: c.dataset.stage != null }); if (k && cw && ch) lpSave(k, blob, cw, ch, t); } }));
+        onPoster: guest || pp || wilt ? null : (blob, t) => { const k = lpKey({ cd: +c.dataset.cd, L: +c.dataset.l, P: +c.dataset.p, ov: +c.dataset.ov, noPred: c.dataset.stage != null }); if (k && cw && ch) lpSave(k, blob, cw, ch, t); } }));
     }).catch(e => { homeWhole(); fail(e); }));
   });
   // The phone's tilt from the native motion sensor (UTSMotion, iOS app only); the pond starts and stops it as the lotus comes
@@ -17998,6 +18001,27 @@ function trialKeep() {
 function trialEnd() { return C.addDays(C.parseISO(trialStart()), TRIAL_DAYS); }
 function trialLeft() { const t = C.startOfDay(new Date()), seen = ui.trialSeen && C.parseISO(ui.trialSeen); return Math.max(0, C.diffDays(trialEnd(), seen && seen > t ? seen : t)); } // a clock moved back counts from the latest day the Keychain saw
 const DEV_HOST = !NATIVE && location.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(location.hostname); // never in the phone app (capacitor:) or on the live site (https:)
+// the trial-over moment on Home: a clear veil holds every tap while the lotus dries out, then the revive card rises
+// (a tap during the drying brings the card at once; if 3D can't run, the card comes by itself)
+function reviveVeil() {
+  if (document.querySelector('.rv-veil') || !termsOK()) return; // the terms sheet (if it is up) comes first
+  $app.insertAdjacentHTML('beforeend', `<div class="rv-veil" data-action="reviveAsk" aria-hidden="true"></div>`);
+  if (ui.rvAsked) return reviveAsk(); // a redraw (prices arriving, a language switch) keeps the card where it was
+  clearTimeout(reviveVeil.t); reviveVeil.t = setTimeout(reviveAsk, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1200 : 9000);
+}
+function reviveAsk() {
+  clearTimeout(reviveVeil.t);
+  if (!locked() || ui.lockPay || route().name !== 'today' || document.querySelector('.rv-card')) return;
+  ui.rvAsked = true; document.querySelector('.rv-veil')?.classList.add('on');
+  $app.insertAdjacentHTML('beforeend', `<section class="rv-card" role="dialog" aria-modal="true" aria-labelledby="rvH">
+    <small class="rv-eye">Your free month is over</small>
+    <h2 class="rv-h" id="rvH">Your lotus <em>dried out</em></h2>
+    <p class="rv-p">It grew with you for a whole month. Revive it to keep growing with your cycle.</p>
+    <button class="candy pxb rv-go" data-action="reviveGo" aria-label="${esc(T('Revive my flower'))}">${pxLbl('Revive my flower')}</button>
+  </section>`);
+  $app.querySelectorAll('.rv-card svg.pix-word').forEach(pixWord);
+  buzz('tick');
+}
 function locked() {
   if (!state?.onboarded || state.paid) return false;
   if (DEV_HOST && !/[?&]paywall=1/.test(location.search)) return false;
@@ -18249,7 +18273,7 @@ function creatorCode() {
     .catch(() => toast('Couldn’t open the code sheet. Please try again.'));
   toast('Creator codes work in the Underskin iPhone app'); // never on the public website
 }
-function unlocked(ref, plan) { state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80), plan: PLAN_KEYS.includes(plan) ? plan : 'life' }; ui.paying = false; save(true); location.hash = '#/today'; render(); try { receiptShow(); } catch { toast('Unlocked. Welcome in'); } } // the receipt is a treat: it can never make a finished payment look failed
+function unlocked(ref, plan) { if (locked()) ui.revive = true; ui.lockPay = false; state.paid = { at: todayISO(), ref: String(ref || '').slice(0, 80), plan: PLAN_KEYS.includes(plan) ? plan : 'life' }; ui.paying = false; save(true); location.hash = '#/today'; render(); try { receiptShow(); } catch { toast('Unlocked. Welcome in'); } } // the receipt is a treat: it can never make a finished payment look failed
 // The one big celebration (2 Dec 2026): when Underskin becomes hers for good, lotus petals in the app's own colours drift
 // down once. Nothing else in the app does this, so it stays special. Rests with Reduce Motion and Low Power Mode.
 function petalFall() {
@@ -19083,7 +19107,10 @@ function render() {
   // her 3D lotus starts loading right away (during the splash), so Home shows it without waiting (4 Dec 2026)
   if (!render.lotusWarm && M.info && !M.info.away) { render.lotusWarm = true; const i = M.info; import('./lotus3d.js').then(m => m.preload(i.cd, i.L, i.P, i.ov, i.noPred ? 2 : null)).catch(() => {}); }
   const ph0 = (ui.phasePreview || M.info?.phase) || ''; phaseSeen(ph0); const ph = ui.phaseHold || ph0;
-  if (locked() && !['account', 'privacy', 'terms', 'imprint'].includes(r.name)) { // trial over: the unlock page is the whole app
+  // 18 Dec 2026 (her ask): when the free month is over, the app first opens on Home as always, then her lotus dries out
+  // and a card asks her to revive it; only that button leads to the plans (ui.lockPay)
+  if (locked() && !ui.lockPay && !['today', 'account', 'privacy', 'terms', 'imprint'].includes(r.name)) { location.replace('#/today'); return; }
+  if (locked() && ui.lockPay && !['account', 'privacy', 'terms', 'imprint'].includes(r.name)) { // trial over: the unlock page is the whole app
     if (document.documentElement.dataset.phase !== ph) document.documentElement.dataset.phase = ph;
     $app.innerHTML = `${statusbar()}<div class="view ${fresh ? 'enter' : ''}" id="view">${viewUnlock()}</div>`;
     $app.querySelectorAll('svg.pix-word').forEach(pixWord); pwFit(); // 18 Dec 2026: this early return skipped them, so the button had no letters
@@ -19118,6 +19145,7 @@ function render() {
   if (ui.arrive && r.name === 'today') ui.arrive = false; // 6 Dec 2026 (her ask): no 'We’re building your cycle' screen; Home's lotus entrance is the welcome
   decorateStudies(v); seamPrep();
   if (r.name === 'today') { capsIntro(); dayRoll(); tourMaybe(); }
+  if (r.name === 'today' && locked()) reviveVeil();
   else pageHiMaybe(r);
   phonePop(r);
   if ((state?.links || []).length) publishLive();

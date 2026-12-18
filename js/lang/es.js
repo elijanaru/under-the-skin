@@ -27186,4 +27186,8 @@ export default {"+ Cayenne":"+ Cayena",
 "The right teas<t0>best now</t0>":"Los tés adecuados<t0>ideal ahora</t0>",
 "Your free month<x0/><t1>is over</t1>":"Tu mes gratis<x0/><t1>ha terminado</t1>",
 "We hope you loved it. To keep the updates coming and help fund women’s health, we ask you to subscribe. Everything you logged is safe and waiting.":"Esperamos que te haya encantado. Para que sigan llegando novedades y apoyar la salud de las mujeres, te pedimos que te suscribas. Todo lo que registraste está a salvo y esperándote.",
-"Subscribe":"Suscribirme"};
+"Subscribe":"Suscribirme",
+"Your free month is over":"Tu mes gratis ha terminado",
+"Your lotus <t0>dried out</t0>":"Tu loto se ha <t0>secado</t0>",
+"It grew with you for a whole month. Revive it to keep growing with your cycle.":"Creció contigo durante todo un mes. Revívelo para que siga creciendo con tu ciclo.",
+"Revive my flower":"Revivir mi flor"};

@@ -25287,3 +25287,16 @@ html .sg3 .sb-score span:not(.sbr) { color: #5b6784 !important; }
 .ul-code button { padding: 10px 18px; border-radius: 999px; background: #f9cfdd; color: #8c3a5c; font: 500 14px var(--font); }
 /* trial over: one calm page, the thank-you note readable */
 .pwl-lock .pwx-note { max-width: 330px; margin: 8px auto 0; font: 400 14.5px/1.45 var(--font); color: rgba(35,51,90,.8); text-align: center; }
+/* 18 Dec 2026: trial over on Home. A clear veil holds taps while her lotus dries out, then the revive card rises */
+.rv-veil { position: fixed; inset: 0; z-index: 800; background: rgba(40,34,30,0); transition: background 1.2s ease; touch-action: none; }
+.rv-veil.on { background: linear-gradient(180deg, rgba(60,48,40,0) 30%, rgba(60,48,40,.22) 100%); }
+.rv-card { position: fixed; z-index: 810; left: 16px; right: 16px; bottom: calc(env(safe-area-inset-bottom) + 16px); max-width: 440px; margin: 0 auto; box-sizing: border-box;
+  padding: 24px 22px 20px; border-radius: 32px; background: linear-gradient(170deg, #fff, #fbf5f6); border: 1px solid rgba(255,255,255,.95);
+  box-shadow: 0 24px 60px -18px rgba(35,51,90,.35), 0 2px 8px rgba(35,51,90,.06); text-align: center; animation: rvUp .7s cubic-bezier(.2,.8,.2,1) both; }
+.rv-eye { display: block; font: 500 11.5px var(--font); letter-spacing: .14em; text-transform: uppercase; color: #9b6a55; }
+.rv-h { margin: 8px 0 0; font: 300 30px/1.1 var(--font); letter-spacing: -.02em; color: #23335a; }
+.rv-h em { font-style: normal; font-weight: 600; color: #9b6a55; }
+.rv-p { margin: 10px auto 0; max-width: 300px; font: 400 15px/1.45 var(--font); color: rgba(35,51,90,.78); }
+.rv-go { display: block; width: 100%; margin-top: 18px; }
+@keyframes rvUp { from { opacity: 0; transform: translate3d(0, 40px, 0); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rv-card { animation: none; } .rv-veil { transition: none; } }

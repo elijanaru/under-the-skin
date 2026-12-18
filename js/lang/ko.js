@@ -27224,4 +27224,8 @@ export default {"+ Cayenne":"+ 카옌페퍼",
 "The right teas<t0>best now</t0>":"나에게 맞는 차<t0>지금 추천</t0>",
 "Your free month<x0/><t1>is over</t1>":"무료 한 달이<x0/><t1>끝났어요</t1>",
 "We hope you loved it. To keep the updates coming and help fund women’s health, we ask you to subscribe. Everything you logged is safe and waiting.":"즐겁게 써 주셨길 바라요. 새 업데이트를 계속 만들고 여성 건강을 지원할 수 있도록 구독을 부탁드려요. 기록하신 모든 내용은 안전하게 그대로 있어요.",
-"Subscribe":"구독하기"};
+"Subscribe":"구독하기",
+"Your free month is over":"무료 한 달이 끝났어요",
+"Your lotus <t0>dried out</t0>":"연꽃이 <t0>말라 버렸어요</t0>",
+"Revive my flower":"꽃 다시 살리기",
+"It grew with you for a whole month. Revive it to keep growing with your cycle.":"한 달 내내 함께 자랐어요. 다시 살려서 내 주기에 맞춰 계속 자라게 해 주세요."};
